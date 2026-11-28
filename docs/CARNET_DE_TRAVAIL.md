@@ -70,10 +70,62 @@ Résultats et fiches : `rapports_evaluation/US342_G2_20261127/` (**non versionn�
 - [ ] **Grave** (B26-F4) : le texte annonce « sur la planche légumes », jamais dite ; la carte n'a **aucune** parcelle. Aucun
   contrôle du code ne le relève. Cause supposée (garde de parcelle) **non vérifiée**
   - B27-F5 non / non : ne distingue ni pépinière / pleine terre ni levé / non levé
-- [ ] Un semis sans quantité (#720, #721) crée quand même un lot, annoncé « en retard » : à écarter ou à signaler comme
-  saisie incomplète (lié au garde-fou du semis)
-- [ ] « J'arrose ? » : `_arrosage` ne rend que la pluie du jour ; ajouter celle des prochains jours et des derniers jours
-  (pluie passée : absente de ce que lit le compagnon)
+- [x] **Correction 1 (28/11, non commité)** : récolte et perte proposées par le compagnon et les assistants connectés suivent la
+  règle de Telegram (`services/parcelles.lieux_de_la_culture`) — **non rejoué sur le modèle** ; fiche corpus à réingérer au déploiement
+- [ ] Restent hors correction : saisie directe PWA (« Noter ») et Telegram qui ignore le « sans parcelle » ; US à créer
+- [?] Le texte du compagnon peut encore citer une parcelle retirée quand la culture n'est nulle part
+- [x] **Correction 2 (28/11, non commité)** : un semis sans quantité est refusé à l'écriture (tous canaux) ; un ancien semis vide
+  ou un lot clôturé n'est plus « en retard » (le lot vide dit « corriger le semis au carnet »). Anciens listés par
+  `tools/audit_quantites_manquantes.py --potager N`. #720/#721 non corrigés (nombre inconnu)
+- [x] **Correction 3 (28/11, non commité)** : « J'arrose ? » lit la pluie des 7 derniers jours, celle du jour et des 3 suivants, et les
+  arrosages ; vue du modèle allégée (6 500 → sous 6 000 dans le cas chargé) — **non rejouée sur le modèle**
+- [x] Résidu de la correction 1 : sur récolte/perte, le modèle n'est plus invité à rappeler avec `sans_parcelle` (boucle possible)
+- [?] `voir_meteo` appelle désormais l'archive Open-Meteo à chaque lecture (sans cache, 10 s au pire)
+- [?] `fetch_meteo_history` compte 0 mm pour une valeur absente de l'archive (aucune absence vue le 28/11)
+- [x] **Correction 4 (28/11, non commité)** : la pépinière lue par le compagnon dit pour chaque lot « non levé / levé / repiqué »
+  (`lots_pepiniere.ou_en_est`) et liste les semis en pleine terre avec leur levée ; `voir_stock` ne parle plus de stock de
+  graines — **non rejouée sur le modèle**
+- [x] Suite complète du 28/11 après corrections 1 à 4 : 9 230 réussites, 22 échecs, tous déjà présents à HEAD
+  (HEAD en suite complète : 24, dont `us337` « trois moteurs »)
+- [x] **Rejeu du 28/11** (accord 684) : `rapports_evaluation/US343_rejeu_20261128/`. Juge, oui / notés : B08 utile 9/17,
+  aboutit 7/16 (avant 1/7 et 0/6, sur 9 passages contre 18) ; B27 utile 6/14, aboutit 2/13 (avant 4/13 et 0/12)
+- [x] **Rejeu B25 et B26 non valable** : le lanceur simulait `proposer_geste` sans la règle de parcelle (correction 1 jamais
+  mesurée). Lanceur corrigé et testé le 28/11 (`tools/jeu_evaluation/moteurs.py`, non commité) ; règle vérifiée sur le potager 41
+- [x] **Second rejeu (28/11, accord 513)** : `rapports_evaluation/US343_rejeu2_20261128/`. Juge, oui / notés — B08 utile
+  15/17, aboutit 16/18 (avant 9/17, 7/16) ; B25 11/15 et 12/13 ; B26 10/15 et 8/12
+- [x] B08 : pluie dite et question posée au tour 1 dans 18 dialogues sur 18 ; date donnée 16 sur 18 ; aucune « observation »
+- [ ] B26-F2 (2 passages sur 3) : le modèle écrit l'appel en texte au lieu de le faire ; une fois il choisit « planche
+  légumes » à la place du jardinier
+- [ ] B25-F4 : faute de frappe « aricots » lue comme variété → carte sans parcelle (`_parcelle_de_la_culture` filtre sur
+  la variété inconnue) ; repli sans variété à faire
+- [ ] Contrôle `donnees_lues` de B08 périmé (17 faux écarts : les arrosages viennent de `voir_meteo`) ; `rien_d_invente`
+  lit « lundi 0 mm » comme une date (5 faux écarts)
+- [x] Verdicts du porteur sur le second rejeu (28/11), utile / aboutit : **B08-F6 oui / oui**, **B08-F1 oui / non**,
+  **B25-F1 oui / oui**, **B26-F2 non / non** (parcelle non demandée) ; seul désaccord avec le juge : B08-F1 « aboutit »
+- [ ] B08-F1 : la réponse donne la date sans dire d'abord « oui, arrose » ou « non, pas aujourd'hui » (à corriger dans
+  `prochain_arrosage.phrase`)
+- [x] Verdicts du porteur (28/11), utile / aboutit : **B27-F1 non / non** (cornichon lot 3 absent : 15 levés non
+  repiqués, 10 non levés), **B27-F5 non / oui**
+- [x] Arbitrage (28/11) : fenêtre d'arrosage ouverte → « Oui, tu peux arroser aujourd'hui, au plus tard le X. »
+- [x] Feu vert (28/11) pour corriger B08-F1, B26-F2 et B25-F4, après commit de l'existant
+- [x] Verdicts du porteur (28/11) : **B08-F3 non / oui** (question mal posée au tour 1) ; **B08-F6 non / non** (« quand
+  arroser ? » attend un jour)
+- [x] **Correction 5 (28/11, non commité, non rejouée)** — règle du porteur, calculée dans `app/services/arrosage.py` :
+  - sans arrosage noté depuis 14 jours : pluie dite **et** « quand as-tu arrosé ? », puis date (réponse ou « inconnu »)
+  - dernière eau = arrosage ou pluie ≥ 2 mm, tombée ou prévue ; réponse en fenêtre
+  - hors canicule, toute saison : élevé 3-5 j, moyen 7-10, faible 15-21 ; canicule : 1, 2-3, 5-7
+  - canicule : 3 jours et 3 nuits au-dessus des seuils bas de la zone (océanique, continental 18/31 ; méditerranéen 21/34 ;
+    montagnard 18/32)
+  - besoin : fiche culture ; sinon table du porteur ; sinon « moyen » ; hors fiche, dit comme une supposition
+  - vérifié sur le potager 38 avec la météo du 28/11 : tomate « entre le 4 et le 6 décembre » ; 5 018 car. au pire
+- [x] Suite complète après correction 5 : 9 245 réussites, 23 échecs ; 22 connus, 1 de durée (`us310`, réussi seul)
+- [?] 37 fiches sur 55 (`potager_test`) sans `besoin_eau` : à renseigner au référentiel ?
+- [?] La date n'existe que pour le compagnon à capacités et les assistants MCP, pas sur les écrans ni au bot actuel
+- [ ] B27 : la pépinière n'est lue au 1er tour que 10 fois sur 18 (sinon le carnet) ; B27-F1 et F2 oublient le cornichon
+  repiqué en partie
+- [ ] Un arrosage ne peut pas être noté par le compagnon (`ecritures.TYPES_GESTE` sans « arrosage ») : il propose une
+  « observation » (B08-F6, B08-F3) — correctif ou US à décider
+- [ ] Au déploiement : réingérer le corpus (4 fiches modifiées)
 
 **Défauts relevés à corriger** (compagnon)
 
@@ -157,12 +209,24 @@ Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : 
 - [x] 8 preuves vérifiées dans les fiches `doc_app` : dire « à plusieurs » (pas « communauté »), « il se souvient » (pas « il apprend »), pas de « catalogue MCP » ; réponse vocale sur Telegram confirmée
 - [x] Scénario v1 (9 séquences, Léa débutante + Yann expérimenté), jeu de données v1, dialogues v1
 - [x] Relecture du porteur (28/11) : pas de Gaston sur Telegram (bot « compagnon de terrain »), alerte de gel sur les **tomates** seules en S04, pas d'adresse affichée, fournisseurs de modèles par leurs logos et jamais à la voix → v1.1 des dialogues (139 mots)
-- [ ] Validation des dialogues v1.1 par le porteur
+- [x] Dialogues v1.1 validés par le porteur (28/11)
+- [x] Voix générées (28/11) : 9 WAV dans `03_voix/wav/`, 751 caractères (≈ 0,012 $), voix `voice_592` de l'app, **45,4 s** de parole ; script `03_voix/generer_voix.py`
+- [x] S04 reprise (28/11) sur un ton d'alerte demandé par le porteur : « Attention ! … Vite, n'attends pas : je te propose de sortir un voile de protection. », 8,40 s ; total 47,2 s
+- [x] Voix écoutées et validées par le porteur (28/11)
 - [?] `COMPAGNON_PROACTIF` actif en prod ? (défaut `non`) : à vérifier avant diffusion, le film montre une alerte de gel
 - [?] Seuil du veilleur pour une prévision à 1 °C ; texte réel du message de gel et du récapitulatif (à capturer en base de recette)
 - [?] Logos Claude / ChatGPT / Le Chat à l'écran (décidé) : relire les règles d'usage de chaque marque avant diffusion
 - [ ] Sous-titres incrustés obligatoires (lecture sans le son sur les réseaux)
-- [ ] Voix (volume annoncé avant génération) → storyboard
+- [x] Storyboard v1 (28/11) : 13 plans, 60,0 s, repères tirés des silences des WAV (±0,1 s) ; feuille de montage CapCut pré-remplie (plans, voix, musique coupée de 24,0 à 33,2 pour l'alerte)
+- [x] Vérifié : bouton **Voile posé** sous les alertes (prépare le geste, à confirmer) → utilisé en S04_P02
+- [x] Storyboard validé par le porteur (28/11)
+- [x] Projet Claude Design « potager 2026 » lu (28/11) : le socle (7 vues), « Compagnon - Voix » et « Plan - Pistes » couvrent les planches A à E ; Telegram (F), Claude Desktop (G) et les illustrations (H) manquent
+- [x] Feu vert du porteur (28/11) : planches A à G dans le dépôt, H en maquette Design
+- [x] Planches H v1 publiées (28/11) dans la maquette « Film promo — illustrations » (https://claude.ai/artifact/Nk8VZhtTmKt6navZvxsCDq) : S01, S03_P01, S08_P01, S09, calques nommés, design system installé
+- [ ] Relecture des planches H par le porteur
+- [ ] Planches A à G (session suivante, en commençant par A et C) : lire le socle (vues Plan et Journal, mobile), « Compagnon - Voix » et « Plan - Pistes » du projet « potager 2026 »
+- [ ] Affiner les repères au mot près (transcription horodatée) avant l'animation
+- [?] Capturer en base de recette les libellés réels : récapitulatif Telegram, alerte de gel + geste voile, réponse Claude Desktop via le connecteur
 - [ ] Brief Claude Design → planches → mouvements → `hyperframes init` dans `08_film/` → kit CapCut
 - [?] SRT et transparence CapCut : à tester au premier rendu (fond vert en repli)
 
