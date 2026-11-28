@@ -56,7 +56,8 @@ Résultats et fiches : `rapports_evaluation/US342_G2_20261127/` (**non versionn�
 
 **Défauts relevés à corriger** (compagnon)
 
-- [ ] **PRIORITAIRE — le compagnon ne reçoit que 6 000 caractères** d'un résultat d'outil (`compagnon/fil.py`, CA4 d'US-343).
+- [x] **Corrigé le 28/11, commité, non poussé** (vue allégée `compagnon/compaction.py` : pépinière 2 445, plan 2 998, « que faire » 3 947 ;
+  **non rejoué sur le modèle**) — le compagnon ne reçoit que 6 000 caractères d'un résultat d'outil (`compagnon/fil.py`, CA4 d'US-343).
   Pépinière : 16 304, il ne voit que le lot 3 et le début du lot 1 ; lots 9, 8, 7, 2 jamais vus (mesuré le 27/11).
   G2 : 66 dialogues sur 432 concernés (que_faire_maintenant 28/40, voir_plan 25/77, voir_pepiniere 22/28, consulter_carnet 3/69, voir_meteo 1/102)
 - [x] Verdicts B23-F1 et F4 maintenus oui / oui par le porteur, coupure connue (28/11)
@@ -90,7 +91,9 @@ Résultats et fiches : `rapports_evaluation/US342_G2_20261127/` (**non versionn�
 
 **Défauts du jeu et de la mesure**
 
-- [ ] **Le juge ne lit que les 1 500 premiers caractères** de chaque résultat d'outil : 265 dialogues sur 432 en ont un
+- [x] **Corrigé le 28/11, commité, non poussé** (il lit la même vue que le compagnon, 6 000 ; traces à 20 000). Les traces du 27/11,
+  coupées à 4 000, **ne permettent pas un rejugement fidèle** : il faut rejouer
+- [x] Constat d'origine : le juge ne lisait que les 1 500 premiers caractères de chaque résultat d'outil : 265 dialogues sur 432 en ont un
   plus long. B23-F1 : « Courgette (lot 1) inventée » est **faux**, le lot existe. Effet sur 50 % / 48 % **non mesuré** ;
   à corriger puis rejuger les traces (coût à annoncer)
 - [ ] Les traces gardent 4 000 caractères au plus : le relecteur ne peut pas tout vérifier (données des potagers de test :
@@ -121,6 +124,19 @@ Inventaire : `docs/EPIC 20 - COMPAGNON CLIENT DES CAPACITES/ECARTS_GESTES_TELEGR
 - [ ] Lot C — fin de culture
 - [ ] Lot D — pépinière (godet : variété, lot, graines ; contexte de semis ; lot d'origine)
 - 💡 Plus tard : vente, levée, déplacement, parcelle à créer, culture non dite
+
+---
+
+## Vidéo promo 30 s — `videos/promo-30s/`
+
+Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : pas d'animation avant les voix mesurées.
+
+- [x] Espace de travail créé (28/11), non commité
+- [?] Arbitrages D1-D7 du brief (format, voix, densité, saison, ton, musique, destination)
+- [ ] Vérifier les 8 preuves de la matrice contre le dépôt et l'app (notamment alertes actives, communauté, MCP)
+- [ ] Scénario → jeu de données + dialogues → voix (volume annoncé avant génération) → storyboard
+- [ ] Brief Claude Design → planches → mouvements → `hyperframes init` dans `08_film/` → kit CapCut
+- [?] SRT et transparence CapCut : à tester au premier rendu (fond vert en repli)
 
 ---
 
