@@ -37,6 +37,7 @@ from typing import Any, Callable, Optional
 from unidecode import unidecode
 
 from app import config
+from app.services.compagnon import compaction as svc_compaction
 from app.services.compagnon import fil as svc_fil
 from app.services.context import TenantContext
 
@@ -413,8 +414,9 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 tour.appels.append(appel)
                 _retenir(appel, tour)
                 tour.messages.append({"role": "tool", "tool_call_id": a.id or f"appel_{i}",
-                                      "content": svc_fil.contenu_d_outil(resultat.contenu,
-                                                                         svc_fil.heure_locale(datetime.utcnow()))})
+                                      "content": svc_fil.contenu_d_outil(
+                                          svc_compaction.vue_du_modele(a.nom, resultat.contenu),
+                                          svc_fil.heure_locale(datetime.utcnow()))})
     except Exception:
         _abandonner()
         raise
