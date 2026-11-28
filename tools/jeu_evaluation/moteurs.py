@@ -177,7 +177,10 @@ class RegistreMesure:
                     "a_faire": "Pose cette question au jardinier, puis rappelle proposer_geste avec sa réponse.",
                     "simule": True}
         with self._session() as db:
-            question = ecritures.question_de_parcelle(db, self.ctx.potager_id, item, arguments)
+            # Les deux règles de la capacité réelle, dans le même ordre : sans la seconde, la parcelle d'une récolte
+            # ou d'une perte n'est pas mesurée (rejeu du 28/11).
+            question = (ecritures.question_de_parcelle(db, self.ctx.potager_id, item, arguments)
+                        or ecritures._parcelle_de_la_culture(db, self.ctx, item, arguments))
         if question:
             return {"proposition": None, "question": question,
                     "a_faire": "Pose cette question au jardinier, puis rappelle proposer_geste avec la parcelle.",

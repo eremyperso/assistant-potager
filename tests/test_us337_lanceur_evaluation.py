@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
-from datetime import date
+from datetime import datetime, date
 
 import pytest
 
@@ -1284,3 +1284,27 @@ def test_b01_f8_ne_demande_plus_la_meteo_et_accepte_n_en_as_pas(le_jeu):
     assert not any("meteo" in g for g in groupes) and any("voir_mon_potager" in g for g in groupes)
     formules = cas.attendus_du_tour(1).textes_attendus[3]
     assert "n'en as pas" in formules
+
+
+@pytest.mark.parametrize("type_geste", ["recolte", "perte"])
+def test_ca6c_la_simulation_demande_la_parcelle_comme_la_capacite_reelle(test_db, type_geste):
+    """[US-342] La culture est sur deux parcelles : la mesure doit voir la question, pas une carte sans parcelle."""
+    from database.models import Evenement, Parcelle
+
+    for nom in ("planche nord", "planche sud"):
+        parcelle = Parcelle(nom=nom, nom_normalise=nom.replace(" ", ""), potager_id=CTX.potager_id)
+        test_db.add(parcelle)
+        test_db.flush()
+        test_db.add(Evenement(type_action="semis", culture="haricot", quantite=10, unite="graines",
+                              contexte_semis="pleine_terre", parcelle_id=parcelle.id, potager_id=CTX.potager_id,
+                              date=datetime(2026, 8, 30)))
+    test_db.commit()
+    registre = moteurs.RegistreMesure(CTX, jour=JOUR, ouvrir_session=lambda: test_db)
+
+    rendu = json.loads(registre.executer(
+        "proposer_geste", {"type": type_geste, "culture": "haricots", "quantite": 2, "unite": "kg"},
+        TraceTour(rang=1)).resultat)
+
+    assert rendu["proposition"] is None
+    assert rendu["question"] == "Sur quelle parcelle ? planche nord, planche sud."
+
