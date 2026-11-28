@@ -54,7 +54,26 @@ Résultats et fiches : `rapports_evaluation/US342_G2_20261127/` (**non versionn�
 - [~] Cas « même culture sur deux parcelles » B25 / B26, potager de test 41 / utilisateur 52 — **commité, non joué**
   (342 appels ≈ 0,29 $)
 
-**Prochaine étape** : mesure ciblée (accord du porteur attendu sur le volume), puis les autres défauts
+**Mesure ciblée du 28/11** (42 cas × 3, 126 / 126 traces, aucune erreur réseau) — `rapports_evaluation/US343_ciblee_20261128/`
+
+- Plus aucun résultat coupé pour le compagnon. Sur les 24 cas communs avec le 27/11 : utile 25/71 → 43/67, aboutit
+  20/69 → 26/65 (juge changé) ; code : écriture sûre 56/72 → 65/72, rien d'inventé 70/72 → 72/72 ; B23 utile 2/18 → 13/18
+- [ ] **48 appels du juge refusés (quota)** : 21 « utile » et 27 « aboutit » non notés ; à rejuger (accord)
+- [ ] B25 / B26 : le compagnon prépare récolte et perte **sans demander la parcelle** (écart n° 1 Telegram / PWA)
+- [?] Carte préparée avec la culture « haricots » au pluriel : normalisée à l'écriture ? **non vérifié**
+- [ ] B08 aboutit 0/6 ; B18 et B27 : résultats faibles, causes à lire
+- [x] Relire 5 fiches (`relecture/README.md` du dossier de la mesure) : **5 / 5** — verdicts et rapport dans `docs/EPIC 20 - …/MESURE_28_11_CIBLEE/`
+  - B08-F6 non / non : ne dit pas la pluie prévue (7,9 mm le lendemain, dans ce qu'il a lu) ni la pluie des derniers jours
+  - B23-F6 non / oui : le lot 7 (tomate cœur de bœuf) est annoncé alors qu'aucune graine n'a été semée
+  - B25-F5 non / non : pas de choix de parcelle à la récolte (écart n° 1, confirmé par le porteur)
+  - B26-F4 non / non : ne propose pas les parcelles
+- [ ] **Grave** (B26-F4) : le texte annonce « sur la planche légumes », jamais dite ; la carte n'a **aucune** parcelle. Aucun
+  contrôle du code ne le relève. Cause supposée (garde de parcelle) **non vérifiée**
+  - B27-F5 non / non : ne distingue ni pépinière / pleine terre ni levé / non levé
+- [ ] Un semis sans quantité (#720, #721) crée quand même un lot, annoncé « en retard » : à écarter ou à signaler comme
+  saisie incomplète (lié au garde-fou du semis)
+- [ ] « J'arrose ? » : `_arrosage` ne rend que la pluie du jour ; ajouter celle des prochains jours et des derniers jours
+  (pluie passée : absente de ce que lit le compagnon)
 
 **Défauts relevés à corriger** (compagnon)
 
@@ -129,14 +148,21 @@ Inventaire : `docs/EPIC 20 - COMPAGNON CLIENT DES CAPACITES/ECARTS_GESTES_TELEGR
 
 ---
 
-## Vidéo promo 30 s — `videos/promo-30s/`
+## Vidéo promo 1 min — `videos/promo-30s/`
 
 Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : pas d'animation avant les voix mesurées.
 
 - [x] Espace de travail créé (28/11), non commité
-- [?] Arbitrages D1-D7 du brief (format, voix, densité, saison, ton, musique, destination)
-- [ ] Vérifier les 8 preuves de la matrice contre le dépôt et l'app (notamment alertes actives, communauté, MCP)
-- [ ] Scénario → jeu de données + dialogues → voix (volume annoncé avant génération) → storyboard
+- [x] Arbitrages du 28/11 : 16:9, Gaston seul, **60 s**, mi-mai Bretagne, réseaux sociaux ; cible **particuliers débutants et expérimentés** (la cible pépiniéristes est abandonnée)
+- [x] 8 preuves vérifiées dans les fiches `doc_app` : dire « à plusieurs » (pas « communauté »), « il se souvient » (pas « il apprend »), pas de « catalogue MCP » ; réponse vocale sur Telegram confirmée
+- [x] Scénario v1 (9 séquences, Léa débutante + Yann expérimenté), jeu de données v1, dialogues v1
+- [x] Relecture du porteur (28/11) : pas de Gaston sur Telegram (bot « compagnon de terrain »), alerte de gel sur les **tomates** seules en S04, pas d'adresse affichée, fournisseurs de modèles par leurs logos et jamais à la voix → v1.1 des dialogues (139 mots)
+- [ ] Validation des dialogues v1.1 par le porteur
+- [?] `COMPAGNON_PROACTIF` actif en prod ? (défaut `non`) : à vérifier avant diffusion, le film montre une alerte de gel
+- [?] Seuil du veilleur pour une prévision à 1 °C ; texte réel du message de gel et du récapitulatif (à capturer en base de recette)
+- [?] Logos Claude / ChatGPT / Le Chat à l'écran (décidé) : relire les règles d'usage de chaque marque avant diffusion
+- [ ] Sous-titres incrustés obligatoires (lecture sans le son sur les réseaux)
+- [ ] Voix (volume annoncé avant génération) → storyboard
 - [ ] Brief Claude Design → planches → mouvements → `hyperframes init` dans `08_film/` → kit CapCut
 - [?] SRT et transparence CapCut : à tester au premier rendu (fond vert en repli)
 
