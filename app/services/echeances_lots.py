@@ -206,9 +206,14 @@ def _levee_notee(lot: dict) -> bool:
 
 
 def _repiquage(lot: dict, semis: Optional[date], delais: _Delais, ref: date) -> dict:
-    """[Table, ligne 1] Repiquage en godet attendu — tant qu'aucun plant n'est en godet."""
-    if (lot.get("nb_mises_en_godet") or 0) > 0 or lot.get("sans_semis_rattache"):
+    """[Table, ligne 1] Repiquage en godet attendu — tant qu'aucun plant n'est en godet.
+
+    [US-342] Ni sur un lot clôturé, ni sur un semis noté sans quantité (ni levée comptée) :
+    il n'y a rien à repiquer qu'on connaisse, seulement un semis à corriger."""
+    if (lot.get("nb_mises_en_godet") or 0) > 0 or lot.get("sans_semis_rattache") or lot.get("cloture"):
         return _vide()
+    if (lot.get("graines_semees") or 0) <= 0 and not lot.get("nb_leves"):
+        return _vide("quantité semée non notée : corriger le semis au carnet")
     if semis is None:
         return _vide("date de semis inconnue")
     f = _fourchette(semis, delais.godet)

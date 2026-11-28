@@ -96,6 +96,8 @@ Quand le lot est connu — cité par son numéro, ou seul lot de la culture —,
 
 Pour une mise en godet seulement, « Je ne sais pas » enregistre sans nombre : c'est un choix explicite, annoncé comme tel (aucun plant n'entre en stock, l'avancement du lot reste indéterminé). Pour une perte ou une vente, le nombre est nécessaire.
 
+Un **semis** aussi demande sa quantité (graines, plants, sachets ou mètres) : sans elle, rien n'est enregistré.
+
 ## Noter la levée d'un semis en pleine terre
 
 **Intention :** procédure

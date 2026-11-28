@@ -248,11 +248,38 @@ def effet_sur_le_stock(db: Session, ctx, item: dict) -> str:
 # ── proposer_geste ────────────────────────────────────────────────────────────
 def question_de_parcelle(db: Session, potager_id: int, item: dict, arguments: dict) -> Optional[str]:
     """[US-342] Une plantation sans parcelle est invisible au plan : la parcelle se demande, avec la liste, avant de
-    proposer. `sans_parcelle` dit que le jardinier a répondu ne pas vouloir la préciser."""
+    proposer. `sans_parcelle` dit que le jardinier a répondu ne pas vouloir la préciser. Récolte et perte : voir
+    `_parcelle_de_la_culture`."""
     if item.get("action") != "plantation" or item.get("parcelle") or (arguments or {}).get("sans_parcelle"):
         return None
     noms = _parcelles(db, potager_id)
     return f"Sur quelle parcelle ? {', '.join(noms)}." if noms else None
+
+
+#: Les gestes qui portent sur une culture déjà en place : sa parcelle se déduit ou se choisit.
+_GESTES_SUR_CULTURE_EN_PLACE = ("recolte", "perte")
+SANS_PARCELLE = "Sans parcelle"
+
+
+def _parcelle_de_la_culture(db: Session, ctx, item: dict, arguments: dict) -> Optional[str]:
+    """[US-342] Récolte et perte (relecture du 28/11) : la culture est à un seul endroit → il est pris d'office et se
+    lit sur la carte ; à plusieurs → la question, avec ces seuls endroits ; nulle part → rien n'est changé. « Sans
+    parcelle » n'est un choix que si la culture est aussi en place sans parcelle : sinon il ne désigne rien."""
+    from app.services import parcelles as svc_parcelles
+
+    if item.get("action") not in _GESTES_SUR_CULTURE_EN_PLACE or item.get("parcelle"):
+        return None
+    nom, parcelles, sans = svc_parcelles.lieux_de_la_culture(db, ctx, item["culture"], item.get("variete"))
+    if not parcelles:
+        return None
+    item["culture"] = nom
+    if sans and (arguments or {}).get("sans_parcelle"):
+        return None
+    if len(parcelles) == 1 and not sans:
+        item["parcelle"] = parcelles[0]
+        return None
+    choix = parcelles + ([SANS_PARCELLE] if sans else [])
+    return f"Sur quelle parcelle ? {', '.join(choix)}."
 
 
 def _item(arguments: dict) -> dict:
@@ -305,7 +332,8 @@ def _proposer_geste(db: Session, appel: AppelCapacite) -> dict:
     item = _item(appel.arguments)
     if item.get("parcelle"):
         _controler_parcelle(db, ctx.potager_id, item["parcelle"])
-    question = question_de_parcelle(db, ctx.potager_id, item, appel.arguments)
+    question = (question_de_parcelle(db, ctx.potager_id, item, appel.arguments)
+                or _parcelle_de_la_culture(db, ctx, item, appel.arguments))
     if question:
         return {"proposition": None, "question": question,
                 "a_faire": "Pose cette question au jardinier, puis rappelle proposer_geste avec la parcelle."}
@@ -520,7 +548,7 @@ enregistrer_capacite(Capacite(
         "quantite": {"type": "number", "minimum": 0, "description": "La quantité dite (obligatoire pour semis, plantation, récolte)."},
         "unite": {"type": "string", "description": "L'unité : graines, plants, kg, g, rangs, godets…"},
         "parcelle": {"type": "string", "description": "Le nom d'une parcelle existante : transmets-la dès qu'elle est dite."},
-        "sans_parcelle": {"type": "boolean", "description": "Plantation seulement : vrai si le jardinier, interrogé, ne veut pas dire de parcelle."},
+        "sans_parcelle": {"type": "boolean", "description": "Vrai si le jardinier, interrogé, ne veut pas dire de parcelle (plantation), ou choisit « Sans parcelle » quand la question le propose (récolte, perte)."},
         "lot": {"type": "integer", "description": "Le numéro du lot de pépinière visé (mise en godet, plantation)."},
         "rang": {"type": "integer", "minimum": 1, "description": "Le nombre de rangs, s'il est dit."},
         "date": {"type": "string", "description": "Date du geste, ISO (AAAA-MM-JJ) ; aujourd'hui par défaut."},

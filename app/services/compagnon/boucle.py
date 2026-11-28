@@ -40,6 +40,7 @@ from app import config
 from app.services.compagnon import compaction as svc_compaction
 from app.services.compagnon import fil as svc_fil
 from app.services.context import TenantContext
+from utils.actions import normalize_action
 
 log = logging.getLogger("potager")
 
@@ -305,12 +306,19 @@ def _ancrer_la_parcelle(nom: str, arguments: dict, phrase: str, messages: list[d
     return {k: v for k, v in arguments.items() if k != "parcelle"}
 
 
-def _dire_la_parcelle_retiree(resultat: ResultatOutil, parcelle: str) -> ResultatOutil:
+def _dire_la_parcelle_retiree(resultat: ResultatOutil, parcelle: str, type_geste: str = "") -> ResultatOutil:
     """Sans cette note, le modèle repasse la même parcelle, la question revient et la conversation tourne en rond."""
+    donnees = resultat.donnees if isinstance(resultat.donnees, dict) else {}
+    if any(ligne.get("parcelle") for ligne in donnees.get("recapitulatif") or []):
+        return resultat  # l'application a posé elle-même la parcelle : la carte la porte, rien à démentir
     suite = ""
-    if not (isinstance(resultat.donnees, dict) and resultat.donnees.get("proposition")):
-        suite = (" Aucune carte n'est prête. S'il ne sait pas ou ne veut pas la dire, rappelle proposer_geste avec "
-                 "sans_parcelle=true.")
+    if not donnees.get("proposition"):
+        if normalize_action(type_geste) in ("recolte", "perte"):
+            # « Sans parcelle » n'y vaut que si la question le propose : conseiller `sans_parcelle` tournerait en rond.
+            suite = " Aucune carte n'est prête : pose-lui la question telle quelle."
+        else:
+            suite = (" Aucune carte n'est prête. S'il ne sait pas ou ne veut pas la dire, rappelle proposer_geste avec "
+                     "sans_parcelle=true.")
     note = f"La parcelle « {parcelle} » a été retirée : le jardinier ne l'a pas dite.{suite}"
     return ResultatOutil(f"{resultat.contenu}\n{note}", refus=resultat.refus, donnees=resultat.donnees)
 
@@ -409,7 +417,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 refus = _garde(a.nom, arguments, tour)
                 resultat = ResultatOutil(refus, refus=True) if refus else executer(a.nom, arguments)
                 if proposee and "parcelle" not in arguments and a.nom == "proposer_geste":
-                    resultat = _dire_la_parcelle_retiree(resultat, proposee)
+                    resultat = _dire_la_parcelle_retiree(resultat, proposee, arguments.get("type") or "")
                 appel = AppelBoucle(a.nom, arguments, resultat.contenu, resultat.refus, resultat.donnees)
                 tour.appels.append(appel)
                 _retenir(appel, tour)

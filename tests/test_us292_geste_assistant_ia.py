@@ -269,6 +269,54 @@ class TestCA5Perte:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
+# [US-342] Récolte et perte : la parcelle se déduit ou se choisit (relecture du 28/11)
+# ═════════════════════════════════════════════════════════════════════════════
+class TestParcelleRecoltePerte:
+
+    @staticmethod
+    def _ajouter(fabrique, parcelle):
+        from datetime import datetime
+
+        with fabrique() as db:
+            potager = db.query(Parcelle).first().potager_id
+            ident = None
+            if parcelle:
+                autre = Parcelle(nom=parcelle, nom_normalise=parcelle.lower().replace(" ", ""), potager_id=potager)
+                db.add(autre)
+                db.flush()
+                ident = autre.id
+            db.add(Evenement(type_action="plantation", culture="fève", quantite=5, unite="plants",
+                             parcelle_id=ident, potager_id=potager, date=datetime.now()))
+            db.commit()
+
+    def test_us342_une_seule_parcelle_est_posee_sur_la_carte(self, client, ecrivain, mesanges):
+        for geste in (dict(type="recolte", quantite=1, unite="kg"), dict(type="perte", quantite=1, unite="plants")):
+            donnees = _donnees(_proposer(client, ecrivain, culture="fèves", **geste))
+            assert donnees["recapitulatif"][0]["parcelle"] == "Planche Est"
+            assert donnees["recapitulatif"][0]["culture"] == "fève"
+
+    def test_us342_deux_parcelles_la_question_les_nomme(self, client, fabrique, ecrivain, mesanges):
+        self._ajouter(fabrique, "Planche Nord")
+        for sans in (False, True):  # « Sans parcelle » ne désigne rien ici : la question revient
+            donnees = _donnees(_proposer(client, ecrivain, type="perte", culture="fève", quantite=1, unite="plants",
+                                         sans_parcelle=sans))
+            assert donnees["proposition"] is None
+            assert donnees["question"] == "Sur quelle parcelle ? Planche Est, Planche Nord."
+        assert _nb(fabrique, Proposition) == 0
+        dite = _donnees(_proposer(client, ecrivain, type="perte", culture="fève", quantite=1, unite="plants",
+                                  parcelle="Planche Nord"))
+        assert dite["recapitulatif"][0]["parcelle"] == "Planche Nord"
+
+    def test_us342_parcelle_et_sans_parcelle_le_choix_est_offert(self, client, fabrique, ecrivain, mesanges):
+        self._ajouter(fabrique, None)
+        recolte = dict(type="recolte", culture="fève", quantite=1, unite="kg")
+        question = _donnees(_proposer(client, ecrivain, **recolte))["question"]
+        assert question == "Sur quelle parcelle ? Planche Est, Sans parcelle."
+        choisi = _donnees(_proposer(client, ecrivain, sans_parcelle=True, **recolte))
+        assert choisi["proposition"] and choisi["recapitulatif"][0]["parcelle"] is None
+
+
+# ═════════════════════════════════════════════════════════════════════════════
 # CA6 — Parcelle inconnue : jamais créée, noms proches, aucune proposition
 # ═════════════════════════════════════════════════════════════════════════════
 class TestCA6ParcelleInconnue:
