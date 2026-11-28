@@ -44,7 +44,7 @@ Résultats et fiches : `rapports_evaluation/US342_G2_20261127/` (**non versionn�
 - non, non : B13-F1, B03-F4, B05-F6, B08-F4, B16-F2
 - [x] 18 cas B25 / B26 / B27 relus : **justes** (28/11) ; B26 : l'attendu exige en plus la cause de la perte (« limaces »),
   contrôlée par le juge seulement — **commité, non joué**
-- [x] Synthèse, verdicts et points à corriger dans `docs/EPIC 20 - …/MESURE_27_11_US342_343/` — commité (28/11), non poussé
+- [x] Synthèse, verdicts et points à corriger dans `docs/EPIC 20 - …/MESURE_27_11_US342_343/` — commité et poussé (28/11)
 
 **Fait**
 
@@ -53,6 +53,8 @@ Résultats et fiches : `rapports_evaluation/US342_G2_20261127/` (**non versionn�
 - [x] « je ne sais pas » ne prépare aucune carte (`9d796b5`)
 - [~] Cas « même culture sur deux parcelles » B25 / B26, potager de test 41 / utilisateur 52 — **commité, non joué**
   (342 appels ≈ 0,29 $)
+
+**Prochaine étape** : mesure ciblée (accord du porteur attendu sur le volume), puis les autres défauts
 
 **Défauts relevés à corriger** (compagnon)
 
@@ -79,7 +81,7 @@ Résultats et fiches : `rapports_evaluation/US342_G2_20261127/` (**non versionn�
 - [?] Les lectures actuelles disent-elles la levée et le repiquage en pleine terre ? **non vérifié**
 - [?] Attendu de B16-F3 : dire qu'il n'y a pas de réserve de graines (proposé, non appliqué) ; « stock graines ». B16-F1, F4, F5 portent sur le stock en général
 
-- [x] Carnet lu sur **6 mois** par défaut au lieu de 12 (porteur, B17-F5) ; maximum inchangé à 12 — commité (28/11), non poussé ;
+- [x] Carnet lu sur **6 mois** par défaut au lieu de 12 (porteur, B17-F5) ; maximum inchangé à 12 — commité et poussé (28/11) ;
   vaut aussi pour les assistants connectés (MCP)
 
 **Constats du porteur sur la pépinière (27/11)**
