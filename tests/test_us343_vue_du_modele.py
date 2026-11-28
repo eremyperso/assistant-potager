@@ -5,6 +5,8 @@ le compagnon ne voyait ni le semis en cours ni le repiquage en retard.
 """
 import json
 
+import pytest
+
 from app.services.compagnon import compaction, fil
 
 
@@ -67,3 +69,73 @@ def test_le_juge_lit_la_meme_chose_que_le_compagnon():
     assert 6000 < len(brut) <= trace.LONGUEUR_RESULTAT_MAX  # la trace garde tout
     assert juge.LONGUEUR_RESULTAT_JUGE == fil.RESULTAT_MAX_CARACTERES
     assert juge.vue_du_modele is compaction.vue_du_modele
+
+
+def test_us342_une_recolte_sans_carte_ne_conseille_pas_sans_parcelle():
+    """Sur récolte et perte, « sans_parcelle » n'est honoré que si la question l'offre : le conseiller boucle."""
+    from app.services.compagnon import boucle
+
+    resultat = boucle.ResultatOutil("Sur quelle parcelle ? A, B.", donnees={"proposition": None})
+    for type_geste, conseille in (("récolte", False), ("perte", False), ("plantation", True)):
+        note = boucle._dire_la_parcelle_retiree(resultat, "A", type_geste).contenu
+        assert ("sans_parcelle=true" in note) is conseille
+
+
+def test_us342_la_meteo_et_l_arrosage_tiennent_sous_la_coupure():
+    """« J'arrose ? » ajoute la pluie passée et à venir : la vue du modèle ne doit pas être coupée."""
+    jour = {"jour": "mercredi", "date": "2026-11-29", "wmo_code": 61, "emoji": "🌧️", "label": "Pluie faible",
+            "temp_max": 12.4, "temp_min": 6.1, "precipitations": 7.9}
+    meteo = {**jour, "conseil": "x" * 120, "previsions": [jour] * 3,
+             "previsions_etendues": [{**jour, "horizon_jours": i} for i in range(1, 15)]}
+    arrosage = {"a_dire": "x" * 200, "pluie_tombee": {"total_mm": 33.5}, "derniers_arrosages": [{"texte": "x" * 450}] * 5}
+    texte = compaction.vue_du_modele(
+        "voir_meteo", json.dumps({"arrosage": arrosage, "meteo": meteo}, ensure_ascii=False))
+
+    assert fil.tronquer_resultat(texte) == texte
+    vue = json.loads(texte)["meteo"]
+    assert "previsions" not in vue and len(vue["previsions_etendues"]) == 14
+    assert vue["precipitations"] == 7.9 and vue["previsions_etendues"][0]["precipitations"] == 7.9
+
+
+@pytest.mark.parametrize("lot,attendu", [
+    ({"graines_semees": 20, "nb_leves": None}, "non levé (aucune levée notée), pas repiqué"),
+    ({"graines_semees": 20, "nb_leves": 15}, "levé (15), pas encore repiqué"),
+    ({"graines_semees": 0, "nb_leves": None}, "quantité semée non notée, pas repiqué"),
+    ({"graines_semees": 20, "plants_obtenus": 20, "stock_residuel_godet": 0}, "repiqué : 20 plant(s) mis en godet, "
+     "plus aucun godet en pépinière"),
+])
+def test_us342_ou_en_est_un_lot(lot, attendu):
+    from app.services.lots_pepiniere import ou_en_est
+
+    assert ou_en_est(lot) == attendu
+
+
+def test_us342_les_semis_en_pleine_terre_et_leur_levee(test_db):
+    from datetime import date, datetime
+
+    from app.services.context import TenantContext
+    from app.services.lots_pepiniere import semis_en_pleine_terre
+    from database.models import Evenement, Parcelle
+
+    ctx = TenantContext(user_id=1, potager_id=1, role="owner")
+    planche = Parcelle(nom="principal", nom_normalise="principal", potager_id=1)
+    serre = Parcelle(nom="serre", nom_normalise="serre", potager_id=1, est_pepiniere=True)
+    test_db.add_all([planche, serre])
+    test_db.commit()
+
+    def geste(type_action, culture, parcelle, jour, **champs):
+        e = Evenement(type_action=type_action, culture=culture, parcelle_id=parcelle.id, potager_id=1,
+                      date=datetime(2026, 10, jour), **champs)
+        test_db.add(e)
+        test_db.commit()
+        return e
+
+    geste("semis", "radis", planche, 1, quantite=8, unite="graines")
+    haricot = geste("semis", "haricot", planche, 2, quantite=50, unite="graines")
+    geste("levee", "haricot", planche, 12, origine_graines_id=haricot.id)
+    geste("semis", "tomate", serre, 3, quantite=20, unite="graines")
+    geste("semis", "carotte", planche, 4, quantite=100, unite="graines")
+    geste("fin_culture", "carotte", planche, 20)
+
+    lus = {s["culture"]: s["ou_en_est"] for s in semis_en_pleine_terre(test_db, ctx, date(2026, 11, 28))}
+    assert lus == {"radis": "non levé (aucune levée notée)", "haricot": "levé le 2026-10-12"}

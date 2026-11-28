@@ -396,6 +396,7 @@ class TestAutresLectures:
         monkeypatch.setattr(main.svc_previsions_meteo, "lire_prevision_potager", lambda p: type(
             "L", (), {"statut": "ok", "disponible": True, "meteo": {"aujourdhui": {"temp_max": 21}},
                       "age_secondes": 5, "source": "cache"})())
+        monkeypatch.setattr("utils.meteo.fetch_meteo_history", lambda **k: [])
         donnees = _donnees(_appeler(client, lecteur, "voir_meteo"))
         assert donnees["meteo"]["ville"] == "Paris" and donnees["meteo"]["aujourdhui"] == {"temp_max": 21}
 
@@ -412,6 +413,58 @@ class TestAutresLectures:
         monkeypatch.setattr(utils_meteo, "fetch_meteo_history", lambda **k: [{"date": f"2026-11-{i:02d}"} for i in range(1, 11)])
         donnees = _donnees(_appeler(client, lecteur, "voir_meteo", {"historique_jours": 3}))
         assert len(donnees["historique"]) == 3
+
+    def test_us342_j_arrose_donne_la_pluie_tombee_et_prevue(self, client, jardin, fabrique, lecteur, monkeypatch):
+        from app.api import main
+        from utils import meteo as utils_meteo
+
+        with fabrique() as db:
+            potager = db.get(Potager, jardin["mesanges"])
+            potager.latitude, potager.longitude = 48.85, 2.35
+            db.commit()
+        prevu = [{"date": f"2026-11-{29 + i}", "precipitations": mm} for i, mm in enumerate((7.9, 0.0))]
+        monkeypatch.setattr(main.svc_previsions_meteo, "lire_prevision_potager", lambda p: type(
+            "L", (), {"statut": "ok", "disponible": True, "age_secondes": 0, "source": "cache",
+                      "meteo": {"precipitations": 0.0, "previsions_etendues": prevu}})())
+        monkeypatch.setattr(utils_meteo, "fetch_meteo_history", lambda **k: [
+            {"date": "2026-11-26", "precipitations": 0.5}, {"date": "2026-11-27", "precipitations": 1.2}])
+        arrosage = _donnees(_appeler(client, lecteur, "voir_meteo"))["arrosage"]
+        assert [j["pluie_mm"] for j in arrosage["pluie_prevue_jours_suivants"]] == [7.9, 0.0]
+        assert arrosage["pluie_tombee"]["total_mm"] == 1.7 and arrosage["pluie_tombee"]["au"] == "2026-11-27"
+
+        monkeypatch.setattr(utils_meteo, "fetch_meteo_history", lambda **k: None)
+        arrosage = _donnees(_appeler(client, lecteur, "voir_meteo"))["arrosage"]
+        assert arrosage["pluie_tombee"] == {"indisponible": True}
+
+    def test_us342_sans_arrosage_note_il_demande_puis_donne_la_date(self, client, jardin, fabrique, lecteur,
+                                                                    monkeypatch):
+        from app.api import main
+        from utils import meteo as utils_meteo
+
+        with fabrique() as db:
+            potager = db.get(Potager, jardin["mesanges"])
+            potager.latitude, potager.longitude = 48.85, 2.35
+            db.commit()
+        aujourdhui = date.today()
+        prevu = [{"date": (aujourdhui + timedelta(days=i)).isoformat(), "precipitations": mm}
+                 for i, mm in ((1, 6.7), (3, 3.7))]
+        monkeypatch.setattr(main.svc_previsions_meteo, "lire_prevision_potager", lambda p: type(
+            "L", (), {"statut": "ok", "disponible": True, "age_secondes": 0, "source": "cache",
+                      "meteo": {"precipitations": 0.0, "previsions_etendues": prevu}})())
+        monkeypatch.setattr(utils_meteo, "fetch_meteo_history", lambda **k: [
+            {"date": (aujourdhui - timedelta(days=6)).isoformat(), "precipitations": 8.8}])
+
+        question = _donnees(_appeler(client, lecteur, "voir_meteo", {"culture": "physalis"}))["arrosage"]
+        assert "Quand as-tu arrosé" in question["a_demander"] and "prochain_arrosage" not in question
+
+        reponse = _donnees(_appeler(client, lecteur, "voir_meteo",
+                                    {"culture": "physalis", "dernier_arrosage": "inconnu"}))["arrosage"]
+        prochain = reponse["prochain_arrosage"]
+        assert "a_demander" not in reponse
+        # La pluie prévue dans 3 jours est la dernière eau ; besoin supposé moyen : 7 à 10 jours après.
+        assert prochain["du"] == (aujourdhui + timedelta(days=10)).isoformat()
+        assert prochain["au"] == (aujourdhui + timedelta(days=13)).isoformat()
+        assert "je le suppose moyen" in prochain["phrase"]
 
     def test_us291_voir_meteo_indisponible_est_un_refus_lisible(self, client, jardin, fabrique, lecteur, monkeypatch):
         from app.api import main

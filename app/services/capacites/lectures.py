@@ -27,6 +27,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from unidecode import unidecode
 
+from app.services import arrosage as svc_arrosage
 from app.services.capacites.registre import AppelCapacite, Capacite, RefusCapacite, enregistrer_capacite
 
 log = logging.getLogger("potager")
@@ -171,9 +172,16 @@ def _voir_pepiniere(db: Session, appel: AppelCapacite) -> dict:
     """[CA1, CA2, CA8] Les lots de la pépinière et ce qui est à faire — la Pépinière de la PWA."""
     pepiniere = _appeler(_api().get_pepiniere_lots, date_ref=None, potager_id=None, ctx=appel.ctx)
     lots = pepiniere["lots"]
+    from app.services import lots_pepiniere as svc_lots
+
     donnees = {
         "date": pepiniere["date_ref_effective"], "total_lots": pepiniere["total"],
-        "lots": lots[:LOTS_MAX], "resume": pepiniere["resume"],
+        # Avant les lots : un résultat trop long est coupé par la fin.
+        "a_dire": ("Pour « me reste-t-il des semis ? » : reprends `ou_en_est` de chaque lot et de chaque semis en "
+                   "pleine terre ; sépare non levés, levés non repiqués, repiqués."),
+        "semis_en_pleine_terre": svc_lots.semis_en_pleine_terre(db, appel.ctx),
+        "lots": [{**lot, "ou_en_est": svc_lots.ou_en_est(lot)} for lot in lots[:LOTS_MAX]],
+        "resume": pepiniere["resume"],
         "pepinieres": pepiniere.get("pepinieres", []),
     }
     if len(lots) > LOTS_MAX:
@@ -297,6 +305,9 @@ _JOURS_SEMAINE = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "
 JOURS_A_VENIR = 7
 JOURS_D_ARROSAGE = 14
 ARROSAGES_MAX = 5
+PAGE_MAX_ARROSAGES = 50
+JOURS_DE_PLUIE_PASSEE = 7
+JOURS_DE_PLUIE_A_VENIR = 3
 
 
 def _nommer_le_jour(jour: dict) -> dict:
@@ -322,18 +333,99 @@ def meteo_a_venir(appel: AppelCapacite) -> dict:
     return {"ville": meteo.get("ville"), "jours": jours[:JOURS_A_VENIR]}
 
 
-def _arrosage(appel: AppelCapacite, meteo: dict) -> dict:
-    """« J'arrose ? » : la pluie prévue aujourd'hui et les derniers arrosages notés ; sans eux, la question."""
-    aujourdhui = date.today()
+def _pluie_tombee(db: Session, appel: AppelCapacite) -> tuple[dict, list[dict]]:
+    """La pluie des derniers jours au potager, et les jours lus (assez loin pour la dernière eau d'un besoin
+    faible). L'archive injoignable se dit : jamais un zéro à sa place."""
+    from utils import meteo as utils_meteo
+
+    potager = utils_meteo.localisation_potager(db, appel.ctx.potager_id)
+    try:
+        jours = _appeler(
+            _api().meteo_history, days=svc_arrosage.JOURS_RECUL, lat=potager.latitude, lon=potager.longitude,
+            timezone=None, ctx=appel.ctx,
+        )["jours"]
+    except RefusCapacite:
+        return {"indisponible": True}, []
+    if not jours:
+        return {"indisponible": True}, []
+    recents = jours[-JOURS_DE_PLUIE_PASSEE:]
+    return {
+        "total_mm": round(sum(j.get("precipitations") or 0.0 for j in recents), 1),
+        "du": recents[0]["date"], "au": recents[-1]["date"],
+        "par_jour_mm": {j["date"]: round(j.get("precipitations") or 0.0, 1) for j in recents},
+    }, jours
+
+
+def _arrosages_notes(appel: AppelCapacite, culture: Optional[str], aujourdhui: date) -> list[dict]:
+    """Les arrosages des derniers jours qui concernent `culture` : les siens, et ceux notés sans culture."""
     gestes = _appeler(
-        _api().historique, limit=ARROSAGES_MAX, offset=0, action="arrosage", culture=None, parcelle=None,
+        _api().historique, limit=PAGE_MAX_ARROSAGES, offset=0, action="arrosage", culture=None, parcelle=None,
         from_date=(aujourdhui - timedelta(days=JOURS_D_ARROSAGE)).isoformat(), to_date=aujourdhui.isoformat(),
         date_ref=None, potager_id=None, ctx=appel.ctx,
     )["evenements"]
-    donnees = {"pluie_prevue_aujourd_hui_mm": meteo.get("precipitations"), "derniers_arrosages": gestes}
-    if not gestes:
-        donnees["a_demander"] = (f"Aucun arrosage noté depuis {JOURS_D_ARROSAGE} jours : demande au jardinier quand "
-                                 "il a arrosé, ne le suppose pas.")
+    if culture:
+        cle = svc_arrosage.cle_culture(culture)
+        gestes = [g for g in gestes if not g.get("culture") or svc_arrosage.cle_culture(g["culture"]) == cle]
+    return gestes
+
+
+def _prochain(db: Session, appel: AppelCapacite, meteo: dict, culture: str, arrosage: Optional[date],
+              passes: list[dict], aujourdhui: date) -> dict:
+    """La date du prochain arrosage de `culture` : la règle est celle de `app.services.arrosage`."""
+    from app.services import calendrier_cultural as svc_calendrier
+
+    a_venir = (meteo.get("previsions_etendues") or [])[:JOURS_DE_PLUIE_A_VENIR]
+    jours = [j for j in [*passes, {**meteo, "date": aujourdhui.isoformat()}, *a_venir] if j.get("date")]
+    pluies = {date.fromisoformat(str(j["date"])[:10]): j.get("precipitations") for j in jours}
+    besoin, origine = svc_arrosage.besoin_en_eau(db, culture)
+    zone = svc_calendrier.zone_du_potager(db, appel.ctx.potager_id)[0]
+    # Une canicule passée de plus de deux jours ne commande plus la fréquence.
+    depuis = (aujourdhui - timedelta(days=2)).isoformat()
+    sortie = svc_arrosage.prochain_arrosage(
+        besoin, svc_arrosage.en_canicule([j for j in jours if str(j["date"])[:10] >= depuis], zone), aujourdhui,
+        pluies=pluies, arrosage=arrosage, pluie_passee_lue=bool(passes),
+    )
+    if origine != "fiche" and "phrase" in sortie:
+        sortie["phrase"] += f" La fiche de cette culture ne dit pas son besoin en eau : je le suppose {besoin}."
+    return {"culture": culture, **sortie}
+
+
+def _arrosage(db: Session, appel: AppelCapacite, meteo: dict) -> dict:
+    """« J'arrose ? » et « quand arroser ? » : la pluie tombée et prévue, les arrosages notés, puis la date du
+    prochain. Sans arrosage noté, la question au jardinier d'abord (règle des 14 jours)."""
+    aujourdhui = date.today()
+    culture = _texte(appel.arguments, "culture")
+    inconnu = (_texte(appel.arguments, "dernier_arrosage") or "").lower() == "inconnu"
+    declare = None if inconnu else _date_iso(appel.arguments, "dernier_arrosage")
+    gestes = _arrosages_notes(appel, culture, aujourdhui)
+    tombee, passes = _pluie_tombee(db, appel)
+    donnees = {
+        "a_dire": ("Dis la pluie tombée ces derniers jours, celle prévue aujourd'hui et les jours suivants (même "
+                   "nulle), puis le dernier arrosage ; reprends `prochain_arrosage.phrase` telle quelle."),
+        "aujourd_hui": aujourdhui.isoformat(),
+        "pluie_tombee": tombee,
+        "pluie_prevue_aujourd_hui_mm": meteo.get("precipitations"),
+        "pluie_prevue_jours_suivants": [
+            {"jour": j.get("jour"), "date": j.get("date"), "pluie_mm": j.get("precipitations")}
+            for j in (meteo.get("previsions_etendues") or [])[:JOURS_DE_PLUIE_A_VENIR]
+        ],
+        "derniers_arrosages": gestes[:ARROSAGES_MAX],
+    }
+    if not gestes and not declare and not inconnu:
+        donnees["a_demander"] = (
+            f"Aucun arrosage noté depuis {JOURS_D_ARROSAGE} jours. Dans la même réponse : dis la pluie tombée et "
+            "prévue, puis demande « Quand as-tu arrosé pour la dernière fois ? ». Ne demande jamais « faut-il "
+            "arroser ? ». À sa réponse, rappelle voir_meteo avec `culture` et `dernier_arrosage` (date ISO, ou "
+            "« inconnu » s'il ne sait pas).")
+        return donnees
+    if not culture:
+        donnees["pour_la_date"] = "Rappelle voir_meteo avec `culture` pour la date du prochain arrosage."
+        return donnees
+    connus = [date.fromisoformat(str(g["date"])[:10]) for g in gestes if g.get("date")]
+    if declare:
+        connus.append(declare)
+    donnees["prochain_arrosage"] = _prochain(
+        db, appel, meteo, culture, max(connus, default=None), passes, aujourdhui)
     return donnees
 
 
@@ -347,7 +439,8 @@ def _voir_meteo(db: Session, appel: AppelCapacite) -> dict:
     for cle in ("previsions", "previsions_etendues"):
         if nommee.get(cle):
             nommee[cle] = [_nommer_le_jour(j) for j in nommee[cle]]
-    donnees = {"meteo": nommee, "arrosage": _arrosage(appel, meteo)}
+    # `arrosage` en tête : un résultat trop long est coupé par la fin.
+    donnees = {"arrosage": _arrosage(db, appel, nommee), "meteo": nommee}
     if jours:
         from utils import meteo as utils_meteo
 
@@ -496,14 +589,16 @@ enregistrer_capacite(Capacite(
 enregistrer_capacite(Capacite(
     nom="voir_pepiniere", titre="Voir la pépinière",
     description=(
-        "Lit la pépinière lot par lot : numéro, culture, stade, emplacement, levée, échéances "
-        "(à repiquer, à endurcir, prêts pour le plan). Lecture seule."
+        "Lit la pépinière lot par lot (numéro, culture, emplacement, levée, échéances : à repiquer, à endurcir, "
+        "prêts pour le plan) et les semis en pleine terre. C'est ici que se lit « ai-je encore des semis, ou "
+        "tout est repiqué ? ». Lecture seule."
     ),
     executer=_voir_pepiniere,
 ))
 enregistrer_capacite(Capacite(
     nom="voir_stock", titre="Voir le stock",
-    description="Lit le stock de graines et de plants par variété, toutes cultures confondues. Lecture seule.",
+    description=("Lit les stocks par variété (plants, récoltes), toutes cultures confondues. L'application ne "
+                 "tient pas de stock de graines : des graines semées ne sont pas des graines restantes. Lecture seule."),
     proprietes=dict(_CULTURE_FACULTATIVE), executer=_voir_stock,
 ))
 enregistrer_capacite(Capacite(
@@ -535,12 +630,21 @@ enregistrer_capacite(Capacite(
 ))
 enregistrer_capacite(Capacite(
     nom="voir_meteo", titre="Voir la météo",
-    description=("Lit la météo du jour et les prévisions du potager, la pluie prévue aujourd'hui et les derniers "
-                 "arrosages notés (« faut-il arroser ? »), et son historique si demandé. Lecture seule."),
-    proprietes={"historique_jours": {
-        "type": "integer", "minimum": 0, "maximum": JOURS_METEO_HISTORIQUE_MAX,
-        "description": "Nombre de jours passés à ajouter (0 par défaut).",
-    }},
+    description=("Lit la météo du jour et les prévisions du potager et, pour « faut-il arroser ? », la pluie tombée "
+                 "ces derniers jours, celle prévue et les derniers arrosages notés ; pour « quand arroser ? », la "
+                 "date du prochain arrosage (donne `culture`). L'historique long si demandé. "
+                 "Lecture seule."),
+    proprietes={
+        "historique_jours": {
+            "type": "integer", "minimum": 0, "maximum": JOURS_METEO_HISTORIQUE_MAX,
+            "description": "Nombre de jours passés à ajouter (0 par défaut).",
+        },
+        "culture": {"type": "string", "description": "La culture à arroser, pour la date du prochain arrosage."},
+        "dernier_arrosage": {
+            "type": "string",
+            "description": "Réponse du jardinier sur son dernier arrosage : date ISO, ou « inconnu ».",
+        },
+    },
     executer=_voir_meteo,
 ))
 enregistrer_capacite(Capacite(

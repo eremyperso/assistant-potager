@@ -162,3 +162,20 @@ Gaston vous accueille d'une phrase tirée de ce contexte, sans réfléchir : « 
 Rien n'est écrit avant **Confirmer**. Gaston dit ensuite ce qui a changé (« Fève passe à « Levé » sur le plan ») et propose **Retour au plan**, qui montre le plan relu. Un membre en lecture seule ne voit pas « Noter ». Dans Telegram, « culture terminée », « rang libéré » et « en fleur » sont compris de la même façon (« en fleur » est une note : la floraison n'est pas une étape).
 
 Sur téléphone, **Noter** est aussi au **centre de la barre basse** (Accueil, Plan, Noter, Pépinière, Plus ; les Cultures passent sous « Plus »). Sa pastille montre la culture choisie (la même que la barre de Gaston), une épingle pour une parcelle, un micro sinon, et Gaston s'ouvre à son propos ; sans sélection, sur tout le potager. Sur une pépinière, il renvoie vers Ma pépinière, où se notent les lots.
+
+## « Faut-il arroser ? » : ce que le compagnon regarde
+
+**Intention :** explication
+**On parle aussi de :** j'arrose ; dois-je arroser ; quand arroser ; prochain arrosage ; canicule ; pluie des derniers jours ; pluie prévue ; dernier arrosage
+
+À cette question, le compagnon lit la pluie tombée au potager ces sept derniers jours, la pluie prévue aujourd'hui et les trois jours suivants, et les arrosages notés depuis quatorze jours. Sans arrosage noté, il vous donne la pluie et vous demande quand vous avez arrosé pour la dernière fois ; répondez une date, ou que vous ne savez pas. Si l'historique de pluie est injoignable, il ne le remplace pas par zéro.
+
+**La date du prochain arrosage** est calculée par l'application à partir de la dernière eau reçue : un arrosage, ou une pluie d'au moins 2 mm dans la journée, tombée ou prévue. Le délai dépend du besoin en eau écrit sur la fiche de la culture :
+
+| Besoin en eau | Hors canicule | En canicule |
+|---|---|---|
+| Élevé | tous les 3 à 5 jours | tous les jours (tous les 2 jours avec un gros paillage) |
+| Moyen | tous les 7 à 10 jours | tous les 2 à 3 jours |
+| Faible | tous les 15 à 21 jours, parfois pas du tout | tous les 5 à 7 jours |
+
+Si la fiche ne dit pas le besoin, le compagnon le suppose et vous le dit. La canicule se lit sur les températures, en toute saison : trois jours et trois nuits d'affilée au-dessus des seuils de la zone climatique du potager (nuit et jour : océanique et continental 18 et 31 °C, méditerranéen 21 et 34 °C, montagnard 18 et 32 °C). Sans localisation du potager, il n'y a ni météo ni date.

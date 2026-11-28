@@ -345,3 +345,78 @@ def formater_lot_telegram(lot: dict) -> str:
     if lot.get("incoherence_saisie"):
         lignes.append("⚠️ Plus de plants que de graines semées : à vérifier.")
     return "\n".join(lignes)
+
+
+def ou_en_est(lot: dict) -> str:
+    """[US-342] Où en est un lot, en une phrase calculée (relecture du 28/11) : non levé, levé non repiqué, repiqué
+    en partie ou en totalité. Un semis sans levée notée est « non levé » ; des graines semées ne sont jamais
+    présentées comme des graines restantes."""
+    plants = int(lot.get("plants_obtenus") or 0)
+    leves = lot.get("nb_leves")
+    if lot.get("cloture"):
+        return f"lot clôturé ({plants} plant(s) obtenu(s))"
+    if plants <= 0:
+        if (lot.get("graines_semees") or 0) <= 0 and not leves:
+            return "quantité semée non notée, pas repiqué"
+        if leves is None:
+            return "non levé (aucune levée notée), pas repiqué"
+        if leves <= 0:
+            return "levée notée à zéro, pas repiqué"
+        return f"levé ({leves}), pas encore repiqué"
+    godets = int(lot.get("stock_residuel_godet") or 0)
+    suite = f"{godets} godet(s) encore en pépinière" if godets > 0 else "plus aucun godet en pépinière"
+    restantes = int(lot.get("graines_non_soldees") or 0)
+    if restantes > 0:
+        return (f"repiqué en partie : {plants} plant(s) mis en godet, {suite} ; {restantes} graine(s) semée(s) de ce "
+                "lot ne sont pas repiquées")
+    return f"repiqué : {plants} plant(s) mis en godet, {suite}"
+
+
+def semis_en_pleine_terre(db: Session, ctx: TenantContext, aujourd_hui: Optional[date] = None) -> list[dict]:
+    """[US-342] Les semis faits en pleine terre et pas terminés, avec leur levée : la liste des lots ne les porte pas.
+    La levée est celle qui cite le semis, sinon celle de la même culture et parcelle notée depuis."""
+    from datetime import date, datetime, timedelta
+
+    from app.services.recalage_calendrier import HORIZON_SERIE_JOURS
+    from database.models import Evenement, Parcelle
+
+    depuis = datetime.combine((aujourd_hui or date.today()) - timedelta(days=HORIZON_SERIE_JOURS), datetime.min.time())
+    gestes = (
+        db.query(Evenement, Parcelle)
+        .outerjoin(Parcelle, Evenement.parcelle_id == Parcelle.id)
+        .filter(Evenement.potager_id == ctx.potager_id, Evenement.culture.isnot(None), Evenement.date >= depuis,
+                Evenement.type_action.in_(("semis", "levee", "recolte", "fin_culture")))
+        .order_by(Evenement.date, Evenement.id)
+        .all()
+    )
+
+    def meme_ligne(semis, suite) -> bool:
+        return (suite.culture == semis.culture and suite.parcelle_id == semis.parcelle_id
+                and suite.date.date() >= semis.date.date())
+
+    sortie = []
+    for semis, parcelle in gestes:
+        if semis.type_action != "semis":
+            continue
+        if parcelle is None:
+            if semis.contexte_semis != "pleine_terre":
+                continue
+        elif parcelle.est_pepiniere:
+            continue
+        suites = [e for e, _ in gestes if e.type_action != "semis"
+                  and (e.origine_graines_id == semis.id or (e.origine_graines_id is None and meme_ligne(semis, e)))]
+        if any(e.type_action == "fin_culture" for e in suites):
+            continue
+        levee = next((e for e in suites if e.type_action == "levee"), None)
+        if levee is not None:
+            etat = f"levé le {levee.date.date().isoformat()}"
+        elif any(e.type_action == "recolte" for e in suites):
+            etat = "récolte déjà notée"
+        else:
+            etat = "non levé (aucune levée notée)"
+        sortie.append({
+            "culture": semis.culture, "variete": semis.variete, "date_semis": semis.date.date().isoformat(),
+            "quantite": semis.quantite, "unite": semis.unite,
+            "parcelle": parcelle.nom if parcelle is not None else None, "ou_en_est": etat,
+        })
+    return sortie

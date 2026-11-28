@@ -18,10 +18,10 @@ from typing import Any
 
 log = logging.getLogger("potager")
 
-_LOT = ("numero_lot", "culture", "variete", "date_semis", "graines_semees", "unite", "nb_leves", "plants_obtenus",
+_LOT = ("ou_en_est", "numero_lot", "culture", "variete", "date_semis", "graines_semees", "unite", "nb_leves", "plants_obtenus",
         "stock_residuel_godet", "graines_en_germination", "graines_non_soldees", "etat_germination",
         "date_dernier_geste")
-_LOT_CLOS = ("numero_lot", "culture", "variete", "date_semis", "plants_obtenus", "stock_residuel_godet",
+_LOT_CLOS = ("ou_en_est", "numero_lot", "culture", "variete", "date_semis", "plants_obtenus", "stock_residuel_godet",
              "date_cloture")
 _PARCELLE = ("nom", "superficie_m2", "exposition", "ensoleillement", "abri", "type_sol", "paillage",
              "type_pepiniere", "nb_rangs", "longueur_m", "occupation_pct", "cultures")
@@ -88,7 +88,26 @@ def _que_faire(donnees: dict) -> dict:
     return {k: v for k, v in donnees.items() if k != "aujourdhui"}
 
 
-_VUES = {"voir_pepiniere": _pepiniere, "voir_plan": _plan, "que_faire_maintenant": _que_faire}
+def _jour_meteo(jour: dict) -> dict:
+    return {k: v for k, v in jour.items() if k not in ("wmo_code", "emoji", "horizon_jours")}
+
+
+def _meteo(donnees: dict) -> dict:
+    """`previsions` répète les premiers jours de `previsions_etendues` ; codes et pictos ne se lisent pas."""
+    meteo = donnees.get("meteo")
+    if not isinstance(meteo, dict):
+        return donnees
+    court = _jour_meteo(meteo)
+    if court.get("previsions_etendues"):
+        court.pop("previsions", None)
+    for cle in ("previsions", "previsions_etendues"):
+        if court.get(cle):
+            court[cle] = [_jour_meteo(j) for j in court[cle]]
+    return {**donnees, "meteo": court}
+
+
+_VUES = {"voir_pepiniere": _pepiniere, "voir_plan": _plan, "que_faire_maintenant": _que_faire,
+         "voir_meteo": _meteo}
 
 
 def vue_du_modele(nom: str, contenu: str) -> str:
