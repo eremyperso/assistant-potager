@@ -58,3 +58,12 @@ def test_que_faire_ne_repete_pas_la_matiere_brute():
 def test_une_autre_lecture_un_refus_ou_un_message_passent_tels_quels():
     assert compaction.vue_du_modele("voir_stock", '{"a": null}') == '{"a": null}'
     assert compaction.vue_du_modele("voir_pepiniere", "Parcelle introuvable.") == "Parcelle introuvable."
+
+
+def test_le_juge_lit_la_meme_chose_que_le_compagnon():
+    from tools.jeu_evaluation import juge, trace
+
+    brut = json.dumps({"lots": [_lot(n) for n in range(1, 7)]}, ensure_ascii=False)
+    assert 6000 < len(brut) <= trace.LONGUEUR_RESULTAT_MAX  # la trace garde tout
+    assert juge.LONGUEUR_RESULTAT_JUGE == fil.RESULTAT_MAX_CARACTERES
+    assert juge.vue_du_modele is compaction.vue_du_modele

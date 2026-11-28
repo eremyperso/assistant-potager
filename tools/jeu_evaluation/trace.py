@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Optional
 
 #: Un résultat d'outil est tronqué dans la trace : elle sert à relire, pas à rejouer.
-LONGUEUR_RESULTAT_MAX = 4000
+LONGUEUR_RESULTAT_MAX = 20000
 
 
 def tronquer(texte: Any, longueur: int = LONGUEUR_RESULTAT_MAX) -> str:

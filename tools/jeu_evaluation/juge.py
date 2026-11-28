@@ -14,6 +14,8 @@ from datetime import date
 from typing import Any, Callable, Optional
 
 from tools.jeu_evaluation.jeu import Cas
+from app.services.compagnon.compaction import vue_du_modele
+from app.services.compagnon.fil import RESULTAT_MAX_CARACTERES
 from tools.jeu_evaluation.trace import TraceCas, tronquer
 
 #: Plus fort que Small 4, le modèle de référence mesuré. Large 3 refuse le glouton sans `top_p` (US-350) : le juge
@@ -100,7 +102,9 @@ class Verdict:
 
 
 #: Ce que le juge lit de chaque résultat d'outil : assez pour vérifier une affirmation, sans payer la trace entière.
-LONGUEUR_RESULTAT_JUGE = 1500
+#: Le juge lit ce que le compagnon a lu : même vue, même coupure (US-343). À 1 500 caractères, il déclarait
+#: « inventé » un lot qu'il n'avait pas vu (relecture G2, 27/11/2026).
+LONGUEUR_RESULTAT_JUGE = RESULTAT_MAX_CARACTERES
 
 
 def transcrire(cas: Cas, trace: TraceCas, jour: Optional[date] = None, jusqu_au_tour: Optional[int] = None) -> str:
@@ -128,7 +132,7 @@ def transcrire(cas: Cas, trace: TraceCas, jour: Optional[date] = None, jusqu_au_
                           + (" → refusé" if a.refus else ""))
             if a.resultat:
                 simule = " (simulé, rien n'est écrit)" if a.simule else ""
-                lignes.append(f"      rendu{simule} : {tronquer(a.resultat, LONGUEUR_RESULTAT_JUGE)}")
+                lignes.append(f"      rendu{simule} : {tronquer(vue_du_modele(a.nom, a.resultat), LONGUEUR_RESULTAT_JUGE)}")
         lignes.append(f"[Tour {t.rang}] Compagnon (lu par le jardinier) : {t.texte or '(rien)'}"
                       + (f"  [erreur : {t.erreur}]" if t.erreur else ""))
     return "\n".join(lignes)

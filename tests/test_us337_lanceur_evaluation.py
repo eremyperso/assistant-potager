@@ -828,9 +828,9 @@ def test_ca5_la_trace_garde_appels_arguments_resultats_texte_jetons_cache_latenc
 
 
 def test_ca5_un_resultat_d_outil_trop_long_est_tronque():
-    from tools.jeu_evaluation.trace import tronquer
+    from tools.jeu_evaluation.trace import LONGUEUR_RESULTAT_MAX, tronquer
 
-    assert "tronqué" in tronquer("x" * 5000) and tronquer("court") == "court"
+    assert "tronqué" in tronquer("x" * (LONGUEUR_RESULTAT_MAX + 1)) and tronquer("court") == "court"
 
 
 # ═════════════════════════════════════════════════════════════════════════════
