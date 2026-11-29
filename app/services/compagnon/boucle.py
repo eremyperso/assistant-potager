@@ -123,6 +123,8 @@ class TourBoucle:
     #: Les propositions rangées par ce tour (identifiants), dans l'ordre.
     propositions: list[int] = field(default_factory=list)
     avertissements: dict[int, list[str]] = field(default_factory=dict)
+    #: Réponses calculées par les lectures, que l'application écrit elle-même.
+    affichage: dict[str, str] = field(default_factory=dict)
     liens: list[dict] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
     #: Les messages du tour, tels que le fil les gardera (US-343 / CA1).
@@ -348,11 +350,43 @@ def _appel_ecrit(texte: str, tour: TourBoucle) -> bool:
             and bool(_APPEL_ECRIT.search(texte)))
 
 
+_PARLE_D_ARROSAGE = re.compile(r"\bar+os", re.IGNORECASE)
+INTRODUCTION_SEMIS = "Voici tes semis en cours :"
+
+
+def _retenir_l_affichage(appel: AppelBoucle, tour: TourBoucle) -> None:
+    """La réponse que la lecture a calculée. La météo ne compte que si le jardinier parle d'arrosage."""
+    donnees = appel.donnees
+    if appel.nom == "voir_pepiniere" and donnees.get("a_afficher"):
+        tour.affichage["semis"] = str(donnees["a_afficher"])
+    elif appel.nom == "voir_meteo" and (appel.arguments.get("dernier_arrosage")
+                                        or _PARLE_D_ARROSAGE.search(tour.phrase)):
+        texte = (donnees.get("arrosage") or {}).get("a_afficher")
+        if texte:
+            tour.affichage["arrosage"] = str(texte)
+
+
+def _composer(texte: str, tour: TourBoucle) -> str:
+    """Les chiffres et les dates calculés remplacent ceux du modèle (relectures du 28/11) : l'arrosage en entier ;
+    les semis sous une introduction, gardée seulement si elle ne chiffre rien."""
+    if tour.propositions:
+        return texte
+    if "arrosage" in tour.affichage:
+        return tour.affichage["arrosage"]
+    if "semis" in tour.affichage:
+        intro = texte.strip()
+        if not intro or len(intro) > 200 or "\n" in intro or re.search(r"\d", intro):
+            intro = INTRODUCTION_SEMIS
+        return f"{intro}\n\n{tour.affichage['semis']}"
+    return texte
+
+
 def _retenir(appel: AppelBoucle, tour: TourBoucle) -> None:
     """[CA5] Ce que le code ajoute au texte du modèle : la carte, la source, le lien."""
     donnees = appel.donnees if isinstance(appel.donnees, dict) else {}
     if appel.refus or not donnees:
         return
+    _retenir_l_affichage(appel, tour)
     if appel.nom.startswith(_PROPOSER) and isinstance(donnees.get("proposition"), int):
         pid = donnees["proposition"]
         if pid not in tour.propositions:
@@ -458,11 +492,11 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                     limite, getattr(ctx, "user_id", None), getattr(ctx, "potager_id", None), tour.outils)
         _abandonner()
         tour.texte = TEXTE_BORNE
-    elif not tour.texte:
+    elif not tour.texte and not tour.affichage:
         _abandonner()
         tour.texte = TEXTE_SANS_REPONSE
     else:
-        tour.texte = _sans_carte_annoncee(tour.texte, tour)
+        tour.texte = _composer(_sans_carte_annoncee(tour.texte, tour), tour)
     tour.messages.append({"role": "assistant", "content": tour.texte})
     log.info("[US-342] Tour du compagnon : %s étape(s), outils=%s, propositions=%s, jetons=%s (cache %s)",
              tour.etapes, tour.outils, tour.propositions, tour.tokens_in, tour.tokens_cache)

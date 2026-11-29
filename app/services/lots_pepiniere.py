@@ -423,6 +423,7 @@ def semis_en_pleine_terre(db: Session, ctx: TenantContext, aujourd_hui: Optional
         if any(e.type_action == "fin_culture" for e in suites):
             continue
         levee = next((e for e in suites if e.type_action == "levee"), None)
+        comptes = [e.quantite for e in suites if e.type_action == "levee" and e.quantite is not None]
         if levee is not None:
             etat = f"levé le {levee.date.date().isoformat()}"
         elif any(e.type_action == "recolte" for e in suites):
@@ -433,5 +434,64 @@ def semis_en_pleine_terre(db: Session, ctx: TenantContext, aujourd_hui: Optional
             "culture": semis.culture, "variete": semis.variete, "date_semis": semis.date.date().isoformat(),
             "quantite": semis.quantite, "unite": semis.unite,
             "parcelle": parcelle.nom if parcelle is not None else None, "ou_en_est": etat,
+            "levee_notee": levee is not None, "leves": sum(comptes) if comptes else None,
         })
     return sortie
+
+
+def _nombre_lu(valeur: float) -> str:
+    return f"{valeur:g}".replace(".", ",")
+
+
+def _jour_court(iso: Optional[str]) -> str:
+    return f"{iso[8:10]}/{iso[5:7]}" if iso else "date inconnue"
+
+
+def recap_des_semis(lots: list[dict], pleine_terre: list[dict]) -> str:
+    """[US-342] Les semis en cours, un par un, chiffrés par l'application (référence du porteur, 29/11) : lots non
+    clôturés dont la quantité semée est notée, et semis en pleine terre. Pas de total. Texte brut : le panneau ne
+    met pas en forme."""
+    fiches: list[tuple[str, str]] = []
+
+    def titre(semis: dict, ou: str) -> str:
+        nom = " ".join(x for x in (semis.get("culture"), semis.get("variete")) if x)
+        return f"{nom[:1].upper()}{nom[1:]}, {ou}, semé le {_jour_court(semis.get('date_semis'))}"
+
+    for lot in lots:
+        semees = float(lot.get("graines_semees") or 0)
+        if lot.get("cloture") or semees <= 0:
+            continue
+        unite = lot.get("unite") or "graines"
+        repiques = int(lot.get("plants_obtenus") or 0)
+        if unite in ("graines", "plants"):
+            leves = max(int(lot.get("nb_leves") or 0), repiques)
+            detail = (f"repiqués en godet : {repiques} · levés sur place : {leves - repiques} · "
+                      f"non levés : {_nombre_lu(max(semees - leves, 0))}")
+        else:
+            detail = f"repiqués en godet : {repiques} · levée non comptée (semis noté en {unite})"
+        ou = f"lot {lot.get('numero_lot')}, pépinière"
+        fiches.append((str(lot.get("date_semis") or ""),
+                       f"{titre(lot, ou)} : "
+                       f"{_nombre_lu(semees)} {unite}\n{detail}"))
+
+    for semis in pleine_terre:
+        quantite = float(semis.get("quantite") or 0)
+        if quantite <= 0:
+            continue
+        unite = semis.get("unite") or "graines"
+        leves = semis.get("leves")
+        if leves is not None and unite in ("graines", "plants"):
+            detail = f"levés : {_nombre_lu(leves)} · non levés : {_nombre_lu(max(quantite - leves, 0))}"
+        elif semis.get("levee_notee") or semis.get("ou_en_est") == "récolte déjà notée":
+            detail = semis["ou_en_est"]
+        elif unite in ("graines", "plants"):
+            detail = f"levés : 0 · non levés : {_nombre_lu(quantite)}"
+        else:
+            detail = "aucune levée notée"
+        ou = f"pleine terre ({semis['parcelle']})" if semis.get("parcelle") else "pleine terre"
+        fiches.append((str(semis.get("date_semis") or ""),
+                       f"{titre(semis, ou)} : {_nombre_lu(quantite)} {unite}\n{detail}"))
+
+    if not fiches:
+        return "Aucun semis en cours."
+    return "\n\n".join(texte for _, texte in sorted(fiches, key=lambda f: f[0], reverse=True))

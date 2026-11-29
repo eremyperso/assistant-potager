@@ -170,7 +170,7 @@ Sur téléphone, **Noter** est aussi au **centre de la barre basse** (Accueil, P
 
 À cette question, le compagnon lit la pluie tombée au potager ces sept derniers jours, la pluie prévue aujourd'hui et les trois jours suivants, et les arrosages notés depuis quatorze jours. Sans arrosage noté, il vous donne la pluie et vous demande quand vous avez arrosé pour la dernière fois ; répondez une date, ou que vous ne savez pas. Si l'historique de pluie est injoignable, il ne le remplace pas par zéro.
 
-La réponse commence par **oui** ou **non** : « Oui, arrose aujourd'hui », « Oui, tu peux arroser aujourd'hui, au plus tard le … » quand la période d'arrosage est ouverte, ou « Non, pas nécessaire aujourd'hui » suivi des dates.
+L'application écrit elle-même la réponse à partir de ses calculs. Elle commence par **oui** ou **non** : « Oui, arrose aujourd'hui », « Oui, tu peux arroser aujourd'hui, au plus tard le … » quand la période d'arrosage est ouverte, ou « Non, pas nécessaire aujourd'hui » suivi des dates.
 
 **La date du prochain arrosage** est calculée par l'application à partir de la dernière eau reçue : un arrosage, ou une pluie d'au moins 2 mm dans la journée, tombée ou prévue. Le délai dépend du besoin en eau écrit sur la fiche de la culture :
 

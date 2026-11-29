@@ -177,14 +177,19 @@ def _voir_pepiniere(db: Session, appel: AppelCapacite) -> dict:
     donnees = {
         "date": pepiniere["date_ref_effective"], "total_lots": pepiniere["total"],
         # Avant les lots : un résultat trop long est coupé par la fin.
-        "a_dire": ("Pour « me reste-t-il des semis ? » : reprends `ou_en_est` de chaque lot et de chaque semis en "
-                   "pleine terre ; sépare non levés, levés non repiqués, repiqués. Un lot repiqué en partie compte "
-                   "aussi dans les non repiqués."),
         "semis_en_pleine_terre": svc_lots.semis_en_pleine_terre(db, appel.ctx),
         "lots": [{**lot, "ou_en_est": svc_lots.ou_en_est(lot)} for lot in lots[:LOTS_MAX]],
         "resume": pepiniere["resume"],
         "pepinieres": pepiniere.get("pepinieres", []),
     }
+    if appel.arguments.get("bilan_des_semis"):
+        # En tête : un résultat trop long est coupé par la fin.
+        donnees = {
+            "a_afficher": svc_lots.recap_des_semis(lots, donnees["semis_en_pleine_terre"]),
+            "a_dire": ("`a_afficher` est la réponse calculée : le compagnon de l'application l'affiche lui-même, "
+                       "n'écris alors qu'une courte introduction sans aucun chiffre ; ailleurs, recopie-la telle quelle."),
+            **donnees,
+        }
     if len(lots) > LOTS_MAX:
         donnees["lots_non_rendus"] = len(lots) - LOTS_MAX
     if not lots:
@@ -391,6 +396,26 @@ def _prochain(db: Session, appel: AppelCapacite, meteo: dict, culture: str, arro
     return {"culture": culture, **sortie}
 
 
+QUESTION_DERNIER_ARROSAGE = "Quand as-tu arrosé pour la dernière fois ?"
+
+
+def _mm(valeur: float) -> str:
+    return f"{round(valeur, 1):g} mm".replace(".", ",")
+
+
+def _pluie_en_clair(donnees: dict) -> str:
+    """La pluie tombée et prévue, écrite par l'application : le modèle se trompait de jour (relecture du 28/11)."""
+    tombee = donnees["pluie_tombee"]
+    lignes = ["Pluie des derniers jours : non lue." if tombee.get("indisponible")
+              else f"Pluie tombée ces {JOURS_DE_PLUIE_PASSEE} derniers jours : {_mm(tombee['total_mm'])}."]
+    prevue = [("aujourd'hui", donnees.get("pluie_prevue_aujourd_hui_mm"))]
+    prevue += [(j.get("jour") or j.get("date"), j.get("pluie_mm")) for j in donnees["pluie_prevue_jours_suivants"]]
+    dits = [f"{jour} {_mm(mm)}" for jour, mm in prevue if mm is not None]
+    if dits:
+        lignes.append(f"Pluie prévue : {', '.join(dits)}.")
+    return "\n".join(lignes)
+
+
 def _arrosage(db: Session, appel: AppelCapacite, meteo: dict) -> dict:
     """« J'arrose ? » et « quand arroser ? » : la pluie tombée et prévue, les arrosages notés, puis la date du
     prochain. Sans arrosage noté, la question au jardinier d'abord (règle des 14 jours)."""
@@ -401,9 +426,8 @@ def _arrosage(db: Session, appel: AppelCapacite, meteo: dict) -> dict:
     gestes = _arrosages_notes(appel, culture, aujourdhui)
     tombee, passes = _pluie_tombee(db, appel)
     donnees = {
-        "a_dire": ("Quand `prochain_arrosage.phrase` est là, commence par elle, telle quelle. Dis la pluie tombée "
-                   "ces derniers jours, celle prévue aujourd'hui et les jours suivants (même nulle), puis le dernier "
-                   "arrosage."),
+        "a_dire": ("`a_afficher` est la réponse calculée : le compagnon de l'application l'affiche lui-même à la "
+                   "place de la tienne ; ailleurs, recopie-la telle quelle."),
         "aujourd_hui": aujourdhui.isoformat(),
         "pluie_tombee": tombee,
         "pluie_prevue_aujourd_hui_mm": meteo.get("precipitations"),
@@ -415,10 +439,10 @@ def _arrosage(db: Session, appel: AppelCapacite, meteo: dict) -> dict:
     }
     if not gestes and not declare and not inconnu:
         donnees["a_demander"] = (
-            f"Aucun arrosage noté depuis {JOURS_D_ARROSAGE} jours. Dans la même réponse : dis la pluie tombée et "
-            "prévue, puis demande « Quand as-tu arrosé pour la dernière fois ? ». Ne demande jamais « faut-il "
-            "arroser ? ». À sa réponse, rappelle voir_meteo avec `culture` et `dernier_arrosage` (date ISO, ou "
-            "« inconnu » s'il ne sait pas).")
+            f"Aucun arrosage noté depuis {JOURS_D_ARROSAGE} jours. Demande « {QUESTION_DERNIER_ARROSAGE} », jamais "
+            "« faut-il arroser ? ». À sa réponse, rappelle voir_meteo avec `culture` et `dernier_arrosage` (date "
+            "ISO, ou « inconnu » s'il ne sait pas).")
+        donnees["a_afficher"] = f"{_pluie_en_clair(donnees)}\n\n{QUESTION_DERNIER_ARROSAGE}"
         return donnees
     if not culture:
         donnees["pour_la_date"] = "Rappelle voir_meteo avec `culture` pour la date du prochain arrosage."
@@ -426,8 +450,11 @@ def _arrosage(db: Session, appel: AppelCapacite, meteo: dict) -> dict:
     connus = [date.fromisoformat(str(g["date"])[:10]) for g in gestes if g.get("date")]
     if declare:
         connus.append(declare)
-    donnees["prochain_arrosage"] = _prochain(
-        db, appel, meteo, culture, max(connus, default=None), passes, aujourdhui)
+    prochain = _prochain(db, appel, meteo, culture, max(connus, default=None), passes, aujourdhui)
+    donnees["prochain_arrosage"] = prochain
+    if prochain.get("phrase"):
+        lignes = [prochain["phrase"], prochain.get("conseil"), _pluie_en_clair(donnees)]
+        donnees["a_afficher"] = "\n\n".join(x for x in lignes if x)
     return donnees
 
 
@@ -593,8 +620,13 @@ enregistrer_capacite(Capacite(
     description=(
         "Lit la pépinière lot par lot (numéro, culture, emplacement, levée, échéances : à repiquer, à endurcir, "
         "prêts pour le plan) et les semis en pleine terre. C'est ici que se lit « ai-je encore des semis, ou "
-        "tout est repiqué ? ». Lecture seule."
+        "tout est repiqué ? » : passe alors `bilan_des_semis`. Lecture seule."
     ),
+    proprietes={"bilan_des_semis": {
+        "type": "boolean",
+        "description": ("Vrai pour toute question sur ce qu'il reste de semis, ce qui a levé ou non, ce qui est "
+                        "repiqué ou non : le détail chiffré est alors calculé et affiché par l'application."),
+    }},
     executer=_voir_pepiniere,
 ))
 enregistrer_capacite(Capacite(

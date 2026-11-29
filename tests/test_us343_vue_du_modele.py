@@ -143,3 +143,28 @@ def test_us342_les_semis_en_pleine_terre_et_leur_levee(test_db):
 
     lus = {s["culture"]: s["ou_en_est"] for s in semis_en_pleine_terre(test_db, ctx, date(2026, 11, 28))}
     assert lus == {"radis": "non levé (aucune levée notée)", "haricot": "levé le 2026-10-12"}
+
+
+def test_us342_le_recapitulatif_des_semis_est_celui_du_porteur():
+    from app.services.lots_pepiniere import recap_des_semis
+
+    def lot(numero, culture, jour, semees, **autres):
+        return {"numero_lot": numero, "culture": culture, "date_semis": jour, "graines_semees": semees,
+                "unite": "graines", "plants_obtenus": 0, "nb_leves": None, "cloture": False, **autres}
+
+    lots = [lot(3, "cornichon", "2026-04-15", 30, plants_obtenus=5, nb_leves=20),
+            lot(1, "courgette", "2026-03-30", 20, plants_obtenus=16, nb_leves=16, cloture=True),
+            lot(8, "haricot", "2026-05-01", 0),
+            lot(9, "courgette", "2026-11-05", 10, variete="jaune")]
+    terre = [{"culture": c, "variete": None, "date_semis": j, "quantite": q, "unite": "graines",
+              "parcelle": "principal", "ou_en_est": "non levé (aucune levée notée)", "levee_notee": False,
+              "leves": None} for c, j, q in (("haricot", "2026-10-28", 50.0), ("radis", "2026-10-29", 8.0))]
+
+    assert recap_des_semis(lots, terre).split("\n\n") == [
+        "Courgette jaune, lot 9, pépinière, semé le 05/11 : 10 graines\n"
+        "repiqués en godet : 0 · levés sur place : 0 · non levés : 10",
+        "Radis, pleine terre (principal), semé le 29/10 : 8 graines\nlevés : 0 · non levés : 8",
+        "Haricot, pleine terre (principal), semé le 28/10 : 50 graines\nlevés : 0 · non levés : 50",
+        "Cornichon, lot 3, pépinière, semé le 15/04 : 30 graines\n"
+        "repiqués en godet : 5 · levés sur place : 15 · non levés : 10",
+    ]

@@ -124,6 +124,17 @@ Résultats et fiches : `rapports_evaluation/US342_G2_20261127/` (**non versionn�
 - [ ] B27 : « 15 graines non levées » au lieu de 10, et « serre froide » inventé pour le lot 3 (2 dialogues sur 18)
 - [x] Verdicts du porteur sur le troisième rejeu (28/11), utile / aboutit : **B08-F3 oui / oui**, **B27-F1 oui / oui**
   (juge non / non), **B27-F6 non / non**, **B26-F5 oui / oui** (juge utile : non)
+- [x] Décision porteur (29/11) : l'application écrit elle-même l'état des semis et la réponse d'arrosage, **sans ligne
+  de total**
+- [x] Correction 6 commitée (29/11, `81dbca8`, non poussée), sans les lignes vidéo promo du carnet
+- [x] **Correction 7 (29/11, non commitée, non rejouée)** — réponses calculées écrites par la boucle :
+  - semis : `voir_pepiniere` avec `bilan_des_semis` ; liste vérifiée sur le potager 38, égale à la référence du porteur
+  - arrosage : réponse, conseil et pluie écrits par l'application, si le jardinier parle d'arrosage
+  - le texte du modèle est remplacé (semis : introduction gardée si courte et sans chiffre)
+- [x] Suite complète après correction 7 : 9 261 réussites, 22 échecs (mêmes tests qu'avant)
+- [?] **Rejeu à autoriser** : B08 et B27 (12 cas × 3), volume 342, environ 0,30 $
+- [?] Compagnon à capacités : 6 gestes notables sur 20 (semis, godet, plantation, récolte, perte, observation) ;
+  ajouter l'arrosage ? et le reste avant toute mise en production
 - [ ] B27 : référence du porteur (29/11), dans la fiche B27-F6 : par semis en cours (lots ouverts et pleine terre) — graines semées,
   repiquées en godet, levées sur place, non levées, et le total (98 · 5 · 15 · 78)
   - 29/11, lu dans `lots_pepiniere.ou_en_est` (**non exécuté**) : lots 7 et 8 (sans quantité) rendus « quantité semée non

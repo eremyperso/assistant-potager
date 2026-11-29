@@ -557,3 +557,29 @@ def test_us342_un_appel_encore_ecrit_ne_se_montre_pas():
     tour = _tour(modele, phrase="les limaces ont mangé des haricots")
 
     assert tour.texte == svc_boucle.TEXTE_APPEL_ECRIT and len(modele.appels) == 2
+
+
+@pytest.mark.parametrize("modele_ecrit, attendu", [
+    ("Voici où tu en es :", "Voici où tu en es :\n\nLISTE"),
+    ("Tu as 15 graines non levées.", svc_boucle.INTRODUCTION_SEMIS + "\n\nLISTE"),
+])
+def test_us342_les_semis_sont_ecrits_par_l_application(modele_ecrit, attendu):
+    modele = ModeleScripte(_reponse(_appel("voir_pepiniere", bilan_des_semis=True)), _reponse(texte=modele_ecrit))
+
+    tour = _tour(modele, ExecuteurEspion({"voir_pepiniere": {"a_afficher": "LISTE"}}), phrase="mes semis ?")
+
+    assert tour.texte == attendu and tour.messages[-1]["content"] == attendu
+
+
+@pytest.mark.parametrize("phrase, arguments, remplace", [
+    ("dois je arosé mes tomate", {}, True),
+    ("je ne sais pas", {"dernier_arrosage": "inconnu"}, True),
+    ("risque de gel pour mes tomates ?", {"culture": "tomate"}, False),
+])
+def test_us342_la_reponse_a_l_arrosage_est_ecrite_par_l_application(phrase, arguments, remplace):
+    modele = ModeleScripte(_reponse(_appel("voir_meteo", **arguments)), _reponse(texte="Aujourd'hui, dimanche."))
+    executer = ExecuteurEspion({"voir_meteo": {"arrosage": {"a_afficher": "Non, pas nécessaire."}}})
+
+    tour = _tour(modele, executer, phrase=phrase)
+
+    assert tour.texte == ("Non, pas nécessaire." if remplace else "Aujourd'hui, dimanche.")
