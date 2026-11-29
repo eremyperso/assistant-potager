@@ -1,3 +1,14 @@
+## [v3.148.1] — 2026-11-29
+
+### 🐛 Corrections
+- Toucher « Noter » ne déclenche plus le micro de lui-même quand le mode vocal est allumé : Gaston s'ouvre, et l'écoute commence au toucher du micro (US-324).
+
+### 🚀 Nouveautés
+- Ajoute dans « Mon compagnon », section « Voix », l'interrupteur « Ouvrir le micro quand je touche Noter », éteint par défaut et propre à l'appareil (US-324).
+
+### 🔧 Améliorations techniques
+- Amende le CA1 d'US-324 ; met à jour la fiche du corpus sur le compagnon et le guide utilisateur (US-099, US-324).
+
 ## [v3.148.0] — 2026-11-25
 
 ### ⚡ Performance
