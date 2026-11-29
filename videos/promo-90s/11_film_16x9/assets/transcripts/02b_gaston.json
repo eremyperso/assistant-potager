@@ -1,0 +1,32 @@
+[
+  {
+    "id": "w0",
+    "text": "C'est",
+    "start": 0,
+    "end": 0.32
+  },
+  {
+    "id": "w1",
+    "text": "préparé.",
+    "start": 0.32,
+    "end": 0.8
+  },
+  {
+    "id": "w2",
+    "text": "Tu",
+    "start": 0.96,
+    "end": 1.2
+  },
+  {
+    "id": "w3",
+    "text": "confirmes",
+    "start": 1.2,
+    "end": 1.6
+  },
+  {
+    "id": "w4",
+    "text": "?",
+    "start": 1.6,
+    "end": 1.68
+  }
+]

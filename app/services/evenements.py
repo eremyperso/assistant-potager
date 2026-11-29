@@ -132,7 +132,7 @@ class OrigineAmbigueError(EvenementInvalideError):
 
 
 class QuantiteManquanteError(EvenementInvalideError):
-    """[US-224] Perte de godet, vente ou mise en terre écrite sans nombre de plants.
+    """[US-224, US-342] Semis, perte de godet, vente ou mise en terre écrite sans nombre.
 
     Un tel événement ne fait bouger aucun stock (les sorties se calculent avec
     `int(quantite or 0)`) et ne rafraîchit pas le lot : le godet « perdu » reste en
@@ -149,6 +149,12 @@ class QuantiteManquanteError(EvenementInvalideError):
         }.get(
             action, "concernés",
         )
+        if action == "semis":   # [US-342] graines, sachets, mètres : pas forcément des plants
+            super().__init__(
+                "Quelle quantité as-tu semée ? Sans nombre, le semis ne peut pas être suivi — "
+                "redites la phrase avec la quantité (graines, plants, sachets, mètres)."
+            )
+            return
         if action == "levee":   # [US-212] un comptage, pas un mouvement de stock
             super().__init__(
                 "Combien de plants ont levé ? Une levée sans nombre ne dit rien — "
@@ -453,11 +459,13 @@ _ACTIONS_SOURCE_CULTURE = {"semis", "plantation", "mise_en_godet", "vendu", "per
 # culture est vide plutôt que silencieusement laissées passer.
 _ACTIONS_CULTURE_OBLIGATOIRE = _ACTIONS_SOURCE_CULTURE | {"recolte", "perte", "fin_culture"}   # [US-320]
 
-# [US-224] Actions de pépinière qui retirent des plants du stock : leur nombre est
-# obligatoire à la création (règle 9 de `valider_evenement`). `mise_en_godet` a le
+# [US-224] Gestes dont le nombre est obligatoire à la création (règle 9 de
+# `valider_evenement`) : sorties de pépinière et mise en terre, sans quoi le stock ne
+# bouge pas ; [US-342] semis, sans quoi le lot naît vide et se lit « en retard »
+# (#720 et #721, relecture du 28/11). `mise_en_godet` a le
 # sien (`nb_plants_godets`, contrôlé dans `creer_evenement_godet`) ; `deplacement` et
 # `cloture_lot` portent sur le lot entier, sans quantité par construction.
-_ACTIONS_QUANTITE_OBLIGATOIRE = {"perte_godet", "vendu", "plantation"}
+_ACTIONS_QUANTITE_OBLIGATOIRE = {"perte_godet", "vendu", "plantation", "semis"}
 
 
 def refuser_unite_implantation_en_pepiniere(
@@ -491,7 +499,7 @@ def _lot_deplacement_epuise(lot: dict) -> bool:
 
 
 def evenements_pepiniere_sans_quantite(db: Session, ctx: TenantContext) -> list[Evenement]:
-    """[US-224] Événements de pépinière écrits sans nombre de plants, du plus récent au
+    """[US-224, US-342] Semis et événements de pépinière écrits sans nombre, du plus récent au
     plus ancien — LECTURE SEULE, pour qu'ils soient corrigés à la main (`/corriger`).
 
     Ce sont les événements d'avant la règle 9 : une perte de godet, une vente ou une

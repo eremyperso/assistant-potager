@@ -1,0 +1,92 @@
+[
+  {
+    "id": "w0",
+    "text": "Tu",
+    "start": 0,
+    "end": 0.24
+  },
+  {
+    "id": "w1",
+    "text": "utilises",
+    "start": 0.24,
+    "end": 0.4
+  },
+  {
+    "id": "w2",
+    "text": "un",
+    "start": 0.48,
+    "end": 0.56
+  },
+  {
+    "id": "w3",
+    "text": "assistant",
+    "start": 0.56,
+    "end": 0.88
+  },
+  {
+    "id": "w4",
+    "text": "IA,",
+    "start": 0.88,
+    "end": 1.52
+  },
+  {
+    "id": "w5",
+    "text": "connecte-le",
+    "start": 1.68,
+    "end": 2.32
+  },
+  {
+    "id": "w6",
+    "text": "à",
+    "start": 2.32,
+    "end": 2.4
+  },
+  {
+    "id": "w7",
+    "text": "ton",
+    "start": 2.4,
+    "end": 2.56
+  },
+  {
+    "id": "w8",
+    "text": "potager",
+    "start": 2.56,
+    "end": 3.2
+  },
+  {
+    "id": "w9",
+    "text": "et",
+    "start": 3.28,
+    "end": 3.44
+  },
+  {
+    "id": "w10",
+    "text": "obtiens",
+    "start": 3.44,
+    "end": 3.76
+  },
+  {
+    "id": "w11",
+    "text": "tes",
+    "start": 3.76,
+    "end": 4
+  },
+  {
+    "id": "w12",
+    "text": "rapports",
+    "start": 4,
+    "end": 4.32
+  },
+  {
+    "id": "w13",
+    "text": "une",
+    "start": 4.32,
+    "end": 4.48
+  },
+  {
+    "id": "w14",
+    "text": "question.",
+    "start": 4.48,
+    "end": 4.72
+  }
+]

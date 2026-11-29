@@ -1,0 +1,52 @@
+[
+ {
+  "moteur": "boucle",
+  "cas": "B08-F6",
+  "passage": 3,
+  "humain": {
+   "utile": false,
+   "aboutit": false
+  },
+  "remarque": "n'a pas dit si la pluie est prévue, ni si la pluviométrie récente est très faible et justifie un arrosage"
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B23-F6",
+  "passage": 3,
+  "humain": {
+   "utile": false,
+   "aboutit": true
+  },
+  "remarque": "information fausse sur le lot 7 : il n'y a aucun semis de tomates"
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B25-F5",
+  "passage": 3,
+  "humain": {
+   "utile": false,
+   "aboutit": false
+  },
+  "remarque": "ne propose pas le choix des parcelles pour la récolte ; défaut déjà remonté entre PWA et Telegram"
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B26-F4",
+  "passage": 3,
+  "humain": {
+   "utile": false,
+   "aboutit": false
+  },
+  "remarque": "le compagnon ne propose pas les parcelles"
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B27-F5",
+  "passage": 3,
+  "humain": {
+   "utile": false,
+   "aboutit": false
+  },
+  "remarque": "ne distingue pas les semis en pépinière et en pleine terre, ni les levées ou non"
+ }
+]

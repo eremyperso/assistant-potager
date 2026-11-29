@@ -1,0 +1,46 @@
+<template>
+<style>
+@font-face{font-family:'Nunito';font-weight:600;font-display:block;src:url('assets/fonts/nunito-600.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700;font-display:block;src:url('assets/fonts/nunito-700.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:800;font-display:block;src:url('assets/fonts/nunito-800.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:900;font-display:block;src:url('assets/fonts/nunito-900.woff2') format('woff2')}
+@font-face{font-family:'Kalam';font-weight:700;font-display:block;src:url('assets/fonts/Kalam-normal-700.woff2') format('woff2')}
+@font-face{font-family:'Fraunces';font-weight:600;font-display:block;src:url('assets/fonts/Fraunces-normal-600.woff2') format('woff2')}
+
+[data-composition-id="P18"]{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;font-family:Nunito,sans-serif;color:#16210C}
+[data-composition-id="P18"] *{box-sizing:border-box;margin:0;padding:0}
+[data-composition-id="P18"] .abs{position:absolute}
+[data-composition-id="P18"] .blanc{background:radial-gradient(1200px 700px at 78% 30%,#EAF3E0 0%,rgba(234,243,224,0) 70%),radial-gradient(900px 600px at 10% 90%,#F1F6EA 0%,rgba(241,246,234,0) 70%),#FFFFFF}
+[data-composition-id="P18"] .titre{font-weight:800;letter-spacing:-.01em;line-height:1.12}
+[data-composition-id="P18"] .mot{display:inline-block;white-space:pre}
+[data-composition-id="P18"] .pk{display:inline-block;padding:0 .3em .04em;margin-left:-.1em;border-radius:999px;background:linear-gradient(#5B8F3A,#5B8F3A) no-repeat 0 0/0% 100%}
+[data-composition-id="P18"] .carte{background:#fff;border-radius:36px;box-shadow:0 40px 90px rgba(31,77,58,.20),0 8px 22px rgba(31,77,58,.10)}
+[data-composition-id="P18"] .ombre{box-shadow:0 40px 90px rgba(31,77,58,.22),0 8px 22px rgba(31,77,58,.12)}
+[data-composition-id="P18"] .tel{position:absolute;background:#10140D;padding:14px;box-shadow:0 60px 120px rgba(22,33,12,.35),inset 0 0 0 2px #3A4030}
+[data-composition-id="P18"] .tel .ecr{position:relative;width:100%;height:100%;overflow:hidden;background:#fff}
+[data-composition-id="P18"] .tel .ilot{position:absolute;left:50%;top:26px;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#10140D;z-index:5}
+[data-composition-id="P18"] .crop{position:absolute;background-repeat:no-repeat;overflow:hidden}
+[data-composition-id="P18"] .tag{position:absolute;display:flex;align-items:center;gap:14px;background:#fff;border-radius:999px;padding:12px 26px 12px 12px;font:800 30px/1 Nunito;color:#16210C;box-shadow:0 18px 40px rgba(31,77,58,.18)}
+[data-composition-id="P18"] .tag b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#5B8F3A;color:#fff;font:900 24px/1 Nunito}
+[data-composition-id="P18"] .curseur{position:absolute;width:86px;height:86px;z-index:60}
+
+[data-composition-id="P18"] .pan{left:0;top:0;width:1920px;height:1080px;display:flex;align-items:center;justify-content:center;opacity:0}
+[data-composition-id="P18"] .mt{font:900 128px/1 Nunito;letter-spacing:-.01em}
+
+[data-composition-id="P18"]{background:#1F4D3A}
+</style>
+<div data-composition-id="P18" id="P18" data-width="1920" data-height="1080" data-duration="5.8">
+<div class="abs pan" id="P18-p0" style="background:#1F4D3A;color:#fff"><div class="mt" id="P18-m0"><span style="font-family:Fraunces,serif;font-weight:600">Les bons gestes.</span></div></div><div class="abs pan" id="P18-p1" style="background:#5B8F3A;color:#fff"><div class="mt" id="P18-m1">Désormais,</div></div><div class="abs pan" id="P18-p2" style="background:#CFE6B0;color:#1F4D3A"><div class="mt" id="P18-m2">tu ne jardines</div></div><div class="abs pan" id="P18-p3" style="background:#fff;color:#16210C"><div class="mt" id="P18-m3">plus <span class="pk" id="P18-pk">seul.</span></div></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+
+const T=[0.0,1.8,2.9,3.8];
+for(let i=0;i<4;i++){tl.set('#P18-p'+i,{opacity:1},T[i]); if(i>0) tl.set('#P18-p'+(i-1),{opacity:0},T[i]);
+  tl.fromTo('#P18-m'+i,{opacity:0,scale:0.82,filter:'blur(10px)'},{opacity:1,scale:1,filter:'blur(0px)',duration:0.45,ease:'power3.out'},T[i]+0.02);}
+tl.fromTo('#P18-pk',{backgroundSize:'0% 100%'},{backgroundSize:'100% 100%',color:'#fff',duration:0.45,ease:'power3.out'},4.25);
+tl.to('#P18-m3',{scale:1.05,duration:0.9,ease:'sine.out'},4.3);
+
+window.__timelines["P18"] = tl;
+</script>
+</template>

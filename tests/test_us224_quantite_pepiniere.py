@@ -422,3 +422,39 @@ def test_audit_liste_les_evenements_sans_nombre_de_plants(test_db, ctx):
 
     assert {e.id for e in trouves} == {e.id for e in sans}
     assert test_db.query(Evenement).count() == 1 + len(sans) + len(avec)   # rien n'a été écrit
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# [US-342] Le semis aussi (relecture du 28/11 : #720 et #721, lots « en retard »)
+# ══════════════════════════════════════════════════════════════════════════════
+@pytest.mark.parametrize("quantite", [None, 0])
+def test_us342_un_semis_sans_quantite_est_refuse_a_l_ecriture(test_db, ctx, quantite):
+    parsed = {"action": "semis", "culture": "tomate", "quantite": quantite}
+
+    with pytest.raises(svc.QuantiteManquanteError) as erreur:
+        svc.creer_evenement_confirme(test_db, ctx, parsed, "semé des tomates", None)
+
+    assert "Quelle quantité as-tu semée" in str(erreur.value)
+    assert test_db.query(Evenement).filter(Evenement.type_action == "semis").count() == 0
+
+
+def test_us342_les_anciens_semis_sans_quantite_sont_signales(test_db, ctx):
+    vide = _semis(test_db, ctx, culture="tomate", graines=None)
+    _semis(test_db, ctx)
+
+    assert [e.id for e in svc.evenements_pepiniere_sans_quantite(test_db, ctx)] == [vide.id]
+
+
+@pytest.mark.parametrize("champs,raison", [
+    ({"graines_semees": 0}, "quantité semée non notée : corriger le semis au carnet"),
+    ({"graines_semees": 20, "cloture": True}, None),
+])
+def test_us342_ni_lot_vide_ni_lot_cloture_ne_sont_en_retard_de_repiquage(champs, raison):
+    from datetime import date
+
+    from app.services import echeances_lots as ech
+
+    delais = ech._Delais(godet=None, mise_en_terre=None)
+    echeance = ech._repiquage({"culture": "tomate", **champs}, date(2026, 4, 1), delais, date(2026, 11, 28))
+
+    assert echeance["etat"] is None and echeance["raison"] == raison

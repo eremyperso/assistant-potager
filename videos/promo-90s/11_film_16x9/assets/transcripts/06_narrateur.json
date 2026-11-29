@@ -1,0 +1,158 @@
+[
+  {
+    "id": "w0",
+    "text": "Le",
+    "start": 0,
+    "end": 0.24
+  },
+  {
+    "id": "w1",
+    "text": "soir,",
+    "start": 0.24,
+    "end": 0.96
+  },
+  {
+    "id": "w2",
+    "text": "fais",
+    "start": 0.96,
+    "end": 1.28
+  },
+  {
+    "id": "w3",
+    "text": "le",
+    "start": 1.28,
+    "end": 1.44
+  },
+  {
+    "id": "w4",
+    "text": "point",
+    "start": 1.44,
+    "end": 1.6
+  },
+  {
+    "id": "w5",
+    "text": "avec",
+    "start": 1.76,
+    "end": 1.92
+  },
+  {
+    "id": "w6",
+    "text": "lui.",
+    "start": 1.92,
+    "end": 2.32
+  },
+  {
+    "id": "w7",
+    "text": "Ce",
+    "start": 2.56,
+    "end": 2.72
+  },
+  {
+    "id": "w8",
+    "text": "que",
+    "start": 2.72,
+    "end": 2.88
+  },
+  {
+    "id": "w9",
+    "text": "tu",
+    "start": 2.88,
+    "end": 3.12
+  },
+  {
+    "id": "w10",
+    "text": "as",
+    "start": 3.12,
+    "end": 3.28
+  },
+  {
+    "id": "w11",
+    "text": "fait.",
+    "start": 3.28,
+    "end": 3.6
+  },
+  {
+    "id": "w12",
+    "text": "Ce",
+    "start": 3.84,
+    "end": 4
+  },
+  {
+    "id": "w13",
+    "text": "que",
+    "start": 4,
+    "end": 4.08
+  },
+  {
+    "id": "w14",
+    "text": "tu",
+    "start": 4.08,
+    "end": 4.24
+  },
+  {
+    "id": "w15",
+    "text": "as",
+    "start": 4.24,
+    "end": 4.4
+  },
+  {
+    "id": "w16",
+    "text": "récolté.",
+    "start": 4.4,
+    "end": 5.36
+  },
+  {
+    "id": "w17",
+    "text": "Et",
+    "start": 5.36,
+    "end": 5.6
+  },
+  {
+    "id": "w18",
+    "text": "si",
+    "start": 5.6,
+    "end": 5.68
+  },
+  {
+    "id": "w19",
+    "text": "le",
+    "start": 5.84,
+    "end": 5.92
+  },
+  {
+    "id": "w20",
+    "text": "gèle",
+    "start": 5.92,
+    "end": 6.32
+  },
+  {
+    "id": "w21",
+    "text": "jeudi,",
+    "start": 6.4,
+    "end": 7.12
+  },
+  {
+    "id": "w22",
+    "text": "il",
+    "start": 7.12,
+    "end": 7.36
+  },
+  {
+    "id": "w23",
+    "text": "te",
+    "start": 7.36,
+    "end": 7.52
+  },
+  {
+    "id": "w24",
+    "text": "prévient",
+    "start": 7.52,
+    "end": 8
+  },
+  {
+    "id": "w25",
+    "text": "avant.",
+    "start": 8,
+    "end": 8.16
+  }
+]

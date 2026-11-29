@@ -259,6 +259,62 @@ class TestCA5Perte:
                                    parcelle="Planche Est"))["stock"]
         assert stock == "Pieds actifs : 37 → 40."
 
+    def test_us342_plantation_sans_parcelle_demande_la_parcelle(self, client, fabrique, ecrivain, mesanges):
+        """[US-342] Relecture du 26/11 : la parcelle se demande, avec la liste ; `sans_parcelle` passe outre."""
+        donnees = _donnees(_proposer(client, ecrivain, type="plantation", culture="fève", quantite=3, unite="plants"))
+        assert donnees["proposition"] is None and donnees["question"] == "Sur quelle parcelle ? Planche Est."
+        assert _nb(fabrique, Proposition) == 0
+        assert _donnees(_proposer(client, ecrivain, type="plantation", culture="fève", quantite=3, unite="plants",
+                                  sans_parcelle=True))["proposition"]
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# [US-342] Récolte et perte : la parcelle se déduit ou se choisit (relecture du 28/11)
+# ═════════════════════════════════════════════════════════════════════════════
+class TestParcelleRecoltePerte:
+
+    @staticmethod
+    def _ajouter(fabrique, parcelle):
+        from datetime import datetime
+
+        with fabrique() as db:
+            potager = db.query(Parcelle).first().potager_id
+            ident = None
+            if parcelle:
+                autre = Parcelle(nom=parcelle, nom_normalise=parcelle.lower().replace(" ", ""), potager_id=potager)
+                db.add(autre)
+                db.flush()
+                ident = autre.id
+            db.add(Evenement(type_action="plantation", culture="fève", quantite=5, unite="plants",
+                             parcelle_id=ident, potager_id=potager, date=datetime.now()))
+            db.commit()
+
+    def test_us342_une_seule_parcelle_est_posee_sur_la_carte(self, client, ecrivain, mesanges):
+        for geste in (dict(type="recolte", quantite=1, unite="kg"), dict(type="perte", quantite=1, unite="plants")):
+            donnees = _donnees(_proposer(client, ecrivain, culture="fèves", **geste))
+            assert donnees["recapitulatif"][0]["parcelle"] == "Planche Est"
+            assert donnees["recapitulatif"][0]["culture"] == "fève"
+
+    def test_us342_deux_parcelles_la_question_les_nomme(self, client, fabrique, ecrivain, mesanges):
+        self._ajouter(fabrique, "Planche Nord")
+        for sans in (False, True):  # « Sans parcelle » ne désigne rien ici : la question revient
+            donnees = _donnees(_proposer(client, ecrivain, type="perte", culture="fève", quantite=1, unite="plants",
+                                         sans_parcelle=sans))
+            assert donnees["proposition"] is None
+            assert donnees["question"] == "Sur quelle parcelle ? Planche Est, Planche Nord."
+        assert _nb(fabrique, Proposition) == 0
+        dite = _donnees(_proposer(client, ecrivain, type="perte", culture="fève", quantite=1, unite="plants",
+                                  parcelle="Planche Nord"))
+        assert dite["recapitulatif"][0]["parcelle"] == "Planche Nord"
+
+    def test_us342_parcelle_et_sans_parcelle_le_choix_est_offert(self, client, fabrique, ecrivain, mesanges):
+        self._ajouter(fabrique, None)
+        recolte = dict(type="recolte", culture="fève", quantite=1, unite="kg")
+        question = _donnees(_proposer(client, ecrivain, **recolte))["question"]
+        assert question == "Sur quelle parcelle ? Planche Est, Sans parcelle."
+        choisi = _donnees(_proposer(client, ecrivain, sans_parcelle=True, **recolte))
+        assert choisi["proposition"] and choisi["recapitulatif"][0]["parcelle"] is None
+
 
 # ═════════════════════════════════════════════════════════════════════════════
 # CA6 — Parcelle inconnue : jamais créée, noms proches, aucune proposition
@@ -285,7 +341,7 @@ class TestCA7Controles:
 
     def test_us292_semis_sans_quantite_revient_avec_la_question(self, client, fabrique, ecrivain, mesanges):
         donnees = _donnees(_proposer(client, ecrivain, type="semis", culture="fève"))
-        assert donnees["proposition"] is None and "Quelle quantité" in donnees["question"]
+        assert donnees["proposition"] is None and donnees["question"] == "Combien de graines de fève as-tu semées ?"
         assert _nb(fabrique, Proposition) == 0
 
     def test_us292_date_future_refusee(self, client, fabrique, ecrivain, mesanges):
@@ -358,6 +414,12 @@ class TestCA8Confirmer:
         premiere = self._proposition(client, ecrivain)
         self._proposition(client, ecrivain)
         assert "Remplacée" in _refus(_appeler(client, ecrivain, "confirmer_proposition", {"proposition": premiere}))
+
+    def test_us342_la_carte_remplacee_est_dite(self, client, ecrivain, mesanges):
+        un = _donnees(_proposer(client, ecrivain, type="semis", culture="fève", quantite=4, unite="rangs"))
+        deux = _donnees(_proposer(client, ecrivain, type="semis", culture="fève", quantite=3, unite="rangs"))
+        assert "remplace" not in un
+        assert (deux["remplace"]["quantite"], deux["recapitulatif"][0]["quantite"]) == (4, 3)
 
     def test_us292_confirmer_vise_le_potager_de_la_proposition(self, client, fabrique, jardin, ecrivain, mesanges):
         ident = self._proposition(client, ecrivain)
@@ -542,3 +604,63 @@ def test_us292_gherkin_encore_un_kilo_de_feves(client, fabrique, jardin, cumul_0
     (carte,) = [c for c in echange_pwa.cartes_traitees(_ctx(jardin)) if c["id"] == donnees["proposition"]]
     assert carte["etat_dit"].startswith("✅ Confirmé")
     assert telegram.edites[-1][2].startswith("✅ Confirmé")
+
+
+@pytest.mark.parametrize("culture,variete,mal_ecrite", [
+    ("haricot", "aricot", True), ("haricots", "haricot", True), ("tomate", "marmande", False),
+    ("haricot", "vert", False),
+])
+def test_us342_une_faute_de_frappe_n_est_pas_une_variete(culture, variete, mal_ecrite):
+    from app.services.capacites.ecritures import _est_la_culture_mal_ecrite
+
+    assert _est_la_culture_mal_ecrite(culture, variete) is mal_ecrite
+
+
+def test_us342_une_variete_inconnue_ne_prive_pas_de_la_question_de_parcelle(monkeypatch):
+    from app.services import parcelles as svc_parcelles
+    from app.services.capacites import ecritures
+
+    monkeypatch.setattr(svc_parcelles, "lieux_de_la_culture", lambda db, ctx, culture, variete=None:
+                        (None, [], False) if variete else ("haricot", ["nord", "planche légumes"], False))
+    for variete in ("aricot", "inconnue au carnet"):
+        item = {"action": "recolte", "culture": "haricot", "variete": variete}
+        assert ecritures._parcelle_de_la_culture(None, None, item, {}) == "Sur quelle parcelle ? nord, planche légumes."
+
+
+@pytest.mark.parametrize("precision", [{}, {"parcelle": "Planche Est"}, {"culture": "fève"}])
+def test_us342_un_arrosage_se_propose_et_se_confirme(client, fabrique, ecrivain, mesanges, precision):
+    donnees = _donnees(_proposer(client, ecrivain, type="arrosage", **precision))
+    assert donnees["proposition"] and _nb(fabrique, Evenement, type_action="arrosage") == 0
+
+    _donnees(_appeler(client, ecrivain, "confirmer_proposition", {"proposition": donnees["proposition"]}))
+
+    with fabrique() as db:
+        (ecrit,) = db.query(Evenement).filter_by(type_action="arrosage").all()
+        assert ecrit.culture == precision.get("culture")
+        assert ecrit.parcelle_id == (mesanges["planche"] if "parcelle" in precision else None)
+
+
+def test_us342_les_autres_gestes_exigent_toujours_la_culture(client, ecrivain, mesanges):
+    assert "Précise la culture" in _refus(_proposer(client, ecrivain, type="observation", note="pucerons"))
+
+
+def test_us342_une_fin_de_culture_se_propose_et_se_confirme(client, fabrique, ecrivain, mesanges):
+    donnees = _donnees(_proposer(client, ecrivain, type="fin_culture", culture="fève"))
+    assert donnees["proposition"] and "sort du potager" in donnees["stock"]
+    assert donnees["recapitulatif"][0]["parcelle"] == "Planche Est"   # un seul endroit : posé d'office
+
+    _donnees(_appeler(client, ecrivain, "confirmer_proposition", {"proposition": donnees["proposition"]}))
+
+    with fabrique() as db:
+        (fin,) = db.query(Evenement).filter_by(type_action="fin_culture").all()
+        assert (fin.culture, fin.quantite, fin.parcelle_id) == ("fève", 37, mesanges["planche"])
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# Relecture du 29/11 — « mis en terre » : un semis quand ce sont des graines
+# ═════════════════════════════════════════════════════════════════════════════
+@pytest.mark.parametrize("unite, action", [("graines", "semis"), ("plants", "plantation")])
+def test_us342_mise_en_terre_selon_l_unite(unite, action):
+    item = {"action": "plantation", "culture": "haricot", "quantite": 30, "unite": unite}
+    svc_ecritures.requalifier_mise_en_terre(None, 1, item)  # l'unité dite suffit : aucune lecture
+    assert item["action"] == action

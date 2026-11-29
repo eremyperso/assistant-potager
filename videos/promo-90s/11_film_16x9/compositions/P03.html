@@ -1,0 +1,74 @@
+<template>
+<style>
+@font-face{font-family:'Nunito';font-weight:600;font-display:block;src:url('assets/fonts/nunito-600.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700;font-display:block;src:url('assets/fonts/nunito-700.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:800;font-display:block;src:url('assets/fonts/nunito-800.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:900;font-display:block;src:url('assets/fonts/nunito-900.woff2') format('woff2')}
+@font-face{font-family:'Kalam';font-weight:700;font-display:block;src:url('assets/fonts/Kalam-normal-700.woff2') format('woff2')}
+@font-face{font-family:'Fraunces';font-weight:600;font-display:block;src:url('assets/fonts/Fraunces-normal-600.woff2') format('woff2')}
+
+[data-composition-id="P03"]{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;font-family:Nunito,sans-serif;color:#16210C}
+[data-composition-id="P03"] *{box-sizing:border-box;margin:0;padding:0}
+[data-composition-id="P03"] .abs{position:absolute}
+[data-composition-id="P03"] .blanc{background:radial-gradient(1200px 700px at 78% 30%,#EAF3E0 0%,rgba(234,243,224,0) 70%),radial-gradient(900px 600px at 10% 90%,#F1F6EA 0%,rgba(241,246,234,0) 70%),#FFFFFF}
+[data-composition-id="P03"] .titre{font-weight:800;letter-spacing:-.01em;line-height:1.12}
+[data-composition-id="P03"] .mot{display:inline-block;white-space:pre}
+[data-composition-id="P03"] .pk{display:inline-block;padding:0 .3em .04em;margin-left:-.1em;border-radius:999px;background:linear-gradient(#5B8F3A,#5B8F3A) no-repeat 0 0/0% 100%}
+[data-composition-id="P03"] .carte{background:#fff;border-radius:36px;box-shadow:0 40px 90px rgba(31,77,58,.20),0 8px 22px rgba(31,77,58,.10)}
+[data-composition-id="P03"] .ombre{box-shadow:0 40px 90px rgba(31,77,58,.22),0 8px 22px rgba(31,77,58,.12)}
+[data-composition-id="P03"] .tel{position:absolute;background:#10140D;padding:14px;box-shadow:0 60px 120px rgba(22,33,12,.35),inset 0 0 0 2px #3A4030}
+[data-composition-id="P03"] .tel .ecr{position:relative;width:100%;height:100%;overflow:hidden;background:#fff}
+[data-composition-id="P03"] .tel .ilot{position:absolute;left:50%;top:26px;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#10140D;z-index:5}
+[data-composition-id="P03"] .crop{position:absolute;background-repeat:no-repeat;overflow:hidden}
+[data-composition-id="P03"] .tag{position:absolute;display:flex;align-items:center;gap:14px;background:#fff;border-radius:999px;padding:12px 26px 12px 12px;font:800 30px/1 Nunito;color:#16210C;box-shadow:0 18px 40px rgba(31,77,58,.18)}
+[data-composition-id="P03"] .tag b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#5B8F3A;color:#fff;font:900 24px/1 Nunito}
+[data-composition-id="P03"] .curseur{position:absolute;width:86px;height:86px;z-index:60}
+
+[data-composition-id="P03"] .rond3{left:960px;top:540px;width:2400px;height:2400px;margin:-1200px 0 0 -1200px;border-radius:50%;background:#fff}
+[data-composition-id="P03"] .med{left:960px;top:400px;width:340px;height:340px;margin:-170px 0 0 -170px}
+[data-composition-id="P03"] .tr{stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+[data-composition-id="P03"] .logo{left:0;right:0;top:620px;text-align:center;font:600 104px/1 Fraunces,serif;color:#1F4D3A;letter-spacing:-.01em}
+[data-composition-id="P03"] .sous{left:0;right:0;top:770px;text-align:center;font:700 44px/1 Nunito;color:#56634A}
+[data-composition-id="P03"] .sous b{background:#5B8F3A;color:#fff;border-radius:999px;padding:0 .3em .05em}
+
+[data-composition-id="P03"]{background:transparent}
+</style>
+<div data-composition-id="P03" id="P03" data-width="1920" data-height="1080" data-duration="2.4">
+
+<div class="abs rond3" id="P03-in"></div>
+<div class="abs med" id="P03-med"><svg viewBox="0 0 200 200" width="100%" height="100%">
+<g class="anneau" style="transform-origin:100px 100px"><path class="tr" pathLength="1" d="M160.4 172 A94 94 0 1 1 183 144.1 L186 192 Z" fill="none" stroke="#1F4D3A" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></g>
+<circle class="tr" pathLength="1" cx="100" cy="100" r="85" fill="none" stroke="#1F4D3A" stroke-width="2"/>
+<path class="tr sil" pathLength="1" d="M44 142 Q100 124 156 142" fill="none" stroke="#9E4524" stroke-width="6" stroke-linecap="round"/>
+<path class="tr sil" pathLength="1" d="M54 158 Q100 142 146 158" fill="none" stroke="#9E4524" stroke-width="6" stroke-linecap="round"/>
+<path class="tr sil" pathLength="1" d="M68 172 Q100 160 132 172" fill="none" stroke="#9E4524" stroke-width="6" stroke-linecap="round"/>
+<path class="tr tige" pathLength="1" d="M100 130 C100 112 100 98 100 86" fill="none" stroke="#1F4D3A" stroke-width="6" stroke-linecap="round"/>
+<path class="f1" d="M100 104 C80 104 64 92 62 70 C84 70 98 82 100 104 Z" fill="#1F4D3A" style="transform-origin:100px 104px"/>
+<path class="f2" d="M100 90 C100 64 118 46 144 44 C146 70 128 90 100 90 Z" fill="#5B8F3A" style="transform-origin:100px 90px"/>
+</svg></div>
+<div class="abs logo" id="P03-logo"><span class="mot">L</span><span class="mot">e</span><span class="mot">s</span><span class="mot">&nbsp;</span><span class="mot">b</span><span class="mot">o</span><span class="mot">n</span><span class="mot">s</span><span class="mot">&nbsp;</span><span class="mot">g</span><span class="mot">e</span><span class="mot">s</span><span class="mot">t</span><span class="mot">e</span><span class="mot">s</span></div>
+<div class="abs sous" id="P03-sous">c'est <b>l'inverse</b></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+
+tl.fromTo('#P03-in',{scale:0},{scale:1,duration:0.45,ease:'power3.inOut'},0);
+tl.set('#P03-med .anneau .tr, #P03-med circle.tr',{opacity:1},0.06);
+tl.set('#P03-med .sil',{opacity:1},0.4);
+tl.set('#P03-med .tige',{opacity:1},0.55);
+tl.fromTo('#P03-med',{scale:0.5,rotation:-90},{scale:1,rotation:0,duration:1.0,ease:'power3.out'},0.05);
+tl.to('#P03-med .anneau .tr',{strokeDashoffset:0,duration:0.9,ease:'power2.inOut'},0.05);
+tl.fromTo('#P03-med .anneau',{rotation:-200},{rotation:0,duration:1.1,ease:'power3.out'},0.05);
+tl.to('#P03-med circle.tr',{strokeDashoffset:0,duration:0.7,ease:'power2.inOut'},0.15);
+tl.to('#P03-med .sil',{strokeDashoffset:0,duration:0.45,stagger:0.1,ease:'power2.out'},0.4);
+tl.to('#P03-med .tige',{strokeDashoffset:0,duration:0.35,ease:'power2.out'},0.55);
+tl.fromTo('#P03-med .f1',{scale:0},{scale:1,duration:0.45,ease:'back.out(2.2)'},0.75);
+tl.fromTo('#P03-med .f2',{scale:0},{scale:1,duration:0.45,ease:'back.out(2.2)'},0.85);
+tl.fromTo('#P03-logo .mot',{opacity:0,y:40},{opacity:1,y:0,duration:0.4,stagger:0.03,ease:'power3.out'},0.55);
+tl.fromTo('#P03-sous',{opacity:0,y:20},{opacity:1,y:0,duration:0.4,ease:'power3.out'},1.25);
+tl.to('#P03-med',{rotation:8,duration:1.2,ease:'sine.inOut'},1.1);
+
+
+window.__timelines["P03"] = tl;
+</script>
+</template>

@@ -1,0 +1,20 @@
+# Rendus et caches HyperFrames (régénérables)
+08_film/renders/
+08_film/.hyperframes/
+08_film/.thumbnails/
+08_film/.waveform-cache/
+08_film/.media/
+08_film/node_modules/
+08_film/assets/audio/*.wav.proxy*
+# Prises de voix non retenues, aperçus de planches
+03_voix/prises/
+05_planches/**/apercus/
+# Musique tirée d'un fichier hors dépôt (trop lourde)
+08_film/assets/audio/musique.wav
+# Captures réelles de l'app (régénérables : captures/semer_jeu_de_donnees.py + lancer_api_figee.py)
+05_planches/captures/png/
+08_film/assets/cap/
+08_film/renders_log.txt
+11_film_16x9/renders/
+11_film_16x9/assets/cap/
+11_film_16x9/renders_log.txt

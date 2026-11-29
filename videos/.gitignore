@@ -1,0 +1,33 @@
+# Film 1 min : gardé en local uniquement (décision du porteur, 29/11/2026)
+promo-30s/
+
+# Outils : environnement Python et caches
+outils/.venv/
+outils/__pycache__/
+
+# On ne versionne que la fabrication des montages, jamais les médias produits ou téléchargés
+# (voix, musique, bruitages, captures, aperçus, rendus) : trop lourds, régénérables ou hors dépôt
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+
+# Caches et historiques HyperFrames
+.hyperframes/
+.thumbnails/
+.waveform-cache/
+.media/
+node_modules/
+renders/
+renders_log.txt
+
+# Transcriptions automatiques créées par l application HyperFrames
+*.transcript.json

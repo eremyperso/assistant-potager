@@ -1,0 +1,170 @@
+"""
+app/services/compagnon/reponses_ecrites.py — Les autres réponses que l'application écrit [US-342]
+===================================================================================================
+
+Relecture du porteur du 29/11/2026, même principe que l'arrosage et la saison :
+
+- une demande **trop vague** (« ajouter parcelle ») : on demande ce qu'il veut, sans appeler le modèle ;
+- une **carte qui en remplace une autre** : la réponse dit qu'elle corrige, et que l'ancienne est annulée ;
+- une culture **sans fiche de conseils** : ce que le référentiel sait, et comment le compléter, sans question ;
+- une **carte** : la phrase qui l'accompagne vient du récapitulatif, jamais du modèle (« J'ai noté » avant l'accord) ;
+- « **comment ajouter une parcelle ?** » : la marche à suivre, sans lien ni modèle ;
+- le texte du modèle perd ses **conseils généraux** et ses chiffres de culture qu'aucune source ne porte.
+
+Module pur : ni base, ni réseau, ni modèle.
+"""
+from __future__ import annotations
+
+import re
+from typing import Optional
+
+from unidecode import unidecode
+
+from app.services.compagnon.reponse_saison import culture_dite
+
+# ── Demande trop vague ───────────────────────────────────────────────────────
+_PARCELLE_VAGUE = re.compile(
+    r"^\s*(?:ajout|ajouter|ajoute|creer|cree|nouvelle)(?: une?| d'une)?(?: nouvelle)? parcelle\s*[.!?]*\s*$")
+QUESTION_PARCELLE = "Tu veux ajouter une nouvelle parcelle à ton potager, ou savoir comment on en crée une ?"
+
+
+def demande_vague(phrase: str) -> Optional[str]:
+    """La question à poser quand la phrase nomme une fonction sans dire si l'on veut l'utiliser ou la comprendre."""
+    texte = unidecode(phrase or "").lower().replace("’", "'")
+    return QUESTION_PARCELLE if _PARCELLE_VAGUE.match(texte) else None
+
+
+# ── Une carte en remplace une autre ──────────────────────────────────────────
+def _nombre(valeur) -> str:
+    return str(int(valeur)) if isinstance(valeur, float) and valeur.is_integer() else str(valeur)
+
+
+def _quantite(carte: dict) -> str:
+    return " ".join(_nombre(v) for v in (carte.get("quantite"), carte.get("unite")) if v not in (None, ""))
+
+
+def annonce_de_remplacement(ancienne: dict, nouvelle: dict) -> Optional[str]:
+    """`None` si rien ne change. Même geste sur la même culture : on dit ce qui est corrigé ; sinon on dit quelle
+    carte tombe."""
+    champs = ("geste", "culture", "variete", "parcelle", "quantite", "unite", "date")
+    if all(ancienne.get(c) == nouvelle.get(c) for c in champs):
+        return None
+    if (ancienne.get("geste"), ancienne.get("culture")) != (nouvelle.get("geste"), nouvelle.get("culture")):
+        resume = ancienne.get("resume") or " · ".join(str(ancienne[c]) for c in ("geste", "culture") if ancienne.get(c))
+        return (f"Cette carte remplace la précédente ({resume}), qui est annulée : rien n'est noté pour elle. "
+                "Confirme la nouvelle carte.")
+    changements = []
+    if _quantite(ancienne) != _quantite(nouvelle):
+        changements.append(f"{_quantite(nouvelle) or 'sans quantité'} au lieu de {_quantite(ancienne) or 'rien'}")
+    for champ, nom in (("parcelle", "parcelle"), ("variete", "variété"), ("date", "date")):
+        if ancienne.get(champ) != nouvelle.get(champ):
+            avant = f" au lieu de {ancienne[champ]}" if ancienne.get(champ) else ""
+            changements.append(f"{nom} {nouvelle.get(champ) or 'non précisée'}{avant}")
+    return f"Je corrige : {', '.join(changements)}. La première carte est annulée. Confirme la nouvelle."
+
+
+# ── Culture sans fiche de conseils ───────────────────────────────────────────
+_VEUT_CULTIVER = re.compile(r"\bcultiv|\bconseils?\b|\bfaire pousser\b|\bcomment\b.{0,30}\b(?:plant|sem)")
+_PHASES = {"semis_pepiniere": ("Semer en pépinière", "pepiniere"), "semis_pleine_terre": ("Semer en place", "pleine_terre"),
+           "plantation": ("Planter", "plantation"), "recolte": ("Récolter", "recolte")}
+_ETAPES = {"levee": "Levée", "recolte": "Du semis à la récolte", "repiquage": "Du semis au repiquage",
+           "plantation_recolte": "De la plantation à la récolte"}
+
+
+def fiche_absente(phrase: str, donnees: dict) -> Optional[str]:
+    """La réponse à « comment cultiver X ? » quand X n'a pas de fiche : le référentiel, puis la façon de compléter."""
+    referentiel = donnees.get("referentiel") or {}
+    culture = str(referentiel.get("culture") or donnees.get("culture") or "")
+    texte = unidecode(phrase or "").lower()
+    if not (donnees.get("fiche_absente") and culture and _VEUT_CULTIVER.search(texte) and culture_dite(phrase, culture)):
+        return None
+    lignes = [f"- Famille : {referentiel['famille']}"] if referentiel.get("famille") else []
+    lignes += [f"- {_PHASES[f['phase']][0]} : {f['fenetre']}" for f in referentiel.get("fenetres") or []
+               if f.get("phase") in _PHASES and f.get("fenetre") not in (None, "", "—")]
+    lignes += [f"- {_ETAPES[d['etape']]} : {d['duree']}" for d in referentiel.get("durees") or []
+               if d.get("etape") in _ETAPES and d.get("duree") and d["duree"] not in ("non renseigné", "—")]
+    blocs = [f"L'application n'a pas de fiche de conseils pour cette culture : {culture}."]
+    blocs.append("Voici ce que son référentiel en sait pour ta zone :\n" + "\n".join(lignes) if lignes
+                 else "Son référentiel n'a ni période ni durée pour ta zone.")
+    commande = culture.replace(" ", "-")
+    blocs.append("Pour compléter ses périodes et ses durées, tape dans Telegram :\n"
+                 f"/calendrier fenetre {commande} pleine_terre mars-mai (période)\n"
+                 f"/calendrier duree {commande} levee 5-10 (durée en jours)\n"
+                 "Les valeurs ci-dessus sont des exemples : mets les tiennes.")
+    return "\n\n".join(blocs)
+
+
+# ── La carte ─────────────────────────────────────────────────────────────────
+_DATE_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+
+
+def phrase_de_carte(recapitulatif: list) -> Optional[str]:
+    """Ce qui est préparé, tel que la carte le porte, et que rien n'est noté avant la confirmation."""
+    lignes = [_DATE_ISO.sub(r"le \3/\2/\1", str(l["resume"]))
+              for l in recapitulatif or [] if isinstance(l, dict) and l.get("resume")]
+    if not lignes:
+        return None
+    prepare = f"J'ai préparé : {lignes[0]}." if len(lignes) == 1 else "J'ai préparé :\n" + "\n".join(f"- {l}" for l in lignes)
+    return f"{prepare}\nRien n'est noté avant ta confirmation."
+
+
+# ── « Comment ajouter une parcelle ? » ───────────────────────────────────────
+_COMMENT_AJOUTER_UNE_PARCELLE = re.compile(
+    r"\b(?:comment|comen|coment)\b[^.?!]{0,30}\b(?:ajout\w*|cre\w*)\b[^.?!]{0,20}\b(?:parcelle|planche)s?\b")
+#: Suit l'écran « Plan » de la PWA (US-333) ; la fiche `parcelles-et-plan.md` dit la même chose.
+EXPLICATION_PARCELLE = (
+    "Pour ajouter une parcelle :\n"
+    "- sur ordinateur ou tablette : ouvre « Plan », puis « Modifier le plan » ; sous « Nouvelle parcelle », choisis "
+    "planche, bac, pépinière ou serre, et touche « Confirmer » sur la carte de Gaston ;\n"
+    "- ou dis-le au compagnon dans Telegram : « crée une parcelle planche 9 » (elle sera à placer sur le plan).\n"
+    "L'éditeur du plan n'existe pas sur téléphone, ni pour un membre en lecture seule.")
+
+
+def explication_de_fonction(phrase: str) -> Optional[str]:
+    texte = unidecode(phrase or "").lower().replace("’", "'")
+    return EXPLICATION_PARCELLE if _COMMENT_AJOUTER_UNE_PARCELLE.search(texte) else None
+
+
+# ── Conseils et chiffres sans source ─────────────────────────────────────────
+_CONSEIL_GENERAL = re.compile(
+    r"conseils?\s+g[ée]n[ée]ra(?:l|ux)\b|\(?hors application\)?|ce que je peux (?:te )?dire en g[ée]n[ée]ral",
+    re.IGNORECASE)
+#: Un chiffre porteur d'une unité : la même définition que le contrôle de la mesure.
+_CHIFFRE_UNITE = re.compile(
+    r"(\d+(?:[.,]\d+)?)(?:\s*(?:à|a|-|–)\s*(\d+(?:[.,]\d+)?))?\s*"
+    r"(°\s*c|°|degr[ée]s?|cm|mm|m²|m2|%|jours?|semaines?|heures?|h\b|litres?|kg)(?![a-zà-ÿ0-9])", re.IGNORECASE)
+RIEN_DE_SOURCE = "L'application n'a rien de sourcé à te donner là-dessus."
+
+
+def _nombres(texte: str) -> set:
+    return {float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", texte or "")}
+
+
+def sans_conseil_non_source(texte: str, sources: str) -> str:
+    """Coupe à partir d'un « conseil général », puis retire chaque phrase dont un chiffre ne figure dans aucune source
+    (lectures de la conversation, paroles du jardinier). Le texte intact est rendu tel quel."""
+    connus = _nombres(sources)
+
+    def sourcee(phrase: str) -> bool:
+        return all({float(v.replace(",", ".")) for v in m.groups()[:2] if v} <= connus
+                   for m in _CHIFFRE_UNITE.finditer(phrase))
+
+    gardees, retire = [], False
+    for ligne in (texte or "").split("\n"):
+        if _CONSEIL_GENERAL.search(ligne):
+            retire = True
+            break
+        phrases = re.split(r"(?<=[.!?])\s+", ligne)
+        bonnes = [p for p in phrases if sourcee(p)]
+        if len(bonnes) != len(phrases):
+            retire = True
+            if not bonnes:
+                continue
+            ligne = " ".join(bonnes)
+        gardees.append(ligne)
+    if not retire:
+        return texte
+    # Un titre ou une annonce dont la suite est partie n'annonce plus rien.
+    while gardees and (not gardees[-1].strip() or gardees[-1].rstrip().rstrip("*").rstrip().endswith(":")):
+        gardees.pop()
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(gardees)).strip() or RIEN_DE_SOURCE

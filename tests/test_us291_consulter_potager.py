@@ -88,7 +88,10 @@ class TestCA1Catalogue:
     def test_us291_les_dix_lectures_sont_exposees(self, client, lecteur):
         outils = _rpc(client, lecteur, "tools/list").json()["result"]["tools"]
         # [US-293] + le lien vers l'application, qui n'écrit rien et que le lecteur peut donc voir.
-        assert {o["name"] for o in outils} == set(LECTURES) | {"ouvrir_dans_l_application"}
+        # [US-339 / CA7, US-351 / CA4] + les lectures du registre neutre visibles des deux clients.
+        assert {o["name"] for o in outils} == set(LECTURES) | {
+            "ouvrir_dans_l_application", "situation_culture", "voisinages_culture", "que_semer_ce_mois", "que_faire_maintenant",
+            "voir_mon_potager"}
 
     def test_us291_chaque_outil_porte_une_description_francaise_et_un_schema(self, client, lecteur):
         for outil in _rpc(client, lecteur, "tools/list").json()["result"]["tools"]:
@@ -150,7 +153,7 @@ class TestCA2Parite:
         assert mcp["total_varietes"] == pwa["total"] > 0
 
     def test_us291_aucune_regle_dupliquee_les_outils_appellent_les_endpoints(self):
-        source = (RACINE / "app/services/mcp/lectures.py").read_text(encoding="utf-8")
+        source = (RACINE / "app/services/capacites/lectures.py").read_text(encoding="utf-8")  # [US-338] registre neutre
         for appel in ("get_plan", "get_pepiniere_lots", "get_stats_varietes", "historique", "stats"):
             assert f"_api().{appel}" in source, appel
         assert "db.query" not in source
@@ -245,9 +248,11 @@ class TestCA5Carnet:
         donnees = _donnees(_appeler(client, lecteur, "consulter_carnet", {"parcelle": "Planche 1"}))
         assert donnees["total"] > 0 and all(g["parcelle"] for g in donnees["gestes"])
 
-    def test_us291_par_defaut_les_douze_derniers_mois(self, client, lecteur, carnet):
+    def test_us291_par_defaut_les_six_derniers_mois(self, client, lecteur, carnet):
         donnees = _donnees(_appeler(client, lecteur, "consulter_carnet", {"culture": "radis"}))
         assert donnees["total"] == 0  # le semis de radis a 400 jours : hors période
+        periode = _donnees(_appeler(client, lecteur, "consulter_carnet"))["periode"]
+        assert periode["depuis"] == svc_lectures._ajouter_mois(AUJOURD_HUI, -6).isoformat()
 
     def test_us291_plus_de_douze_mois_est_refuse(self, client, lecteur, carnet):
         resultat = _appeler(client, lecteur, "consulter_carnet", {"depuis": (AUJOURD_HUI - timedelta(days=500)).isoformat()})
@@ -391,6 +396,7 @@ class TestAutresLectures:
         monkeypatch.setattr(main.svc_previsions_meteo, "lire_prevision_potager", lambda p: type(
             "L", (), {"statut": "ok", "disponible": True, "meteo": {"aujourdhui": {"temp_max": 21}},
                       "age_secondes": 5, "source": "cache"})())
+        monkeypatch.setattr("utils.meteo.fetch_meteo_history", lambda **k: [])
         donnees = _donnees(_appeler(client, lecteur, "voir_meteo"))
         assert donnees["meteo"]["ville"] == "Paris" and donnees["meteo"]["aujourdhui"] == {"temp_max": 21}
 
@@ -407,6 +413,58 @@ class TestAutresLectures:
         monkeypatch.setattr(utils_meteo, "fetch_meteo_history", lambda **k: [{"date": f"2026-11-{i:02d}"} for i in range(1, 11)])
         donnees = _donnees(_appeler(client, lecteur, "voir_meteo", {"historique_jours": 3}))
         assert len(donnees["historique"]) == 3
+
+    def test_us342_j_arrose_donne_la_pluie_tombee_et_prevue(self, client, jardin, fabrique, lecteur, monkeypatch):
+        from app.api import main
+        from utils import meteo as utils_meteo
+
+        with fabrique() as db:
+            potager = db.get(Potager, jardin["mesanges"])
+            potager.latitude, potager.longitude = 48.85, 2.35
+            db.commit()
+        prevu = [{"date": f"2026-11-{29 + i}", "precipitations": mm} for i, mm in enumerate((7.9, 0.0))]
+        monkeypatch.setattr(main.svc_previsions_meteo, "lire_prevision_potager", lambda p: type(
+            "L", (), {"statut": "ok", "disponible": True, "age_secondes": 0, "source": "cache",
+                      "meteo": {"precipitations": 0.0, "previsions_etendues": prevu}})())
+        monkeypatch.setattr(utils_meteo, "fetch_meteo_history", lambda **k: [
+            {"date": "2026-11-26", "precipitations": 0.5}, {"date": "2026-11-27", "precipitations": 1.2}])
+        arrosage = _donnees(_appeler(client, lecteur, "voir_meteo"))["arrosage"]
+        assert [j["pluie_mm"] for j in arrosage["pluie_prevue_jours_suivants"]] == [7.9, 0.0]
+        assert arrosage["pluie_tombee"]["total_mm"] == 1.7 and arrosage["pluie_tombee"]["au"] == "2026-11-27"
+
+        monkeypatch.setattr(utils_meteo, "fetch_meteo_history", lambda **k: None)
+        arrosage = _donnees(_appeler(client, lecteur, "voir_meteo"))["arrosage"]
+        assert arrosage["pluie_tombee"] == {"indisponible": True}
+
+    def test_us342_sans_arrosage_note_il_demande_puis_donne_la_date(self, client, jardin, fabrique, lecteur,
+                                                                    monkeypatch):
+        from app.api import main
+        from utils import meteo as utils_meteo
+
+        with fabrique() as db:
+            potager = db.get(Potager, jardin["mesanges"])
+            potager.latitude, potager.longitude = 48.85, 2.35
+            db.commit()
+        aujourdhui = date.today()
+        prevu = [{"date": (aujourdhui + timedelta(days=i)).isoformat(), "precipitations": mm}
+                 for i, mm in ((1, 6.7), (3, 3.7))]
+        monkeypatch.setattr(main.svc_previsions_meteo, "lire_prevision_potager", lambda p: type(
+            "L", (), {"statut": "ok", "disponible": True, "age_secondes": 0, "source": "cache",
+                      "meteo": {"precipitations": 0.0, "previsions_etendues": prevu}})())
+        monkeypatch.setattr(utils_meteo, "fetch_meteo_history", lambda **k: [
+            {"date": (aujourdhui - timedelta(days=6)).isoformat(), "precipitations": 8.8}])
+
+        question = _donnees(_appeler(client, lecteur, "voir_meteo", {"culture": "physalis"}))["arrosage"]
+        assert "Quand as-tu arrosé" in question["a_demander"] and "prochain_arrosage" not in question
+
+        reponse = _donnees(_appeler(client, lecteur, "voir_meteo",
+                                    {"culture": "physalis", "dernier_arrosage": "inconnu"}))["arrosage"]
+        prochain = reponse["prochain_arrosage"]
+        assert "a_demander" not in reponse
+        # La pluie prévue dans 3 jours est la dernière eau ; besoin supposé moyen : 7 à 10 jours après.
+        assert prochain["du"] == (aujourdhui + timedelta(days=10)).isoformat()
+        assert prochain["au"] == (aujourdhui + timedelta(days=13)).isoformat()
+        assert "je le suppose moyen" in prochain["phrase"]
 
     def test_us291_voir_meteo_indisponible_est_un_refus_lisible(self, client, jardin, fabrique, lecteur, monkeypatch):
         from app.api import main
@@ -454,7 +512,7 @@ class TestAutresLectures:
 class TestCA9SansModele:
 
     def test_us291_aucun_appel_modele_dans_les_lectures(self):
-        source = (RACINE / "app/services/mcp/lectures.py").read_text(encoding="utf-8")
+        source = (RACINE / "app/services/capacites/lectures.py").read_text(encoding="utf-8")  # [US-338] registre neutre
         for interdit in ("passerelle", "groq", "mistral", "repondre_a_une_question", "questions.repondre", "interpreteur"):
             assert interdit not in source.lower(), interdit
 

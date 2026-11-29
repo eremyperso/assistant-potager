@@ -291,3 +291,33 @@ def parcelles_avec_culture(db: Session, ctx: TenantContext, culture: str, variet
     if variete:
         q = q.filter(Evenement.variete == variete)
     return q.distinct().all()
+
+
+def lieux_de_la_culture(db: Session, ctx: TenantContext, culture: str,
+                        variete: Optional[str] = None) -> tuple[Optional[str], list[str], bool]:
+    """[US-342] Où `culture` est en place : (son nom au carnet, les parcelles actives, vrai s'il y en a aussi sans
+    parcelle). La règle des parcelles est celle de Telegram (`parcelles_avec_culture`) ; « haricots » retrouve
+    « haricot ». Les mises en place sans parcelle ne se distinguent pas entre elles : un seul lieu « sans parcelle »."""
+    from sqlalchemy import and_, or_
+
+    from database.models import Evenement
+    from utils.culture_resolve import normaliser_culture
+
+    def cle(nom: str) -> str:
+        return " ".join(m.rstrip("s") for m in normaliser_culture(nom).split())
+
+    noms = [n for (n,) in db.query(Evenement.culture)
+            .filter(Evenement.potager_id == ctx.potager_id, Evenement.culture.isnot(None),
+                    Evenement.type_action.in_(("plantation", "semis")))
+            .distinct().all() if cle(n) == cle(culture)]
+    if not noms:
+        return None, [], False
+    nom = culture if culture in noms else sorted(noms)[0]
+    parcelles = parcelles_avec_culture(db, ctx, nom, variete)
+    sans = db.query(Evenement.id).filter(
+        Evenement.potager_id == ctx.potager_id, Evenement.culture == nom, Evenement.parcelle_id.is_(None),
+        or_(Evenement.type_action == "plantation",
+            and_(Evenement.type_action == "semis", Evenement.contexte_semis == "pleine_terre")))
+    if variete:
+        sans = sans.filter(Evenement.variete == variete)
+    return nom, sorted(p.nom for p in parcelles), sans.first() is not None

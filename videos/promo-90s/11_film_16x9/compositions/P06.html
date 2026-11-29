@@ -1,0 +1,61 @@
+<template>
+<style>
+@font-face{font-family:'Nunito';font-weight:600;font-display:block;src:url('assets/fonts/nunito-600.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700;font-display:block;src:url('assets/fonts/nunito-700.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:800;font-display:block;src:url('assets/fonts/nunito-800.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:900;font-display:block;src:url('assets/fonts/nunito-900.woff2') format('woff2')}
+@font-face{font-family:'Kalam';font-weight:700;font-display:block;src:url('assets/fonts/Kalam-normal-700.woff2') format('woff2')}
+@font-face{font-family:'Fraunces';font-weight:600;font-display:block;src:url('assets/fonts/Fraunces-normal-600.woff2') format('woff2')}
+
+[data-composition-id="P06"]{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;font-family:Nunito,sans-serif;color:#16210C}
+[data-composition-id="P06"] *{box-sizing:border-box;margin:0;padding:0}
+[data-composition-id="P06"] .abs{position:absolute}
+[data-composition-id="P06"] .blanc{background:radial-gradient(1200px 700px at 78% 30%,#EAF3E0 0%,rgba(234,243,224,0) 70%),radial-gradient(900px 600px at 10% 90%,#F1F6EA 0%,rgba(241,246,234,0) 70%),#FFFFFF}
+[data-composition-id="P06"] .titre{font-weight:800;letter-spacing:-.01em;line-height:1.12}
+[data-composition-id="P06"] .mot{display:inline-block;white-space:pre}
+[data-composition-id="P06"] .pk{display:inline-block;padding:0 .3em .04em;margin-left:-.1em;border-radius:999px;background:linear-gradient(#5B8F3A,#5B8F3A) no-repeat 0 0/0% 100%}
+[data-composition-id="P06"] .carte{background:#fff;border-radius:36px;box-shadow:0 40px 90px rgba(31,77,58,.20),0 8px 22px rgba(31,77,58,.10)}
+[data-composition-id="P06"] .ombre{box-shadow:0 40px 90px rgba(31,77,58,.22),0 8px 22px rgba(31,77,58,.12)}
+[data-composition-id="P06"] .tel{position:absolute;background:#10140D;padding:14px;box-shadow:0 60px 120px rgba(22,33,12,.35),inset 0 0 0 2px #3A4030}
+[data-composition-id="P06"] .tel .ecr{position:relative;width:100%;height:100%;overflow:hidden;background:#fff}
+[data-composition-id="P06"] .tel .ilot{position:absolute;left:50%;top:26px;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#10140D;z-index:5}
+[data-composition-id="P06"] .crop{position:absolute;background-repeat:no-repeat;overflow:hidden}
+[data-composition-id="P06"] .tag{position:absolute;display:flex;align-items:center;gap:14px;background:#fff;border-radius:999px;padding:12px 26px 12px 12px;font:800 30px/1 Nunito;color:#16210C;box-shadow:0 18px 40px rgba(31,77,58,.18)}
+[data-composition-id="P06"] .tag b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#5B8F3A;color:#fff;font:900 24px/1 Nunito}
+[data-composition-id="P06"] .curseur{position:absolute;width:86px;height:86px;z-index:60}
+
+[data-composition-id="P06"] .persp{left:0;top:0;width:1920px;height:1080px;perspective:2200px}
+[data-composition-id="P06"] .ecran{overflow:visible;border-radius:30px;transform-style:preserve-3d}
+[data-composition-id="P06"] .parc{border-radius:8px;filter:drop-shadow(0 6px 10px rgba(31,77,58,.25))}
+[data-composition-id="P06"] .titre6{left:110px;top:70px;font:800 66px/1.1 Nunito;background:#fff;border-radius:999px;padding:22px 40px;box-shadow:0 30px 60px rgba(31,77,58,.18);z-index:10}
+
+[data-composition-id="P06"]{background:#fff}
+</style>
+<div data-composition-id="P06" id="P06" data-width="1920" data-height="1080" data-duration="6.0">
+
+<div class="abs persp">
+  <div class="abs ecran carte" id="P06-ecr" style="left:210px;top:90px;width:1500px;height:938px">
+    <img src="assets/cap/d06_editeur_vide.png" style="width:100%;height:100%;display:block;border-radius:30px">
+    <div class="crop parc" id="P06-p0" style="width:175px;height:58px;background-image:url(assets/cap/d06_editeur_plein.png);background-size:1500px auto;background-position:-311px -528px;left:311px;top:528px"></div><div class="crop parc" id="P06-p1" style="width:175px;height:58px;background-image:url(assets/cap/d06_editeur_plein.png);background-size:1500px auto;background-position:-311px -603px;left:311px;top:603px"></div><div class="crop parc" id="P06-p2" style="width:175px;height:58px;background-image:url(assets/cap/d06_editeur_plein.png);background-size:1500px auto;background-position:-311px -678px;left:311px;top:678px"></div><div class="crop parc" id="P06-p3" style="width:58px;height:58px;background-image:url(assets/cap/d06_editeur_plein.png);background-size:1500px auto;background-position:-524px -528px;left:524px;top:528px"></div><div class="crop parc" id="P06-p4" style="width:92px;height:50px;background-image:url(assets/cap/d06_editeur_plein.png);background-size:1500px auto;background-position:-524px -616px;left:524px;top:616px"></div>
+    <div class="curseur" id="P06-cur" style="left:0;top:0"><svg viewBox="0 0 100 100" width="86" height="86"><path d="M18 12 L84 52 L52 60 L36 88 Z" fill="#1F4D3A" stroke="#1F4D3A" stroke-width="12" stroke-linejoin="round"/></svg></div>
+  </div>
+</div>
+<div class="abs titre6" id="P06-ti"><span class="mot">Sur </span><span class="mot">ton </span><span class="mot">ordinateur, </span><span class="mot">ton </span><span class="mot pk">plan</span></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+
+tl.fromTo('#P06-ecr',{rotationY:-95,rotationX:10,scale:0.7,opacity:1,transformOrigin:'50% 50%'},{rotationY:-22,rotationX:14,rotationZ:3,scale:0.92,duration:0.8,ease:'power3.out'},0.0);
+tl.to('#P06-ecr',{rotationY:-6,rotationX:8,rotationZ:1,scale:1.85,x:620,y:-260,transformOrigin:'30% 60%',duration:4.6,ease:'power2.inOut'},0.8);
+tl.fromTo('#P06-ti .mot',{opacity:0,y:40},{opacity:1,y:0,duration:0.45,stagger:0.15,ease:'power3.out'},0.9);
+tl.fromTo('#P06-ti',{scale:0.6,opacity:0},{scale:1,opacity:1,duration:0.5,ease:'back.out(1.6)'},0.8);
+tl.fromTo('#P06-ti .pk',{backgroundSize:'0% 100%'},{backgroundSize:'100% 100%',color:'#fff',duration:0.45,ease:'power3.out'},4.1);
+const T=[2.55,2.9,3.25,3.6,3.95];
+for(let i=0;i<5;i++){tl.fromTo('#P06-p'+i,{opacity:0,y:-60,scale:1.35},{opacity:1,y:0,scale:1,duration:0.45,ease:'back.out(2)'},T[i]);}
+tl.fromTo('#P06-cur',{x:120,y:1120,scale:0.55},{x:360,y:560,duration:0.5,ease:'power3.out'},1.8);
+[[360,560],[360,635],[360,710],[560,560],[580,640]].forEach((p,i)=>tl.to('#P06-cur',{x:p[0],y:p[1],duration:0.3,ease:'power2.inOut'},T[i]-0.2));
+tl.to('#P06-cur',{opacity:0,duration:0.3},4.6);
+
+window.__timelines["P06"] = tl;
+</script>
+</template>
