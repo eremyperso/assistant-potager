@@ -37,7 +37,7 @@ Maquette de référence : `Plan - Pistes.html`, « Noter et Gaston : un seul che
 | Rang libéré | ↺ parcelle, rang | culture archivée, rang libre |
 
 **Critères d'acceptance :**
-- [ ] CA1 : « Noter » ouvre Gaston avec le contexte courant, micro ouvert si la voix est activée (US-302), sinon clavier et pastilles
+- [ ] CA1 : « Noter » ouvre Gaston avec le contexte courant, micro ouvert si la voix est activée (US-302) **et** si le réglage « Ouvrir le micro quand je touche Noter » est allumé sur l'appareil (éteint par défaut, amendement du 29/11/2026), sinon clavier et pastilles
 - [ ] CA2 : Les raccourcis suivent le tableau ; « Pas encore » ferme Gaston et repousse le rappel de trois jours (US-320 / E7)
 - [ ] CA3 : Une phrase qui annonce une étape (« les fèves ont levé côté allée ») produit **une carte à deux lignes** — note et étape — et rien n'est écrit avant « Confirmer »
 - [ ] CA4 : Les cinq cartes du tableau sont produites et confirmées par le flux de propositions existant (US-274), sans nouveau chemin d'écriture

@@ -23,7 +23,7 @@ import useLecture, { deverrouillerSon } from '../hooks/useLecture.js'
 import {
   ETAT as ETAT_DICTEE, affichageMicro, formaterDuree, EVENEMENT_PREFERENCES_VOIX,
   DUREE_DICTEE_MAX_S_DEFAUT, TEXTE_INDICE_ECOUTE,
-  lectureAutomatique, porteLecture, boutonLecture, gastonParle,
+  lectureAutomatique, lireMicroAuto, porteLecture, boutonLecture, gastonParle,
 } from '../lib/voix.js'
 import { VisageGaston } from './Gaston.jsx'
 import CarteAEnregistrer from './CarteAEnregistrer.jsx'
@@ -422,11 +422,12 @@ export default function PanneauCompagnon({
     appuyerDictee()
     deverrouillerSon()
   }, [appuyerDictee])
-  // [US-324 / CA1] Ouvert par « Noter », voix activée : le micro s'ouvre seul — le toucher de
-  // « Noter » vaut autorisation. Une seule fois par ouverture.
+  // [US-324 / CA1] Ouvert par « Noter », voix activée ET réglage de cet appareil allumé (éteint par
+  // défaut) : le micro s'ouvre seul. Une seule fois par ouverture ; le réglage est lu à l'ouverture.
+  const microAuto = useRef(lireMicroAuto(stockageLocal()))
   const microOuvertSeul = useRef(false)
   useEffect(() => {
-    if (!noter || champ || !modeVocal || microOuvertSeul.current || !micro.boutonActif) return
+    if (!microAuto.current || !noter || champ || !modeVocal || microOuvertSeul.current || !micro.boutonActif) return
     microOuvertSeul.current = true
     appuyerMicro()
   }, [noter, champ, modeVocal, micro.boutonActif, appuyerMicro])

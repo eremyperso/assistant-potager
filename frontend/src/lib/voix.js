@@ -245,6 +245,21 @@ export function arreterLectures() {
 /** [US-302] Nom de l'événement émis par la section « Voix » quand les réglages changent. */
 export const EVENEMENT_PREFERENCES_VOIX = 'potager:preferences-voix'
 
+// [US-324 / CA1] L'ouverture du micro par « Noter » : un réglage de CET APPAREIL (stockage du
+// navigateur, jamais le compte), éteint tant qu'il n'a pas été allumé. Un stockage absent ou
+// refusé vaut « éteint » : le micro ne s'ouvre jamais sans demande.
+export const CLE_MICRO_AUTO = 'potager:micro-auto-noter'
+
+export function lireMicroAuto(stockage) {
+  try { return stockage?.getItem(CLE_MICRO_AUTO) === 'oui' } catch { return false }
+}
+
+/** Retient le réglage ; rend ce que l'appareil a effectivement gardé. */
+export function ecrireMicroAuto(stockage, actif) {
+  try { stockage?.setItem(CLE_MICRO_AUTO, actif ? 'oui' : 'non') } catch { /* stockage refusé */ }
+  return lireMicroAuto(stockage)
+}
+
 // ═════════════════════════════════════════════════════════════════════════════
 // [US-304] Écouter la réponse de Gaston — la règle de lecture, sans React (CA10)
 // ═════════════════════════════════════════════════════════════════════════════

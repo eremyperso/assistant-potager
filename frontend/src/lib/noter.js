@@ -1,8 +1,8 @@
 // [US-324] « Noter » ce que je vois avec Gaston, d'un seul bouton.
 //
 // Le chemin en quatre temps de la maquette : toucher « Noter » → Gaston s'ouvre avec le contexte
-// (US-323) et un message d'accueil → on parle (micro ouvert seul si la voix est activée, sinon
-// clavier et pastilles) → on confirme la carte « À enregistrer », puis « Retour au plan ».
+// (US-323) et un message d'accueil → on parle (au toucher du micro, ou micro ouvert seul si le réglage
+// de l'appareil le demande ; sans mode vocal, clavier et pastilles) → on confirme la carte « À enregistrer », puis « Retour au plan ».
 //
 // Aucune règle de geste ici : une suggestion envoie un CODE de raccourci que le serveur traduit en
 // geste (`app/services/compagnon/noter.py`). Le choix des suggestions et la phrase d'ouverture

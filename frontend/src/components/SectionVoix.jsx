@@ -16,7 +16,10 @@ import {
   REGLAGES_PAR_DEFAUT, capaciteDictee, voixAffichees, sectionVisible, appliquerChangement,
   issueEnregistrement, extraitSuivant, texteEmpechementDictee, TEXTE_EXTRAIT_INDISPONIBLE,
   TEXTE_MODE_VOCAL_ETEINT, SILENCE_WAV, DUREE_RETOUR_MS, EVENEMENT_PREFERENCES_VOIX,
+  lireMicroAuto, ecrireMicroAuto,
 } from '../lib/voix.js'
+
+const stockageAppareil = () => { try { return window.localStorage } catch { return null } }
 
 const TAILLE_CIBLE = 'w-11 h-11 @[420px]/compagnon:w-10 @[420px]/compagnon:h-10'
 
@@ -70,6 +73,8 @@ export default function SectionVoix() {
   const audioRef = useRef(null)
   const minuteurRetour = useRef(null)
   const capacite = capaciteDictee()
+  // [US-324 / CA1] Propre à cet appareil : lu et écrit sans le serveur.
+  const [microAuto, setMicroAuto] = useState(() => lireMicroAuto(stockageAppareil()))
 
   useEffect(() => {
     api.preferencesVoix().then(setReglages).catch(() => setReglages({ ...REGLAGES_PAR_DEFAUT }))
@@ -246,6 +251,19 @@ export default function SectionVoix() {
                 disabled={occupe}
                 onChange={(v) => changer({ lecture_auto: v })}
               />
+
+              {capacite.possible && (
+                <Interrupteur
+                  actif={microAuto}
+                  libelle="Ouvrir le micro quand je touche Noter"
+                  aide="Sur cet appareil seulement."
+                  onChange={(v) => {
+                    const garde = ecrireMicroAuto(stockageAppareil(), v)
+                    setMicroAuto(garde)
+                    afficherRetour(garde === v ? 'Enregistré' : 'Réglage non gardé sur cet appareil', garde !== v)
+                  }}
+                />
+              )}
             </>
           )}
         </>

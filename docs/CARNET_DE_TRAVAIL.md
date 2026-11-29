@@ -9,6 +9,14 @@ Dernière mise à jour : **29/11/2026**.
 
 ---
 
+## Défauts vus en dev après déploiement (29/11)
+
+- [~] « Noter » ouvrait le micro tout seul : réglage par appareil, éteint par défaut (décision porteur 29/11), livré en v3.148.1, PR vers `dev` ; à vérifier à l'écran en dev (ordinateur et téléphone) et corpus à contrôler après déploiement
+- [?] Une dictée non voulue (« Décrochez les salons ! ») est partie seule et a donné « proposition : eclaircie »
+- [?] Des bulles en italique « aiguillé vers geste », « proposition : eclaircie » s'affichent dans le fil : texte interne ? **non vérifié**
+
+---
+
 ## EPIC 20 — Compagnon client des capacités
 
 ### Chemin jusqu'à la suite de l'implémentation
@@ -76,7 +84,13 @@ Décisions D1 à D6 : [CONTROLES_AVANT_G2.md](EPIC%2020%20-%20COMPAGNON%20CLIENT
 - [?] Un conseil sans titre ni chiffre peut encore passer ; le compagnon propose encore de « compléter » une fiche
 - [?] `parcelles-et-plan.md` dit que le web ne corrige pas le type de pépinière, alors que l'onglet Caractéristiques le permet : à vérifier
 - [?] B01/B04 : aboutit 0 % ; l'attendu veut la prochaine fenêtre, la serre et la parcelle, que la réponse écrite ne donne pas : à trancher
-- [?] Fiches du rejeu à relire : [sommaire](../rapports_evaluation/RELECTURE_REJEU5_20261129/README.md)
+- [x] Corrections 9 à 11 commitées (29/11, `ebc27e9`, non poussé)
+- [x] **Second rejeu des 61 cas** (accord 1738) : utile 50 %, aboutit 33 % ; **à passages notés égaux, aucun gain** (utile 53 → 50, aboutit 29 → 30). Disparus : « J'ai noté », « Conseil général », lien sur « comment ajouter une parcelle » ; chiffres inventés : 7 cas → 2. [Rapport](../rapports_evaluation/US343_rejeu6_20261129/rapport.md)
+- [ ] Culture inconnue : « Veux-tu que je complète sa fiche ? » (impossible) puis une fonction inventée (B20-F4)
+- [?] Réponse de saison sans ville : dire où la régler (attendu de B01, 22 verdicts « inutile »)
+- [?] Attendu de B04 contraire au verdict du porteur (demande la parcelle pour un geste futur) : à réaligner
+- [?] 42 passages non notés : le juge (Mistral Large) reçoit des 429 ; renoter les manquants, accord requis
+- [?] Fiches à relire (remplacent les précédentes) : [sommaire](../rapports_evaluation/RELECTURE_REJEU6_20261129/README.md)
 - [?] **D6 en premier** : elle pèse sur les priorités 1, 2, 8 et 10
 - [?] Noter les verdicts des 10 fiches : [sommaire](../rapports_evaluation/RELECTURE_PRIORITES_20261129/README.md)
 
@@ -301,6 +315,46 @@ Inventaire : `docs/EPIC 20 - COMPAGNON CLIENT DES CAPACITES/ECARTS_GESTES_TELEGR
 
 ---
 
+## Vidéo promo 1 min 30 — `videos/promo-90s/`
+
+- [x] Arborescence créée (29/11) : chaîne du 60 s sans CapCut (00_brief → 08_film, 09_vertical), README, .gitignore, brief préparatoire
+- [x] Brief porteur (29/11) : 90 s, lecture mobile (9:16), voix générées par le porteur, mi-mai Île-de-France nord, particuliers ; accroche = contre les applis-carnets manuelles ; 7 attentes A→G
+- [x] Brief tranché (29/11) : accroche piste 3, jardinier + Gaston, deux personnages, mobile + écrans de l'app > 70 % ; restent H3/H4 (adresse, logos IA) et musique
+- [x] Référence de style (29/11) : « Clino App Promo » ; relevé et adaptation dans `00_brief/REFERENCES_STYLE.md` (9:16, palette de la marque, pas de photos de personnes)
+- [x] Approche revue (29/11) : abandon débutant/aguerri et des attentes A→G ; découverte de l'app en 10 chapitres, compagnon dans chaque étape ; trame v1 `01_scenario/SCENARIO.md` (preuves par chapitre)
+- [x] Trame validée (29/11) : phrase finale n° 1, tutoiement, alertes gardées (ch. 6), éditeur du plan sur PC ; Gaston absent du didacticiel (voix off)
+- [x] Voix (29/11) : narrateur marketing + 4 répliques Camille/Gaston dans l'app ; dialogues v2 réécrits
+- [x] Jeu de données et dialogues v2 validés (29/11)
+- [x] Voix prise 1 (29/11, à la demande du porteur) : 15 WAV Voxtral, 75,1 s de parole, ≈ 0,02 $ ; narrateur Manon, Camille voice_3141, Gaston voice_592 ; essais narrateur Léa/Marie dans `03_voix/prises/` ; aucune voix FR masculine sur le compte
+- [x] Narrateur : **Rob** (voice_485, voix US) choisi par le porteur (29/11) ; `expressiveness` et `phoneme_hints` acceptés par l'API (expr 4 inutilisable)
+- [x] Narrateur prise 2 (29/11) : Rob, expressivité 5, Telegram sans phonèmes ; 73,8 s (total 81,9 s de parole pour 90 s)
+- [x] Transcription horodatée des 15 voix (parakeet local) → `03_voix/transcripts/` (29/11)
+- [x] Storyboard v1 (29/11) : 94,0 s (porteur : durée allongeable), 22 plans en 11 séquences, repères au mot, grammaire Clino/Project 15 (téléphone qui pivote, UI qui sort de l'écran, pilules, listes inclinées, gros chiffre), 86 % d'écrans
+- [x] Storyboard validé (29/11)
+- [x] Écrans réels (29/11, choix porteur « captures + pièces animées ») : base SQLite jetable semée par `05_planches/captures/semer_jeu_de_donnees.py` (services de l'app, horloge figée au 12/05/2026 18:30 via time-machine hors venv), API `lancer_api_figee.py` :8011 + Vite :5173 ; 16 captures (390×844 @3x, 2 en 1440×900) dans `captures/png/` (gitignoré)
+- [?] Constats pendant la capture : code d'invitation « expire dans moins d'un jour » et activation « Expire dans 132:04 » (décalage d'heure serveur/navigateur sous horloge figée, pas un défaut prouvé de l'app) ; carte du code d'invitation mal mise en page à 390 px (« expire / dans » sur deux lignes) → à vérifier hors recette ; notes affichées « [Observation] … » dans le journal
+- [ ] Écouter 03 (Rob anglicise « semis, godets, lot » selon la transcription) → reprise avec phonèmes si besoin
+- [x] Planches 9:16 v1 (29/11) : `05_planches/generer_planches.py` → 20 planches (`planches/*.html`, aperçus PNG gitignorés + `_planche_contact.png`) ; découpes des vraies captures, Telegram et assistant IA reconstitués, logos d'assistants en emplacements vides ; serveurs de recette arrêtés
+- [x] Retours porteur sur les planches (29/11) appliqués : S04 légende des étapes (capture 18), S05_P01/P02 Telegram en présentation du bot (texte : 5 tomates, 1 salade, paillage ; vocaux + transcriptions), S07 interface ChatGPT mobile + logos ChatGPT/Claude/Mistral (Wikimedia, `05_planches/logos/`) + carte « connecteur MCP », S08 deux mobiles (PWA tableau de bord + Telegram), S09 partage (code d'invitation, membres, plan vu par Hugo) ; captures refaites à 19 h 30 (« Gaston · ce soir »)
+- [x] Constat levé : « expire dans moins d'un jour / 132:04 » venait de l'horloge de recette (navigateur non figé après rechargement) ; reste vrai : carte du code d'invitation étroite à 390 px (« expire / dans / 8 j » sur trois lignes) → pense-bête 💡 US frontend
+- [?] H4 changé par le porteur : interface ChatGPT et logos affichés → relire les règles d'usage des marques (OpenAI, Anthropic, Mistral) avant diffusion
+- [x] Hors vidéo (29/11) : Rob proposé dans « Mon compagnon » par `VOIX_CATALOGUE` (`.env.dev`, exemple dans `.env.example`), Marie reste par défaut
+- [?] Rob en dev : redémarrer l'API, écouter l'extrait et une réponse réelle ; en prod, ajouter la même ligne à `.env.prod` ; la fiche doc_app dit « voix françaises » (à revoir si Rob est proposé en prod)
+- [x] Planches v2 validées (29/11) ; recalées sur la zone sûre 9:16 (y 288-1248, x 120-888) : téléphones en décor, information dans des cartes et bulles agrandies, sous-titres bas à 1248, accroche à la première image
+- [x] Animation v1 (29/11) : `08_film/` (HyperFrames portrait), `outils/construire.py`, 19 plans, 48 groupes de sous-titres, 15 voix, musique, 10 bruitages ; check 0 erreur ; aperçu Studio http://127.0.0.1:3003/#project/08_film ; `REVIEW.md`
+- [x] Rendu 9:16 (29/11, accord porteur « tu peux produire ») : `08_film/renders/les-bons-gestes_promo_9x16.mp4`, 94,0 s, 1080×1920 30 im/s H.264, AAC 48 kHz 192k, gain linéaire vers -14 LUFS ; **non relu en entier par le porteur**
+- [x] Retour porteur sur le 9:16 (29/11) : vignette trop petite, rendu trop loin de Clino → **tout reprendre en 16:9, plan par plan comme Clino** (zooms, écrans qui s'animent, design très arrondi, rotations). Le 9:16 reste tel quel
+- [x] Découpage 16:9 v1 : `04_storyboard/STORYBOARD_16x9.md` (19 plans, chacun calé sur un plan de Clino et un mot de la voix) ; voix inchangées, 94 s
+- [x] Captures ordinateur 1440×900 ×2 (`d01`→`d06`, dont l'éditeur du plan vide et plein) ; projet `11_film_16x9/`, générateur `outils/construire.py`, police Nunito (ronde)
+- [x] Prototype P01→P06 (0-30,6 s) rendu en brouillon : `11_film_16x9/renders/prototype_0-30s.mp4` — **attend la validation du porteur** avant P07→P19
+- [x] Durée : le porteur ramène le film à **80 s** (29/11) : chapitres 05 (vocal au potager) et 08 (partout) retirés ; Telegram gardé dans le bilan du soir et l'alerte de gel
+- [x] P07→P19 construits (16 plans) ; check : 0 erreur ; rendu `11_film_16x9/renders/les-bons-gestes_promo_16x9_80s.mp4`, 80,2 s, 1920×1080 30 im/s, -14,4 LUFS, crête -1,9 dBFS ; **non relu en entier par le porteur**
+- [?] Le prototype 0-30 s n'a pas été commenté avant la suite : à valider sur le film entier
+- [x] Commit `eaf119b` (29/11, branche `refonte-architecture-agent`, non poussé) : fabrication seule (textes, scripts, compositions, polices, logos), 177 fichiers ; médias, rendus et caches exclus par `videos/.gitignore` ; `promo-30s/` reste local
+- [ ] Avant diffusion : crédits (swish CC BY, musique), règles d'usage des logos ChatGPT/Claude/Mistral, relecture complète
+- [?] « il apprend de toi » (banni au 60 s), critères d'alerte (E), prochaine saison (G) : à vérifier dans l'app avant la matrice
+- [ ] Puis matrice des messages, scénario, jeu de données, dialogues, voix, storyboard, planches, film
+
 ## Vidéo promo 1 min — `videos/promo-30s/`
 
 Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : pas d'animation avant les voix mesurées.
@@ -324,7 +378,34 @@ Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : 
 - [x] Projet Claude Design « potager 2026 » lu (28/11) : le socle (7 vues), « Compagnon - Voix » et « Plan - Pistes » couvrent les planches A à E ; Telegram (F), Claude Desktop (G) et les illustrations (H) manquent
 - [x] Feu vert du porteur (28/11) : planches A à G dans le dépôt, H en maquette Design
 - [x] Planches H v1 publiées (28/11) dans la maquette « Film promo — illustrations » (https://claude.ai/artifact/Nk8VZhtTmKt6navZvxsCDq) : S01, S03_P01, S08_P01, S09, calques nommés, design system installé
-- [ ] Relecture des planches H par le porteur
+- [x] Relecture des planches H (28/11) : **v1 refusée**, style « livre pour enfant » ; un style de dessin plus professionnel est à définir
+- [x] Direction choisie (28/11) : **gravure botanique**, sans personnages ; charte dans `videos/promo-30s/05_planches/STYLE_GRAVURE.md`
+- [x] Image de référence S01 v2 (gravure) publiée dans la même maquette, à droite de la v1
+- [x] S01 v2 validée (28/11) ; S03_P01, S08_P01 et S09 redessinées en gravure et publiées ; sources dans `videos/promo-30s/05_planches/H_gravure/`
+- [x] Planches H v2 relues, v1 retirée de la maquette (28/11)
+- [x] Planches A1 (S02_P01), A2 (S02_P02) et G (S08_P02) construites (`videos/promo-30s/05_planches/ecrans/`), publiées dans la maquette, rendu vérifié en headless
+- [x] A1, A2 et G relues par le porteur (28/11)
+- [x] Planches C1 (S04_P01, gel) et C2 (S05_P01, gourmands) construites et publiées ; message de gel = gabarit du code
+- [x] Heure du message de gel corrigée 7 h 40 → 8 h 00 (plage de silence 21 h - 8 h), jeu de données et storyboard ; heures du journal fixées
+- [x] C1 et C2 relues par le porteur (28/11)
+- [x] Planches B, D, E, F construites et publiées (28/11) : toutes les planches A à H existent
+- [x] B, E, F validées par le porteur (28/11)
+- [x] D refaite (28/11) : pas de parcelle depuis Gaston ; tout dans le panneau + vignette gravée PL. V du voile ; storyboard S04_P02 réécrit
+- [x] D v2 relue par le porteur (28/11)
+- [?] F (Telegram) et G (assistant IA) : reconstitutions à remplacer par des captures réelles (bot de recette, Claude Desktop + connecteur)
+- [x] Animation (29/11) : projet HyperFrames `08_film/` (BRIEF, SPEC, REVIEW), film complet 60 s généré par `outils/construire.py` depuis les planches ; voix transcrites (parakeet) pour caler mots et sous-titres ; 11 bruitages (Openverse/bibliothèque, 1 crédit CC BY) ; `check` sans erreur ; aperçu Studio ouvert
+- [x] Décision porteur (29/11) : livrable = film complet HyperFrames (voix, sous-titres incrustés, musique) ; CapCut abandonné ; pas d'esquisses, conduite automatique
+- [x] Musique (29/11) : « A Quiet Night in the Realm of Magic » fournie par le porteur (Téléchargements, WAV 3 min) → `assets/audio/musique.wav` 0-60 s, -25 dB (~16 dB sous la voix), coupure 24,0-33,2 cuite, reprise 1,5 s, fondu final 1 s ; gitignoré (11 Mo) ; check vert ; **non écoutée**
+- [?] Licence de la musique : publication réseaux sociaux autorisée ? crédit à afficher ?
+- [x] Rendu 16:9 (29/11) : `08_film/renders/les-bons-gestes_promo_16x9.mp4`, 60,0 s, H.264 1080p30, AAC 48 kHz, -14,0 LUFS, crête -1,4 dBFS (gain linéaire) ; **non relu à l'écran par le porteur**
+- [ ] Version verticale 9:16 (choix porteur : recomposition complète) : plan `videos/promo-30s/10_vertical/PLAN_9x16.md` à valider, puis planches 9:16, animation, rendu
+- [ ] Relecture de l'aperçu Studio par le porteur, puis rendu MP4
+- [?] Texte de l'app trop petit sur téléphone : refaire les gros plans à 1,6-2× ? (REVIEW.md, P1)
+- 💡 Le dossier `09_kit_capcut/` et la feuille de montage ne servent plus : à archiver ou supprimer
+- [?] Valeurs des fiches de cultures de C2 à vérifier contre le référentiel
+- [?] G : remplacer la maquette générique par une capture réelle de Claude Desktop + connecteur (potager de recette, règles des marques)
+- [x] Décidé (28/11) : papier ivoire `#F3EEE2` ; Gaston en cachet sur S01, en entier sur S09
+- 💡 Les planches A à G (écrans de l'app) restent sur le fond de l'app : prévoir un passe-partout ivoire pour les raccords dans le montage
 - [ ] Planches A à G (session suivante, en commençant par A et C) : lire le socle (vues Plan et Journal, mobile), « Compagnon - Voix » et « Plan - Pistes » du projet « potager 2026 »
 - [ ] Affiner les repères au mot près (transcription horodatée) avant l'animation
 - [?] Capturer en base de recette les libellés réels : récapitulatif Telegram, alerte de gel + geste voile, réponse Claude Desktop via le connecteur

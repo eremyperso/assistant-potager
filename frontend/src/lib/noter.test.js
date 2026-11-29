@@ -11,6 +11,7 @@ import {
 } from './noter.js'
 import { suggestionsDe, phraseOuverture, PHRASE_SANS_CONTEXTE } from './ouvertureGaston.js'
 import { contexteAEnvoyer, normaliserContexte } from './contexteCompagnon.js'
+import { lireMicroAuto, ecrireMicroAuto } from './voix.js'
 
 const lire = (chemin) => readFileSync(new URL(chemin, import.meta.url), 'utf8')
 const SEMIS = [{ code: 'semee' }, { code: 'levee' }, { code: 'en_recolte' }, { code: 'terminee' }]
@@ -70,9 +71,10 @@ test('[US-323 / C4] l’étape aide à choisir les pastilles, elle ne part jamai
   assert.deepEqual(contexteAEnvoyer(c), { parcelle_id: 2, culture: 'fève' })
 })
 
-test('[US-324 / CA1, CA2, CA5] le panneau ouvre le micro seul et envoie le raccourci ; la coquille ramène au plan', () => {
+test('[US-324 / CA1, CA2, CA5] le panneau n’ouvre le micro seul que sur réglage, envoie le raccourci ; la coquille ramène au plan', () => {
   const panneau = lire('../components/PanneauCompagnon.jsx')
   assert.match(panneau, /microOuvertSeul\.current = true/)
+  assert.match(panneau, /if \(!microAuto\.current \|\| !noter/)
   assert.match(panneau, /raccourci \|\| undefined/)
   assert.match(panneau, /api\.pasEncoreEtape\(report\.serieId, report\.etape\)/)
   assert.match(panneau, /TEXTE_RETOUR_PLAN/)
@@ -80,4 +82,17 @@ test('[US-324 / CA1, CA2, CA5] le panneau ouvre le micro seul et envoie le racco
   // [US-328] Un placement ouvre la barre de contexte sans l'accueil de « Noter ».
   assert.match(app, /noter=\{ouverture\.barre && !ouverture\.placement\}/)
   assert.match(app, /changerVue\(VUE_PLAN\)/)
+})
+
+test('[US-324 / CA1] micro à l’ouverture : éteint par défaut, gardé sur l’appareil', () => {
+  const memoire = new Map()
+  const stockage = { getItem: (c) => memoire.get(c) ?? null, setItem: (c, v) => memoire.set(c, v) }
+  assert.equal(lireMicroAuto(stockage), false)
+  assert.equal(ecrireMicroAuto(stockage, true), true)
+  assert.equal(lireMicroAuto(stockage), true)
+  assert.equal(ecrireMicroAuto(stockage, false), false)
+  const refuse = { getItem: () => { throw new Error('refusé') }, setItem: () => { throw new Error('refusé') } }
+  assert.equal(lireMicroAuto(refuse), false)
+  assert.equal(ecrireMicroAuto(refuse, true), false)
+  assert.equal(lireMicroAuto(null), false)
 })
