@@ -15,8 +15,8 @@ def test_us342_la_derniere_pluie_prevue_ouvre_la_fenetre():
     r = arrosage.prochain_arrosage("élevé", False, SAMEDI, pluies=PLUIES)
 
     assert (r["du"], r["au"]) == ("2026-12-04", "2026-12-06")
-    assert r["phrase"] == ("Prochain arrosage entre le 4 et le 6 décembre (dernière eau : pluie prévue le "
-                           "1er décembre (3,7 mm)). À revoir si cette pluie ne tombe pas.")
+    assert r["phrase"] == ("Non, pas nécessaire aujourd'hui. Prochain arrosage entre le 4 et le 6 décembre "
+                           "(dernière eau : pluie prévue le 1er décembre (3,7 mm)). À revoir si cette pluie ne tombe pas.")
 
 
 def test_us342_sous_2_mm_la_pluie_ne_compte_pas_et_l_arrosage_prime_s_il_est_plus_recent():
@@ -28,7 +28,7 @@ def test_us342_sous_2_mm_la_pluie_ne_compte_pas_et_l_arrosage_prime_s_il_est_plu
 
 
 def test_us342_aucune_eau_connue_ou_delai_depasse_c_est_aujourd_hui():
-    assert "dès aujourd'hui" in arrosage.prochain_arrosage("moyen", False, SAMEDI, pluies={})["phrase"]
+    assert arrosage.prochain_arrosage("moyen", False, SAMEDI, pluies={})["phrase"].startswith("Oui, arrose aujourd'hui")
     retard = arrosage.prochain_arrosage("élevé", False, SAMEDI, pluies={}, arrosage=date(2026, 11, 15))
     assert retard["du"] == retard["au"] == "2026-11-28"
 
@@ -69,3 +69,9 @@ def test_us342_le_besoin_vient_de_la_fiche_sinon_de_la_liste_sinon_suppose(test_
     assert arrosage.besoin_en_eau(test_db, "radis") == ("élevé", "liste")
     assert arrosage.besoin_en_eau(test_db, "pommes de terre") == ("moyen", "liste")
     assert arrosage.besoin_en_eau(test_db, "physalis") == ("moyen", "supposition")
+
+
+def test_us342_fenetre_ouverte_c_est_oui_avec_la_date_limite():
+    r = arrosage.prochain_arrosage("élevé", False, SAMEDI, pluies={}, arrosage=date(2026, 11, 25))
+
+    assert r["phrase"].startswith("Oui, tu peux arroser aujourd'hui, au plus tard le 30 novembre (dernière eau")

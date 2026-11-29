@@ -178,7 +178,8 @@ def _voir_pepiniere(db: Session, appel: AppelCapacite) -> dict:
         "date": pepiniere["date_ref_effective"], "total_lots": pepiniere["total"],
         # Avant les lots : un résultat trop long est coupé par la fin.
         "a_dire": ("Pour « me reste-t-il des semis ? » : reprends `ou_en_est` de chaque lot et de chaque semis en "
-                   "pleine terre ; sépare non levés, levés non repiqués, repiqués."),
+                   "pleine terre ; sépare non levés, levés non repiqués, repiqués. Un lot repiqué en partie compte "
+                   "aussi dans les non repiqués."),
         "semis_en_pleine_terre": svc_lots.semis_en_pleine_terre(db, appel.ctx),
         "lots": [{**lot, "ou_en_est": svc_lots.ou_en_est(lot)} for lot in lots[:LOTS_MAX]],
         "resume": pepiniere["resume"],
@@ -400,8 +401,9 @@ def _arrosage(db: Session, appel: AppelCapacite, meteo: dict) -> dict:
     gestes = _arrosages_notes(appel, culture, aujourdhui)
     tombee, passes = _pluie_tombee(db, appel)
     donnees = {
-        "a_dire": ("Dis la pluie tombée ces derniers jours, celle prévue aujourd'hui et les jours suivants (même "
-                   "nulle), puis le dernier arrosage ; reprends `prochain_arrosage.phrase` telle quelle."),
+        "a_dire": ("Quand `prochain_arrosage.phrase` est là, commence par elle, telle quelle. Dis la pluie tombée "
+                   "ces derniers jours, celle prévue aujourd'hui et les jours suivants (même nulle), puis le dernier "
+                   "arrosage."),
         "aujourd_hui": aujourdhui.isoformat(),
         "pluie_tombee": tombee,
         "pluie_prevue_aujourd_hui_mm": meteo.get("precipitations"),

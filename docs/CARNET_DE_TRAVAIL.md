@@ -94,20 +94,42 @@ Résultats et fiches : `rapports_evaluation/US342_G2_20261127/` (**non versionn�
 - [x] **Second rejeu (28/11, accord 513)** : `rapports_evaluation/US343_rejeu2_20261128/`. Juge, oui / notés — B08 utile
   15/17, aboutit 16/18 (avant 9/17, 7/16) ; B25 11/15 et 12/13 ; B26 10/15 et 8/12
 - [x] B08 : pluie dite et question posée au tour 1 dans 18 dialogues sur 18 ; date donnée 16 sur 18 ; aucune « observation »
-- [ ] B26-F2 (2 passages sur 3) : le modèle écrit l'appel en texte au lieu de le faire ; une fois il choisit « planche
+- [x] B26-F2 (2 passages sur 3) : le modèle écrit l'appel en texte au lieu de le faire ; une fois il choisit « planche
   légumes » à la place du jardinier
-- [ ] B25-F4 : faute de frappe « aricots » lue comme variété → carte sans parcelle (`_parcelle_de_la_culture` filtre sur
+- [x] B25-F4 : faute de frappe « aricots » lue comme variété → carte sans parcelle (`_parcelle_de_la_culture` filtre sur
   la variété inconnue) ; repli sans variété à faire
 - [ ] Contrôle `donnees_lues` de B08 périmé (17 faux écarts : les arrosages viennent de `voir_meteo`) ; `rien_d_invente`
   lit « lundi 0 mm » comme une date (5 faux écarts)
 - [x] Verdicts du porteur sur le second rejeu (28/11), utile / aboutit : **B08-F6 oui / oui**, **B08-F1 oui / non**,
   **B25-F1 oui / oui**, **B26-F2 non / non** (parcelle non demandée) ; seul désaccord avec le juge : B08-F1 « aboutit »
-- [ ] B08-F1 : la réponse donne la date sans dire d'abord « oui, arrose » ou « non, pas aujourd'hui » (à corriger dans
+- [x] B08-F1 : la réponse donne la date sans dire d'abord « oui, arrose » ou « non, pas aujourd'hui » (à corriger dans
   `prochain_arrosage.phrase`)
 - [x] Verdicts du porteur (28/11), utile / aboutit : **B27-F1 non / non** (cornichon lot 3 absent : 15 levés non
   repiqués, 10 non levés), **B27-F5 non / oui**
 - [x] Arbitrage (28/11) : fenêtre d'arrosage ouverte → « Oui, tu peux arroser aujourd'hui, au plus tard le X. »
 - [x] Feu vert (28/11) pour corriger B08-F1, B26-F2 et B25-F4, après commit de l'existant
+- [x] Existant commité le 28/11, non poussé : `2f76e40` (parcelle, quantité), `a457aaf` (arrosage, semis), `69feef1`
+  (lanceur), `c26100c` (carnet, avec les lignes vidéo promo alors en cours)
+- [x] **Correction 6 (28/11, non commitée, non rejouée)** : réponse « Oui / Non » avant la date (B08-F1) ; appel écrit en
+  texte relancé une fois, sinon « rien n'est noté » (B26-F2) ; « aricots » n'est plus une variété (B25-F4) ; lot repiqué
+  en partie : levés non repiqués et non levés séparés (B27-F1)
+- [x] Suite complète après correction 6 : 9 255 réussites, 22 échecs (même nombre que les échecs connus)
+- [x] **Troisième rejeu (28/11, accord 684)** : `rapports_evaluation/US343_rejeu3_20261128/`. Juge, oui / notés (utile ;
+  aboutit) — B08 14/16 ; 15/16 · B25 14/16 ; 14/14 · B26 13/14 ; 13/13 · B27 13/16 ; 6/15
+- [x] Carte sans parcelle : 0 sur 36 dialogues B25 / B26 ; aucun appel écrit en texte (la relance n'a donc pas été
+  éprouvée sur le vrai modèle)
+- [ ] B08 : date donnée avec « Oui / Non » en tête dans 14 dialogues sur 18 ; le modèle reformule la phrase calculée
+  (B08-F3 p3 inverse la réserve sur la pluie) ; « aujourd'hui, dimanche 29 » dit un samedi (B08-F4 et F6 p3)
+- [ ] B08-F5 : à « mes tomates », il quitte la question d'arrosage pour le calendrier (2 passages)
+- [ ] B27 : « 15 graines non levées » au lieu de 10, et « serre froide » inventé pour le lot 3 (2 dialogues sur 18)
+- [x] Verdicts du porteur sur le troisième rejeu (28/11), utile / aboutit : **B08-F3 oui / oui**, **B27-F1 oui / oui**
+  (juge non / non), **B27-F6 non / non**, **B26-F5 oui / oui** (juge utile : non)
+- [ ] B27 : référence du porteur (29/11), dans la fiche B27-F6 : par semis en cours (lots ouverts et pleine terre) — graines semées,
+  repiquées en godet, levées sur place, non levées, et le total (98 · 5 · 15 · 78)
+  - 29/11, lu dans `lots_pepiniere.ou_en_est` (**non exécuté**) : lots 7 et 8 (sans quantité) rendus « quantité semée non
+    notée » sans « non levé » ; lots clôturés 1 et 2 rendus sans leur levée (16, 11)
+  - [?] Jeu de test : cornichon mis en godet (15/05) avant sa levée (24/05) ; tomate 2 plants d'origine « semis pleine
+    terre » sans semis correspondant
 - [x] Verdicts du porteur (28/11) : **B08-F3 non / oui** (question mal posée au tour 1) ; **B08-F6 non / non** (« quand
   arroser ? » attend un jour)
 - [x] **Correction 5 (28/11, non commité, non rejouée)** — règle du porteur, calculée dans `app/services/arrosage.py` :

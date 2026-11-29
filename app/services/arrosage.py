@@ -106,17 +106,20 @@ def prochain_arrosage(
             depuis = (f"pluie {'prévue' if derniere >= aujourd_hui else 'tombée'} le {_en_clair(derniere)} "
                       f"({pluies[derniere]:g} mm)".replace(".", ","))
 
+    # La réponse à « j'arrose ? » d'abord, la date ensuite (relecture du 28/11).
     if fin <= aujourd_hui:
-        quand = "dès aujourd'hui"
-    elif debut == fin:
-        quand = f"le {_en_clair(fin)}"
+        reponse = "Oui, arrose aujourd'hui"
     elif debut <= aujourd_hui:
-        quand = f"d'ici le {_en_clair(fin)}"
+        reponse = f"Oui, tu peux arroser aujourd'hui, au plus tard le {_en_clair(fin)}"
     else:
-        premier = debut.day if debut.month == fin.month and debut.day != 1 else _en_clair(debut)
-        quand = f"entre le {premier} et le {_en_clair(fin)}"
+        if debut == fin:
+            quand = f"le {_en_clair(fin)}"
+        else:
+            premier = debut.day if debut.month == fin.month and debut.day != 1 else _en_clair(debut)
+            quand = f"entre le {premier} et le {_en_clair(fin)}"
+        reponse = f"Non, pas nécessaire aujourd'hui. Prochain arrosage {quand}"
 
-    phrase = f"Prochain arrosage {quand} (dernière eau : {depuis})."
+    phrase = f"{reponse} (dernière eau : {depuis})."
     if derniere is not None and derniere >= aujourd_hui and derniere != arrosage:
         phrase += " À revoir si cette pluie ne tombe pas."
     sortie = {

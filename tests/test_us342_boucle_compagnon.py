@@ -533,3 +533,27 @@ def test_une_reponse_qui_ne_tranche_pas_ne_prepare_aucune_carte(phrase, refusee)
     tour = svc_boucle.TourBoucle(phrase=phrase)
     assert (svc_boucle._garde("proposer_geste", {}, tour) == svc_boucle.TEXTE_INDECIS) is refusee
     assert svc_boucle._garde("voir_plan", {}, tour) is None
+
+
+ECRIT = "(propose_geste lu le 2026-11-14)\n**Geste à noter**\nPerte de 5 pieds. Confirmes-tu ?"
+
+
+def test_us342_un_appel_ecrit_en_texte_est_refait_avec_l_outil():
+    modele = ModeleScripte(_reponse(texte=ECRIT), _reponse(_appel("proposer_geste", type="perte", culture="haricot")),
+                           _reponse(texte="Sur quelle parcelle ?"))
+    executer = ExecuteurEspion()
+
+    tour = _tour(modele, executer, phrase="les limaces ont mangé des haricots")
+
+    assert [n for n, _ in executer.appels] == ["proposer_geste"] and tour.texte == "Sur quelle parcelle ?"
+    assert modele.appels[1]["historique"][-1]["content"] == svc_boucle.RAPPEL_APPEL_ECRIT
+    gardes = [m.get("content") for m in [*tour.messages, *modele.appels[2]["historique"]]]
+    assert ECRIT not in gardes and svc_boucle.RAPPEL_APPEL_ECRIT not in gardes
+
+
+def test_us342_un_appel_encore_ecrit_ne_se_montre_pas():
+    modele = ModeleScripte(_reponse(texte=ECRIT), _reponse(texte='(propose le geste "perte" pour 5 haricots)'))
+
+    tour = _tour(modele, phrase="les limaces ont mangé des haricots")
+
+    assert tour.texte == svc_boucle.TEXTE_APPEL_ECRIT and len(modele.appels) == 2

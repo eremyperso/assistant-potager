@@ -335,6 +335,19 @@ def _sans_carte_annoncee(texte: str, tour: TourBoucle) -> str:
     return f"{texte}\n\n{TEXTE_AUCUNE_CARTE}"
 
 
+#: Le modèle écrit parfois l'appel au lieu de le faire : « (propose_geste lu le …) **Geste à noter** … ».
+_APPEL_ECRIT = re.compile(r"propose_geste|\(\s*propose\b|\*\*\s*geste à noter", re.IGNORECASE)
+RAPPEL_APPEL_ECRIT = (
+    "[Application] Tu as écrit la proposition en texte : aucune carte n'existe. Fais-la avec l'outil proposer_geste, "
+    "avec ce que le jardinier a dit et rien d'autre (pas de parcelle qu'il n'a pas nommée), ou pose-lui ta question.")
+TEXTE_APPEL_ECRIT = "Je n'ai pas pu préparer la carte : rien n'est noté. Redis-moi le geste."
+
+
+def _appel_ecrit(texte: str, tour: TourBoucle) -> bool:
+    return (not tour.propositions and not any(a.nom.startswith(_PROPOSER) for a in tour.appels)
+            and bool(_APPEL_ECRIT.search(texte)))
+
+
 def _retenir(appel: AppelBoucle, tour: TourBoucle) -> None:
     """[CA5] Ce que le code ajoute au texte du modèle : la carte, la source, le lien."""
     donnees = appel.donnees if isinstance(appel.donnees, dict) else {}
@@ -376,6 +389,8 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
     tour.messages.append(message_du_jardinier(phrase, local, note))
     schemas = schemas_des_outils()
     variable = prompt_variable(jour, fil, parcelles)
+    rappel: list[dict] = []     # vu du modèle seulement, jamais gardé au fil
+    relance = False
 
     def _abandonner() -> None:
         if tour.propositions and abandonner is not None:
@@ -389,7 +404,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
         for etape in range(1, limite + 1):
             reponse = appeler(
                 ctx=ctx, outils=schemas, prompt_fixe=PROMPT_FIXE, prompt_variable=variable,
-                message_utilisateur=None, historique=[*fil.messages, *tour.messages], tool_choice="auto",
+                message_utilisateur=None, historique=[*fil.messages, *tour.messages, *rappel], tool_choice="auto",
                 appel_type=passerelle.TYPE_COMPAGNON, max_tokens=1024,
             )
             tour.etapes += 1
@@ -403,7 +418,16 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 break
             if not reponse.appels:
                 tour.texte = (reponse.texte or "").strip()
+                if _appel_ecrit(tour.texte, tour):
+                    if not relance and etape + 1 < limite:
+                        relance = True
+                        log.warning("[US-342] Appel écrit en texte : le modèle est relancé une fois.")
+                        rappel = [{"role": "assistant", "content": tour.texte},
+                                  {"role": "user", "content": RAPPEL_APPEL_ECRIT}]
+                        continue
+                    tour.texte = TEXTE_APPEL_ECRIT
                 break
+            rappel = []
             if etape == limite:
                 # [CA4] Ces appels ne s'exécutent pas : le tour s'arrête ici, rien n'est écrit ni laissé en attente.
                 tour.borne = True

@@ -99,7 +99,11 @@ def test_us342_la_meteo_et_l_arrosage_tiennent_sous_la_coupure():
 
 @pytest.mark.parametrize("lot,attendu", [
     ({"graines_semees": 20, "nb_leves": None}, "non levé (aucune levée notée), pas repiqué"),
-    ({"graines_semees": 20, "nb_leves": 15}, "levé (15), pas encore repiqué"),
+    ({"graines_semees": 20, "nb_leves": 15}, "levé (15), pas encore repiqué ; 5 non levé(s)"),
+    ({"graines_semees": 30, "nb_leves": 20, "plants_obtenus": 5, "graines_soldees": 5, "graines_non_soldees": 25,
+      "stock_residuel_godet": 5, "unite": "graines"},   # le lot 3 de cornichon de la relecture
+     "repiqué en partie : 15 levé(s) pas encore repiqué(s), 10 non levé(s) ; 5 plant(s) mis en godet, 5 godet(s) "
+     "encore en pépinière"),
     ({"graines_semees": 0, "nb_leves": None}, "quantité semée non notée, pas repiqué"),
     ({"graines_semees": 20, "plants_obtenus": 20, "stock_residuel_godet": 0}, "repiqué : 20 plant(s) mis en godet, "
      "plus aucun godet en pépinière"),

@@ -347,6 +347,13 @@ def formater_lot_telegram(lot: dict) -> str:
     return "\n".join(lignes)
 
 
+def _non_leves(lot: dict, leves) -> int:
+    """Les graines semées sans levée comptée ; seulement quand le semis se compte (pas en m² ni en sachets)."""
+    if (lot.get("unite") or "graines") not in ("graines", "plants"):
+        return 0
+    return max(int(lot.get("graines_semees") or 0) - int(leves or 0), 0)
+
+
 def ou_en_est(lot: dict) -> str:
     """[US-342] Où en est un lot, en une phrase calculée (relecture du 28/11) : non levé, levé non repiqué, repiqué
     en partie ou en totalité. Un semis sans levée notée est « non levé » ; des graines semées ne sont jamais
@@ -362,10 +369,18 @@ def ou_en_est(lot: dict) -> str:
             return "non levé (aucune levée notée), pas repiqué"
         if leves <= 0:
             return "levée notée à zéro, pas repiqué"
-        return f"levé ({leves}), pas encore repiqué"
+        reste = _non_leves(lot, leves)
+        return f"levé ({leves}), pas encore repiqué" + (f" ; {reste} non levé(s)" if reste else "")
     godets = int(lot.get("stock_residuel_godet") or 0)
     suite = f"{godets} godet(s) encore en pépinière" if godets > 0 else "plus aucun godet en pépinière"
     restantes = int(lot.get("graines_non_soldees") or 0)
+    if restantes > 0 and leves is not None:
+        attente = max(int(leves) - int(lot.get("graines_soldees") or plants), 0)
+        detail = [f"{attente} levé(s) pas encore repiqué(s)"] if attente else []
+        if _non_leves(lot, leves):
+            detail.append(f"{_non_leves(lot, leves)} non levé(s)")
+        if detail:
+            return f"repiqué en partie : {', '.join(detail)} ; {plants} plant(s) mis en godet, {suite}"
     if restantes > 0:
         return (f"repiqué en partie : {plants} plant(s) mis en godet, {suite} ; {restantes} graine(s) semée(s) de ce "
                 "lot ne sont pas repiquées")

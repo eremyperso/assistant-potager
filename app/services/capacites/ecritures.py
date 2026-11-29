@@ -22,6 +22,7 @@ from datetime import date
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
+from unidecode import unidecode
 
 from app.config import FRONTEND_URL
 from app.services.compagnon import propositions as svc_propositions
@@ -261,6 +262,12 @@ _GESTES_SUR_CULTURE_EN_PLACE = ("recolte", "perte")
 SANS_PARCELLE = "Sans parcelle"
 
 
+def _est_la_culture_mal_ecrite(culture: str, variete: str) -> bool:
+    """« aricots » rendu comme variété de haricot : une faute de frappe, pas une variété."""
+    a, b = (unidecode(t).strip().lower().rstrip("s") for t in (culture, variete))
+    return difflib.SequenceMatcher(None, a, b).ratio() >= 0.8
+
+
 def _parcelle_de_la_culture(db: Session, ctx, item: dict, arguments: dict) -> Optional[str]:
     """[US-342] Récolte et perte (relecture du 28/11) : la culture est à un seul endroit → il est pris d'office et se
     lit sur la carte ; à plusieurs → la question, avec ces seuls endroits ; nulle part → rien n'est changé. « Sans
@@ -269,7 +276,12 @@ def _parcelle_de_la_culture(db: Session, ctx, item: dict, arguments: dict) -> Op
 
     if item.get("action") not in _GESTES_SUR_CULTURE_EN_PLACE or item.get("parcelle"):
         return None
+    if item.get("variete") and _est_la_culture_mal_ecrite(item["culture"], item["variete"]):
+        item["variete"] = None
     nom, parcelles, sans = svc_parcelles.lieux_de_la_culture(db, ctx, item["culture"], item.get("variete"))
+    if not parcelles and not sans and item.get("variete"):
+        # Variété absente du carnet : la culture, elle, y est.
+        nom, parcelles, sans = svc_parcelles.lieux_de_la_culture(db, ctx, item["culture"])
     if not parcelles:
         return None
     item["culture"] = nom

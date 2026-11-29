@@ -598,3 +598,24 @@ def test_us292_gherkin_encore_un_kilo_de_feves(client, fabrique, jardin, cumul_0
     (carte,) = [c for c in echange_pwa.cartes_traitees(_ctx(jardin)) if c["id"] == donnees["proposition"]]
     assert carte["etat_dit"].startswith("✅ Confirmé")
     assert telegram.edites[-1][2].startswith("✅ Confirmé")
+
+
+@pytest.mark.parametrize("culture,variete,mal_ecrite", [
+    ("haricot", "aricot", True), ("haricots", "haricot", True), ("tomate", "marmande", False),
+    ("haricot", "vert", False),
+])
+def test_us342_une_faute_de_frappe_n_est_pas_une_variete(culture, variete, mal_ecrite):
+    from app.services.capacites.ecritures import _est_la_culture_mal_ecrite
+
+    assert _est_la_culture_mal_ecrite(culture, variete) is mal_ecrite
+
+
+def test_us342_une_variete_inconnue_ne_prive_pas_de_la_question_de_parcelle(monkeypatch):
+    from app.services import parcelles as svc_parcelles
+    from app.services.capacites import ecritures
+
+    monkeypatch.setattr(svc_parcelles, "lieux_de_la_culture", lambda db, ctx, culture, variete=None:
+                        (None, [], False) if variete else ("haricot", ["nord", "planche légumes"], False))
+    for variete in ("aricot", "inconnue au carnet"):
+        item = {"action": "recolte", "culture": "haricot", "variete": variete}
+        assert ecritures._parcelle_de_la_culture(None, None, item, {}) == "Sur quelle parcelle ? nord, planche légumes."
