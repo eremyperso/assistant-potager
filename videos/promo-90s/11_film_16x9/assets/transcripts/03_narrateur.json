@@ -1,0 +1,128 @@
+[
+  {
+    "id": "w0",
+    "text": "Sumice.",
+    "start": 0.08,
+    "end": 0.88
+  },
+  {
+    "id": "w1",
+    "text": "Goods.",
+    "start": 0.88,
+    "end": 1.6
+  },
+  {
+    "id": "w2",
+    "text": "Repiquage.",
+    "start": 1.6,
+    "end": 2.56
+  },
+  {
+    "id": "w3",
+    "text": "Mise",
+    "start": 2.56,
+    "end": 2.72
+  },
+  {
+    "id": "w4",
+    "text": "en",
+    "start": 2.88,
+    "end": 2.96
+  },
+  {
+    "id": "w5",
+    "text": "terre.",
+    "start": 2.96,
+    "end": 3.28
+  },
+  {
+    "id": "w6",
+    "text": "Ta",
+    "start": 3.44,
+    "end": 3.52
+  },
+  {
+    "id": "w7",
+    "text": "pépinière",
+    "start": 3.6,
+    "end": 4.16
+  },
+  {
+    "id": "w8",
+    "text": "se",
+    "start": 4.24,
+    "end": 4.4
+  },
+  {
+    "id": "w9",
+    "text": "suit",
+    "start": 4.4,
+    "end": 4.56
+  },
+  {
+    "id": "w10",
+    "text": "low",
+    "start": 4.64,
+    "end": 4.88
+  },
+  {
+    "id": "w11",
+    "text": "par",
+    "start": 4.96,
+    "end": 5.04
+  },
+  {
+    "id": "w12",
+    "text": "low.",
+    "start": 5.12,
+    "end": 5.44
+  },
+  {
+    "id": "w13",
+    "text": "And.",
+    "start": 5.44,
+    "end": 7.6
+  },
+  {
+    "id": "w14",
+    "text": "compagnon",
+    "start": 5.72,
+    "end": 6.2
+  },
+  {
+    "id": "w15",
+    "text": "te",
+    "start": 6.2,
+    "end": 6.36
+  },
+  {
+    "id": "w16",
+    "text": "dit",
+    "start": 6.36,
+    "end": 6.6
+  },
+  {
+    "id": "w17",
+    "text": "quoi",
+    "start": 6.6,
+    "end": 6.84
+  },
+  {
+    "id": "w18",
+    "text": "faire,",
+    "start": 6.84,
+    "end": 7.16
+  },
+  {
+    "id": "w19",
+    "text": "et",
+    "start": 7.16,
+    "end": 7.32
+  },
+  {
+    "id": "w20",
+    "text": "quand.",
+    "start": 7.32,
+    "end": 7.72
+  }
+]

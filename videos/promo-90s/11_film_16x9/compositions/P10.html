@@ -1,0 +1,49 @@
+<template>
+<style>
+@font-face{font-family:'Nunito';font-weight:600;font-display:block;src:url('assets/fonts/nunito-600.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700;font-display:block;src:url('assets/fonts/nunito-700.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:800;font-display:block;src:url('assets/fonts/nunito-800.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:900;font-display:block;src:url('assets/fonts/nunito-900.woff2') format('woff2')}
+@font-face{font-family:'Kalam';font-weight:700;font-display:block;src:url('assets/fonts/Kalam-normal-700.woff2') format('woff2')}
+@font-face{font-family:'Fraunces';font-weight:600;font-display:block;src:url('assets/fonts/Fraunces-normal-600.woff2') format('woff2')}
+
+[data-composition-id="P10"]{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;font-family:Nunito,sans-serif;color:#16210C}
+[data-composition-id="P10"] *{box-sizing:border-box;margin:0;padding:0}
+[data-composition-id="P10"] .abs{position:absolute}
+[data-composition-id="P10"] .blanc{background:radial-gradient(1200px 700px at 78% 30%,#EAF3E0 0%,rgba(234,243,224,0) 70%),radial-gradient(900px 600px at 10% 90%,#F1F6EA 0%,rgba(241,246,234,0) 70%),#FFFFFF}
+[data-composition-id="P10"] .titre{font-weight:800;letter-spacing:-.01em;line-height:1.12}
+[data-composition-id="P10"] .mot{display:inline-block;white-space:pre}
+[data-composition-id="P10"] .pk{display:inline-block;padding:0 .3em .04em;margin-left:-.1em;border-radius:999px;background:linear-gradient(#5B8F3A,#5B8F3A) no-repeat 0 0/0% 100%}
+[data-composition-id="P10"] .carte{background:#fff;border-radius:36px;box-shadow:0 40px 90px rgba(31,77,58,.20),0 8px 22px rgba(31,77,58,.10)}
+[data-composition-id="P10"] .ombre{box-shadow:0 40px 90px rgba(31,77,58,.22),0 8px 22px rgba(31,77,58,.12)}
+[data-composition-id="P10"] .tel{position:absolute;background:#10140D;padding:14px;box-shadow:0 60px 120px rgba(22,33,12,.35),inset 0 0 0 2px #3A4030}
+[data-composition-id="P10"] .tel .ecr{position:relative;width:100%;height:100%;overflow:hidden;background:#fff}
+[data-composition-id="P10"] .tel .ilot{position:absolute;left:50%;top:26px;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#10140D;z-index:5}
+[data-composition-id="P10"] .crop{position:absolute;background-repeat:no-repeat;overflow:hidden}
+[data-composition-id="P10"] .tag{position:absolute;display:flex;align-items:center;gap:14px;background:#fff;border-radius:999px;padding:12px 26px 12px 12px;font:800 30px/1 Nunito;color:#16210C;box-shadow:0 18px 40px rgba(31,77,58,.18)}
+[data-composition-id="P10"] .tag b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#5B8F3A;color:#fff;font:900 24px/1 Nunito}
+[data-composition-id="P10"] .curseur{position:absolute;width:86px;height:86px;z-index:60}
+
+[data-composition-id="P10"] .b10{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#EAF3E0);border:10px solid #fff;box-shadow:0 34px 70px rgba(31,77,58,.22)}
+[data-composition-id="P10"] .l10{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);white-space:nowrap;background:#1F4D3A;color:#fff;font:800 34px/1 Nunito;border-radius:999px;padding:14px 28px}
+
+[data-composition-id="P10"]{background:#fff}
+</style>
+<div data-composition-id="P10" id="P10" data-width="1920" data-height="1080" data-duration="3.8">
+<div class="abs titre" id="P10-ti" style="left:0;right:0;top:60px;text-align:center;font-size:64px"><span class="mot">Une </span><span class="mot">observation </span><span class="mot">? </span><span class="mot pk">Dis-la.</span></div><div class="b10" id="P10-b0" style="left:190px;top:350px;width:500px;height:500px"><div class="crop" style="width:452px;height:140px;background-image:url(assets/cap/06_journal.png);background-size:488px auto;background-position:-18px -702px;left:24px;top:160px;border-radius:18px;box-shadow:0 10px 24px rgba(31,77,58,.18)"></div><div class="l10">Dis-la</div></div><div class="b10" id="P10-b1" style="left:765px;top:195px;width:430px;height:430px"><div class="crop" style="width:362px;height:200px;background-image:url(assets/cap/06_journal.png);background-size:390px auto;background-position:-14px -330px;left:34px;top:95px;border-radius:18px;box-shadow:0 10px 24px rgba(31,77,58,.18)"></div><div class="l10">Elle est rangée</div></div><div class="b10" id="P10-b2" style="left:1235px;top:355px;width:530px;height:530px"><div class="crop" style="width:428px;height:216px;background-image:url(assets/cap/17_stocks.png);background-size:916px auto;background-position:-33px -733px;left:51px;top:137px;border-radius:18px;box-shadow:0 10px 24px rgba(31,77,58,.18)"></div><div class="l10">Retrouvée la saison suivante</div></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+
+const T=[0.0,1.2,2.65], X=[440,980,1500], Y=[600,410,620];
+for(let i=0;i<3;i++){tl.fromTo('#P10-b'+i,{y:700,scale:0.4,opacity:0},{y:0,scale:1,opacity:1,duration:0.75,ease:'back.out(1.25)'},T[i]);
+  tl.to('#P10-b'+i,{y:-14,duration:1.2,yoyo:true,repeat:1,ease:'sine.inOut'},T[i]+0.75);}
+tl.fromTo('#P10-ti .mot',{opacity:0,y:40},{opacity:1,y:0,duration:0.4,stagger:0.1,ease:'power3.out'},0.0);
+tl.fromTo('#P10-ti .pk',{backgroundSize:'0% 100%'},{backgroundSize:'100% 100%',color:'#fff',duration:0.4,ease:'power3.out'},0.2);
+tl.to('#P10-ti',{opacity:0,duration:0.25},3.2);
+for(let i=0;i<3;i++){tl.to('#P10-b'+i,{scale:0.12,x:(960-X[i])+(i-1)*90,y:540-Y[i],duration:0.4,ease:'power3.in'},3.2);
+  tl.to('#P10-b'+i,{x:960-X[i],duration:0.2,ease:'power2.in'},3.6);}
+
+window.__timelines["P10"] = tl;
+</script>
+</template>

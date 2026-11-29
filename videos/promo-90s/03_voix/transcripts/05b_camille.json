@@ -1,0 +1,56 @@
+[
+  {
+    "id": "w0",
+    "text": "Arrosez",
+    "start": 0,
+    "end": 0.48
+  },
+  {
+    "id": "w1",
+    "text": "la",
+    "start": 0.48,
+    "end": 0.56
+  },
+  {
+    "id": "w2",
+    "text": "planche",
+    "start": 0.56,
+    "end": 0.88
+  },
+  {
+    "id": "w3",
+    "text": "3,",
+    "start": 0.88,
+    "end": 1.28
+  },
+  {
+    "id": "w4",
+    "text": "récoltez",
+    "start": 1.28,
+    "end": 1.76
+  },
+  {
+    "id": "w5",
+    "text": "1",
+    "start": 1.84,
+    "end": 2
+  },
+  {
+    "id": "w6",
+    "text": "kg",
+    "start": 2,
+    "end": 2.24
+  },
+  {
+    "id": "w7",
+    "text": "de",
+    "start": 2.24,
+    "end": 2.32
+  },
+  {
+    "id": "w8",
+    "text": "radis.",
+    "start": 2.32,
+    "end": 2.8
+  }
+]

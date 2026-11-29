@@ -1,0 +1,62 @@
+<template>
+<style>
+@font-face{font-family:'Nunito';font-weight:600;font-display:block;src:url('assets/fonts/nunito-600.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700;font-display:block;src:url('assets/fonts/nunito-700.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:800;font-display:block;src:url('assets/fonts/nunito-800.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:900;font-display:block;src:url('assets/fonts/nunito-900.woff2') format('woff2')}
+@font-face{font-family:'Kalam';font-weight:700;font-display:block;src:url('assets/fonts/Kalam-normal-700.woff2') format('woff2')}
+@font-face{font-family:'Fraunces';font-weight:600;font-display:block;src:url('assets/fonts/Fraunces-normal-600.woff2') format('woff2')}
+
+[data-composition-id="P08"]{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;font-family:Nunito,sans-serif;color:#16210C}
+[data-composition-id="P08"] *{box-sizing:border-box;margin:0;padding:0}
+[data-composition-id="P08"] .abs{position:absolute}
+[data-composition-id="P08"] .blanc{background:radial-gradient(1200px 700px at 78% 30%,#EAF3E0 0%,rgba(234,243,224,0) 70%),radial-gradient(900px 600px at 10% 90%,#F1F6EA 0%,rgba(241,246,234,0) 70%),#FFFFFF}
+[data-composition-id="P08"] .titre{font-weight:800;letter-spacing:-.01em;line-height:1.12}
+[data-composition-id="P08"] .mot{display:inline-block;white-space:pre}
+[data-composition-id="P08"] .pk{display:inline-block;padding:0 .3em .04em;margin-left:-.1em;border-radius:999px;background:linear-gradient(#5B8F3A,#5B8F3A) no-repeat 0 0/0% 100%}
+[data-composition-id="P08"] .carte{background:#fff;border-radius:36px;box-shadow:0 40px 90px rgba(31,77,58,.20),0 8px 22px rgba(31,77,58,.10)}
+[data-composition-id="P08"] .ombre{box-shadow:0 40px 90px rgba(31,77,58,.22),0 8px 22px rgba(31,77,58,.12)}
+[data-composition-id="P08"] .tel{position:absolute;background:#10140D;padding:14px;box-shadow:0 60px 120px rgba(22,33,12,.35),inset 0 0 0 2px #3A4030}
+[data-composition-id="P08"] .tel .ecr{position:relative;width:100%;height:100%;overflow:hidden;background:#fff}
+[data-composition-id="P08"] .tel .ilot{position:absolute;left:50%;top:26px;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#10140D;z-index:5}
+[data-composition-id="P08"] .crop{position:absolute;background-repeat:no-repeat;overflow:hidden}
+[data-composition-id="P08"] .tag{position:absolute;display:flex;align-items:center;gap:14px;background:#fff;border-radius:999px;padding:12px 26px 12px 12px;font:800 30px/1 Nunito;color:#16210C;box-shadow:0 18px 40px rgba(31,77,58,.18)}
+[data-composition-id="P08"] .tag b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#5B8F3A;color:#fff;font:900 24px/1 Nunito}
+[data-composition-id="P08"] .curseur{position:absolute;width:86px;height:86px;z-index:60}
+
+[data-composition-id="P08"] .persp8{left:0;top:0;width:1920px;height:1080px;perspective:2400px}
+[data-composition-id="P08"] .ecr8{border-radius:28px;overflow:hidden}
+[data-composition-id="P08"] .g8{left:700px;top:700px;width:720px;display:flex;gap:24px;align-items:center;padding:30px 36px;border-radius:40px;z-index:20}
+[data-composition-id="P08"] .g8 img{width:96px;height:96px;border-radius:50%;flex:none}
+[data-composition-id="P08"] .g8 div{display:flex;flex-direction:column;gap:8px}
+[data-composition-id="P08"] .g8 small{font:800 22px/1 Nunito;color:#5B8F3A;text-transform:uppercase;letter-spacing:.08em}
+[data-composition-id="P08"] .g8 b{font:900 40px/1.05 Nunito;color:#16210C}
+[data-composition-id="P08"] .g8 span{font:700 30px/1.25 Nunito;color:#56634A}
+
+[data-composition-id="P08"]{background:#fff}
+</style>
+<div data-composition-id="P08" id="P08" data-width="1920" data-height="1080" data-duration="5.15">
+
+<div class="abs titre" id="P08-ti" style="left:0;right:0;top:70px;text-align:center;font-size:76px"><span class="mot">Ta </span><span class="mot">pépinière, </span><span class="mot">lot </span><span class="mot">par </span><span class="mot pk">lot</span></div>
+<div class="abs scene8" id="P08-sc">
+  <div class="abs persp8"><div class="abs carte ecr8" id="P08-ecr" style="left:110px;top:230px;width:1180px;height:738px"><img src="assets/cap/d03_pepiniere_lots.png" style="width:100%;height:100%;border-radius:28px;display:block"></div></div>
+  <div class="tel" id="P08-tel" style="left:1340px;top:200px;width:420px;height:900px;border-radius:64px"><div class="ecr" style="border-radius:52px"><div class="ilot"></div><img src="assets/cap/05_fiche_lot.png" style="width:100%;display:block;margin-top:10px"></div></div>
+</div>
+<div class="abs carte g8" id="P08-g"><img src="assets/marque/avatar-bulle-512.png"><div><small>Gaston · prochain geste</small><b>Lot #1 · Tomate</b><span>Sors les 12 godets la journée pour les endurcir.</span></div></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+
+tl.fromTo('#P08-ecr',{x:-500,rotationY:40,opacity:0},{x:0,rotationY:14,opacity:1,duration:0.9,ease:'expo.out'},0);
+tl.to('#P08-ecr',{rotationY:6,duration:4.2,ease:'sine.inOut'},0.9);
+tl.fromTo('#P08-tel',{y:800,rotation:10},{y:0,rotation:3,duration:0.9,ease:'expo.out'},0.25);
+tl.to('#P08-tel',{rotation:-1,y:-10,duration:4.0,ease:'sine.inOut'},1.1);
+tl.fromTo('#P08-ti .mot',{opacity:0,y:50},{opacity:1,y:0,duration:0.45,stagger:0.12,ease:'power3.out'},0.1);
+tl.fromTo('#P08-ti .pk',{backgroundSize:'0% 100%'},{backgroundSize:'100% 100%',color:'#fff',duration:0.45,ease:'power3.out'},1.1);
+tl.fromTo('#P08-sc',{scale:1},{scale:1.07,transformOrigin:'1200px 600px',duration:5.1,ease:'none'},0);
+tl.fromTo('#P08-g',{opacity:0,scale:0.3,x:700,y:-100,rotation:6},{opacity:1,scale:1,x:0,y:0,rotation:-2,duration:0.8,ease:'back.out(1.3)'},3.0);
+tl.to(['#P08-sc','#P08-g','#P08-ti'],{opacity:0,y:-40,duration:0.3,ease:'power2.in'},4.85);
+
+window.__timelines["P08"] = tl;
+</script>
+</template>

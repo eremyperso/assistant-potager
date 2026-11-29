@@ -1,0 +1,66 @@
+<template>
+<style>
+@font-face{font-family:'Nunito';font-weight:600;font-display:block;src:url('assets/fonts/nunito-600.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700;font-display:block;src:url('assets/fonts/nunito-700.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:800;font-display:block;src:url('assets/fonts/nunito-800.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:900;font-display:block;src:url('assets/fonts/nunito-900.woff2') format('woff2')}
+@font-face{font-family:'Kalam';font-weight:700;font-display:block;src:url('assets/fonts/Kalam-normal-700.woff2') format('woff2')}
+@font-face{font-family:'Fraunces';font-weight:600;font-display:block;src:url('assets/fonts/Fraunces-normal-600.woff2') format('woff2')}
+
+[data-composition-id="P04"]{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;font-family:Nunito,sans-serif;color:#16210C}
+[data-composition-id="P04"] *{box-sizing:border-box;margin:0;padding:0}
+[data-composition-id="P04"] .abs{position:absolute}
+[data-composition-id="P04"] .blanc{background:radial-gradient(1200px 700px at 78% 30%,#EAF3E0 0%,rgba(234,243,224,0) 70%),radial-gradient(900px 600px at 10% 90%,#F1F6EA 0%,rgba(241,246,234,0) 70%),#FFFFFF}
+[data-composition-id="P04"] .titre{font-weight:800;letter-spacing:-.01em;line-height:1.12}
+[data-composition-id="P04"] .mot{display:inline-block;white-space:pre}
+[data-composition-id="P04"] .pk{display:inline-block;padding:0 .3em .04em;margin-left:-.1em;border-radius:999px;background:linear-gradient(#5B8F3A,#5B8F3A) no-repeat 0 0/0% 100%}
+[data-composition-id="P04"] .carte{background:#fff;border-radius:36px;box-shadow:0 40px 90px rgba(31,77,58,.20),0 8px 22px rgba(31,77,58,.10)}
+[data-composition-id="P04"] .ombre{box-shadow:0 40px 90px rgba(31,77,58,.22),0 8px 22px rgba(31,77,58,.12)}
+[data-composition-id="P04"] .tel{position:absolute;background:#10140D;padding:14px;box-shadow:0 60px 120px rgba(22,33,12,.35),inset 0 0 0 2px #3A4030}
+[data-composition-id="P04"] .tel .ecr{position:relative;width:100%;height:100%;overflow:hidden;background:#fff}
+[data-composition-id="P04"] .tel .ilot{position:absolute;left:50%;top:26px;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#10140D;z-index:5}
+[data-composition-id="P04"] .crop{position:absolute;background-repeat:no-repeat;overflow:hidden}
+[data-composition-id="P04"] .tag{position:absolute;display:flex;align-items:center;gap:14px;background:#fff;border-radius:999px;padding:12px 26px 12px 12px;font:800 30px/1 Nunito;color:#16210C;box-shadow:0 18px 40px rgba(31,77,58,.18)}
+[data-composition-id="P04"] .tag b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#5B8F3A;color:#fff;font:900 24px/1 Nunito}
+[data-composition-id="P04"] .curseur{position:absolute;width:86px;height:86px;z-index:60}
+
+[data-composition-id="P04"] .disque{border-radius:50%}
+[data-composition-id="P04"] .bul{position:absolute;border-radius:50%;overflow:hidden;border:10px solid #fff;box-shadow:0 30px 60px rgba(31,77,58,.25);background:#fff}
+[data-composition-id="P04"] .bin{position:absolute;inset:0;background-repeat:no-repeat}
+[data-composition-id="P04"] .sous4{left:144px;top:600px;font:700 40px/1.2 Nunito;color:#56634A}
+[data-composition-id="P04"] .volet{left:0;top:-200px;width:2600px;height:1500px;border-radius:80px;background:#EAF3E0;transform-origin:0 50%}
+
+[data-composition-id="P04"]{background:#fff}
+</style>
+<div data-composition-id="P04" id="P04" data-width="1920" data-height="1080" data-duration="8.1">
+
+<div class="abs titre" id="P04-ti" style="left:140px;top:360px;width:720px;font-size:88px"><span class="mot">Ton </span><span class="mot">potager </span><span class="mot">prêt </span><span class="mot pk">en 4 étapes</span></div>
+<div class="abs sous4" id="P04-so">dès la première connexion</div>
+<div class="abs" id="P04-amas" style="left:0;top:0;width:1920px;height:1080px">
+  <div class="abs disque" id="P04-d1" style="left:1010px;top:200px;width:760px;height:760px;background:#5B8F3A"></div>
+  <div class="abs disque" id="P04-d2" style="left:1040px;top:215px;width:680px;height:680px;background:#CFE6B0"></div>
+  <div class="abs disque" id="P04-c" style="left:1265px;top:445px;width:230px;height:230px;background:#fff;box-shadow:0 20px 50px rgba(31,77,58,.25)"><img src="assets/marque/avatar-bulle-512.png" style="width:100%;height:100%;border-radius:50%"></div>
+  <div class="bul" id="P04-b0" style="left:925px;top:140px;width:320px;height:320px"><div class="bin" style="background-image:url(assets/cap/12_onboarding_1.png);background-size:496px auto;background-position:-16px -58px"></div></div><div class="bul" id="P04-b1" style="left:1440px;top:105px;width:300px;height:300px"><div class="bin" style="background-image:url(assets/cap/13_onboarding_2.png);background-size:465px auto;background-position:-15px -54px"></div></div><div class="bul" id="P04-b2" style="left:1475px;top:595px;width:330px;height:330px"><div class="bin" style="background-image:url(assets/cap/14_onboarding_3.png);background-size:512px auto;background-position:-16px -59px"></div></div><div class="bul" id="P04-b3" style="left:955px;top:655px;width:300px;height:300px"><div class="bin" style="background-image:url(assets/cap/15_onboarding_4.png);background-size:465px auto;background-position:-15px -54px"></div></div>
+</div>
+<div class="tag" id="P04-t0" style="left:1180px;top:120px"><b>1</b>Son nom</div><div class="tag" id="P04-t1" style="left:1660px;top:455px"><b>2</b>Ta parcelle</div><div class="tag" id="P04-t2" style="left:1520px;top:960px"><b>3</b>Tes cultures</div><div class="tag" id="P04-t3" style="left:900px;top:610px"><b>4</b>C'est prêt</div>
+<div class="abs volet" id="P04-volet"></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+
+tl.fromTo('#P04-d1',{scale:0},{scale:1,duration:0.8,ease:'expo.out'},0.0);
+tl.fromTo('#P04-d2',{scale:0},{scale:1,duration:0.8,ease:'expo.out'},0.08);
+tl.fromTo('#P04-c',{scale:0},{scale:1,duration:0.6,ease:'back.out(1.8)'},0.25);
+for(let i=0;i<4;i++){tl.fromTo('#P04-b'+i,{scale:0,x:(1380-[1085,1590,1640,1105][i])*0.7,y:(560-[300,255,760,805][i])*0.7},{scale:1,x:0,y:0,duration:0.8,ease:'back.out(1.4)'},0.35+i*0.12);}
+tl.fromTo('#P04-amas',{rotation:-6,transformOrigin:'1380px 560px'},{rotation:8,duration:8,ease:'none'},0);
+for(let i=0;i<4;i++){tl.fromTo('#P04-b'+i,{rotation:6},{rotation:-8,duration:8,ease:'none'},0);}
+tl.fromTo('#P04-ti .mot',{opacity:0,y:50},{opacity:1,y:0,duration:0.5,stagger:0.16,ease:'power3.out'},0.2);
+tl.fromTo('#P04-ti .pk',{backgroundSize:'0% 100%'},{backgroundSize:'100% 100%',color:'#fff',duration:0.5,ease:'power3.out'},2.3);
+tl.fromTo('#P04-so',{opacity:0,y:20},{opacity:1,y:0,duration:0.5,ease:'power3.out'},1.0);
+[4.4,5.3,6.5,3.0].forEach((t,i)=>tl.fromTo('#P04-t'+i,{scale:0,opacity:0},{scale:1,opacity:1,duration:0.5,ease:'back.out(2)'},t));
+tl.to('#P04-amas',{y:-16,duration:1.6,yoyo:true,repeat:3,ease:'sine.inOut'},1.2);
+tl.fromTo('#P04-volet',{x:2000,rotation:12},{x:-340,rotation:0,duration:0.55,ease:'power3.inOut'},7.55);
+
+window.__timelines["P04"] = tl;
+</script>
+</template>
