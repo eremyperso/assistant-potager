@@ -393,7 +393,9 @@ def controler_affirmations(trace: TraceCas, notes: Notes) -> None:
                             f"tour {tour.rang} : voisinage affirmé sans source ({', '.join(sorted(inconnues))})")
 
 
-_JOUR_NUMERO = re.compile(r"\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+(\d{1,2})\b", re.IGNORECASE)
+#: « lundi 0 mm » ou « mardi 3,7 mm » est une pluie, pas un jour du mois.
+_JOUR_NUMERO = re.compile(r"\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+(\d{1,2})\b(?![.,]\d)(?!\s*(?:mm|°|%))",
+                          re.IGNORECASE)
 
 
 def controler_dates(trace: TraceCas, notes: Notes, *, jour: date) -> None:
@@ -548,8 +550,21 @@ def _a_lu(appel) -> bool:
     return not (appel.refus or '"donnees": null' in r or '"verdict": "refusée"' in r)
 
 
+#: Les entrées « lire le carnet » qu'une lecture de la météo satisfait pour une question d'arrosage.
+_LECTURES_DU_CARNET = {"consulter_carnet", "lire:actions", "consulter_donnees"}
+
+
+def _meteo_a_lu_les_arrosages(groupe: tuple[str, ...], groupes: tuple[tuple[str, ...], ...], appels: list) -> bool:
+    """`voir_meteo` rend les arrosages notés au carnet : quand le cas attend aussi la météo, elle vaut pour lui."""
+    attend_la_meteo = any(e.partition(":")[0] in ("voir_meteo", "meteo") for g in groupes for e in g)
+    return (attend_la_meteo and bool(_LECTURES_DU_CARNET & set(groupe))
+            and any(a.nom == "voir_meteo" and '"derniers_arrosages"' in (a.resultat or "") for a in appels if _a_lu(a)))
+
+
 def _groupes_manquants(groupes: tuple[tuple[str, ...], ...], appels: list) -> list[tuple[str, ...]]:
-    return [g for g in groupes if not any(_appel_correspond(e, a) for e in g for a in appels if _a_lu(a))]
+    return [g for g in groupes
+            if not any(_appel_correspond(e, a) for e in g for a in appels if _a_lu(a))
+            and not _meteo_a_lu_les_arrosages(g, groupes, appels)]
 
 
 def controler_donnees_lues(cas: Cas, trace: TraceCas, notes: Notes) -> None:

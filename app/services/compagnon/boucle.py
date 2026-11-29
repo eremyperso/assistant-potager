@@ -39,6 +39,8 @@ from unidecode import unidecode
 from app import config
 from app.services.compagnon import compaction as svc_compaction
 from app.services.compagnon import fil as svc_fil
+from app.services.compagnon import reponse_saison as svc_saison
+from app.services.compagnon import reponses_ecrites as svc_ecrites
 from app.services.context import TenantContext
 from utils.actions import normalize_action
 
@@ -68,7 +70,7 @@ Pour noter un geste, appelle proposer_geste : l'application montre une carte au 
 Un geste que le jardinier dit avoir fait, même mal orthographié, se propose dès ce tour : ne cherche pas d'abord au carnet, ne demande pas s'il faut le noter (la carte le demande), transmets tout ce qui est dit, parcelle comprise, et rien de plus ; s'il corrige, propose à nouveau avec la valeur corrigée.
 Si une valeur manque, tu peux en avancer une dans ta réponse et attendre son accord ; ne la mets jamais dans une proposition avant qu'il l'ait acceptée.
 Un passage de connaissance qui parle d'une autre culture ne répond pas à sa question : ne le présente pas comme une réponse.
-Quand l'application n'a rien sur le sujet, dis-le, puis donne au plus un conseil général en précisant qu'il ne vient pas de l'application.
+Quand l'application n'a rien sur le sujet, dis-le et arrête-toi : aucun conseil général, rien qui ne vienne d'un outil ou d'un passage.
 Aucun chiffre de culture (profondeur, distance, température, durée) qui ne vienne pas d'un outil ou d'un passage de connaissance.
 Ne donne jamais de dose, de dilution ni de produit de traitement. Devant un symptôme, présente les causes possibles de la plus probable à la moins probable, sans en affirmer une.
 Une question de décision (est-ce le moment, faut-il le faire, quoi faire) se répond sur des lectures que tu cites : verdict de la culture, météo des prochains jours, calendrier, carnet. Quand le carnet ne dit pas ce qui a été fait, demande-le.
@@ -125,6 +127,7 @@ class TourBoucle:
     avertissements: dict[int, list[str]] = field(default_factory=dict)
     #: Réponses calculées par les lectures, que l'application écrit elle-même.
     affichage: dict[str, str] = field(default_factory=dict)
+    arrosage_en_cours: bool = False
     liens: list[dict] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
     #: Les messages du tour, tels que le fil les gardera (US-343 / CA1).
@@ -202,6 +205,13 @@ TEXTE_INDECIS = ("Le jardinier n'a pas donné son accord : n'en prépare pas la 
                  "que s'il dit l'avoir fait ou dit clairement oui.")
 
 
+# Relecture du 29/11 : « comment ajouter une parcelle ? » renvoyait vers les cartes en attente.
+_PARLE_DE_CARTE = re.compile(r"carte|propos|confirm|abandon|attente|valid|annul", re.IGNORECASE)
+TEXTE_PAS_DE_CARTE_DEMANDEE = (
+    "Le jardinier ne parle d'aucune carte : pas de lien vers les propositions en attente. Pour expliquer une fonction, "
+    "lis chercher_connaissance avec domaine=application.")
+
+
 def _garde(nom: str, arguments: dict, tour: TourBoucle) -> Optional[str]:
     """P5 : les garde-fous portent sur l'action, jamais sur la phrase. Une capacité écartée n'est pas appelable,
     même si le modèle l'invente ; une proposition rangée dans CE tour ne se confirme pas dans ce tour (le jardinier
@@ -210,6 +220,9 @@ def _garde(nom: str, arguments: dict, tour: TourBoucle) -> Optional[str]:
         return f"Outil indisponible ici : {nom}."
     if nom.startswith(_PROPOSER) and _INDECIS.search(tour.phrase or ""):
         return TEXTE_INDECIS
+    if (nom == _LIEN and arguments.get("action") == "voir_cartes_en_attente"
+            and not (_PARLE_DE_CARTE.search(tour.phrase or "") or _ACCORD.match(tour.phrase or ""))):
+        return TEXTE_PAS_DE_CARTE_DEMANDEE
     if nom == "confirmer_proposition" and arguments.get("proposition") in tour.propositions:
         return "Le jardinier n'a pas encore vu cette carte : montre-la-lui et attends sa réponse."
     return None
@@ -359,26 +372,66 @@ def _retenir_l_affichage(appel: AppelBoucle, tour: TourBoucle) -> None:
     donnees = appel.donnees
     if appel.nom == "voir_pepiniere" and donnees.get("a_afficher"):
         tour.affichage["semis"] = str(donnees["a_afficher"])
-    elif appel.nom == "voir_meteo" and (appel.arguments.get("dernier_arrosage")
+    elif appel.nom == "voir_meteo" and (appel.arguments.get("dernier_arrosage") or tour.arrosage_en_cours
                                         or _PARLE_D_ARROSAGE.search(tour.phrase)):
         texte = (donnees.get("arrosage") or {}).get("a_afficher")
         if texte:
             tour.affichage["arrosage"] = str(texte)
 
 
+def _sources_du_tour(tour: TourBoucle, messages: list[dict]) -> str:
+    """Ce qui peut porter un chiffre : les paroles du jardinier et les lectures, du fil et de ce tour."""
+    dites = [tour.phrase]
+    for m in messages:
+        if m.get("role") == "user":
+            dites.append((m.get("content") or "").split("] ", 1)[-1])
+        elif m.get("role") == "tool":
+            dites.append(m.get("content") or "")
+    dites += [a.contenu for a in tour.appels if not a.refus]
+    return " ".join(dites)
+
+
 def _composer(texte: str, tour: TourBoucle) -> str:
     """Les chiffres et les dates calculés remplacent ceux du modèle (relectures du 28/11) : l'arrosage en entier ;
     les semis sous une introduction, gardée seulement si elle ne chiffre rien."""
     if tour.propositions:
-        return texte
+        return tour.affichage.get("remplacement") or tour.affichage.get("carte") or texte
+    if "question" in tour.affichage:
+        return tour.affichage["question"]
     if "arrosage" in tour.affichage:
         return tour.affichage["arrosage"]
+    if "saison" in tour.affichage:
+        return tour.affichage["saison"]
+    if "fiche" in tour.affichage:
+        return tour.affichage["fiche"]
     if "semis" in tour.affichage:
         intro = texte.strip()
         if not intro or len(intro) > 200 or "\n" in intro or re.search(r"\d", intro):
             intro = INTRODUCTION_SEMIS
         return f"{intro}\n\n{tour.affichage['semis']}"
     return texte
+
+
+def _repondre_sur_la_saison(tour: TourBoucle, executer: Executeur) -> None:
+    """« Je voudrais planter / semer X » : l'application écrit oui ou non et la fiche (décision du porteur, 29/11).
+    Seulement pour les cultures nommées dans la phrase et que le modèle a consultées."""
+    actions = svc_saison.geste_voulu(tour.phrase)
+    if actions is None or tour.propositions or tour.borne:
+        return
+    situations: dict[str, dict] = {}
+    for appel in list(tour.appels):
+        culture = str(appel.arguments.get("culture") or "")
+        if appel.refus or appel.nom not in ("situation_culture", "voir_calendrier") or not culture:
+            continue
+        donnees = appel.donnees if isinstance(appel.donnees, dict) else {}
+        if appel.nom == "voir_calendrier":      # le verdict seul : la fiche complète se lit ici
+            donnees = executer("situation_culture", {"culture": culture}).donnees or {}
+        nom = str(donnees.get("culture") or "")
+        if nom and svc_saison.culture_dite(tour.phrase, nom):
+            situations[nom] = donnees
+    reponses = [r for r in (svc_saison.ecrire(s, actions) for s in situations.values()) if r]
+    if reponses:
+        tour.affichage["saison"] = "\n\n".join(reponses)
 
 
 def _retenir(appel: AppelBoucle, tour: TourBoucle) -> None:
@@ -388,6 +441,19 @@ def _retenir(appel: AppelBoucle, tour: TourBoucle) -> None:
         return
     _retenir_l_affichage(appel, tour)
     if appel.nom.startswith(_PROPOSER) and isinstance(donnees.get("proposition"), int):
+        carte = svc_ecrites.phrase_de_carte(donnees.get("recapitulatif"))
+        if carte:
+            tour.affichage["carte"] = carte     # la dernière : elle remplace la précédente
+    if appel.nom == "proposer_geste":
+        # La question du dernier appel seulement : un geste proposé ensuite l'efface.
+        tour.affichage.pop("question", None)
+        if donnees.get("a_afficher") and not donnees.get("proposition"):
+            tour.affichage["question"] = str(donnees["a_afficher"])
+        if donnees.get("remplace") and donnees.get("recapitulatif"):
+            annonce = svc_ecrites.annonce_de_remplacement(donnees["remplace"], donnees["recapitulatif"][0])
+            if annonce:
+                tour.affichage["remplacement"] = annonce
+    if appel.nom.startswith(_PROPOSER) and isinstance(donnees.get("proposition"), int):
         pid = donnees["proposition"]
         if pid not in tour.propositions:
             tour.propositions.append(pid)
@@ -396,6 +462,9 @@ def _retenir(appel: AppelBoucle, tour: TourBoucle) -> None:
         if all(l["url"] != donnees["lien"] for l in tour.liens):
             tour.liens.append({"url": str(donnees["lien"]), "libelle": "Ouvrir dans l'application"})
     elif appel.nom == _CONNAISSANCE:
+        fiche = svc_ecrites.fiche_absente(tour.phrase, donnees)
+        if fiche:
+            tour.affichage["fiche"] = fiche
         for passage in donnees.get("passages") or ():
             source = (passage or {}).get("source") if isinstance(passage, dict) else None
             if source and source not in tour.sources and len(tour.sources) < SOURCES_MAX:
@@ -420,6 +489,9 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
     jour = jour or local.date()
     limite = etapes_max or ETAPES_MAX
     tour = TourBoucle(phrase=phrase)
+    # La question d'arrosage attend sa réponse : « mes tomates » ne change pas de sujet.
+    dernier = next((m.get("content") or "" for m in reversed(fil.messages) if m.get("role") == "assistant"), "")
+    tour.arrosage_en_cours = "as-tu arrosé" in str(dernier).lower()
     tour.messages.append(message_du_jardinier(phrase, local, note))
     schemas = schemas_des_outils()
     variable = prompt_variable(jour, fil, parcelles)
@@ -433,6 +505,12 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
             except Exception:  # noqa: BLE001 — l'abandon est une précaution, il ne masque pas la cause
                 log.exception("[US-342 / CA4] Propositions du tour non abandonnées : %s", tour.propositions)
         tour.propositions.clear()
+
+    vague = svc_ecrites.demande_vague(phrase) or svc_ecrites.explication_de_fonction(phrase)
+    if vague:   # rien à lire ni à rédiger
+        tour.texte = vague
+        tour.messages.append({"role": "assistant", "content": vague})
+        return tour
 
     try:
         for etape in range(1, limite + 1):
@@ -487,6 +565,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
         _abandonner()
         raise
 
+    _repondre_sur_la_saison(tour, executer)
     if tour.borne:
         log.warning("[US-342 / CA4] Tour borné à %s étapes (user_id=%s potager_id=%s) : %s",
                     limite, getattr(ctx, "user_id", None), getattr(ctx, "potager_id", None), tour.outils)
@@ -496,7 +575,10 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
         _abandonner()
         tour.texte = TEXTE_SANS_REPONSE
     else:
-        tour.texte = _composer(_sans_carte_annoncee(tour.texte, tour), tour)
+        source = svc_ecrites.sans_conseil_non_source(tour.texte, _sources_du_tour(tour, fil.messages))
+        if source != tour.texte:
+            log.info("[US-342] Conseil ou chiffre sans source retiré de la réponse du modèle.")
+        tour.texte = _composer(_sans_carte_annoncee(source, tour), tour)
     tour.messages.append({"role": "assistant", "content": tour.texte})
     log.info("[US-342] Tour du compagnon : %s étape(s), outils=%s, propositions=%s, jetons=%s (cache %s)",
              tour.etapes, tour.outils, tour.propositions, tour.tokens_in, tour.tokens_cache)

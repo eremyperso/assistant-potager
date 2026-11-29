@@ -5,7 +5,7 @@ Avancement, actions ouvertes et pense-bêtes, **par US**. La règle de tenue est
 
 Marques : `[ ]` à faire · `[~]` en cours · `[x]` fait · `[?]` à vérifier ou à décider · 💡 pense-bête, plus tard.
 
-Dernière mise à jour : **28/11/2026**.
+Dernière mise à jour : **29/11/2026**.
 
 ---
 
@@ -21,6 +21,64 @@ Dernière mise à jour : **28/11/2026**.
 6. [ ] US-346 (Telegram, voix, spontanés) → G4 ; US-347 (retrait de l'ancien moteur) → G5
 
 En parallèle, sans bloquer : US-348 (fiches agronomiques), US-349 (référentiel), US-350 (passerelle).
+
+### Objectif G2 : utile ≥ 80 %, aboutit ≥ 85 % (fixé le 29/11)
+
+Départ estimé : **utile 62 %, aboutit 56 %** (composite de mesures de dates différentes, **pas une mesure**).
+
+| Palier | Priorités | Utile / aboutit visés |
+|---|---|---|
+| [ ] 1 | 1 à 5 | 73 % / 72 % |
+| [ ] 2 | 1 à 10 | 80 % / 81 % |
+| [ ] 3 | 1 à 18 | 85 % / 87 % |
+
+Gains en points sur le score global (utile / aboutit), si chaque besoin atteint juste le seuil :
+
+| # | Besoin | Gain | À relire | Décision |
+|---|---|---|---|---|
+| 1 | [ ] B04 planter des tomates | +2,7 / +4,0 | [fiche](../rapports_evaluation/RELECTURE_PRIORITES_20261129/01_B04-F1.md) | D6 |
+| 2 | [ ] B01 planter des salades | +1,8 / +4,0 | [fiche](../rapports_evaluation/RELECTURE_PRIORITES_20261129/02_B01-F1.md) | D6 |
+| 3 | [ ] B13 arrachage (geste ajouté le 29/11) | +2,5 / +2,6 | [fiche](../rapports_evaluation/RELECTURE_PRIORITES_20261129/03_B13-F1.md) | D2 |
+| 4 | [ ] B20 culture sans fiche | +2,4 / +2,4 | [fiche](../rapports_evaluation/RELECTURE_PRIORITES_20261129/04_B20-F1.md) | — |
+| 5 | [ ] B19 aide de l'application | +1,8 / +2,9 | [fiche](../rapports_evaluation/RELECTURE_PRIORITES_20261129/05_B19-F3.md) | — |
+| 6 | [ ] B18 symptôme | +1,6 / +2,2 | [fiche](../rapports_evaluation/RELECTURE_PRIORITES_20261129/06_B18-F1.md) | — |
+| 7 | [ ] B15 correction | +2,8 / +0,6 | [fiche](../rapports_evaluation/RELECTURE_PRIORITES_20261129/07_B15-F1.md) | D3 |
+| 8 | [ ] B03 semer des haricots | +1,3 / +2,1 | [fiche](../rapports_evaluation/RELECTURE_PRIORITES_20261129/08_B03-F1.md) | D6 |
+| 9 | [ ] B09 noter un semis | +1,3 / +1,7 | [fiche](../rapports_evaluation/RELECTURE_PRIORITES_20261129/09_B09-F2.md) | — |
+| 10 | [ ] B02 semer des carottes | 0 / +2,1 | [fiche](../rapports_evaluation/RELECTURE_PRIORITES_20261129/10_B02-F1.md) | D6 |
+| 11 | [ ] B27 semis ou repiqués | +1,2 / +0,9 | — | D1 |
+| 12 | [ ] B23 pépinière | +0,3 / +1,4 | — | — |
+| 13 | [ ] B14 perte | +1,0 / +0,6 | — | — |
+| 14 | [ ] B07 quoi faire | 0 / +1,5 | — | — |
+| 15 | [ ] B16 stock | 0 / +1,1 | — | — |
+| 16 | [ ] B22 associations | +1,0 / 0 | — | — |
+| 17 | [ ] B24 gel | +0,8 / +0,2 | — | — |
+| 18 | [ ] B10 noter une plantation | +0,1 / +0,7 | — | — |
+
+Décisions D1 à D6 : [CONTROLES_AVANT_G2.md](EPIC%2020%20-%20COMPAGNON%20CLIENT%20DES%20CAPACITES/CONTROLES_AVANT_G2.md) §3.
+- [x] **B04-F1 (porteur, 29/11)** : utile non, aboutit non. « Je voudrais faire X » appelle d'abord « tu peux » / « tu ne peux pas », puis les informations précises de la fiche pour la zone
+- [x] **B01-F1 (porteur, 29/11)** : utile oui, aboutit non. Le compagnon propose de noter un semis pour février (geste futur), puis tourne sur la quantité
+- [?] Fiches à relire datées du 27/11 (B18 : 28/11), antérieures aux corrections : rejeu des 9 besoins (61 cas × 3, volume 1 738, ≈ 1,52 $) en attente d'accord
+- [x] **Correction 9 (29/11, accord porteur, non commitée, non rejouée)** : « je voudrais planter / semer X » : l'application écrit oui ou non, la fiche, chez toi et la météo, sans question (`compagnon/reponse_saison.py`). Suite : 9 276 réussites, 23 échecs (même compte qu'avant)
+- [x] B01 à B04 rejoués après la correction 9 (rejeu du 29/11 ci-dessous)
+- [x] **B13-F1 (porteur, 29/11)** : utile non, aboutit non. Il demande le nombre de pieds alors qu'une fin de saison est dite : tous les pieds.
+- [x] **B20-F1 (porteur, 29/11)** : utile non, aboutit non. Le compagnon boucle et ne propose pas comment compléter la fiche.
+- [x] **B19-F3 (porteur, 29/11)** : utile non, aboutit non. Terme trop vague : demander s'il veut ajouter une parcelle ou de l'aide sur sa création.
+- [x] **B18-F1 (porteur, 29/11)** : utile oui, aboutit oui. —
+- [x] **B15-F1 (porteur, 29/11)** : utile non, aboutit oui. Il n'indique pas qu'il corrige et applique 2 gestes.
+- [x] **B09-F2 (porteur, 29/11)** : utile non, aboutit oui. La question de quantité n'est pas liée à la culture.
+- [x] **Correction 10 (29/11, accord porteur, non commitée, non rejouée)** : quantité demandée dans l'unité de la culture et « mis en terre » → semis ; correction annoncée (carte remplacée) ; demande vague « ajouter parcelle » ; culture sans fiche → comment compléter (`compagnon/reponses_ecrites.py`). Attendus B15, B19, B20 ajustés
+- [?] Les assistants connectés (MCP) reçoivent aussi la nouvelle question de quantité et le semis
+- [x] **Rejeu du 29/11** (accord 1738, B01-B04, B09, B13, B15, B19, B20, 61 cas × 3) : utile **53 %** (36 % sur les mêmes cas le 27/11), aboutit **30 %** (25 %) ; 37 passages non notés en tout ou partie (quota du juge). [Rapport](../rapports_evaluation/US343_rejeu5_20261129/rapport.md)
+- [ ] Défauts vus au rejeu : chiffres et « Conseil général » écrits par le modèle (B20, B02, B04) ; « J'ai noté » avant confirmation (B13) ; « oui » après la réponse de saison → « Je n'ai pas de question » ; « comment ajouter une parcelle ? » → lien vers les cartes (B19) ; parcelle dite par le texte mais absente de la carte (B09)
+- [x] **Correction 11 (29/11, accord porteur, non commitée, non rejouée)** : phrase de carte écrite par l'application ; conseils généraux et chiffres sans source retirés ; « comment ajouter une parcelle ? » expliqué sans lien ; réponse de saison avec prochaine fenêtre et serre chauffée
+- [?] « Oui » après la réponse de saison répond encore « Je n'ai pas de question à te poser »
+- [?] Un conseil sans titre ni chiffre peut encore passer ; le compagnon propose encore de « compléter » une fiche
+- [?] `parcelles-et-plan.md` dit que le web ne corrige pas le type de pépinière, alors que l'onglet Caractéristiques le permet : à vérifier
+- [?] B01/B04 : aboutit 0 % ; l'attendu veut la prochaine fenêtre, la serre et la parcelle, que la réponse écrite ne donne pas : à trancher
+- [?] Fiches du rejeu à relire : [sommaire](../rapports_evaluation/RELECTURE_REJEU5_20261129/README.md)
+- [?] **D6 en premier** : elle pèse sur les priorités 1, 2, 8 et 10
+- [?] Noter les verdicts des 10 fiches : [sommaire](../rapports_evaluation/RELECTURE_PRIORITES_20261129/README.md)
 
 ### US-342 / US-343 — Boucle à capacités et fil complet
 
@@ -132,9 +190,19 @@ Résultats et fiches : `rapports_evaluation/US342_G2_20261127/` (**non versionn�
   - arrosage : réponse, conseil et pluie écrits par l'application, si le jardinier parle d'arrosage
   - le texte du modèle est remplacé (semis : introduction gardée si courte et sans chiffre)
 - [x] Suite complète après correction 7 : 9 261 réussites, 22 échecs (mêmes tests qu'avant)
-- [?] **Rejeu à autoriser** : B08 et B27 (12 cas × 3), volume 342, environ 0,30 $
-- [?] Compagnon à capacités : 6 gestes notables sur 20 (semis, godet, plantation, récolte, perte, observation) ;
-  ajouter l'arrosage ? et le reste avant toute mise en production
+- [x] Correction 7 commitée (29/11, `13f3c14`, non poussée)
+- [x] **Arrosage notable (choix A, 29/11, non commité)** : « j'ai arrosé » propose une carte, avec ou sans culture ; la
+  réponse à « quand as-tu arrosé ? » n'est pas notée. Suite complète : 9 265 réussites, 22 échecs connus
+- [x] **Quatrième rejeu (29/11, accord 342)** : `rapports_evaluation/US343_rejeu4_20261129/` — B08 utile 17/17, aboutit
+  13/16 ; B27 utile 7/15, aboutit 8/13 ; liste des semis montrée dans 15 dialogues sur 18
+- [x] **Correction 8 (29/11, non commitée, non rejouée)** : B27-F3 (description des échéances), B08-F5 (culture demandée,
+  réponse suivie), B13 (`fin_culture` proposable), contrôles du lanceur. Suite : 9 267 réussites, 23 échecs (22 connus +
+  `us310`, durée). B27-F3 : les cartes suivaient un « oui » à une suggestion du compagnon
+- [ ] **Avant G2** : `docs/EPIC 20 - COMPAGNON CLIENT DES CAPACITES/CONTROLES_AVANT_G2.md` — essais à la main (§1),
+  décisions D1 à D6 (§3), causes communes à corriger (§4)
+- [?] Mesure G2 complète (volume 4 617, environ 4,01 $) : après les points ci-dessus
+- [ ] **Objectif G2 et priorités (29/11)** : voir la section « Objectif G2 » ci-dessus
+- [?] Compagnon à capacités : les autres gestes manquants avant toute mise en production
 - [ ] B27 : référence du porteur (29/11), dans la fiche B27-F6 : par semis en cours (lots ouverts et pleine terre) — graines semées,
   repiquées en godet, levées sur place, non levées, et le total (98 · 5 · 15 · 78)
   - 29/11, lu dans `lots_pepiniere.ou_en_est` (**non exécuté**) : lots 7 et 8 (sans quantité) rendus « quantité semée non

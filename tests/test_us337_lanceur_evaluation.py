@@ -426,7 +426,7 @@ def test_ca6c_proposer_geste_sans_quantite_rend_la_question(test_db):
     registre = moteurs.RegistreMesure(CTX, jour=JOUR, ouvrir_session=lambda: test_db)
     tour = TraceTour(rang=1)
     donnees = json.loads(registre.executer("proposer_geste", {"type": "plantation", "culture": "tomate"}, tour).resultat)
-    assert donnees["proposition"] is None and "quantité" in donnees["question"].lower()
+    assert donnees["proposition"] is None and donnees["question"] == "Combien de plants de tomate as-tu plantés ?"
     assert tour.propositions == []
 
 
@@ -1308,3 +1308,14 @@ def test_ca6c_la_simulation_demande_la_parcelle_comme_la_capacite_reelle(test_db
     assert rendu["proposition"] is None
     assert rendu["question"] == "Sur quelle parcelle ? planche nord, planche sud."
 
+
+def test_us342_une_pluie_n_est_pas_une_date_et_la_meteo_lit_les_arrosages():
+    from types import SimpleNamespace as NS
+
+    from tools.jeu_evaluation import controles
+
+    assert not controles._JOUR_NUMERO.search("lundi 0 mm, mardi 3,7 mm, mercredi 12 mm")
+    assert controles._JOUR_NUMERO.search("aujourd'hui, dimanche 29, il est prévu 8,2 mm").group(2) == "29"
+    meteo = NS(nom="voir_meteo", refus=False, arguments={}, resultat='{"arrosage": {"derniers_arrosages": []}}')
+    assert controles._groupes_manquants((("voir_meteo",), ("consulter_carnet",)), [meteo]) == []
+    assert controles._groupes_manquants((("consulter_carnet",),), [meteo]) == [("consulter_carnet",)]

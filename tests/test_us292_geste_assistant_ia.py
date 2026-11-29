@@ -341,7 +341,7 @@ class TestCA7Controles:
 
     def test_us292_semis_sans_quantite_revient_avec_la_question(self, client, fabrique, ecrivain, mesanges):
         donnees = _donnees(_proposer(client, ecrivain, type="semis", culture="fève"))
-        assert donnees["proposition"] is None and "Quelle quantité" in donnees["question"]
+        assert donnees["proposition"] is None and donnees["question"] == "Combien de graines de fève as-tu semées ?"
         assert _nb(fabrique, Proposition) == 0
 
     def test_us292_date_future_refusee(self, client, fabrique, ecrivain, mesanges):
@@ -414,6 +414,12 @@ class TestCA8Confirmer:
         premiere = self._proposition(client, ecrivain)
         self._proposition(client, ecrivain)
         assert "Remplacée" in _refus(_appeler(client, ecrivain, "confirmer_proposition", {"proposition": premiere}))
+
+    def test_us342_la_carte_remplacee_est_dite(self, client, ecrivain, mesanges):
+        un = _donnees(_proposer(client, ecrivain, type="semis", culture="fève", quantite=4, unite="rangs"))
+        deux = _donnees(_proposer(client, ecrivain, type="semis", culture="fève", quantite=3, unite="rangs"))
+        assert "remplace" not in un
+        assert (deux["remplace"]["quantite"], deux["recapitulatif"][0]["quantite"]) == (4, 3)
 
     def test_us292_confirmer_vise_le_potager_de_la_proposition(self, client, fabrique, jardin, ecrivain, mesanges):
         ident = self._proposition(client, ecrivain)
@@ -619,3 +625,42 @@ def test_us342_une_variete_inconnue_ne_prive_pas_de_la_question_de_parcelle(monk
     for variete in ("aricot", "inconnue au carnet"):
         item = {"action": "recolte", "culture": "haricot", "variete": variete}
         assert ecritures._parcelle_de_la_culture(None, None, item, {}) == "Sur quelle parcelle ? nord, planche légumes."
+
+
+@pytest.mark.parametrize("precision", [{}, {"parcelle": "Planche Est"}, {"culture": "fève"}])
+def test_us342_un_arrosage_se_propose_et_se_confirme(client, fabrique, ecrivain, mesanges, precision):
+    donnees = _donnees(_proposer(client, ecrivain, type="arrosage", **precision))
+    assert donnees["proposition"] and _nb(fabrique, Evenement, type_action="arrosage") == 0
+
+    _donnees(_appeler(client, ecrivain, "confirmer_proposition", {"proposition": donnees["proposition"]}))
+
+    with fabrique() as db:
+        (ecrit,) = db.query(Evenement).filter_by(type_action="arrosage").all()
+        assert ecrit.culture == precision.get("culture")
+        assert ecrit.parcelle_id == (mesanges["planche"] if "parcelle" in precision else None)
+
+
+def test_us342_les_autres_gestes_exigent_toujours_la_culture(client, ecrivain, mesanges):
+    assert "Précise la culture" in _refus(_proposer(client, ecrivain, type="observation", note="pucerons"))
+
+
+def test_us342_une_fin_de_culture_se_propose_et_se_confirme(client, fabrique, ecrivain, mesanges):
+    donnees = _donnees(_proposer(client, ecrivain, type="fin_culture", culture="fève"))
+    assert donnees["proposition"] and "sort du potager" in donnees["stock"]
+    assert donnees["recapitulatif"][0]["parcelle"] == "Planche Est"   # un seul endroit : posé d'office
+
+    _donnees(_appeler(client, ecrivain, "confirmer_proposition", {"proposition": donnees["proposition"]}))
+
+    with fabrique() as db:
+        (fin,) = db.query(Evenement).filter_by(type_action="fin_culture").all()
+        assert (fin.culture, fin.quantite, fin.parcelle_id) == ("fève", 37, mesanges["planche"])
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# Relecture du 29/11 — « mis en terre » : un semis quand ce sont des graines
+# ═════════════════════════════════════════════════════════════════════════════
+@pytest.mark.parametrize("unite, action", [("graines", "semis"), ("plants", "plantation")])
+def test_us342_mise_en_terre_selon_l_unite(unite, action):
+    item = {"action": "plantation", "culture": "haricot", "quantite": 30, "unite": unite}
+    svc_ecritures.requalifier_mise_en_terre(None, 1, item)  # l'unité dite suffit : aucune lecture
+    assert item["action"] == action

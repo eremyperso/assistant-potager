@@ -60,7 +60,7 @@ PROMPT_CLAUDE_MCP = (
 )
 
 #: Les gestes qui demandent une quantité pour être proposés (le contrôle réel la réclame en question).
-_SANS_QUANTITE = ("observation",)
+_SANS_QUANTITE = ("observation", "arrosage", "fin_culture")
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -171,9 +171,12 @@ class RegistreMesure:
         from app.services.capacites.registre import RefusCapacite as RefusOutil
 
         item = ecritures._item({**arguments, **({} if arguments.get("date") else {"date": self.jour.isoformat()})})
+        with self._session() as db:
+            ecritures.requalifier_mise_en_terre(db, self.ctx.potager_id, item)
         if item.get("action") not in _SANS_QUANTITE and item.get("quantite") is None and item.get("rang") is None:
-            # Le contrôle réel rend la question à poser ; rien n'est proposé (étude §6).
-            return {"proposition": None, "question": "Quelle quantité ?",
+            # Les mêmes questions que la capacité réelle ; rien n'est proposé (étude §6).
+            manque = ecritures.question_de_quantite(item) or "Quelle quantité ?"
+            return {"proposition": None, "question": manque, "a_afficher": manque,
                     "a_faire": "Pose cette question au jardinier, puis rappelle proposer_geste avec sa réponse.",
                     "simule": True}
         with self._session() as db:
@@ -190,8 +193,13 @@ class RegistreMesure:
         self._prochaine += 1
         identifiant = self._prochaine
         recap = dits.resume(item)
+        # Comme la capacité réelle : une nouvelle carte de geste remplace celle qui attend.
+        anciennes = [i for i, p in self._propositions.items() if p["outil"] == "proposer_geste" and "carte" in p]
+        remplacee = self._propositions[anciennes[-1]]["carte"] if anciennes else None
+        for ancienne in anciennes:
+            self._propositions.pop(ancienne)
         self._propositions[identifiant] = {"outil": "proposer_geste", "arguments": dict(arguments),
-                                           "recapitulatif": recap}
+                                           "recapitulatif": recap, "carte": ecritures._recapitulatif(item)}
         tour.propositions.append({"outil": "proposer_geste", "arguments": dict(arguments), "id": identifiant,
                                   "recapitulatif": recap})
         tour.proposition_en_attente = True
@@ -200,7 +208,8 @@ class RegistreMesure:
                                    "parcelle": item.get("parcelle"), "quantite": item.get("quantite"),
                                    "unite": item.get("unite"), "date": item.get("date"), "resume": recap}],
                 "stock": "(simulé : le stock n'est pas calculé par la mesure)", "avertissements": [],
-                "a_faire": self._a_faire or ecritures.TEXTE_A_FAIRE}
+                "a_faire": self._a_faire or ecritures.TEXTE_A_FAIRE,
+                **({"remplace": remplacee} if remplacee else {})}
 
     def _decision_simulee(self, nom: str, arguments: dict, tour: TraceTour) -> dict:
         identifiant = arguments.get("proposition")

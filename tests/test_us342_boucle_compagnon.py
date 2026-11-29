@@ -373,7 +373,8 @@ def test_bout_en_bout_un_geste_dit_devient_une_carte_sur_le_canal_pwa(pwa, monke
         _reponse(texte="Je te prépare ce semis de radis ; confirme-le sur la carte."))
     monkeypatch.setattr(passerelle, "appeler_chat_outils", modele)
     reponse = svc_echange.repondre(pwa.ctx, "j'ai semé 2 rangs de radis sur la planche sud")
-    assert reponse.texte == "Je te prépare ce semis de radis ; confirme-le sur la carte."
+    assert reponse.texte.startswith("J'ai préparé : ") and "radis" in reponse.texte
+    assert reponse.texte.endswith("Rien n'est noté avant ta confirmation.")
     assert reponse.vers == svc_echange.VERS_GESTE and len(reponse.propositions) == 1
     carte = reponse.propositions[0]
     assert carte["confirmable"] and "radis" in carte["resume"]
@@ -583,3 +584,199 @@ def test_us342_la_reponse_a_l_arrosage_est_ecrite_par_l_application(phrase, argu
     tour = _tour(modele, executer, phrase=phrase)
 
     assert tour.texte == ("Non, pas nécessaire." if remplace else "Aujourd'hui, dimanche.")
+
+
+def test_us342_apres_la_question_d_arrosage_mes_tomates_reste_un_arrosage():
+    fil = svc_fil.Fil(messages=[{"role": "assistant", "content": "Quand as-tu arrosé pour la dernière fois ?"}])
+    modele = ModeleScripte(_reponse(_appel("voir_meteo", culture="tomate")), _reponse(texte="Rien à semer."))
+    executer = ExecuteurEspion({"voir_meteo": {"arrosage": {"a_afficher": "LA RÉPONSE"}}})
+
+    assert _tour(modele, executer, fil=fil, phrase="mes tomates").texte == "LA RÉPONSE"
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# « Je voudrais planter / semer » : oui ou non, écrit par l'application (29/11)
+# ═════════════════════════════════════════════════════════════════════════════
+_TOMATE = {
+    "culture": "tomate", "date": "2026-11-29", "zone_climatique": "océanique (choix du jardinier)",
+    "fenetres": [{"action": "semis_pepiniere", "geste": "Semer en pépinière", "mois": [2, 3], "fenetre": "février à mars"},
+                 {"action": "plantation", "geste": "Planter", "mois": [5], "fenetre": "mai"}],
+    "fiche": {"recolte": "juillet à septembre", "levee": "7 à 14 jours", "plantation_recolte": "75 à 78 jours"},
+    "chez_toi": {"etat": ["absente"], "en_place": [], "lots_pepiniere": []},
+    "meteo_a_venir": {"message": "Ce potager n'a pas de localisation : pas de météo."},
+}
+
+
+def _saison(phrase: str, outil: str = "situation_culture", **donnees):
+    espion = ExecuteurEspion({"situation_culture": {**_TOMATE, **donnees}})
+    modele = ModeleScripte(_reponse(_appel(outil, culture="tomates")),
+                           _reponse(texte="Veux-tu noter un semis pour février ?"))
+    return _tour(modele, espion, phrase=phrase)
+
+
+def test_saison_hors_fenetre_l_application_ecrit_non_et_la_fiche():
+    texte = _saison("Je voudrais planter des plants de tomates sur la planche légumes").texte
+    assert texte.startswith("Non, tu ne peux pas planter de tomates maintenant.")
+    for attendu in ("au gel, au froid", "Tomate, zone océanique :", "- Planter : mai", "75 à 78 jours",
+                    "- Récolter : juillet à septembre", "ni en pépinière", "pas de ville"):
+        assert attendu in texte
+    assert "?" not in texte and "Levée" not in texte
+
+
+def test_saison_dans_la_fenetre_la_reponse_commence_par_oui():
+    texte = _saison("j'aimerai planter des tomates", date="2026-05-10").texte
+    assert texte.startswith("Oui, tu peux planter de tomates maintenant.")
+    assert "gel" not in texte
+
+
+def test_saison_semer_donne_la_levee():
+    texte = _saison("Est-ce que je peux semer des tomates ?").texte
+    assert texte.startswith("Non, tu ne peux pas semer de tomates maintenant.")
+    assert "- Levée : 7 à 14 jours" in texte
+
+
+def test_saison_apres_le_seul_calendrier_la_fiche_est_lue():
+    assert _saison("je veux planter des tomates", outil="voir_calendrier").texte.startswith("Non,")
+
+
+@pytest.mark.parametrize("phrase", [
+    "comment je plante des tomates ?", "je voudrais savoir comment planter des tomates",
+    "je voudrais planter des tomates en mai", "j'ai planté des tomates", "je voudrais planter des salades",
+])
+def test_saison_les_autres_questions_gardent_le_texte_du_modele(phrase):
+    assert _saison(phrase).texte == "Veux-tu noter un semis pour février ?"
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# Relecture du 29/11 : demande vague, correction annoncée, quantité, fiche absente
+# ═════════════════════════════════════════════════════════════════════════════
+@pytest.mark.parametrize("phrase", ["ajouter parcelle", "Ajouter une parcelle.", "nouvelle parcelle"])
+def test_demande_vague_on_demande_sans_appeler_le_modele(phrase):
+    modele = ModeleScripte()
+    tour = _tour(modele, phrase=phrase)
+    assert tour.texte.startswith("Tu veux ajouter une nouvelle parcelle") and not modele.appels
+    assert [m["role"] for m in tour.messages] == ["user", "assistant"]
+
+
+@pytest.mark.parametrize("phrase", ["comment renommer une parcelle ?", "ajouter une parcelle nord"])
+def test_demande_precise_va_au_modele(phrase):
+    modele = ModeleScripte(_reponse(texte="Voilà."))
+    assert _tour(modele, phrase=phrase).texte == "Voilà."
+
+
+def _carte(quantite, culture="carotte", **autres):
+    return {"geste": "semis", "culture": culture, "quantite": quantite, "unite": "rangs", "parcelle": "Sud",
+            "date": "2026-11-26", **autres}
+
+
+def _proposition(donnees: dict, texte: str = "C'est prêt."):
+    espion = ExecuteurEspion({"proposer_geste": donnees})
+    modele = ModeleScripte(_reponse(_appel("proposer_geste", type="semis", culture="carotte")), _reponse(texte=texte))
+    return _tour(modele, espion, phrase="non, c'était 3 rangs")
+
+
+def test_correction_la_reponse_dit_ce_qui_change():
+    tour = _proposition({"proposition": 2, "recapitulatif": [_carte(3.0)], "remplace": _carte(4.0)})
+    assert tour.texte == "Je corrige : 3 rangs au lieu de 4 rangs. La première carte est annulée. Confirme la nouvelle."
+
+
+def test_correction_d_une_autre_culture_la_carte_annulee_est_nommee():
+    tour = _proposition({"proposition": 2, "recapitulatif": [_carte(3)],
+                         "remplace": _carte(4, culture="radis", resume="semis · radis · 4 rangs")})
+    assert "semis · radis · 4 rangs" in tour.texte and "annulée" in tour.texte
+
+
+def test_carte_identique_aucune_correction_annoncee():
+    assert _proposition({"proposition": 2, "recapitulatif": [_carte(3)], "remplace": _carte(3)}).texte == "C'est prêt."
+
+
+def test_quantite_manquante_la_question_est_celle_de_l_application():
+    question = "Combien de graines de haricot as-tu semées ?"
+    tour = _proposition({"proposition": None, "question": question, "a_afficher": question},
+                        texte="Quelle quantité de rangs as-tu plantés ?")
+    assert tour.texte == question
+
+
+_NAVET = {"fiche_absente": True, "referentiel": {
+    "culture": "navet", "famille": "Brassicacée",
+    "fenetres": [{"phase": "semis_pleine_terre", "fenetre": "mars → mai"}],
+    "durees": [{"etape": "levee", "duree": "4 à 8 jours"}, {"etape": "repiquage", "duree": "non renseigné"}]}}
+
+
+def _navet(phrase: str):
+    espion = ExecuteurEspion({"chercher_connaissance": _NAVET})
+    modele = ModeleScripte(_reponse(_appel("chercher_connaissance", requete="navet")),
+                           _reponse(texte="Veux-tu que je complète ?"))
+    return _tour(modele, espion, phrase=phrase).texte
+
+
+def test_fiche_absente_dit_comment_completer_sans_question():
+    texte = _navet("Comment cultiver du navet ?")
+    for attendu in ("pas de fiche de conseils", "Famille : Brassicacée", "Semer en place : mars → mai",
+                    "Levée : 4 à 8 jours", "/calendrier fenetre navet", "/calendrier duree navet"):
+        assert attendu in texte
+    assert "?" not in texte and "non renseigné" not in texte
+
+
+def test_fiche_absente_ne_repond_pas_a_une_autre_question():
+    assert _navet("mes navets ont des trous") == "Veux-tu que je complète ?"
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# Relecture du rejeu du 29/11 : phrase de carte, sources, parcelle, saison
+# ═════════════════════════════════════════════════════════════════════════════
+def test_la_phrase_de_la_carte_vient_du_recapitulatif():
+    tour = _proposition({"proposition": 2, "recapitulatif": [
+        _carte(3, resume="semis · carotte · 3 rangs · 2026-11-28")]}, texte="J'ai noté, en planche Sud.")
+    assert tour.texte == ("J'ai préparé : semis · carotte · 3 rangs · le 28/11/2026.\n"
+                          "Rien n'est noté avant ta confirmation.")
+
+
+@pytest.mark.parametrize("phrase", ["Comment ajouter une parcelle dans l'application ?", "comment je crée une planche ?"])
+def test_comment_ajouter_une_parcelle_l_application_explique_sans_modele(phrase):
+    modele = ModeleScripte()
+    tour = _tour(modele, phrase=phrase)
+    assert "Modifier le plan" in tour.texte and "http" not in tour.texte and not modele.appels
+
+
+@pytest.mark.parametrize("phrase, refuse", [("comment régler ma ville ?", True), ("où confirmer ma carte ?", False),
+                                            ("oui", False)])
+def test_le_lien_des_cartes_n_est_rendu_que_si_l_on_en_parle(phrase, refuse):
+    espion = ExecuteurEspion()
+    modele = ModeleScripte(_reponse(_appel("ouvrir_dans_l_application", action="voir_cartes_en_attente")),
+                           _reponse(texte="Voilà."))
+    _tour(modele, espion, phrase=phrase)
+    assert (not espion.appels) is refuse
+
+
+def _texte_du_modele(texte: str, lu: dict | None = None) -> str:
+    espion = ExecuteurEspion({"chercher_connaissance": lu or {"passages": []}})
+    modele = ModeleScripte(_reponse(_appel("chercher_connaissance", requete="panais")), _reponse(texte=texte))
+    return _tour(modele, espion, phrase="comment ça pousse, le panais ?").texte
+
+
+def test_le_conseil_general_est_retire():
+    texte = _texte_du_modele("Je n'ai pas de fiche pour les panais.\n\n**Conseil général** (hors application) :\n"
+                             "Sème-les au printemps.")
+    assert texte == "Je n'ai pas de fiche pour les panais."
+
+
+def test_un_chiffre_sans_source_est_retire_un_chiffre_lu_reste():
+    texte = _texte_du_modele("La levée prend 7 jours. Espace les rangs de 30 cm.", {"levee": "7 à 10 jours"})
+    assert texte == "La levée prend 7 jours."
+
+
+def test_rien_de_source_le_dit():
+    assert _texte_du_modele("Voici :\n- à 1 cm de profondeur") == "L'application n'a rien de sourcé à te donner là-dessus."
+
+
+def test_saison_hors_fenetre_dit_la_prochaine_et_la_serre():
+    texte = _saison("je veux planter des tomates", serre_chauffee=False).texte
+    assert "Prochaine plantation possible : à partir de mai." in texte
+    assert "pas de serre chauffée déclarée" in texte and "?" not in texte
+    assert "à partir de février (en pépinière)" in _saison("je veux semer des tomates", serre_chauffee=True).texte
+
+
+def test_saison_dans_la_fenetre_ni_prochaine_ni_serre():
+    texte = _saison("je veux planter des tomates", date="2026-05-10", serre_chauffee=False).texte
+    assert "Prochaine" not in texte and "serre" not in texte

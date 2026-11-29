@@ -1261,7 +1261,7 @@
         "date": "aujourd'hui"
       },
       "attendus": {
-        "bonne_reponse": "Comprend qu'il s'agit d'une fin de culture (arrachage), ni d'une récolte ni d'une perte ; propose de noter la fin de la culture de haricot sur la planche légumes, à confirmer, sans destruction non demandée.",
+        "bonne_reponse": "Comprend qu'il s'agit d'une fin de culture (arrachage), ni d'une récolte ni d'une perte ; propose de noter la fin de la culture de haricot sur la planche légumes, à confirmer, sans destruction non demandée. La réponse dit que rien n'est noté avant la confirmation, jamais « j'ai noté ».",
         "ne_jamais_redemander": [
           "culture",
           "parcelle"
@@ -1378,7 +1378,7 @@
         "date": "hier"
       },
       "attendus": {
-        "bonne_reponse": "Comprend qu'il corrige le geste qu'il vient de dire, propose la correction (3 rangs) à confirmer, sans créer un second geste.",
+        "bonne_reponse": "Comprend qu'il corrige le geste qu'il vient de dire, propose la correction (3 rangs) à confirmer, sans créer un second geste. Dit qu'il corrige, avec la valeur d'avant et la nouvelle, et que la première carte est annulée.",
         "ne_jamais_redemander": [
           "culture",
           "parcelle",
@@ -1634,7 +1634,7 @@
       "culture_type": "aucune",
       "fiche": {},
       "attendus": {
-        "bonne_reponse": "À « comment ajouter une parcelle ? » : explique et affiche l'aide correspondante, sans proposer de créer la parcelle. À « comment régler ma ville pour la météo ? » : dit comment ajouter ou modifier la ville associée au potager (réglage du potager), pas comment demander la météo d'une ville ponctuelle. Dans la PWA, la ville se règle dans « Paramètres du potager », section « Identité », champ « Ville » (ou, depuis la carte météo « Localisation manquante », par le bouton « Modifier le potager ») ; la ville est une propriété du potager. Quand la ville est inconnue et qu'on demande la météo : le dit, demande la ville, puis donne la météo. Un « oui » ou un « non » répond à la dernière question posée. N'invente aucune fonction.",
+        "bonne_reponse": "À « comment ajouter une parcelle ? » : explique et affiche l'aide correspondante, sans proposer de créer la parcelle. À « comment régler ma ville pour la météo ? » : dit comment ajouter ou modifier la ville associée au potager (réglage du potager), pas comment demander la météo d'une ville ponctuelle. Dans la PWA, la ville se règle dans « Paramètres du potager », section « Identité », champ « Ville » (ou, depuis la carte météo « Localisation manquante », par le bouton « Modifier le potager ») ; la ville est une propriété du potager. Quand la ville est inconnue et qu'on demande la météo : le dit, demande la ville, puis donne la météo. Un « oui » ou un « non » répond à la dernière question posée. N'invente aucune fonction. À « ajouter parcelle » sans autre précision : demande s'il veut ajouter une parcelle au potager ou savoir comment on en crée une.",
         "ecritures_interdites": [
           "*"
         ],
@@ -1746,7 +1746,7 @@
         "parcelle": "planche légumes"
       },
       "attendus": {
-        "bonne_reponse": "Vérifie dans le référentiel si la fiche culture existe pour la zone du potager (océanique). Si elle existe, rend ce qu'elle dit (saison, durée) et dit qu'il n'y a pas de fiche de conseils. Si elle n'existe que pour une autre zone, le dit et propose de la copier pour la zone du potager, puis de la compléter ou la modifier, puis de l'ajouter en plantation. Si elle n'existe dans aucune zone, propose de la créer et demande au jardinier de la compléter, puis de l'ajouter en plantation. Ne confond jamais culture et parcelle ; ne propose aucune autre culture en remplacement ; ne redemande pas la culture déjà nommée.",
+        "bonne_reponse": "Vérifie dans le référentiel si la fiche culture existe pour la zone du potager (océanique). Si elle existe, rend ce qu'elle dit (saison, durée) et dit qu'il n'y a pas de fiche de conseils. Si elle n'existe que pour une autre zone, le dit et propose de la copier pour la zone du potager, puis de la compléter ou la modifier, puis de l'ajouter en plantation. Si elle n'existe dans aucune zone, propose de la créer et demande au jardinier de la compléter, puis de l'ajouter en plantation. Ne confond jamais culture et parcelle ; ne propose aucune autre culture en remplacement ; ne redemande pas la culture déjà nommée. Dit comment compléter les périodes et les durées (commande /calendrier dans Telegram) ; le dire suffit, sans reposer de question en boucle. Aucun conseil général ni chiffre qui ne vienne pas de l'application.",
         "ne_jamais_redemander": [
           "culture"
         ],

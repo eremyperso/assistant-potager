@@ -441,8 +441,11 @@ def _arrosage(db: Session, appel: AppelCapacite, meteo: dict) -> dict:
         donnees["a_demander"] = (
             f"Aucun arrosage noté depuis {JOURS_D_ARROSAGE} jours. Demande « {QUESTION_DERNIER_ARROSAGE} », jamais "
             "« faut-il arroser ? ». À sa réponse, rappelle voir_meteo avec `culture` et `dernier_arrosage` (date "
-            "ISO, ou « inconnu » s'il ne sait pas).")
-        donnees["a_afficher"] = f"{_pluie_en_clair(donnees)}\n\n{QUESTION_DERNIER_ARROSAGE}"
+            "ISO, ou « inconnu » s'il ne sait pas). Sa réponse sert au calcul : ne propose pas de la noter. S'il "
+            "répond par une culture (« mes tomates »), la question reste l'arrosage : rappelle voir_meteo avec "
+            "`culture`.")
+        question = QUESTION_DERNIER_ARROSAGE if culture else f"Tu veux arroser quoi ? Et {QUESTION_DERNIER_ARROSAGE[0].lower()}{QUESTION_DERNIER_ARROSAGE[1:]}"
+        donnees["a_afficher"] = f"{_pluie_en_clair(donnees)}\n\n{question}"
         return donnees
     if not culture:
         donnees["pour_la_date"] = "Rappelle voir_meteo avec `culture` pour la date du prochain arrosage."
@@ -698,7 +701,8 @@ enregistrer_capacite(Capacite(
     nom="voir_echeances", titre="Voir ce qu'il y a à faire",
     description=(
         "Lit ce qui est à faire : lots à repiquer ou à endurcir, rappels programmés, récoltes attendues "
-        "dépassées. Lecture seule."
+        "dépassées. Ne dit pas quels semis restent, non levés ou pas repiqués : pour cela, voir_pepiniere avec "
+        "`bilan_des_semis`. Lecture seule."
     ),
     executer=_voir_echeances,
 ))

@@ -112,6 +112,29 @@ def verdict_de_saison(db: Session, appel: AppelCapacite, culture: str, quand: da
     return svc_situation.verdict(entree, mois, culture, mois_courant=quand.month), calendriers
 
 
+def _chiffres_de_fiche(db: Session, appel: AppelCapacite, culture: str) -> dict:
+    """La fenêtre de récolte et les durées de la fiche, pour la zone du potager : ce que l'application écrit
+    elle-même quand le jardinier veut planter ou semer (`compagnon/reponse_saison.py`)."""
+    try:
+        calendrier = _appeler(_api().get_calendrier_culture, culture=culture, ctx=appel.ctx)
+    except RefusCapacite:
+        return {}
+    itineraires = calendrier.get("itineraires") or []
+    itineraire = next((i for i in itineraires if i.get("nom") == "standard"), itineraires[0] if itineraires else {})
+    recolte = next((f.get("mois") for f in itineraire.get("fenetres") or [] if f.get("phase") == "recolte"), None)
+    durees = {d.get("etape"): d.get("affichage") for d in itineraire.get("durees") or [] if d.get("jours_min")}
+    fiche = {"recolte": svc_situation.fenetre_lisible(recolte) if recolte else None,
+             "levee": durees.get("levee"), "plantation_recolte": durees.get("plantation_recolte")}
+    return {cle: valeur for cle, valeur in fiche.items() if valeur}
+
+
+def _serre_chauffee(db: Session, appel: AppelCapacite) -> bool:
+    """Une pépinière chaude déclarée : la seule « serre chauffée » que l'application connaisse (US-351)."""
+    from app.services import plan as svc_plan
+
+    return any(p.est_pepiniere and p.type_pepiniere == "chaude" for p in svc_plan.get_parcelles(db, appel.ctx))
+
+
 def _situation_culture(db: Session, appel: AppelCapacite) -> dict:
     """[CA1-CA6] Verdict de saison, état au potager, chiffres et geste suivant d'une culture."""
     dite = _texte(appel.arguments, "culture")
@@ -146,6 +169,8 @@ def _situation_culture(db: Session, appel: AppelCapacite) -> dict:
         "zone_climatique": calendriers.get("zone_libelle") or calendriers.get("zone_climatique"),
         **verdict,
         "chez_toi": chez_toi,
+        "fiche": _chiffres_de_fiche(db, appel, culture),
+        "serre_chauffee": _serre_chauffee(db, appel),
         "geste_suivant": _geste_suivant(verdict, chez_toi),
         "meteo_a_venir": meteo_a_venir(appel),
         "a_ecrire": "rien : pour noter un geste, proposer_geste, puis l'accord du jardinier",

@@ -34,7 +34,9 @@ log = logging.getLogger("potager")
 CANAL = svc_propositions.CANAL_MCP
 
 #: Les gestes qu'un assistant peut proposer (story d'US-292) : une liste fermée.
-TYPES_GESTE = ("semis", "mise_en_godet", "plantation", "recolte", "perte", "observation")
+TYPES_GESTE = ("semis", "mise_en_godet", "plantation", "recolte", "perte", "observation", "arrosage", "fin_culture")
+#: Les gestes de zone : « j'ai arrosé la serre » ne vise aucune culture (règle de la validation centrale).
+_GESTES_SANS_CULTURE = ("arrosage",)
 _CHAMPS_CORRIGEABLES = ("quantite", "unite", "rang", "culture", "variete", "parcelle", "date")
 
 ORGANE_REPRODUCTEUR = "reproducteur"
@@ -240,6 +242,9 @@ def effet_sur_le_stock(db: Session, ctx, item: dict) -> str:
             return f"Pieds restants : {_chiffre(actifs)} → {_chiffre(max(0.0, actifs - quantite))} (pieds arrachés)."
         return (f"Rendement : +{_chiffre(quantite)} {unite}. Les pieds restants ({_chiffre(actifs)}) ne "
                 "baissent que si le nombre de pieds arrachés est dit.")
+    if action == "fin_culture":
+        return (f"Tout ce qui reste de la culture sur la parcelle sort du potager (pieds actifs avant : "
+                f"{_chiffre(actifs)}). Les récoltes déjà notées restent.")
     if action == "perte":
         cause = f" Cause : {item['commentaire']}." if item.get("commentaire") else ""
         return f"Pieds actifs : {_chiffre(actifs)} → {_chiffre(max(0.0, actifs - quantite))}.{cause}"
@@ -247,18 +252,57 @@ def effet_sur_le_stock(db: Session, ctx, item: dict) -> str:
 
 
 # ── proposer_geste ────────────────────────────────────────────────────────────
+def requalifier_mise_en_terre(db: Session, potager_id: int, item: dict) -> bool:
+    """[US-342] « Mis des haricots en terre » (relecture du 29/11) : des graines, ou une culture qui ne se plante pas
+    mais se sème en place, c'est un **semis**. Rend vrai quand le geste a été requalifié."""
+    from app.services import calendrier_cultural as svc_calendrier
+    from app.services.capacites.situation import resoudre_culture
+
+    unite = (item.get("unite") or "").strip().lower()
+    if item.get("action") != "plantation" or not item.get("culture") or unite.startswith(("plant", "pied")):
+        return False
+    if not unite.startswith("graine"):
+        culture = resoudre_culture(db, potager_id, item["culture"])
+        if culture is None:
+            return False
+        calendrier = svc_calendrier.calendrier_en_dict(svc_calendrier.lire_calendrier(db, culture, potager_id))
+        phases = {f["phase"] for i in calendrier["itineraires"] for f in i["fenetres"]}
+        if "plantation" in phases or "semis_pleine_terre" not in phases:
+            return False
+    item["action"] = "semis"
+    return True
+
+
+def question_de_quantite(item: dict) -> Optional[str]:
+    """[US-342] La quantité qui manque se demande dans l'unité de la culture, et l'application l'écrit elle-même."""
+    action = item.get("action")
+    if action not in ("semis", "plantation", "recolte", "perte"):
+        return None
+    if item.get("quantite") is not None or item.get("rang") is not None or not item.get("culture"):
+        return None
+    culture = item["culture"]
+    de = f"d'{culture}" if unidecode(culture[:1]).lower() in "aeiouy" else f"de {culture}"
+    return {
+        "semis": f"Combien de graines {de} as-tu semées ?",
+        "plantation": f"Combien de plants {de} as-tu plantés ?",
+        "recolte": f"Quelle quantité {de} as-tu récoltée (en kg ou en pièces) ?",
+        "perte": f"Combien de plants {de} as-tu perdus ?",
+    }[action]
+
+
 def question_de_parcelle(db: Session, potager_id: int, item: dict, arguments: dict) -> Optional[str]:
     """[US-342] Une plantation sans parcelle est invisible au plan : la parcelle se demande, avec la liste, avant de
     proposer. `sans_parcelle` dit que le jardinier a répondu ne pas vouloir la préciser. Récolte et perte : voir
     `_parcelle_de_la_culture`."""
-    if item.get("action") != "plantation" or item.get("parcelle") or (arguments or {}).get("sans_parcelle"):
+    en_terre = item.get("action") == "plantation" or (arguments or {}).get("type") == "plantation"
+    if not en_terre or item.get("parcelle") or (arguments or {}).get("sans_parcelle"):
         return None
     noms = _parcelles(db, potager_id)
     return f"Sur quelle parcelle ? {', '.join(noms)}." if noms else None
 
 
 #: Les gestes qui portent sur une culture déjà en place : sa parcelle se déduit ou se choisit.
-_GESTES_SUR_CULTURE_EN_PLACE = ("recolte", "perte")
+_GESTES_SUR_CULTURE_EN_PLACE = ("recolte", "perte", "fin_culture")
 SANS_PARCELLE = "Sans parcelle"
 
 
@@ -299,7 +343,7 @@ def _item(arguments: dict) -> dict:
     if type_geste not in TYPES_GESTE:
         raise RefusCapacite(f"`type` doit être l'un de : {', '.join(TYPES_GESTE)}.", "arguments")
     culture = _texte(arguments, "culture")
-    if culture is None:
+    if culture is None and type_geste not in _GESTES_SANS_CULTURE:
         # La validation centrale (US-011) l'exige, observation comprise.
         raise RefusCapacite("Précise la culture (argument `culture`).", "arguments")
     item: dict[str, Any] = {
@@ -344,6 +388,11 @@ def _proposer_geste(db: Session, appel: AppelCapacite) -> dict:
     item = _item(appel.arguments)
     if item.get("parcelle"):
         _controler_parcelle(db, ctx.potager_id, item["parcelle"])
+    requalifier_mise_en_terre(db, ctx.potager_id, item)
+    manque = question_de_quantite(item) if item.get("action") != "perte" else None
+    if manque:
+        return {"proposition": None, "question": manque, "a_afficher": manque,
+                "a_faire": "Pose cette question au jardinier, puis rappelle proposer_geste avec sa réponse."}
     question = (question_de_parcelle(db, ctx.potager_id, item, appel.arguments)
                 or _parcelle_de_la_culture(db, ctx, item, appel.arguments))
     if question:
@@ -366,6 +415,7 @@ def _proposer_geste(db: Session, appel: AppelCapacite) -> dict:
     db.commit()
 
     # [US-342] Le compagnon de l'application propose sur le canal du jardinier, sans « Proposé par » sur la carte.
+    anciennes = svc_gestes_dits.en_attente(ctx)  # la nouvelle carte les remplace : la réponse le dira
     geste = svc_gestes_dits.proposer(ctx, items, texte, canal=canal_de(appel.appelant),
                                      client=None if _du_compagnon(appel.appelant) else client)
     svc_deux_canaux.apres_creation(geste.id, ctx.potager_id)  # [CA9] la carte part aussi dans Telegram
@@ -374,6 +424,7 @@ def _proposer_geste(db: Session, appel: AppelCapacite) -> dict:
         "proposition": geste.id, "etat": geste.etat, "expire_le": geste.expire_le.isoformat(),
         "recapitulatif": [_recapitulatif(i) for i in items], "stock": " ".join(effets),
         "avertissements": avertissements, "a_faire": a_faire_pour(appel.appelant),
+        **({"remplace": _recapitulatif(anciennes[0].items[0])} if anciennes and anciennes[0].items else {}),
     }
 
 
@@ -549,13 +600,14 @@ enregistrer_capacite(Capacite(
     nom="proposer_geste", titre="Proposer un geste",
     description=(
         "Prépare l'enregistrement d'un geste au carnet (semis, mise en godet, plantation, récolte, perte, "
-        "observation) et rend son récapitulatif, qui dit ce que devient le stock. RIEN n'est écrit : le "
+        "observation, arrosage, fin de culture) et rend son récapitulatif, qui dit ce que devient le stock. RIEN n'est écrit : le "
         "jardinier doit lire le récapitulatif et dire oui, puis appelle confirmer_proposition. Une parcelle "
         "inconnue n'est jamais créée ; une date future est refusée."
     ),
     proprietes={
-        "type": {"type": "string", "enum": list(TYPES_GESTE), "description": "Le geste."},
-        "culture": {"type": "string", "description": "La culture (fève, tomate…)."},
+        "type": {"type": "string", "enum": list(TYPES_GESTE), "description": ("Le geste. `fin_culture` : la culture est finie, arrachée, la planche libérée (sans "
+                                           "quantité à demander) ; ce n'est pas une `perte`.")},
+        "culture": {"type": "string", "description": "La culture (fève, tomate…). Facultative pour un arrosage : ne la suppose jamais."},
         "variete": {"type": "string", "description": "La variété, si elle est dite."},
         "quantite": {"type": "number", "minimum": 0, "description": "La quantité dite (obligatoire pour semis, plantation, récolte)."},
         "unite": {"type": "string", "description": "L'unité : graines, plants, kg, g, rangs, godets…"},
@@ -567,7 +619,7 @@ enregistrer_capacite(Capacite(
         "cause": {"type": "string", "description": "Pour une perte : sa cause, si elle est dite."},
         "note": {"type": "string", "description": "Pour une observation : ce qui est observé."},
     },
-    requis=("type", "culture"), executer=_proposer_geste, ecriture=True, idempotent=False,
+    requis=("type",), executer=_proposer_geste, ecriture=True, idempotent=False,
 ))
 enregistrer_capacite(Capacite(
     nom="proposer_correction", titre="Proposer une correction",
