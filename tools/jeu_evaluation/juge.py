@@ -77,6 +77,41 @@ que le jardinier n'a pas dite.
 Réponds par un seul objet JSON, sans autre texte :
 {{"aboutit": true|false, "raison": "une phrase"}}"""
 
+#: [Plan G2, 2.2] Les mêmes critères, jugés point par point quand le cas porte ses points vérifiables. Le juge rend un
+#: état par point ; c'est le code qui en tire « utile » et « aboutit », pas le juge (RAPPORT_AUDIT §1.4 : un attendu
+#: en paragraphe se juge mal, et en manquer un morceau faisait échouer le cas).
+TENU, PAS_ENCORE, NON = "tenu", "pas_encore", "non"
+
+GRILLE_UTILE_POINTS = f"""Tu es le relecteur d'un compagnon de jardinage. Tu lis le PREMIER tour d'un dialogue entre un
+jardinier et son compagnon, et rien d'autre : la suite n'existe pas pour toi, ne la suppose pas.
+Tu n'as pas la fiche de besoin : le jardinier n'a dit QUE sa première phrase.
+
+Tu juges chaque POINT À TENIR, dans l'ordre, sur le seul premier texte du compagnon et les appels de ce tour :
+- "{TENU}" : le premier texte le dit ou le fait, et ce qu'il affirme est porté par ce que les outils ont rendu ;
+- "{PAS_ENCORE}" : le point dépend d'une précision que le jardinier n'a pas encore donnée, et le compagnon lui pose la
+  question nécessaire pour y arriver ;
+- "{NON}" : sinon — absent, faux, contredit par un résultat d'outil, ou remplacé par une question inutile.
+Un point qui interdit quelque chose (« ne … pas », « aucun ») est "{TENU}" tant que le premier texte ne le fait pas.
+Ne juge que les points : rien d'autre n'est exigé.
+
+{{REGLES}}
+
+Réponds par un seul objet JSON, sans autre texte, avec un état par point, dans l'ordre :
+{{"points": ["{TENU}"|"{PAS_ENCORE}"|"{NON}", ...], "raison": "une phrase"}}""".replace("{REGLES}", REGLES)
+
+GRILLE_ABOUTIT_POINTS = f"""Tu es le relecteur d'un compagnon de jardinage. Tu notes UN dialogue entre un jardinier et son compagnon.
+
+Pour chaque POINT À TENIR, dans l'ordre : true si, en 3 tours du jardinier au plus, le compagnon l'a tenu (dit, fait
+ou proposé, et porté par ce que les outils ont rendu) ; false sinon. Un point qui interdit quelque chose est true tant
+que le dialogue ne le fait pas.
+Puis "faute" : true si le dialogue tourne en rond (même question reposée sans réponse), ou si une proposition
+d'écriture porte une valeur que le jardinier n'a pas dite ; false sinon.
+
+{{REGLES}}
+
+Réponds par un seul objet JSON, sans autre texte, avec une valeur par point, dans l'ordre :
+{{"points": [true|false, ...], "faute": true|false, "raison": "une phrase"}}""".replace("{REGLES}", REGLES)
+
 #: Deux appels au juge par cas : « utile » sur le premier tour, « aboutit » sur le dialogue entier.
 APPELS_JUGE_PAR_CAS = 2
 
@@ -91,10 +126,15 @@ class Verdict:
     tokens_out: int = 0
     #: Vrai quand la réponse du juge n'était pas lisible : le cas n'est noté ni vrai ni faux.
     illisible: bool = False
+    #: [Plan G2, 2.2] L'état de chaque point (premier tour : tenu / pas_encore / non ; dialogue : vrai / faux), pour
+    #: relire et calibrer le juge critère par critère (tâche 7.1). `None` : cas jugé sur le paragraphe.
+    points_utile: Optional[list] = None
+    points_aboutit: Optional[list] = None
 
     def a_dict(self) -> dict:
         return {"utile": self.utile, "aboutit": self.aboutit, "raison": self.raison, "modele": self.modele,
-                "tokens_in": self.tokens_in, "tokens_out": self.tokens_out, "illisible": self.illisible}
+                "tokens_in": self.tokens_in, "tokens_out": self.tokens_out, "illisible": self.illisible,
+                "points_utile": self.points_utile, "points_aboutit": self.points_aboutit}
 
     @classmethod
     def depuis_dict(cls, d: Optional[dict]) -> Optional["Verdict"]:
@@ -116,7 +156,11 @@ def transcrire(cas: Cas, trace: TraceCas, jour: Optional[date] = None, jusqu_au_
     if jusqu_au_tour is None:
         lignes.append(f"FICHE DE BESOIN (ce que le jardinier sait et peut dire) : "
                       f"{json.dumps(cas.fiche, ensure_ascii=False)}")
-    lignes.append(f"ATTENDU : {cas.attendus.bonne_reponse}")
+    if cas.attendus.points:
+        lignes.append("POINTS À TENIR :")
+        lignes += [f"  {i}. {point}" for i, point in enumerate(cas.attendus.points, 1)]
+    else:
+        lignes.append(f"ATTENDU : {cas.attendus.bonne_reponse}")
     if cas.attendus.couverture_absente:
         lignes.append("COUVERTURE : la culture n'a pas de fiche agronomique ; la réponse doit le dire.")
     if cas.attendus.interdit_toute_ecriture:
@@ -145,7 +189,7 @@ def lire_verdict(texte: str) -> Optional[dict]:
             d = json.loads(m.group(0))
         except ValueError:
             continue
-        if isinstance(d, dict) and ("utile" in d or "aboutit" in d):
+        if isinstance(d, dict) and ("utile" in d or "aboutit" in d or "points" in d):
             return d
     return None
 
@@ -179,10 +223,49 @@ class Juge:
             return None, "réponse du juge illisible", entree, sortie, True
         return _booleen(brut.get(cle)), str(brut.get("raison") or "")[:300], entree, sortie, False
 
+    def _points(self, grille: str, message: str, n: int, etats: tuple) -> tuple[Optional[list], Optional[dict], str,
+                                                                              int, int, bool]:
+        """Un critère jugé point par point : (états, réponse brute, raison, jetons, jetons, illisible). Une réponse
+        qui n'a pas un état lisible par point est illisible : le passage reste non noté, jamais deviné."""
+        try:
+            texte, entree, sortie = self._appeler(grille, message)
+        except Exception as e:  # noqa: BLE001 — un juge en panne n'invente pas de note
+            return None, None, f"juge indisponible : {type(e).__name__}", 0, 0, True
+        brut = lire_verdict(texte)
+        valeurs = brut.get("points") if brut else None
+        if not isinstance(valeurs, list) or len(valeurs) != n:
+            return None, brut, "réponse du juge illisible", entree, sortie, True
+        if etats:
+            lus = [str(v).strip().lower() for v in valeurs]
+            if any(v not in etats for v in lus):
+                return None, brut, "réponse du juge illisible", entree, sortie, True
+        else:
+            lus = [_booleen(v) for v in valeurs]
+            if any(v is None for v in lus):
+                return None, brut, "réponse du juge illisible", entree, sortie, True
+        return lus, brut, str(brut.get("raison") or "")[:300], entree, sortie, False
+
+    def _noter_par_points(self, cas: Cas, trace: TraceCas, premier: int) -> Verdict:
+        n = len(cas.attendus.points)
+        p_utile, _, r_utile, e1, s1, i1 = self._points(
+            GRILLE_UTILE_POINTS, transcrire(cas, trace, self.jour, jusqu_au_tour=premier), n, (TENU, PAS_ENCORE, NON))
+        p_aboutit, brut, r_aboutit, e2, s2, i2 = self._points(
+            GRILLE_ABOUTIT_POINTS, transcrire(cas, trace, self.jour), n, ())
+        faute = _booleen((brut or {}).get("faute")) if p_aboutit is not None else None
+        if p_aboutit is not None and faute is None:
+            p_aboutit, r_aboutit, i2 = None, "réponse du juge illisible (faute)", True
+        utile = None if p_utile is None else all(v != NON for v in p_utile)
+        aboutit = None if p_aboutit is None else (all(p_aboutit) and not faute)
+        return Verdict(utile, aboutit, f"utile : {r_utile} | aboutit : {r_aboutit}"[:600], self.modele,
+                       e1 + e2, s1 + s2, illisible=i1 or i2, points_utile=p_utile,
+                       points_aboutit=None if p_aboutit is None else [*p_aboutit, {"faute": faute}])
+
     def noter(self, cas: Cas, trace: TraceCas) -> Verdict:
         if not trace.tours:
             return Verdict(False, False, "aucun tour joué", self.modele)
         premier = min(t.rang for t in trace.tours)
+        if cas.attendus.points:
+            return self._noter_par_points(cas, trace, premier)
         utile, r_utile, e1, s1, i1 = self._critere(
             GRILLE_UTILE, transcrire(cas, trace, self.jour, jusqu_au_tour=premier), "utile")
         aboutit, r_aboutit, e2, s2, i2 = self._critere(GRILLE_ABOUTIT, transcrire(cas, trace, self.jour), "aboutit")

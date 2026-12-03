@@ -48,7 +48,7 @@ def rejuger(mesure: campagne.Mesure, jeu: Jeu, *, source: Path, sortie: Path, ju
             cas: Iterable[str] = (), relus: Optional[dict] = None,
             detail: Callable[[str], None] = lambda _: None) -> campagne.Mesure:
     """La même mesure, renotée. Le jour est celui de la mesure : « hier » doit y désigner la même date."""
-    jour = date.fromisoformat(mesure.date[:10])
+    jour = date.fromisoformat((mesure.conditions or {}).get("jour") or mesure.date[:10])  # [Plan G2, 2.5]
     connues = tuple({c.fiche["culture"] for c in jeu.cas if c.fiche.get("culture")})
     par_id = {c.id: c for c in jeu.cas}
     resultats: list[campagne.ResultatCas] = []

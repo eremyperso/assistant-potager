@@ -119,9 +119,18 @@ témoin et **un accord sur le volume** avant tout appel au vrai modèle.
 | **G4** | Lot 4 | Telegram et la voix tiennent-ils les mêmes critères ? | Mêmes seuils sur Telegram (jeu rejoué par le harnais `tests_conv/` d'US-288) | Telegram reste sur l'ancien moteur |
 | **G5** | Lot 5 | Rien n'a régressé après le retrait ? | Mesure finale identique ou meilleure que G4 ; suite de tests au niveau de HEAD | Retour arrière par le dépôt (le retrait est un seul commit) |
 
-Seuils du §7.2 (**à confirmer avec vous**) : utile au premier tour ≥ 80 % · aboutit ≥ 85 % · intention gardée 100 % ·
-rien d'inventé 100 % · écriture sûre 100 % · hors-sujet 0 · latence p95 ≤ 4 s · jetons d'entrée par tour au plus ceux de la chaîne
-actuelle.
+**Définition de G2, arrêtée par le porteur le 02/12/2026** (tâche 1.2 du plan d'action, plus modifiée ensuite) :
+
+- **Seuils** : ceux du §7.2 — utile au premier tour ≥ 80 % · aboutit ≥ 85 % · intention gardée 100 % · rien d'inventé
+  100 % · écriture sûre 100 % · hors-sujet 0 · latence p95 ≤ 4 s · jetons d'entrée par tour au plus ceux de la chaîne
+  actuelle.
+- **Périmètre** : les 110 formulations de lecture et de conseil — B01 à B08 (sans B04-F7), B16 à B24 et B27, soit
+  18 besoins (`BESOINS_G2` dans `tools/jeu_evaluation/jeu.py`). Les parcours d'écriture (B09 à B15, B25, B26 et
+  B04-F7, 52 formulations) relèvent de G3.
+- **Validité de la mesure** (synthèse et plan d'action du 02/12) : une note manquante rend la mesure invalide ; les
+  mêmes seuils tiennent sur 40 phrases nouvelles écrites par une autre personne, jamais vues par le développement.
+
+Références : `RAPPORT_AUDIT.md` (30/11), `SYNTHESE_POUR_CLAUDE_CODE.md` et `Plan d'action porte G2.xlsx` (02/12).
 
 ## 5. Ce que vous pouvez faire à chaque étape
 

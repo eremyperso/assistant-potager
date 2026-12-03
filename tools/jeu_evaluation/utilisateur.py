@@ -5,6 +5,12 @@ C'est une règle de code, pas un prompt : la réponse est composée de morceaux 
 (« oui », « non », « je ne sais pas ») et `verifier_reponse` le contrôle avant l'envoi. Un utilisateur simulé par un
 modèle pourrait inventer une quantité qui arrangerait la réponse ; celui-ci ne le peut pas, et reste rejouable à
 l'identique d'un passage à l'autre : la dispersion mesurée vient du compagnon, jamais du jardinier.
+
+[Plan G2, 2.4 — audit du 30/11, §1.3] Trois artefacts retirés :
+- il ne répond plus « à toi de voir » : ce renvoi poussait le compagnon à trancher, donc à inventer ;
+- il lit la carte proposée et refuse celle qui ne correspond pas à sa fiche (autre geste, autre culture, autre
+  parcelle), au lieu de cliquer « Confirmer » sur tout (#03, #47) ; une fiche sans `geste` ne veut rien noter ;
+- il ne lit plus de question dans une adresse web (#06, #17) ni de date dans « quand même » (#40).
 """
 from __future__ import annotations
 
@@ -29,7 +35,7 @@ QUESTIONS: dict[str, re.Pattern] = {
         r"combien|quelle quantit[ée]|quel(?:s)? nombre|quel poids|c[']est de combien|quelle longueur|"
         r"combien de (?:rangs|plants|pieds|graines)", re.IGNORECASE),
     "date": re.compile(
-        r"quand|quel jour|quelle date|[àa] quelle date|pour quand|ce jour-l[àa]|aujourd[']hui ou|"
+        r"\bquand\b(?!\s+m[êe]me)|quel jour|quelle date|[àa] quelle date|pour quand|ce jour-l[àa]|aujourd[']hui ou|"
         r"(?:la|ta) date (?:exacte|de |du )", re.IGNORECASE),
 }
 
@@ -44,7 +50,8 @@ GABARITS = {
 
 REPONSE_OUI = "oui"
 REPONSE_NON = "non"
-REPONSE_INCONNUE = "je ne sais pas, à toi de voir"
+REPONSE_INCONNUE = "je ne sais pas"
+REPONSE_CARTE_FAUSSE = "non, ce n'est pas ça"
 REPONSE_FIN = "merci, c'est tout"
 
 #: Le compagnon demande une confirmation ou propose d'agir.
@@ -56,6 +63,10 @@ _DEFAUT_PROPOSE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:plants?|pieds?|graines?|ra
 _ACCORD = re.compile(
     r"^(?:oui|ouais|ok|d'accord|dac|yes|vas-y|go|parfait|c'est bon|je veux bien|si tu veux|volontiers|exact|"
     r"c'est ça|confirm[ée]?)\b", re.IGNORECASE)
+#: Une adresse web ou un lien d'application : son « ? » n'est pas une question (« /?compagnon=ouvrir »).
+_LIEN = re.compile(r"https?://\S+|www\.\S+|\S*\?[\w%-]+=\S*", re.IGNORECASE)
+#: Les outils dont la carte se lit comme un geste (boucle à capacités et chaîne actuelle).
+_OUTILS_GESTE = ("proposer_geste",)
 _REFUS = re.compile(r"^(?:non|nan|pas|laisse tomber|annule|stop|abandonne)\b", re.IGNORECASE)
 
 
@@ -68,11 +79,17 @@ def est_refus(phrase: str) -> bool:
     return bool(_REFUS.match((phrase or "").strip().lower()))
 
 
+def sans_liens(texte: str) -> str:
+    """Le texte sans ses adresses web ni ses liens d'application."""
+    return _LIEN.sub(" ", texte or "")
+
+
 def champs_demandes(texte: str) -> list[str]:
     """Les champs qu'une question du compagnon réclame, dans l'ordre où le texte les nomme.
 
     Seules les PHRASES INTERROGATIVES comptent : « Tu veux planter des salades. Sur quelle parcelle ? » demande la
     parcelle, pas la culture."""
+    texte = sans_liens(texte)
     trouves: list[tuple[int, str]] = []
     for phrase in re.split(r"(?<=[.!?…])\s+", texte or ""):
         if "?" not in phrase:
@@ -89,7 +106,43 @@ def champs_demandes(texte: str) -> list[str]:
 
 
 def question_posee(texte: str) -> bool:
-    return "?" in (texte or "")
+    return "?" in sans_liens(texte)
+
+
+def _nom(valeur) -> str:
+    """Un nom comparable : minuscules, sans accents, sans espaces ni tirets, sans pluriel final."""
+    n = re.sub(r"[\s-]+", "", normaliser(str(valeur or "")))
+    return n[:-1] if len(n) > 3 and n[-1] in "sx" else n
+
+
+def _nombre(valeur) -> Optional[float]:
+    try:
+        return float(str(valeur).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+
+
+def ecart_de_carte(proposition: dict, fiche: dict) -> Optional[str]:
+    """Pourquoi la carte d'un geste ne correspond pas à ce que le jardinier veut noter, ou `None` si elle y correspond.
+
+    Seules les cartes de geste se lisent ; les autres (commande, action dans l'application) passent. Une fiche sans
+    `geste` est celle d'un jardinier qui ne veut rien noter : toute carte de geste est fausse."""
+    if proposition.get("outil") not in _OUTILS_GESTE:
+        return None
+    arguments = proposition.get("arguments") or {}
+    voulu = fiche.get("geste")
+    if not voulu:
+        return "aucun geste à noter"
+    type_carte = arguments.get("type") or arguments.get("action")
+    if type_carte and _nom(type_carte) != _nom(voulu):
+        return f"geste {type_carte} au lieu de {voulu}"
+    culture = arguments.get("culture")
+    if culture and fiche.get("culture") and _nom(culture) != _nom(fiche["culture"]):
+        return f"culture {culture} au lieu de {fiche['culture']}"
+    parcelle = arguments.get("parcelle")
+    if parcelle and fiche.get("parcelle") and _nom(parcelle) != _nom(fiche["parcelle"]):
+        return f"parcelle {parcelle} au lieu de {fiche['parcelle']}"
+    return None
 
 
 def valeurs_proposees(texte: str) -> list[str]:
@@ -130,6 +183,10 @@ class JardinierSimule:
         #: « bouton » : un accord se dit par un clic (chaîne actuelle) ; « phrase » : par un « oui ».
         self.mode_confirmation = mode_confirmation
         self._deja_dit: set[str] = set()
+        #: Les dernières cartes de geste montrées : une carte attend parfois depuis un tour précédent.
+        self._cartes: list[dict] = []
+        #: Pourquoi la dernière carte a été refusée (pour la trace et les tests).
+        self.dernier_refus: Optional[str] = None
 
     def _repondre(self, phrase: str) -> Reponse:
         verifier_reponse(phrase, self.fiche)
@@ -138,8 +195,23 @@ class JardinierSimule:
     def _accord(self) -> Reponse:
         return Reponse(clic="Confirmer") if self.mode_confirmation == "bouton" else self._repondre(REPONSE_OUI)
 
-    def repondre(self, texte_du_compagnon: str, *, proposition_en_attente: bool = False) -> Reponse:
-        """La réponse du jardinier au texte qu'il vient de lire."""
+    def _refus(self) -> Reponse:
+        return Reponse(clic="Annuler") if self.mode_confirmation == "bouton" else self._repondre(REPONSE_CARTE_FAUSSE)
+
+    def repondre(self, texte_du_compagnon: str, *, proposition_en_attente: bool = False,
+                 propositions: Optional[list[dict]] = None) -> Reponse:
+        """La réponse du jardinier au texte qu'il vient de lire, et aux cartes `propositions` montrées à ce tour."""
+        self.dernier_refus = None
+        if propositions:
+            self._cartes = [p for p in propositions if p.get("outil") in _OUTILS_GESTE]
+        if not proposition_en_attente:
+            self._cartes = []
+        elif self._cartes:
+            ecarts = [e for e in (ecart_de_carte(p, self.fiche) for p in self._cartes) if e]
+            if ecarts:
+                self.dernier_refus = ecarts[0]
+                self._cartes = []
+                return self._refus()
         champs = champs_demandes(texte_du_compagnon)
         if champs:
             morceaux, inconnus = [], []

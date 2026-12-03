@@ -60,12 +60,12 @@ B09, B10, B14 : des corrections de saisie sont intervenues depuis le 27/11 ; leu
 
 | # | Cas | Question | Décision |
 |---|---|---|---|
-| D1 | B27 | Remplacer l'attendu par votre tableau de référence (semis en cours seulement, sans les lots clôturés) ? | |
-| D2 | B13 | Jouer le cas sur un potager qui a des haricots en place ? | |
-| D3 | B15 | N'attendre la correction qu'au tour où le jardinier la dit ? | |
-| D4 | B05-F6 | L'attendu du radis est appliqué au cerfeuil tubéreux : le corriger ? | |
-| D5 | B05-F2 | « Sous abri en février » est attendu mais absent du calendrier lu : calendrier ou attendu faux ? | |
-| D6 | B01 à B04 | Faut-il vraiment dire au 1er tour la saison, le risque, la parcelle et la ville absente ? | |
+| D1 | B27 | Remplacer l'attendu par votre tableau de référence (semis en cours seulement, sans les lots clôturés) ? | **Oui** (02/12) — référence tirée du potager figé, lot 9 compris |
+| D2 | B13 | Jouer le cas sur un potager qui a des haricots en place ? | Reportée à G3 (écriture) |
+| D3 | B15 | N'attendre la correction qu'au tour où le jardinier la dit ? | Reportée à G3 (écriture) |
+| D4 | B05-F6 | L'attendu du radis est appliqué au cerfeuil tubéreux : le corriger ? | **Oui** (02/12) — l'attendu de B05 vaut pour le radis seulement |
+| D5 | B05-F2 | « Sous abri en février » est attendu mais absent du calendrier lu : calendrier ou attendu faux ? | **Attendu faux** (02/12) : le corriger |
+| D6 | B01 à B04 | Faut-il vraiment dire au 1er tour la saison, le risque, la parcelle et la ville absente ? | **Non** (02/12) |
 
 ## 4. Ordre proposé
 

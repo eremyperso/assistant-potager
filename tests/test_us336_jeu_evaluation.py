@@ -77,7 +77,8 @@ def test_ca2_l_attendu_du_tour_1(le_jeu):
     attendus = le_jeu.cas[0].attendus_du_tour(1)
     assert attendus is not None
     texte = " ".join(e for g in attendus.textes_attendus for e in g)
-    assert "février" in texte and "rien à semer" in texte and "pas au potager" in texte
+    assert "février" in texte and "rien à semer" in texte
+    assert "pas au potager" not in texte  # D6 (02/12/2026) : la salade absente n'est plus exigée au tour 1
     assert "tomate" in attendus.textes_interdits
 
 

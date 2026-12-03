@@ -46,7 +46,7 @@ try:
 except (AttributeError, OSError):
     pass
 
-from tools.jeu_evaluation import campagne, jeu as modele_jeu, moteurs, rapport  # noqa: E402
+from tools.jeu_evaluation import campagne, conditions, etat_code, jeu as modele_jeu, moteurs, rapport  # noqa: E402
 from tools.jeu_evaluation.juge import APPELS_JUGE_PAR_CAS, MODELE_JUGE, Juge  # noqa: E402
 
 DOSSIER_SORTIE = RACINE / "rapports_evaluation"
@@ -176,6 +176,11 @@ def construire_parser() -> argparse.ArgumentParser:
     p.add_argument("--dry-run", action="store_true", help="le plan, le volume, le coût : aucun appel")
     p.add_argument("--accord", type=int, help="accord explicite : le volume annoncé par --dry-run")
     p.add_argument("--simule", action="store_true", help="modèle simulé : aucun appel, rien n'est une mesure")
+    p.add_argument("--jour", type=date.fromisoformat, default=conditions.JOUR_FIGE,
+                   help=f"[Plan G2, 2.5] jour figé de la mesure (défaut : {conditions.JOUR_FIGE.isoformat()}, "
+                        "celui que supposent les attendus)")
+    p.add_argument("--meteo", type=Path, default=conditions.METEO_FIGEE,
+                   help="météo figée servie à la place d'Open-Meteo (défaut : tests/corpus/meteo_figee_evaluation.json)")
     p.add_argument("--sortie", type=Path, help="dossier des traces et résultats (défaut : rapports_evaluation/<date>)")
     p.add_argument("--rapport", type=Path, help="fichier du rapport markdown (défaut : <sortie>/rapport.md)")
     p.add_argument("--comparer", nargs=2, metavar=("AVANT", "APRES"), type=Path,
@@ -248,7 +253,12 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
     cle = None if simule else ed.cle_de_mesure()
     if not simule:
         ed.verifier_modeles([args.modele] + ([] if args.sans_juge else [args.modele_juge]))
-    jour = date.today()
+    jour = args.jour  # [Plan G2, 2.5] jamais date.today() : deux rejeux voient le même jour et le même ciel
+    lancee_le = campagne.maintenant()  # l'heure réelle du lancement, prise avant le gel de l'horloge
+    code = etat_code.ecrire_etat(dossier)  # [Plan G2, 1.3] la mesure porte le commit du code mesuré
+    if not code.get("copie_propre", True):
+        print(f"⚠️ Copie de travail modifiée ({len(code['fichiers_modifies'])} fichier(s)) : le diff est gardé dans "
+              f"{dossier / etat_code.FICHIER_DIFF}")
     mesures: list[campagne.Mesure] = []
     modele_initial = passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT]
     modele_compagnon = passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON]  # [US-342] moteur `boucle`
@@ -257,6 +267,9 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
     with ExitStack() as pile:
         if cle:
             pile.enter_context(ed.cle_branchee(cle))
+        figees = pile.enter_context(conditions.figees(jour, args.meteo))
+        print(f"Conditions figées : jour {figees['jour']} {figees['heure']}, météo {figees['meteo']} "
+              f"({figees['meteo_empreinte']})")
         if not simule:
             passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = args.modele
             passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON] = args.modele
@@ -285,11 +298,12 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
 
                 mesure = campagne.Mesure(
                     moteur=nom, modele=(args.modele_claude if nom == moteurs.MOTEUR_CLAUDE_MCP else args.modele),
-                    mesure_reelle=not simule, jeu=str(args.jeu.name), date=campagne.maintenant(),
+                    mesure_reelle=not simule, jeu=str(args.jeu.name), date=lancee_le, conditions=figees,
                     passages=args.passages, juge=(juge.modele if juge else ""),
                     potager={k: v for k, v in (("neuf", args.potager_neuf), ("rempli", args.potager_rempli or 33),
                                                  ("multi", args.potager_multi))
-                             if v and any(c.jeu_de_donnees == k for c in jeu.cas)})
+                             if v and any(c.jeu_de_donnees == k for c in jeu.cas)},
+                    code=code)
                 for passage in range(1, args.passages + 1):
                     print(f" passage {passage}/{args.passages}")
                     mesure.resultats += campagne.jouer_passage(
@@ -315,6 +329,9 @@ def rejouer_l_appreciation(args, noms: tuple[str, ...]) -> int:
         print("❌ --sortie ne peut pas être le dossier de la mesure d'origine.", file=sys.stderr)
         return 2
     mesures = [campagne.Mesure.lire(source / f"resultats_{n}.json") for n in noms]
+    code_mesure = etat_code.lire_etat(source) or {}
+    for m in mesures:  # [Plan G2, 1.3] le code des traces reste celui de la mesure d'origine
+        m.code = m.code or code_mesure
     cas = [c.strip() for c in args.cas.split(",")] if args.cas else []
     relus = rj.lire_relus(args.relus) if args.relus else None
     sans_juge = args.sans_juge or args.simule
@@ -340,6 +357,9 @@ def rejouer_l_appreciation(args, noms: tuple[str, ...]) -> int:
     except Exception as e:  # noqa: BLE001 — clé absente, potager inconnu
         print(f"\n❌ {e}", file=sys.stderr)
         return 2
+    sortie.mkdir(parents=True, exist_ok=True)
+    (sortie / etat_code.FICHIER_ETAT).write_text(json.dumps(
+        {**code_mesure, "code_appreciation": etat_code.etat_du_code()}, ensure_ascii=False, indent=1), encoding="utf-8")
     for m in notees:
         m.ecrire(sortie / f"resultats_{m.moteur}.json")
         if relus:
@@ -350,7 +370,17 @@ def rejouer_l_appreciation(args, noms: tuple[str, ...]) -> int:
     chemin.write_text(rapport.rediger_rapport(notees, titre="Appréciation rejouée", graine=sortie.name),
                       encoding="utf-8")
     print(f"Rapport écrit : {chemin}")
-    return 0
+    return _signaler_invalidite(notees)
+
+
+def _signaler_invalidite(mesures: list[campagne.Mesure]) -> int:
+    """[Plan G2, 2.6] Code retour 1 et message clair quand une note manque : la mesure ne conclut pas."""
+    manquantes = {m.moteur: rapport.resumer(m).manquantes for m in mesures}
+    if not any(manquantes.values()):
+        return 0
+    print("\n🛑 MESURE INVALIDE : notes manquantes " + ", ".join(f"{k} {v}" for k, v in manquantes.items() if v)
+          + ". Aucune conclusion ; rejuger les passages manquants (--rejuger).", file=sys.stderr)
+    return 1
 
 
 def _rejouer(args, jeu, mesures, source: Path, sortie: Path, cas, relus, appels: int) -> list[campagne.Mesure]:
@@ -449,7 +479,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(f"Ligne de base versée : {LIGNE_DE_BASE}")
     en_echec = any(not c.tient for r in map(rapport.resumer, mesures) for k, c in r.criteres.items()
                    if k in rapport.A_CENT and c.tient is not None) or (comparaison is not None and comparaison.bloquee)
-    return 1 if en_echec else 0
+    return 1 if _signaler_invalidite(mesures) or en_echec else 0
 
 
 if __name__ == "__main__":

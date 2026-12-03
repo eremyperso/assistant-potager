@@ -1,0 +1,564 @@
+{
+ "description": "Météo figée de la mesure du compagnon [Plan G2, 2.5]. Jours relatifs au jour figé (j = 0 : aujourd'hui dans la mesure, 27/11/2026 par défaut) ; écrite à la main, typique d'une fin novembre en zone océanique. Pluie récente (J-3 à J-1), gel les nuits de J+2 et J+3, puis J+14. Servie à la place d'Open-Meteo par tools/jeu_evaluation/conditions.py, lue par le vrai code de utils/meteo.py. Changer une valeur change les réponses attendues : à faire avec le porteur, jamais pour faire passer un cas.",
+ "soleil": {
+  "lever": "08:22",
+  "coucher": "17:01"
+ },
+ "actuel": {
+  "temperature": 3.0,
+  "ressenti": 0.5,
+  "humidite": 88,
+  "vent": 12
+ },
+ "jours": [
+  {
+   "j": -45,
+   "wmo": 3,
+   "tmin": 7.1,
+   "tmax": 14.4,
+   "pluie": 0.0,
+   "proba": 25,
+   "vent": 14
+  },
+  {
+   "j": -44,
+   "wmo": 61,
+   "tmin": 9.5,
+   "tmax": 15.8,
+   "pluie": 5.5,
+   "proba": 85,
+   "vent": 26
+  },
+  {
+   "j": -43,
+   "wmo": 3,
+   "tmin": 8.0,
+   "tmax": 14.9,
+   "pluie": 0.8,
+   "proba": 40,
+   "vent": 18
+  },
+  {
+   "j": -42,
+   "wmo": 2,
+   "tmin": 6.1,
+   "tmax": 14.4,
+   "pluie": 0.0,
+   "proba": 10,
+   "vent": 11
+  },
+  {
+   "j": -41,
+   "wmo": 63,
+   "tmin": 9.8,
+   "tmax": 15.9,
+   "pluie": 9.6,
+   "proba": 95,
+   "vent": 32
+  },
+  {
+   "j": -40,
+   "wmo": 3,
+   "tmin": 7.1,
+   "tmax": 14.3,
+   "pluie": 0.0,
+   "proba": 30,
+   "vent": 15
+  },
+  {
+   "j": -39,
+   "wmo": 0,
+   "tmin": 5.1,
+   "tmax": 13.2,
+   "pluie": 0.0,
+   "proba": 5,
+   "vent": 9
+  },
+  {
+   "j": -38,
+   "wmo": 3,
+   "tmin": 6.6,
+   "tmax": 13.7,
+   "pluie": 0.0,
+   "proba": 25,
+   "vent": 14
+  },
+  {
+   "j": -37,
+   "wmo": 61,
+   "tmin": 9.0,
+   "tmax": 15.1,
+   "pluie": 5.5,
+   "proba": 85,
+   "vent": 26
+  },
+  {
+   "j": -36,
+   "wmo": 3,
+   "tmin": 7.4,
+   "tmax": 14.2,
+   "pluie": 0.8,
+   "proba": 40,
+   "vent": 18
+  },
+  {
+   "j": -35,
+   "wmo": 2,
+   "tmin": 5.5,
+   "tmax": 13.7,
+   "pluie": 0.0,
+   "proba": 10,
+   "vent": 11
+  },
+  {
+   "j": -34,
+   "wmo": 63,
+   "tmin": 9.2,
+   "tmax": 15.2,
+   "pluie": 9.6,
+   "proba": 95,
+   "vent": 32
+  },
+  {
+   "j": -33,
+   "wmo": 3,
+   "tmin": 6.6,
+   "tmax": 13.6,
+   "pluie": 0.0,
+   "proba": 30,
+   "vent": 15
+  },
+  {
+   "j": -32,
+   "wmo": 0,
+   "tmin": 4.6,
+   "tmax": 12.5,
+   "pluie": 0.0,
+   "proba": 5,
+   "vent": 9
+  },
+  {
+   "j": -31,
+   "wmo": 3,
+   "tmin": 6.0,
+   "tmax": 13.0,
+   "pluie": 0.0,
+   "proba": 25,
+   "vent": 14
+  },
+  {
+   "j": -30,
+   "wmo": 61,
+   "tmin": 8.4,
+   "tmax": 14.4,
+   "pluie": 5.5,
+   "proba": 85,
+   "vent": 26
+  },
+  {
+   "j": -29,
+   "wmo": 3,
+   "tmin": 6.8,
+   "tmax": 13.5,
+   "pluie": 0.8,
+   "proba": 40,
+   "vent": 18
+  },
+  {
+   "j": -28,
+   "wmo": 2,
+   "tmin": 5.0,
+   "tmax": 13.0,
+   "pluie": 0.0,
+   "proba": 10,
+   "vent": 11
+  },
+  {
+   "j": -27,
+   "wmo": 63,
+   "tmin": 8.7,
+   "tmax": 14.5,
+   "pluie": 9.6,
+   "proba": 95,
+   "vent": 32
+  },
+  {
+   "j": -26,
+   "wmo": 3,
+   "tmin": 6.0,
+   "tmax": 12.9,
+   "pluie": 0.0,
+   "proba": 30,
+   "vent": 15
+  },
+  {
+   "j": -25,
+   "wmo": 0,
+   "tmin": 4.0,
+   "tmax": 11.8,
+   "pluie": 0.0,
+   "proba": 5,
+   "vent": 9
+  },
+  {
+   "j": -24,
+   "wmo": 3,
+   "tmin": 5.4,
+   "tmax": 12.3,
+   "pluie": 0.0,
+   "proba": 25,
+   "vent": 14
+  },
+  {
+   "j": -23,
+   "wmo": 61,
+   "tmin": 7.9,
+   "tmax": 13.7,
+   "pluie": 5.5,
+   "proba": 85,
+   "vent": 26
+  },
+  {
+   "j": -22,
+   "wmo": 3,
+   "tmin": 6.3,
+   "tmax": 12.8,
+   "pluie": 0.8,
+   "proba": 40,
+   "vent": 18
+  },
+  {
+   "j": -21,
+   "wmo": 2,
+   "tmin": 4.4,
+   "tmax": 12.3,
+   "pluie": 0.0,
+   "proba": 10,
+   "vent": 11
+  },
+  {
+   "j": -20,
+   "wmo": 63,
+   "tmin": 8.1,
+   "tmax": 13.8,
+   "pluie": 9.6,
+   "proba": 95,
+   "vent": 32
+  },
+  {
+   "j": -19,
+   "wmo": 3,
+   "tmin": 5.4,
+   "tmax": 12.2,
+   "pluie": 0.0,
+   "proba": 30,
+   "vent": 15
+  },
+  {
+   "j": -18,
+   "wmo": 0,
+   "tmin": 3.5,
+   "tmax": 11.1,
+   "pluie": 0.0,
+   "proba": 5,
+   "vent": 9
+  },
+  {
+   "j": -17,
+   "wmo": 3,
+   "tmin": 4.9,
+   "tmax": 11.6,
+   "pluie": 0.0,
+   "proba": 25,
+   "vent": 14
+  },
+  {
+   "j": -16,
+   "wmo": 61,
+   "tmin": 7.3,
+   "tmax": 13.0,
+   "pluie": 5.5,
+   "proba": 85,
+   "vent": 26
+  },
+  {
+   "j": -15,
+   "wmo": 3,
+   "tmin": 5.7,
+   "tmax": 12.1,
+   "pluie": 0.8,
+   "proba": 40,
+   "vent": 18
+  },
+  {
+   "j": -14,
+   "wmo": 2,
+   "tmin": 3.8,
+   "tmax": 11.6,
+   "pluie": 0.0,
+   "proba": 10,
+   "vent": 11
+  },
+  {
+   "j": -13,
+   "wmo": 63,
+   "tmin": 7.6,
+   "tmax": 13.1,
+   "pluie": 9.6,
+   "proba": 95,
+   "vent": 32
+  },
+  {
+   "j": -12,
+   "wmo": 3,
+   "tmin": 4.9,
+   "tmax": 11.5,
+   "pluie": 0.0,
+   "proba": 30,
+   "vent": 15
+  },
+  {
+   "j": -11,
+   "wmo": 0,
+   "tmin": 2.9,
+   "tmax": 10.4,
+   "pluie": 0.0,
+   "proba": 5,
+   "vent": 9
+  },
+  {
+   "j": -10,
+   "wmo": 3,
+   "tmin": 4.3,
+   "tmax": 10.9,
+   "pluie": 0.0,
+   "proba": 25,
+   "vent": 14
+  },
+  {
+   "j": -9,
+   "wmo": 61,
+   "tmin": 6.7,
+   "tmax": 12.3,
+   "pluie": 5.5,
+   "proba": 85,
+   "vent": 26
+  },
+  {
+   "j": -8,
+   "wmo": 3,
+   "tmin": 5.2,
+   "tmax": 11.4,
+   "pluie": 0.8,
+   "proba": 40,
+   "vent": 18
+  },
+  {
+   "j": -7,
+   "wmo": 2,
+   "tmin": 3.3,
+   "tmax": 10.9,
+   "pluie": 0.0,
+   "proba": 10,
+   "vent": 11
+  },
+  {
+   "j": -6,
+   "wmo": 61,
+   "tmin": 6.0,
+   "tmax": 11.2,
+   "pluie": 6.8,
+   "proba": 90,
+   "vent": 28
+  },
+  {
+   "j": -5,
+   "wmo": 3,
+   "tmin": 4.1,
+   "tmax": 10.0,
+   "pluie": 0.0,
+   "proba": 20,
+   "vent": 15
+  },
+  {
+   "j": -4,
+   "wmo": 2,
+   "tmin": 1.8,
+   "tmax": 9.1,
+   "pluie": 0.0,
+   "proba": 10,
+   "vent": 12
+  },
+  {
+   "j": -3,
+   "wmo": 63,
+   "tmin": 5.2,
+   "tmax": 10.4,
+   "pluie": 12.4,
+   "proba": 95,
+   "vent": 35
+  },
+  {
+   "j": -2,
+   "wmo": 61,
+   "tmin": 6.3,
+   "tmax": 11.0,
+   "pluie": 4.6,
+   "proba": 85,
+   "vent": 25
+  },
+  {
+   "j": -1,
+   "wmo": 3,
+   "tmin": 3.9,
+   "tmax": 9.6,
+   "pluie": 0.6,
+   "proba": 40,
+   "vent": 18
+  },
+  {
+   "j": 0,
+   "wmo": 3,
+   "tmin": 2.1,
+   "tmax": 8.4,
+   "pluie": 0.4,
+   "proba": 30,
+   "vent": 14
+  },
+  {
+   "j": 1,
+   "wmo": 61,
+   "tmin": 4.0,
+   "tmax": 9.0,
+   "pluie": 5.2,
+   "proba": 80,
+   "vent": 24
+  },
+  {
+   "j": 2,
+   "wmo": 0,
+   "tmin": -2.0,
+   "tmax": 6.1,
+   "pluie": 0.0,
+   "proba": 5,
+   "vent": 8
+  },
+  {
+   "j": 3,
+   "wmo": 45,
+   "tmin": -1.5,
+   "tmax": 5.4,
+   "pluie": 0.0,
+   "proba": 10,
+   "vent": 6
+  },
+  {
+   "j": 4,
+   "wmo": 2,
+   "tmin": 0.8,
+   "tmax": 7.2,
+   "pluie": 0.0,
+   "proba": 15,
+   "vent": 10
+  },
+  {
+   "j": 5,
+   "wmo": 3,
+   "tmin": 3.5,
+   "tmax": 9.8,
+   "pluie": 1.0,
+   "proba": 45,
+   "vent": 16
+  },
+  {
+   "j": 6,
+   "wmo": 61,
+   "tmin": 5.8,
+   "tmax": 11.4,
+   "pluie": 7.5,
+   "proba": 90,
+   "vent": 30
+  },
+  {
+   "j": 7,
+   "wmo": 80,
+   "tmin": 4.9,
+   "tmax": 10.1,
+   "pluie": 3.2,
+   "proba": 70,
+   "vent": 26
+  },
+  {
+   "j": 8,
+   "wmo": 3,
+   "tmin": 2.7,
+   "tmax": 8.8,
+   "pluie": 0.0,
+   "proba": 25,
+   "vent": 12
+  },
+  {
+   "j": 9,
+   "wmo": 2,
+   "tmin": 1.2,
+   "tmax": 7.9,
+   "pluie": 0.0,
+   "proba": 10,
+   "vent": 9
+  },
+  {
+   "j": 10,
+   "wmo": 3,
+   "tmin": 3.0,
+   "tmax": 9.2,
+   "pluie": 0.8,
+   "proba": 35,
+   "vent": 14
+  },
+  {
+   "j": 11,
+   "wmo": 61,
+   "tmin": 4.6,
+   "tmax": 10.5,
+   "pluie": 4.1,
+   "proba": 75,
+   "vent": 22
+  },
+  {
+   "j": 12,
+   "wmo": 3,
+   "tmin": 3.8,
+   "tmax": 9.7,
+   "pluie": 0.2,
+   "proba": 30,
+   "vent": 15
+  },
+  {
+   "j": 13,
+   "wmo": 2,
+   "tmin": 0.5,
+   "tmax": 7.0,
+   "pluie": 0.0,
+   "proba": 10,
+   "vent": 8
+  },
+  {
+   "j": 14,
+   "wmo": 0,
+   "tmin": -0.8,
+   "tmax": 6.4,
+   "pluie": 0.0,
+   "proba": 5,
+   "vent": 7
+  },
+  {
+   "j": 15,
+   "wmo": 3,
+   "tmin": 1.9,
+   "tmax": 8.1,
+   "pluie": 0.0,
+   "proba": 20,
+   "vent": 11
+  }
+ ]
+}
