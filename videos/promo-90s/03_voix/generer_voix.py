@@ -37,7 +37,14 @@ VOIX_ROLES = {"narrateur": "voice_485", "camille": "voice_3141", "gaston": "voic
 # Expressivité Voxtral (`expressiveness`, 1,0 à 5,0) par rôle ; None = valeur du service.
 EXPRESSIVITE: dict[str, float | None] = {"narrateur": 5.0, "camille": None, "gaston": None}
 # Prononciations imposées (`phoneme_hints`) : mot tel qu'écrit dans la réplique → phonèmes API.
-PHONEMES: dict[str, list[str]] = {}  # « Telegram » sans prononciation imposée (porteur, 29/11)
+# « Telegram » sans prononciation imposée (porteur, 29/11). Mots français lus avec l'accent de Rob (03/12) :
+# la casse compte, d'où « Semis » et « semis ».
+PHONEMES: dict[str, list[str]] = {
+    "Semis": ["s", "e", "m", "i"],
+    "semis": ["s", "e", "m", "i"],
+    "godets": ["g", "ɔ", "d", "ɛ"],
+    "repiquage": ["ʁ", "ə", "p", "i", "k", "a", "ʒ"],
+}
 
 
 def repliques() -> list[tuple[str, str, str]]:

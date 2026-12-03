@@ -823,14 +823,15 @@ tl.to('#P19-med .anneau',{rotation:0,duration:2.4,ease:'sine.inOut'},4.6);
 
 # ---------------------------------------------------------------- audio
 VOIX = [("00_narrateur", 0.4, 10.64), ("01_narrateur", 11.6, 7.44), ("02a_camille", 19.8, 2.48), ("02b_gaston", 22.5, 1.84),
-        ("02c_narrateur", 24.8, 5.20), ("03_narrateur", 30.8, 7.76), ("04_narrateur", 39.6, 7.20),
-        ("06_narrateur", 47.4, 8.32), ("07_narrateur", 56.6, 4.80), ("09_narrateur", 62.2, 5.28), ("10_narrateur", 68.2, 9.12)]
+        ("02c_narrateur", 24.8, 5.20), ("03_narrateur", 30.8, 8.52), ("04_narrateur", 39.6, 7.20),
+        ("06_narrateur", 47.4, 8.32), ("07_narrateur", 56.6, 4.80), ("09_narrateur", 62.2, 5.28), ("10_narrateur", 68.2, 6.96)]
 # v80 : chapitre 05 (vocal au potager) et 08 (partout) retirés le 29/11 à la demande du porteur
 BRUITAGES = [("swish", 7.0, 0.44, 0.25), ("whoosh", 8.85, 0.95, 0.3), ("swish", 19.1, 0.44, 0.3), ("tap", 23.8, 0.41, 0.45),
              ("whoosh", 24.6, 0.95, 0.3), ("swish", 30.6, 0.44, 0.25), ("whoosh", 34.25, 0.95, 0.25), ("swish", 39.4, 0.44, 0.25),
              ("papier", 43.4, 0.57, 0.3), ("swish", 47.2, 0.44, 0.25), ("vibration", 53.2, 1.4, 0.5), ("tap", 55.55, 0.41, 0.45),
              ("swish", 56.4, 0.44, 0.25), ("tap", 60.95, 0.41, 0.45), ("whoosh", 62.0, 0.95, 0.25), ("papier", 63.2, 0.57, 0.3),
-             ("tampon", 68.7, 1.1, 0.35), ("swish", 73.2, 0.44, 0.25)]
+             ("tampon", 68.7, 1.1, 0.35), ("swish", 73.2, 0.44, 0.25),
+             ("clic", 77.95, 0.16, 0.15)]  # clic quand la flèche du bouton « Commencer » arrive en butée
 
 
 def ecrire_plan(p):

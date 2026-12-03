@@ -60,6 +60,7 @@ Règles : aucune règle/regex/réponse écrite déclenchée par une phrase du je
 - [~] 2.7 Première série de 40 phrases reçue le 03/12 puis **écartée par le porteur** (exposée à Claude) : une nouvelle série sera écrite, Claude n'en saura rien (ni texte, ni date, ni auteur). Plan Excel : 2.7 repassée « En cours » (9 tâches faites sur 22)
 - [x] 2.7 Exposition des phrases (03/12) : réglée par le remplacement de la série ; rien de la première série n'est écrit dans le dépôt, le carnet ni la mémoire
 - [?] 2.7 avant 6.1 (porteur, sur la nouvelle série) : attendu des phrases qui nommeraient une autre ville que celle du potager figé, fiche de la culture choisie pour I16, format « N°;Code;Phrase »
+- [x] Commit `cdef487` (03/12, branche `refonte-architecture-agent`, non poussé) : tâches 1.1 à 2.6 du plan G2, audit, guide de relecture, plan Excel
 - [ ] 3.1 Interrupteur sans réponses écrites ni gardes sur la phrase (dev) · [ ] 3.2 choix du modèle + 40 $ (porteur) → [ ] 3.3 branchement (dev)
 - [ ] 3.4 Trois versions × 110 cas × 3 passages : dry-run, puis accord → [ ] 3.5 jugement à l'aveugle 120 dialogues (porteur)
 - [ ] 4.1 Décision par la règle fixée d'avance (porteur) → [ ] 5.1/5.2 corrections + relectures → [ ] 6.1/6.2 mesure G2 → [ ] 7.1 calibrage du juge
