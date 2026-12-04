@@ -5,7 +5,21 @@ Avancement, actions ouvertes et pense-bêtes, **par US**. La règle de tenue est
 
 Marques : `[ ]` à faire · `[~]` en cours · `[x]` fait · `[?]` à vérifier ou à décider · 💡 pense-bête, plus tard.
 
-Dernière mise à jour : **03/12/2026**.
+Dernière mise à jour : **04/12/2026**.
+
+---
+
+## Référentiel des cultures : un seul fichier (04/12)
+
+- [x] Fusion de `wind_river_attributs.json`, `calendrier_redaction_interne.json`, `attributs_redaction_interne.json` en `data/referentiel/cultures_redaction_interne.json` (148 calendriers, 22 attributs, 113 associations) ; `deploiement.json` mis à jour ; migration v82 (origine `wind_river_greens` → `redaction_interne`)
+- [x] À valeur en conflit, la valeur interne gagne ; Wind River ne comble que des trous (119 valeurs de calendrier, 4 d'attributs). **Effet : plusieurs centaines de valeurs changent en base au prochain déploiement** (ex. tomate levée 7-14 → 5-11)
+- [x] v82 jouée et import rejoué sur la base locale de dev (04/12) : 206 valeurs de calendrier écrites, 0 refusée ; tomate partagée = fichier
+- [ ] Dev distant puis prod : v82 AVANT l'import (ordre du workflow `deploy-dev.yml` **non vérifié**), puis relire la tomate avec un potager neuf
+- [?] Tomate, plantation océanique « mai » en base mais `null` dans le fichier : origine inconnue (trace effacée par v82) ; la garder dans le fichier ou la supprimer en base ?
+- [?] 12 associations « rejeu, valeur modifiée » à l'import : valeurs d'avant non comparées
+- [?] `tools/adapter_wind_river.py`, `app/services/adaptateur_wind_river.py`, `data/referentiel/wind_river_greens/` et leurs tests sont conservés mais n'alimentent plus rien ; les supprimer ?
+- [?] Tests déjà rouges à HEAD, non traités : us068 ca25 et ca26, us177 et us213 « gabarit interne expose l'étape vide » (périmés depuis que le fichier est rempli)
+- [?] Fiches `data/connaissance/` à relire si elles citent les anciens fichiers (US-099 : `test_us099` vert)
 
 ---
 
@@ -47,6 +61,9 @@ Règles : aucune règle/regex/réponse écrite déclenchée par une phrase du je
 - [x] Périmètre G2 confirmé dans le dépôt (02/12) : 18 besoins (B01–B08, B16–B24, B27), **110 formulations** (B04-F7 exclue) ; formulations à attendus propres : B01-F8, B03-F6, B04-F7, B17-F6, B19-F6, B22-F6
 - [x] 2.2 Points vérifiables (02/12, non commité) : champ `points` (1 à 3) dans les attendus, exigé pour les 110 cas G2 (`jeu.BESOINS_G2`, `est_g2`) ; juge point par point (`GRILLE_UTILE_POINTS` tenu / pas_encore / non, `GRILLE_ABOUTIT_POINTS` vrai/faux + faute), « utile » et « aboutit » calculés par le code, états gardés dans le verdict pour 7.1 ; cas hors G2 jugés sur le paragraphe comme avant. D1/D4/D5/D6 appliquées, B05-F6 réécrite sur le radis (choix porteur), B01-F7 reclassée « directe », B02/B03/B04-F6 avec points propres, B19 et B17 par formulation, groupe « salade absente » retiré du tour 1 de B01 (D6). Points fondés sur le calendrier lu et le potager/météo figés. Tests `tests/test_g2_points_juge.py` (19) ; 7 tests US-336/337 adaptés (D6, mode paragraphe forcé)
 - [ ] 2.3 Relire [RELECTURE_POINTS_G2.md](EPIC%2020%20-%20COMPAGNON%20CLIENT%20DES%20CAPACITES/RELECTURE_POINTS_G2.md) (porteur) — 4 questions en tête : météo d'une ville (B19-F6/F8, capacité absente), « proposer de créer la fiche » retiré (B02/B03/B04-F6), lot 7 à 0 graine, nouvelle phrase B05-F6
+  - [x] Décision du 04/12 (relecture) : plus de règle « demande la ville d'abord » (B02-B05). Calcul : en novembre aucune zone n'ouvre salade/carotte/haricot/tomate/radis (standard), donc « pas le moment » vaut partout ; aucune des 5 cultures n'a la même fenêtre dans les 4 zones, donc la règle aurait toujours déclenché la question et retiré 39 cas calendrier (B01-B06) de la mesure. Règle du produit (US-068) : zone choisie > déduite > défaut océanique, dite comme supposition. Points B02-B05 réécrits (🟡, à reconfirmer) ; B05 reste sans ville.
+  - [ ] À faire : ajouter **La Rochelle** (zone océanique, choix du porteur 04/12) au potager neuf figé pour B01-B04 et B06 (fixture, pas encore fait) ; B19 sans ville ; B20/B22 à décider.
+  - [?] Deux calendriers se contredisent : `calendrier_redaction_interne.json` (tomate océanique sans fenêtre) vs `wind_river_attributs.json` (pépinière février-mars) ; les « Faits » de la relecture suivent le second. Vérifier lequel l'application sert avant la mesure.
 - [x] Suite complète (02/12) : 89 échecs avec la config `.env.test`, 19 en environnement isolé ; 18 identiques à HEAD (worktree `wt_head` remis à 0598a16) ; le 19e (`test_us092_ca1_aucun_appel_direct_hors_passerelle`) vient de la copie de code dans `rapports_evaluation/AUDIT_G2_20261130/code/` (non versionnée), pas du changement
 - 💡 `tools/audit_appels_llm.py` devrait ignorer `rapports_evaluation/` (copie de code d'audit)
 - [x] Plan Excel : 2.4 « Fait » le 03/12 ; 2.7 « En cours » (nouvelle série) ; 9 tâches faites sur 22
@@ -403,6 +420,7 @@ Inventaire : `docs/EPIC 20 - COMPAGNON CLIENT DES CAPACITES/ECARTS_GESTES_TELEGR
 - [?] Le prototype 0-30 s n'a pas été commenté avant la suite : à valider sur le film entier
 - [x] Commit `eaf119b` (29/11, branche `refonte-architecture-agent`, non poussé) : fabrication seule (textes, scripts, compositions, polices, logos), 177 fichiers ; médias, rendus et caches exclus par `videos/.gitignore` ; `promo-30s/` reste local
 - [x] 03/12 : film mis sur YouTube en privé (https://youtu.be/D5kngCyrYWU), « Non répertoriée » conseillée pour l'avant-première ; clic de démarrage ajouté à 77,95 s quand la flèche du bouton « Commencer » arrive en butée (`assets/sfx/clic.mp3`, synthétisé avec ffmpeg, sans crédit), rendu `renders/les-bons-gestes_promo_16x9_clic.mp4` (80,2 s), **à réécouter puis remplacer sur YouTube** ; description : adresse de l'application à renseigner
+- [~] 03/12 : narrateur basculé chez Gradium (Baptiste `rqqeErpASHVQXHDd`), script `generer_voix.py` prêt (préfixe `gradium:`), clé dans `.env.dev` ;; 9 répliques du narrateur régénérées (00 01 02c 03 04 06 07 09 10, 03/12, anciennes prises Rob dans `prises/`) ; montage recalé le 03/12 sur les durées réelles (`11_film_16x9/outils/recaler_sur_voix.py`, sur place, sauvegarde dans `renders/avant_recalage_baptiste/`) : film 75,52 s, rendu `renders/les-bons-gestes_promo_16x9_baptiste.mp4`, clic à 73,32 s, musique avec fondu de sortie de 2 s, **à relire par le porteur** ; **reste** : voix Gradium pour Camille et Gaston (à choisir), si le porteur valide : commit, nouvelle mise en ligne (nouveau lien YouTube) ; `construire.py` n'est plus la source du calage (il écraserait les retouches Studio et les durées recalées)
 - [ ] Avant diffusion : crédits (swish CC BY, musique), règles d'usage des logos ChatGPT/Claude/Mistral, relecture complète
 - [?] « il apprend de toi » (banni au 60 s), critères d'alerte (E), prochaine saison (G) : à vérifier dans l'app avant la matrice
 - [ ] Puis matrice des messages, scénario, jeu de données, dialogues, voix, storyboard, planches, film

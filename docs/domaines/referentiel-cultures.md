@@ -34,8 +34,8 @@ Le gabarit est livré VIDE et se remplit à la main : aucun chiffre agronomique
 n'est produit par un modèle de langage. Une valeur `null` n'écrit rien.
 
 ```bash
-python tools/importer_referentiel.py data/referentiel/attributs_redaction_interne.json --dry-run
-python tools/importer_referentiel.py data/referentiel/attributs_redaction_interne.json
+python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json --dry-run
+python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json
 ```
 
 Source Wind River Greens (CC BY 4.0) — attribution obligatoire à l'affichage.
@@ -45,7 +45,7 @@ L'adaptateur produit un manifeste ; l'import le joue. Aucun appel réseau.
 python tools/adapter_wind_river.py                    # CSV versionnés → manifeste
 # Écrit aussi wind_river_associations.json — extraction BRUTE pour US-163,
 # à NE PAS passer à l'import : elle n'est pas révisée et ne s'importe pas.
-python tools/importer_referentiel.py data/referentiel/wind_river_attributs.json
+python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json
 ```
 
 Provenance, version figée et périmètre : `data/referentiel/wind_river_greens/SOURCE.md`.
@@ -76,8 +76,8 @@ Import (même commande que les attributs de conduite — un seul manifeste) :
 
 ```bash
 python tools/adapter_wind_river.py                    # régénère le manifeste, associations incluses
-python tools/importer_referentiel.py data/referentiel/wind_river_attributs.json --dry-run
-python tools/importer_referentiel.py data/referentiel/wind_river_attributs.json
+python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json --dry-run
+python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json
 ```
 
 Rotation : un conflit se calcule (evenements × culture_config × familles_botaniques),

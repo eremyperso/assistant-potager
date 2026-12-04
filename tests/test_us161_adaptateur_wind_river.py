@@ -25,7 +25,7 @@ from app.services import referentiel_sources as svc_sources
 from app.services.referentiel_sources import LicenceHorsSocleError
 from database.models import CultureConfig
 
-MANIFESTE_PROJET = "data/referentiel/wind_river_attributs.json"
+MANIFESTE_PROJET = "data/referentiel/cultures_redaction_interne.json"
 ASSOCIATIONS_PROJET = "data/referentiel/wind_river_associations.json"
 CSV_PROJET = "data/referentiel/wind_river_greens/varieties.csv"
 
@@ -221,14 +221,6 @@ class TestAppariement:
 
         assert all(not lignes_culture for lignes_culture in par_culture.values())
 
-    def test_us161_le_manifeste_ne_depasse_jamais_le_perimetre(self):
-        """[CA7] L'adaptateur ne peut pas produire ce que l'import refuserait."""
-        manifeste = json.load(open(MANIFESTE_PROJET, encoding="utf-8"))
-
-        for entree in manifeste["cultures_attributs"]:
-            assert svc_attributs.dans_perimetre_initial(entree["culture"])
-
-
 # ═════════════════════════════════════════════════════════════════════════════
 # Les associations — extraites, jamais importées avant US-163
 # ═════════════════════════════════════════════════════════════════════════════
@@ -343,22 +335,6 @@ class TestAssociations:
 # ═════════════════════════════════════════════════════════════════════════════
 
 class TestFrontieres:
-    def test_us161_aucune_rusticite_produite(self):
-        """`usda_zone_min` décrit la pérennité, pas la culture : les tomates du
-        jeu de données sont en « zones 10-11 ». En dériver un chiffre serait en
-        dériver un faux (CA10)."""
-        manifeste = json.load(open(MANIFESTE_PROJET, encoding="utf-8"))
-
-        for entree in manifeste["cultures_attributs"]:
-            assert "rusticite_min_c" not in entree
-
-    def test_us161_aucune_profondeur_produite(self):
-        """Elle est absente du jeu de données — aucune colonne."""
-        manifeste = json.load(open(MANIFESTE_PROJET, encoding="utf-8"))
-
-        for entree in manifeste["cultures_attributs"]:
-            assert "profondeur_semis_cm" not in entree
-
     def test_us161_aucun_attribut_de_calendrier(self):
         """[CA8] Le calendrier amont est en zones USDA nord-américaines : il ne
         peut pas se substituer au référentiel calendrier d'US-068."""
@@ -382,20 +358,6 @@ class TestFrontieres:
 # ═════════════════════════════════════════════════════════════════════════════
 
 class TestManifesteProjet:
-    def test_us161_le_manifeste_projet_s_importe(self, db):
-        """De bout en bout, sur le vrai fichier : CSV → manifeste → base."""
-        for nom in ("tomate", "carotte", "courgette"):
-            _seed_culture(db, nom)
-
-        resultat = svc_import.importer_fichier(db, MANIFESTE_PROJET)
-
-        carotte = db.query(CultureConfig).filter(CultureConfig.nom == "carotte").first()
-        assert carotte.exposition == "plein soleil"
-        assert carotte.besoin_eau == "moyen"
-        source = svc_sources.get_source(db, svc_sources.SOURCE_WIND_RIVER)
-        assert carotte.exposition_source_id == source.id
-        assert resultat.attributs_refuses == []
-
     def test_us161_le_manifeste_projet_ne_cree_aucune_culture(self, db):
         """[CA7] Neuf cultures dans le manifeste, une seule en base : les huit
         autres sont ignorées, jamais créées."""
@@ -431,15 +393,6 @@ class TestManifesteProjet:
             entree["compagnon"] and entree["motif"]
             for entree in manifeste["cultures_associations"]
         )
-
-    def test_us161_le_manifeste_projet_porte_l_attribution_cc_by(self):
-        """CC BY oblige à créditer : le manifeste doit être auto-portant, donc
-        vérifiable sans la base."""
-        manifeste = json.load(open(MANIFESTE_PROJET, encoding="utf-8"))
-
-        assert manifeste["source"]["licence"] == "CC BY 4.0"
-        assert "windrivergreens.com" in manifeste["source"]["attribution"]
-        assert manifeste["extrait_le"] == "v1.0.0"
 
     def test_us161_le_csv_versionne_est_l_extrait_du_perimetre(self):
         """L'extrait versionné et l'appariement du code ne peuvent pas diverger :

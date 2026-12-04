@@ -44,8 +44,8 @@ from database.db import Base
 from database.models import CultureConfig, DureeCulturale, Evenement, Parcelle, Potager, User
 
 RACINE = Path(__file__).resolve().parent.parent
-MANIFESTE_WIND_RIVER = RACINE / "data" / "referentiel" / "wind_river_attributs.json"
-GABARIT_INTERNE = RACINE / "data" / "referentiel" / "calendrier_redaction_interne.json"
+MANIFESTE_WIND_RIVER = RACINE / "data" / "referentiel" / "cultures_redaction_interne.json"
+GABARIT_INTERNE = RACINE / "data" / "referentiel" / "cultures_redaction_interne.json"
 
 CTX_A = TenantContext(user_id=1, potager_id=1, role="owner")
 CTX_B = TenantContext(user_id=2, potager_id=2, role="owner")

@@ -85,7 +85,7 @@ Le modèle — `app/services/calendrier_cultural.py` (seul point de lecture/écr
 
 ```bash
 python tools/adapter_wind_river.py
-python tools/importer_referentiel.py data/referentiel/wind_river_attributs.json
+python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json
 ```
 
 ⚠️ Deux choses à savoir avant de toucher aux fenêtres :
@@ -109,11 +109,11 @@ Gabarit de rédaction interne, livré VIDE, pour ce que la source ne couvre pas
 wind_river_greens y est PRÉSERVÉE, jamais écrasée :
 
 ```bash
-python tools/importer_referentiel.py data/referentiel/calendrier_redaction_interne.json --dry-run
-python tools/importer_referentiel.py data/referentiel/calendrier_redaction_interne.json
+python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json --dry-run
+python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json
 ```
 
-[US-254] Ces manifestes (`calendrier_redaction_interne.json`, `wind_river_attributs.json`)
+[US-254] Ces manifestes (`cultures_redaction_interne.json`, fusion du 04/12/2026 des anciens manifestes calendrier, attributs et Wind River)
 sont importés automatiquement à chaque déploiement dev et prod, selon
 `data/referentiel/deploiement.json` : la commande manuelle ne sert plus qu'à un essai.
 

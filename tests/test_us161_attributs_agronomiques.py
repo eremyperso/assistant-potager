@@ -938,7 +938,7 @@ class TestImportValeursRefusees:
 # Le manifeste de rédaction interne — la porte, et ce qu'elle ne laisse pas passer
 # ═════════════════════════════════════════════════════════════════════════════
 
-MANIFESTE_INTERNE_PROJET = "data/referentiel/attributs_redaction_interne.json"
+MANIFESTE_INTERNE_PROJET = "data/referentiel/cultures_redaction_interne.json"
 
 
 @pytest.fixture
