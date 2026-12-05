@@ -1,6 +1,6 @@
 # Migrations de base de données
 
-Fichiers SQL manuels dans `migrations/`, numérotés séquentiellement (v2 → v81),
+Fichiers SQL manuels dans `migrations/`, numérotés séquentiellement (v2 → v82),
 chacun avec son `rollback_vN.sql` depuis v16. À appliquer dans l'ordre sur une
 base neuve. En dev, `scripts/update_dev.ps1` joue celles qui manquent (suivi
 dans `.migrations_applied`) ; en prod et en dev distant, les workflows
@@ -12,6 +12,7 @@ psql -d potager -f migrations/migration_v57.sql
 
 ## Ce que portent les dernières migrations
 
+- **v82** — les valeurs du référentiel posées sous l'origine `wind_river_greens` (calendriers, associations, attributs de `culture_config`) passent sous `redaction_interne`, puisque les trois anciens manifestes sont fusionnés dans `data/referentiel/cultures_redaction_interne.json`. Sans cela, l'import ne réécrirait jamais ces valeurs. Aucune valeur modifiée. Rollback : sans effet. **À jouer AVANT le déploiement du nouveau `deploiement.json`.**
 - **v81 [US-343]** — `echanges_conversation.messages` JSONB nullable : le tour complet de la boucle à capacités (phrase datée,
   appels d'outils avec arguments, résultats datés et tronqués, réponse). NULL pour l'ancien moteur. Même RLS (v61), même purge
   à 30 jours. Additive, sans backfill. Rollback : `rollback_v81.sql` (le fil retombe sur phrase + réponse). **À jouer AVANT de

@@ -1,104 +1,104 @@
 [
   {
     "id": "w0",
-    "text": "les",
-    "start": 0.48,
-    "end": 0.64
+    "text": "Les",
+    "start": 0.4,
+    "end": 0.56
   },
   {
     "id": "w1",
     "text": "bons",
-    "start": 0.64,
-    "end": 0.96
+    "start": 0.56,
+    "end": 0.8
   },
   {
     "id": "w2",
     "text": "gestes.",
-    "start": 0.96,
-    "end": 1.52
+    "start": 0.8,
+    "end": 1.36
   },
   {
     "id": "w3",
     "text": "Désormais,",
-    "start": 1.76,
-    "end": 2.88
+    "start": 1.36,
+    "end": 2.16
   },
   {
     "id": "w4",
     "text": "tu",
-    "start": 2.88,
-    "end": 3.2
+    "start": 2.16,
+    "end": 2.4
   },
   {
     "id": "w5",
     "text": "ne",
-    "start": 3.2,
-    "end": 3.36
+    "start": 2.4,
+    "end": 2.48
   },
   {
     "id": "w6",
     "text": "jardines",
-    "start": 3.36,
-    "end": 3.92
+    "start": 2.48,
+    "end": 2.96
   },
   {
     "id": "w7",
     "text": "plus",
-    "start": 4,
-    "end": 4.24
+    "start": 3.04,
+    "end": 3.28
   },
   {
     "id": "w8",
     "text": "seul.",
-    "start": 4.24,
-    "end": 5.12
+    "start": 3.28,
+    "end": 3.6
   },
   {
     "id": "w9",
     "text": "Cultive",
-    "start": 5.12,
-    "end": 5.68
+    "start": 3.84,
+    "end": 4.4
   },
   {
     "id": "w10",
-    "text": "autrement.",
-    "start": 5.92,
-    "end": 6.88
+    "text": "autrement,",
+    "start": 4.4,
+    "end": 5.04
   },
   {
     "id": "w11",
-    "text": "Et",
-    "start": 6.88,
-    "end": 7.12
+    "text": "et",
+    "start": 5.04,
+    "end": 5.28
   },
   {
     "id": "w12",
     "text": "chaque",
-    "start": 7.12,
-    "end": 7.52
+    "start": 5.28,
+    "end": 5.6
   },
   {
     "id": "w13",
     "text": "saison",
-    "start": 7.52,
-    "end": 8.08
+    "start": 5.6,
+    "end": 6.16
   },
   {
     "id": "w14",
     "text": "un",
-    "start": 8.32,
-    "end": 8.48
+    "start": 6.16,
+    "end": 6.32
   },
   {
     "id": "w15",
     "text": "peu",
-    "start": 8.48,
-    "end": 8.72
+    "start": 6.32,
+    "end": 6.48
   },
   {
     "id": "w16",
     "text": "mieux.",
-    "start": 8.72,
-    "end": 9.04
+    "start": 6.48,
+    "end": 6.8
   }
 ]

@@ -317,7 +317,7 @@ requis nulle part. Haiku suffit pour la passerelle.
 
 ### 7.2 Les critères
 
-| Critère | Mesure | Seuil de passage (à confirmer) |
+| Critère | Mesure | Seuil de passage (confirmé par le porteur le 02/12/2026 pour G2) |
 |---|---|---|
 | Utile au premier tour | Le premier texte répond au besoin ou pose la seule question nécessaire | ≥ 80 % |
 | Aboutit | Bonne réponse ou bonne proposition en 3 tours au plus | ≥ 85 % |

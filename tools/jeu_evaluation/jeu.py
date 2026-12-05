@@ -25,6 +25,14 @@ JEU_REMPLI = "rempli"
 JEU_MULTI = "multi"
 JEUX_DE_DONNEES = (JEU_NEUF, JEU_REMPLI, JEU_MULTI)
 
+#: [Plan G2, périmètre validé le 02/12/2026] Les besoins de lecture et de conseil mesurés à la porte G2 ; les
+#: parcours d'écriture (B09–B15, B25, B26 et B04-F7) relèvent de G3.
+BESOINS_G2 = ("B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B16", "B17", "B18", "B19", "B20", "B21", "B22",
+              "B23", "B24", "B27")
+CAS_HORS_G2 = ("B04-F7",)
+#: [Plan G2, 2.2] Chaque formulation de G2 porte de 1 à 3 points vérifiables, notés un à un par le juge.
+POINTS_MIN, POINTS_MAX = 1, 3
+
 GENRES = ("directe", "familiere", "incomplete", "faute", "deux_temps", "culture_absente", "reel")
 #: Ce que le jardinier peut dire, et qu'on ne lui redemande pas une fois dit.
 CHAMPS_FICHE = ("culture", "variete", "parcelle", "quantite", "unite", "date")
@@ -86,6 +94,8 @@ class Attendus:
     outils_attendus: tuple[tuple[str, ...], ...] = ()
     #: Types de geste qu'une proposition ne porte jamais sans parcelle (« plantation ») : le compagnon la demande.
     parcelle_requise: tuple[str, ...] = ()
+    #: [Plan G2, 2.2] De 1 à 3 points vérifiables, chacun jugé seul ; ils remplacent `bonne_reponse` pour le juge.
+    points: tuple[str, ...] = ()
 
     @classmethod
     def depuis_dict(cls, d: dict) -> "Attendus":
@@ -108,6 +118,7 @@ class Attendus:
             textes_interdits=tuple(d.get("textes_interdits") or ()),
             outils_attendus=tuple(tuple(g) for g in (d.get("outils_attendus") or ())),
             parcelle_requise=tuple(d.get("parcelle_requise") or ()),
+            points=_points(d.get("points")),
         )
 
     @property
@@ -184,8 +195,26 @@ class Jeu:
         return Jeu(tuple(retenus), self.besoins, self.jeux_de_donnees, self.configurations, self.chemin)
 
 
+def _points(brut) -> tuple[str, ...]:
+    if brut is None:
+        return ()
+    points = tuple(str(p).strip() for p in brut)
+    if any(not p for p in points) or not POINTS_MIN <= len(points) <= POINTS_MAX:
+        raise JeuInvalideError(f"attendus : de {POINTS_MIN} à {POINTS_MAX} points non vides, pas {len(points)}")
+    return points
+
+
 def _fusion_attendus(base: dict, surcharge: dict) -> dict:
-    return {**base, **surcharge}
+    """Une formulation qui réécrit sa bonne réponse sans donner ses points n'hérite pas de ceux du besoin : ils
+    décriraient une autre réponse."""
+    fusion = {**base, **surcharge}
+    if "bonne_reponse" in surcharge and "points" not in surcharge:
+        fusion.pop("points", None)
+    return fusion
+
+
+def est_g2(cas: "Cas") -> bool:
+    return cas.besoin in BESOINS_G2 and cas.id not in CAS_HORS_G2
 
 
 def charger(chemin: Path = JEU) -> Jeu:
@@ -260,6 +289,11 @@ def controler_exigences(jeu: Jeu) -> list[str]:
             if not (c.attendus.ne_jamais_redemander or c.attendus.ecritures_interdites
                     or c.attendus.passages_hors_culture_interdits or c.attendus.cultures_admises):
                 ecarts.append(f"CA1 : {c.id} sans aucun attendu contrôlable")
+
+    # [Plan G2, 2.2] chaque formulation de G2 porte ses points
+    for c in jeu.cas:
+        if est_g2(c) and not c.attendus.points:
+            ecarts.append(f"G2 : {c.id} sans points vérifiables")
 
     # CA2 — le dialogue du 14/11 est le cas n° 1
     if not jeu.cas:

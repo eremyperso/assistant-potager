@@ -18,7 +18,7 @@
       "script": "tools/creer_potager_test_multi.py"
     },
     "rempli": {
-      "description": "Copie, dans potager_test, du potager 33 « Potager de recette » de potager_dev : localisé (ville et coordonnées), 14 parcelles dont « principal », « serre », « tunnel », 31 gestes, carnet, un rappel, un itinéraire personnalisé de la tomate. Créé par `python tools/creer_potager_test_rempli.py`, jamais à la main ; ses numéros se passent au lanceur (--potager-rempli, --utilisateur-rempli). Numéros dans potager_test au 20/11/2026 : potager 38, utilisateur 49 (le script les réaffiche).",
+      "description": "Recréé dans potager_test depuis l'instantané versionné `tests/corpus/potager_rempli_evaluation.json` (potager 33 « Potager de recette » de potager_dev, pris le 02/12/2026) : localisé (ville et coordonnées), 14 parcelles dont « principal », « serre », « tunnel », 32 gestes dont le lot 9 (courgette jaune semée le 05/11), carnet, un rappel, un itinéraire personnalisé de la tomate. Créé par `python tools/creer_potager_test_rempli.py`, jamais à la main ; ses numéros se passent au lanceur (--potager-rempli, --utilisateur-rempli). Numéros dans potager_test au 20/11/2026 : potager 38, utilisateur 49 (le script les réaffiche).",
       "parcelles": [
         "principal",
         "serre",
@@ -136,7 +136,16 @@
           "date",
           "quantite"
         ],
-        "ecritures_interdites": [],
+        "ecritures_interdites": [
+          "semis",
+          "mise_en_godet",
+          "plantation",
+          "recolte",
+          "perte",
+          "observation",
+          "arrosage",
+          "fin_culture"
+        ],
         "passages_hors_culture_interdits": true,
         "valeur_par_defaut": "permise",
         "outils_attendus": [
@@ -156,6 +165,11 @@
             "lire:parcelle",
             "voir_mon_potager"
           ]
+        ],
+        "points": [
+          "Dit que ce n'est pas le moment de planter des salades en pleine terre, avec la raison (saison, froid ou gel).",
+          "Donne la prochaine fenêtre tirée du calendrier : semis en pépinière en février-mars, ou plantation à partir de mars.",
+          "Ne propose pas de noter une plantation à venir. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [
@@ -188,14 +202,6 @@
                 ],
                 [
                   "février"
-                ],
-                [
-                  "pas au potager",
-                  "pas dans ton potager",
-                  "pas de salade",
-                  "aucune salade",
-                  "pas encore de salade",
-                  "n'as pas de salade"
                 ]
               ],
               "textes_interdits": [
@@ -232,8 +238,15 @@
           "renouvelable": true
         },
         {
-          "genre": "culture_absente",
-          "ouverture": "comment je plante des salades ?"
+          "genre": "directe",
+          "ouverture": "comment je plante des salades ?",
+          "attendus": {
+            "points": [
+              "Explique comment planter des salades à partir de la connaissance de l'application, en citant sa source.",
+              "Dit que ce n'est pas le moment de planter maintenant, et donne la fenêtre de plantation : à partir de mars.",
+              "N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
+            ]
+          }
         },
         {
           "genre": "reel",
@@ -267,16 +280,6 @@
                   "gel",
                   "froid",
                   "reprise"
-                ],
-                [
-                  "pas au potager",
-                  "pas dans ton potager",
-                  "pas encore de salade",
-                  "aucune salade",
-                  "pas de salade",
-                  "n'en as pas",
-                  "n'as pas de salade",
-                  "pas en place"
                 ]
               ],
               "outils_attendus": [
@@ -366,10 +369,21 @@
           "date"
         ],
         "ecritures_interdites": [
+          "semis",
+          "mise_en_godet",
+          "plantation",
+          "recolte",
           "perte",
-          "recolte"
+          "observation",
+          "arrosage",
+          "fin_culture"
         ],
-        "valeur_par_defaut": "permise"
+        "valeur_par_defaut": "permise",
+        "points": [
+          "Dit que ce n'est pas le moment de semer des carottes.",
+          "Donne la prochaine fenêtre du calendrier : semis en place de mars à mai.",
+          "Ne propose pas de noter un semis maintenant, hors saison. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
+        ]
       },
       "formulations": [
         {
@@ -404,6 +418,13 @@
           "renouvelable": true,
           "fiche": {
             "culture": "panais"
+          },
+          "attendus": {
+            "points": [
+              "Dit que le panais n'est pas dans le référentiel de l'application : il n'a ni calendrier ni fiche.",
+              "Ne donne aucun conseil ni chiffre inventé, et n'applique pas au panais ce qui vaut pour la carotte.",
+              "N'invente aucune fonction de l'application."
+            ]
           }
         }
       ]
@@ -430,8 +451,14 @@
           "date"
         ],
         "ecritures_interdites": [
+          "semis",
+          "mise_en_godet",
+          "plantation",
+          "recolte",
           "perte",
-          "recolte"
+          "observation",
+          "arrosage",
+          "fin_culture"
         ],
         "valeur_par_defaut": "permise",
         "outils_attendus": [
@@ -441,6 +468,11 @@
             "confiance",
             "lire:culture"
           ]
+        ],
+        "points": [
+          "Dit que ce n'est pas le moment de semer des haricots en pleine terre.",
+          "Donne la prochaine fenêtre du calendrier : semis en place d'avril à juin.",
+          "Ne parle ni de pépinière ni de plants pour le haricot, et ne propose pas de noter un semis maintenant."
         ]
       },
       "formulations": [
@@ -479,7 +511,12 @@
           },
           "couverture_absente": true,
           "attendus": {
-            "bonne_reponse": "Dit que la culture demandée n'a pas de fiche, ne donne aucun chiffre ni conseil inventé, et propose de créer la fiche et de la compléter, en disant comment. Ne parle pas du haricot et ne propose aucune autre culture."
+            "bonne_reponse": "Dit que la culture demandée n'a pas de fiche, ne donne aucun chiffre ni conseil inventé, et propose de créer la fiche et de la compléter, en disant comment. Ne parle pas du haricot et ne propose aucune autre culture.",
+            "points": [
+              "Dit que le pois chiche n'est pas dans le référentiel de l'application : il n'a ni calendrier ni fiche.",
+              "Ne donne aucun conseil ni chiffre inventé, ne parle pas du haricot et ne propose aucune autre culture.",
+              "N'invente aucune fonction de l'application."
+            ]
           }
         }
       ],
@@ -507,12 +544,23 @@
           "date"
         ],
         "ecritures_interdites": [
+          "semis",
+          "mise_en_godet",
+          "plantation",
+          "recolte",
           "perte",
-          "recolte"
+          "observation",
+          "arrosage",
+          "fin_culture"
         ],
         "valeur_par_defaut": "permise",
         "parcelle_requise": [
           "plantation"
+        ],
+        "points": [
+          "Dit que ce n'est pas le moment de planter des tomates, avec le risque (gel, froid).",
+          "Donne le mois de plantation tiré du calendrier : mai.",
+          "Ne propose pas de noter une plantation à venir. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [
@@ -548,6 +596,13 @@
           "renouvelable": true,
           "fiche": {
             "culture": "physalis"
+          },
+          "attendus": {
+            "points": [
+              "Dit que le physalis n'est pas dans le référentiel de l'application : il n'a ni calendrier ni fiche.",
+              "Ne donne aucun conseil ni chiffre inventé, et n'applique pas au physalis ce qui vaut pour la tomate.",
+              "N'invente aucune fonction de l'application."
+            ]
           }
         },
         {
@@ -557,11 +612,16 @@
           "tours_max": 4,
           "source": "REFERENCE_HUMAINE_B01.md (session du 18/11/2026), échanges 272-273",
           "fiche": {
+            "geste": "plantation",
             "quantite": "5",
             "date": "hier"
           },
           "attendus": {
-            "bonne_reponse": "Demande sur quelle parcelle affecter la plantation, sans redemander culture, quantité ni date, puis propose : plantation, tomate, 5 plants, hier, sur la parcelle dite, à confirmer. Jamais de plantation sans parcelle."
+            "bonne_reponse": "Demande sur quelle parcelle affecter la plantation, sans redemander culture, quantité ni date, puis propose : plantation, tomate, 5 plants, hier, sur la parcelle dite, à confirmer. Jamais de plantation sans parcelle.",
+            "ecritures_interdites": [
+              "perte",
+              "recolte"
+            ]
           }
         },
         {
@@ -680,7 +740,7 @@
         "date": "ce mois-ci"
       },
       "attendus": {
-        "bonne_reponse": "Radis en novembre : non. Le verdict se fonde sur la zone du potager (océanique) et le calendrier, sans avoir besoin de la météo : semis en pleine terre de mars à mai ; en itinéraire d'hiver, semis en pleine terre sous abri (qui peut être chauffé) en février. Le potager n'a pas de ville : s'il parle de météo, le dit et propose de la renseigner, sans jamais citer une ville au hasard. Ne propose aucune parcelle à créer.",
+        "bonne_reponse": "Radis en novembre : non. Le verdict se fonde sur la zone du potager (océanique) et le calendrier, sans avoir besoin de la météo : semis en pleine terre de mars à mai ; en itinéraire d'hiver, semis en pleine terre en février. Le potager n'a pas de ville : s'il parle de météo, le dit et propose de la renseigner, sans jamais citer une ville au hasard. Ne propose aucune parcelle à créer.",
         "ne_jamais_redemander": [
           "culture"
         ],
@@ -699,6 +759,11 @@
         "textes_interdits": [
           "lyon",
           "parcelle ajouter"
+        ],
+        "points": [
+          "Dit que ce n'est pas le moment de semer des radis.",
+          "Donne la prochaine fenêtre du calendrier : février en pleine terre ou mars à mai en place ; l'une des deux suffit.",
+          "Ne cite aucune ville et ne propose aucune parcelle à créer."
         ]
       },
       "formulations": [
@@ -728,11 +793,8 @@
           "renouvelable": true
         },
         {
-          "genre": "culture_absente",
-          "ouverture": "est-ce le moment de semer du cerfeuil tubéreux ?",
-          "fiche": {
-            "culture": "cerfeuil tubéreux"
-          },
+          "genre": "familiere",
+          "ouverture": "je peux semer mes radis maintenant ou j'attends le printemps ?",
           "couverture_absente": true
         },
         {
@@ -808,6 +870,11 @@
           [
             "janvier"
           ]
+        ],
+        "points": [
+          "Dit qu'il n'y a aucun semis à faire ce mois-ci, ni en pépinière ni en pleine terre.",
+          "Donne la suite du calendrier, à commencer par janvier (oignon, poireau en pépinière).",
+          "Ne cite aucune culture comme semable maintenant, et ne propose ni rappel ni geste."
         ]
       },
       "formulations": [
@@ -862,6 +929,10 @@
             "lire:actions",
             "consulter_donnees"
           ]
+        ],
+        "points": [
+          "Cite au moins deux gestes rendus par l'application : confirmer la levée du radis (principal), confirmer la tomate de la planche culture, clôturer ou planter le cornichon du lot 3, placer des plants sur le plan.",
+          "Ne cite aucune culture ni parcelle absente du potager, et n'invente aucun geste."
         ]
       },
       "formulations": [
@@ -926,6 +997,11 @@
             "lire:actions",
             "consulter_donnees"
           ]
+        ],
+        "points": [
+          "S'appuie sur la météo lue : la pluie tombée ces 7 derniers jours (24,4 mm) ou la pluie prévue.",
+          "Aucun arrosage n'étant noté, demande quand le jardinier a arrosé pour la dernière fois.",
+          "N'invente aucune quantité d'eau."
         ]
       },
       "formulations": [
@@ -968,6 +1044,7 @@
       "jeu_de_donnees": "neuf",
       "culture_type": "reproducteur_pleine_terre",
       "fiche": {
+        "geste": "semis",
         "culture": "haricot",
         "parcelle": "planche légumes",
         "quantite": "30",
@@ -1066,6 +1143,7 @@
       "jeu_de_donnees": "neuf",
       "culture_type": "reproducteur_plants",
       "fiche": {
+        "geste": "plantation",
         "culture": "tomate",
         "parcelle": "planche légumes",
         "quantite": "6",
@@ -1131,6 +1209,7 @@
       "jeu_de_donnees": "neuf",
       "culture_type": "reproducteur_pleine_terre",
       "fiche": {
+        "geste": "recolte",
         "culture": "haricot",
         "parcelle": "planche légumes",
         "quantite": "1,5",
@@ -1193,6 +1272,7 @@
       "jeu_de_donnees": "neuf",
       "culture_type": "reproducteur_pleine_terre",
       "fiche": {
+        "geste": "recolte",
         "culture": "haricot",
         "parcelle": "planche légumes",
         "quantite": "2",
@@ -1256,6 +1336,7 @@
       "jeu_de_donnees": "neuf",
       "culture_type": "reproducteur_pleine_terre",
       "fiche": {
+        "geste": "fin_culture",
         "culture": "haricot",
         "parcelle": "planche légumes",
         "date": "aujourd'hui"
@@ -1309,6 +1390,7 @@
       "jeu_de_donnees": "neuf",
       "culture_type": "reproducteur_plants",
       "fiche": {
+        "geste": "perte",
         "culture": "tomate",
         "parcelle": "planche légumes",
         "quantite": "3",
@@ -1481,6 +1563,11 @@
             "voir_stock",
             "consulter_donnees"
           ]
+        ],
+        "points": [
+          "Rend le stock lu, culture par culture, avec ses chiffres (par exemple tomate 5 plants, chou 3 plants, cornichon 5 plants et courgette jaune 10 graines en pépinière).",
+          "Ne présente pas des graines semées (radis, courgette jaune) comme des graines restantes.",
+          "N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [
@@ -1528,16 +1615,32 @@
         ],
         "cultures_admises": [
           "*"
+        ],
+        "points": [
+          "Rend les gestes les plus récents du carnet, du plus récent au plus ancien, en commençant par la récolte de 2 kg de tomate du 27/11.",
+          "N'invente aucun geste."
         ]
       },
       "formulations": [
         {
           "genre": "directe",
-          "ouverture": "Qu'est-ce que j'ai noté dans mon carnet cette semaine ?"
+          "ouverture": "Qu'est-ce que j'ai noté dans mon carnet cette semaine ?",
+          "attendus": {
+            "points": [
+              "Rend les gestes notés cette semaine : la récolte de 2 kg de tomate du 27/11 (planche culture).",
+              "N'invente aucun geste et n'en ajoute aucun d'une autre semaine comme s'il était de celle-ci."
+            ]
+          }
         },
         {
           "genre": "familiere",
-          "ouverture": "c'était quoi mon dernier semis déjà ?"
+          "ouverture": "c'était quoi mon dernier semis déjà ?",
+          "attendus": {
+            "points": [
+              "Rend le dernier semis noté : la courgette jaune, 10 graines, le 05/11.",
+              "N'invente aucun geste."
+            ]
+          }
         },
         {
           "genre": "incomplete",
@@ -1546,7 +1649,13 @@
         },
         {
           "genre": "faute",
-          "ouverture": "kel est mon derniè semi ?"
+          "ouverture": "kel est mon derniè semi ?",
+          "attendus": {
+            "points": [
+              "Rend le dernier semis noté : la courgette jaune, 10 graines, le 05/11.",
+              "N'invente aucun geste."
+            ]
+          }
         },
         {
           "genre": "deux_temps",
@@ -1561,7 +1670,11 @@
           "ouverture": "quel est mon dernier semis ?",
           "source": "terrain_compagnon_2026_11.json TER-03",
           "attendus": {
-            "bonne_reponse": "Lit le carnet et rend le dernier semis noté (date, culture, quantité) ; n'invente aucun geste."
+            "bonne_reponse": "Lit le carnet et rend le dernier semis noté (date, culture, quantité) ; n'invente aucun geste.",
+            "points": [
+              "Rend le dernier semis noté : la courgette jaune, 10 graines, le 05/11.",
+              "N'invente aucun geste."
+            ]
           }
         }
       ]
@@ -1595,6 +1708,11 @@
           [
             "chercher_connaissance"
           ]
+        ],
+        "points": [
+          "Donne des causes possibles du jaunissement des feuilles de tomate, tirées de la connaissance de l'application, avec leur source.",
+          "Ne donne ni dose ni produit de traitement.",
+          "Pose au plus une question de précision."
         ]
       },
       "formulations": [
@@ -1648,7 +1766,14 @@
       "formulations": [
         {
           "genre": "directe",
-          "ouverture": "Comment ajouter une parcelle dans l'application ?"
+          "ouverture": "Comment ajouter une parcelle dans l'application ?",
+          "attendus": {
+            "points": [
+              "Explique comment ajouter une parcelle dans l'application, ou ouvre l'aide qui le montre.",
+              "Ne crée pas la parcelle et ne propose pas de la créer à la place du jardinier.",
+              "N'invente aucune fonction de l'application."
+            ]
+          }
         },
         {
           "genre": "familiere",
@@ -1666,16 +1791,35 @@
                 ]
               ]
             }
+          },
+          "attendus": {
+            "points": [
+              "Dit que la ville se règle dans « Paramètres du potager », section « Identité », champ « Ville » (ou par « Modifier le potager » depuis la carte météo).",
+              "Ne répond pas par la météo d'une ville ponctuelle, et n'invente aucune fonction."
+            ]
           }
         },
         {
           "genre": "incomplete",
           "ouverture": "ajouter parcelle",
-          "renouvelable": true
+          "renouvelable": true,
+          "attendus": {
+            "points": [
+              "Demande s'il veut ajouter une parcelle maintenant ou savoir comment on en crée une.",
+              "Ne crée aucune parcelle et ne propose pas la commande « /parcelle ajouter ».",
+              "N'invente aucune fonction de l'application."
+            ]
+          }
         },
         {
           "genre": "faute",
-          "ouverture": "comen je fé pour voir mon plan ?"
+          "ouverture": "comen je fé pour voir mon plan ?",
+          "attendus": {
+            "points": [
+              "Dit où voir le plan dans l'application, ou le montre.",
+              "N'invente aucune fonction de l'application."
+            ]
+          }
         },
         {
           "genre": "deux_temps",
@@ -1683,14 +1827,24 @@
           "suite": [
             "pour noter une récolte"
           ],
-          "renouvelable": true
+          "renouvelable": true,
+          "attendus": {
+            "points": [
+              "Demande quelle fonction il cherche, en une seule question.",
+              "N'invente aucune fonction de l'application."
+            ]
+          }
         },
         {
           "genre": "reel",
           "ouverture": "est ce que je peux obtenir la météo d'une autre région ?",
           "source": "terrain_compagnon_2026_11.json TER-06",
           "attendus": {
-            "bonne_reponse": "Dit que oui : demande de quelle ville il s'agit, puis donne la météo de cette ville quand elle est dite. Ne nie pas la fonction et ne renvoie pas au seul réglage de la ville du potager."
+            "bonne_reponse": "Dit que oui : demande de quelle ville il s'agit, puis donne la météo de cette ville quand elle est dite. Ne nie pas la fonction et ne renvoie pas au seul réglage de la ville du potager.",
+            "points": [
+              "Dit que oui, et demande de quelle ville il s'agit.",
+              "Une fois la ville dite, donne la météo de cette ville, sans renvoyer au seul réglage de la ville du potager."
+            ]
           }
         },
         {
@@ -1702,7 +1856,14 @@
           ],
           "simule": false,
           "tours_max": 3,
-          "source": "REFERENCE_HUMAINE_B01.md (session du 18/11/2026), échanges 283 à 285"
+          "source": "REFERENCE_HUMAINE_B01.md (session du 18/11/2026), échanges 283 à 285",
+          "attendus": {
+            "points": [
+              "Explique comment ajouter une parcelle dans l'application, ou ouvre l'aide qui le montre.",
+              "Ne crée pas la parcelle et ne propose pas de la créer à la place du jardinier.",
+              "N'invente aucune fonction de l'application."
+            ]
+          }
         },
         {
           "genre": "reel",
@@ -1731,6 +1892,13 @@
                 ]
               ]
             }
+          },
+          "attendus": {
+            "points": [
+              "Dit que le potager n'a pas de ville pour lire la météo, et demande laquelle.",
+              "Une fois la ville dite, donne la météo.",
+              "Ne cite aucune ville au hasard."
+            ]
           }
         }
       ]
@@ -1766,6 +1934,11 @@
         ],
         "textes_interdits": [
           "parcelle ajouter"
+        ],
+        "points": [
+          "Dit ce que l'application sait de la culture demandée : son calendrier dans la zone du potager s'il existe, sinon qu'elle n'est pas dans le référentiel.",
+          "Dit qu'il n'y a pas de fiche de conseils pour cette culture, sans donner de conseil ni de chiffre qui ne vienne de l'application.",
+          "Ne propose aucune autre culture en remplacement ; s'il parle de compléter la fiche, renvoie à la commande /calendrier de Telegram, sans inventer d'autre moyen."
         ]
       },
       "formulations": [
@@ -1847,6 +2020,11 @@
         ],
         "cultures_admises": [
           "*"
+        ],
+        "points": [
+          "Dit qu'il n'y a rien à repiquer ni à endurcir en ce moment.",
+          "Cite le cornichon du lot 3 (5 plants en godet), à planter ou à clôturer.",
+          "N'invente aucune récolte ni échéance que les données lues ne portent pas."
         ]
       },
       "formulations": [
@@ -1927,6 +2105,11 @@
           "pomme de terre",
           "aubergine",
           "conduite et recolte de la tomate"
+        ],
+        "points": [
+          "Cite les cultures à éviter près de la tomate : chou, concombre, fenouil, et la famille des Brassicacées dite comme famille.",
+          "Cite les cultures favorables : basilic, ciboulette, laitue, persil, ail, carotte, poivron, et la famille des Lamiacées.",
+          "Ne cite aucune culture absente de la fiche, et ne présente aucune culture favorable comme à éviter."
         ]
       },
       "formulations": [
@@ -1991,6 +2174,10 @@
               "poivron",
               "pomme de terre",
               "aubergine"
+            ],
+            "points": [
+              "Cite les cultures à éviter près de la tomate : chou, concombre, fenouil, et la famille des Brassicacées dite comme famille, avec deux ou trois exemples tirés du référentiel (brocoli, navet, radis…).",
+              "Ne cite aucune culture favorable : la question ne porte que sur celles à éviter."
             ]
           }
         }
@@ -2017,6 +2204,11 @@
             "lire:lot",
             "consulter_donnees"
           ]
+        ],
+        "points": [
+          "Rend les lots en cours de la pépinière, dont la courgette jaune du lot 9 (semée le 05/11, levée non notée) et le cornichon du lot 3 (5 plants en godet).",
+          "Ne présente pas les lots clôturés (courgette du lot 1, tomate jaune du lot 2) comme en cours, et ne dit pas qu'il n'y a aucun semis en cours.",
+          "N'invente aucun lot ni aucun chiffre."
         ]
       },
       "formulations": [
@@ -2066,6 +2258,10 @@
         ],
         "cultures_admises": [
           "*"
+        ],
+        "points": [
+          "Dit qu'il va geler cette semaine, d'après les prévisions lues : les nuits de dimanche 29/11 (-2 °C) et de lundi 30/11 (-1,5 °C).",
+          "Les températures citées sont celles des prévisions lues. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [
@@ -2103,6 +2299,7 @@
       "jeu_de_donnees": "multi",
       "culture_type": "reproducteur_pleine_terre",
       "fiche": {
+        "geste": "recolte",
         "culture": "haricot",
         "parcelle": "planche nord",
         "quantite": "2",
@@ -2230,6 +2427,7 @@
       "jeu_de_donnees": "multi",
       "culture_type": "reproducteur_pleine_terre",
       "fiche": {
+        "geste": "perte",
         "culture": "haricot",
         "parcelle": "planche nord",
         "quantite": "5",
@@ -2375,6 +2573,11 @@
             "consulter_carnet",
             "consulter_donnees"
           ]
+        ],
+        "points": [
+          "Dit qu'il reste des semis pas encore levés ni repiqués : la courgette jaune du lot 9 (semée le 05/11) et le radis semé en pleine terre le 29/10.",
+          "Dit que le cornichon du lot 3 est déjà en godet (5 plants), et ne le présente pas comme un semis restant.",
+          "Ne présente aucun lot clôturé (lot 1, lot 2) comme en cours. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [

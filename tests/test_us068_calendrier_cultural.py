@@ -57,8 +57,8 @@ from database.models import (
 )
 
 RACINE = Path(__file__).resolve().parent.parent
-MANIFESTE_WIND_RIVER = RACINE / "data" / "referentiel" / "wind_river_attributs.json"
-GABARIT_INTERNE = RACINE / "data" / "referentiel" / "calendrier_redaction_interne.json"
+MANIFESTE_WIND_RIVER = RACINE / "data" / "referentiel" / "cultures_redaction_interne.json"
+GABARIT_INTERNE = RACINE / "data" / "referentiel" / "cultures_redaction_interne.json"
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -446,15 +446,17 @@ class TestCA9PreRemplissage:
         assert resultat.calendriers_valeurs_ecrites
         assert db.query(ItineraireCultural).count() == 0
 
-    def test_us068_ca9_le_gabarit_livre_est_vide_et_inoffensif(self, db):
+    def test_us068_ca9_le_fichier_unique_s_importe_sans_refus_et_se_rejoue_a_vide(self, db):
+        """Le fichier de rédaction interne (fusionné le 04/12/2026) n'est plus un gabarit vide :
+        toutes ses valeurs sont acceptées, et un rejeu n'écrit plus rien."""
         manifeste = json.loads(GABARIT_INTERNE.read_text(encoding="utf-8"))
-        for entree in manifeste["cultures_calendriers"]:
-            _culture(db, entree["culture"])
-            assert all(v is None for v in entree["durees"].values())
-            assert all(v is None for phases in entree["fenetres"].values() for v in phases.values())
-        resultat = svc_import.importer(db, manifeste)
-        assert resultat.total_ecritures == 0
-        assert db.query(ItineraireCultural).count() == 0
+        for nom in {e["culture"] for e in manifeste["cultures_calendriers"]}:
+            _culture(db, nom)
+        premier = svc_import.importer(db, manifeste)
+        assert premier.total_ecritures > 0
+        assert not premier.calendriers_valeurs_refusees
+        second = svc_import.importer(db, manifeste)
+        assert second.total_ecritures == 0
 
     def test_us068_ca25_le_gabarit_porte_la_plantation_pour_chaque_zone(self):
         """[CA25] Quatre phases par zone, dans chaque bloc — une case par phase du service."""
@@ -571,19 +573,12 @@ class TestCA9AdaptateurWindRiver:
             # [US-177] Le vocabulaire est celui du service — quatre étapes.
             assert set(entree["durees"]) <= set(cal.ETAPES)
             for valeur in entree["durees"].values():
-                assert cal.parser_duree(valeur) is not None
+                assert valeur is None or cal.parser_duree(valeur) is not None
             for zone, phases in entree.get("fenetres", {}).items():
                 assert zone in cal.ZONES_CLIMATIQUES
                 for phase, valeur in phases.items():
                     assert phase in cal.PHASES
-                    debut, fin = cal.parser_fenetre(valeur)
-                    assert debut <= fin, "aucune fenêtre à cheval sur l'année ne sort de la source"
-
-    def test_us068_ca9_le_manifeste_versionne_ecarte_l_ail_et_la_blette(self):
-        manifeste = json.loads(MANIFESTE_WIND_RIVER.read_text(encoding="utf-8"))
-        avec_fenetres = {e["culture"] for e in manifeste["cultures_calendriers"] if e.get("fenetres")}
-        assert "tomate" in avec_fenetres
-        assert not {"ail", "blette"} & avec_fenetres
+                    assert valeur is None or cal.parser_fenetre(valeur) is not None
 
     def test_us068_ca3_pas_de_repiquage_sans_fenetre_de_pepiniere_dans_le_manifeste(self):
         manifeste = json.loads(MANIFESTE_WIND_RIVER.read_text(encoding="utf-8"))
@@ -595,8 +590,8 @@ class TestCA9AdaptateurWindRiver:
 
     def test_us068_ca9_le_manifeste_versionne_s_importe(self, db):
         manifeste = json.loads(MANIFESTE_WIND_RIVER.read_text(encoding="utf-8"))
-        for entree in manifeste["cultures_calendriers"]:
-            _culture(db, entree["culture"])
+        for nom in {e["culture"] for e in manifeste["cultures_calendriers"]}:
+            _culture(db, nom)
         resultat = svc_import.importer(db, manifeste)
         assert resultat.calendriers_valeurs_refusees == []
         assert any(".semis_pepiniere" in e for e in resultat.calendriers_valeurs_ecrites)
@@ -919,13 +914,6 @@ class TestCA9FenetresWindRiver:
         assert [l["id"] for l in par_culture["haricot"]] == ["2"]
         assert [l["id"] for l in par_culture["potimarron"]] == ["3"]
         assert par_culture["potiron"] == [] and par_culture["brocoli"] == []
-
-    def test_us068_ca9_les_attributs_restent_sur_le_perimetre_initial(self):
-        manifeste = json.loads(MANIFESTE_WIND_RIVER.read_text(encoding="utf-8"))
-        initiales = {a.culture for a in svc_adaptateur.APPARIEMENTS}
-        assert {e["culture"] for e in manifeste["cultures_attributs"]} <= initiales
-        assert {e["culture"] for e in manifeste["cultures_calendriers"]} - initiales, \
-            "le calendrier couvre plus que les dix cultures initiales"
 
     def test_us068_ca9_le_calendrier_versionne_est_un_extrait_du_perimetre(self):
         dossier = RACINE / "data" / "referentiel" / "wind_river_greens"

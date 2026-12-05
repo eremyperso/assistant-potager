@@ -42,8 +42,8 @@ from database.db import Base
 from database.models import CultureConfig, DureeCulturale, Evenement, Parcelle, Potager, User
 
 RACINE = Path(__file__).resolve().parent.parent
-MANIFESTE_WIND_RIVER = RACINE / "data" / "referentiel" / "wind_river_attributs.json"
-GABARIT_INTERNE = RACINE / "data" / "referentiel" / "calendrier_redaction_interne.json"
+MANIFESTE_WIND_RIVER = RACINE / "data" / "referentiel" / "cultures_redaction_interne.json"
+GABARIT_INTERNE = RACINE / "data" / "referentiel" / "cultures_redaction_interne.json"
 SOURCE_MD = RACINE / "data" / "referentiel" / "wind_river_greens" / "SOURCE.md"
 CORPUS_DICTEE = RACINE / "tests" / "corpus" / "us172_commandes.csv"
 
@@ -477,14 +477,6 @@ class TestCA5JamaisDeduite:
         cal.corriger_duree(db, CTX_A, "tomate", "semis-godet", "10-12")
         it = cal.lire_calendrier(db, "tomate", 1).itineraires[0]
         assert it.duree(cal.ETAPE_REPIQUAGE).affichage == "42 à 56 jours"
-
-    def test_us213_ca5_l_adaptateur_wind_river_ne_la_produit_pas(self):
-        """La source n'a pas de colonne pour ce délai : `repiquage` ne s'y recopie jamais."""
-        manifeste = json.loads(MANIFESTE_WIND_RIVER.read_text(encoding="utf-8"))
-        for entree in manifeste["cultures_calendriers"]:
-            assert not (entree.get("durees") or {}).get("semis_godet"), entree["culture"]
-        assert not hasattr(svc_adaptateur, "_retenir_semis_godet")
-
 
 # ═════════════════════════════════════════════════════════════════════════════
 # CA6 — gabarit livré vide ; la source ne la porte pas

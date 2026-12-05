@@ -40,7 +40,8 @@ def jouer_cas(cas: Cas, moteur: Any, *, passage: int = 1, pause_s: float = 0.0,
             elif cas.simule and dernier is not None:
                 if dernier.erreur:
                     break
-                reponse = utilisateur.repondre(dernier.texte, proposition_en_attente=dernier.proposition_en_attente)
+                reponse = utilisateur.repondre(dernier.texte, proposition_en_attente=dernier.proposition_en_attente,
+                                                 propositions=dernier.propositions)
                 if reponse.fin:
                     break
                 phrase, clic = reponse.phrase, reponse.clic
@@ -119,6 +120,10 @@ class Mesure:
     juge: str = ""
     resultats: list[ResultatCas] = field(default_factory=list)
     configuration: str = ""
+    #: [Plan G2, 1.3] L'état du code mesuré (`etat_code.etat_du_code`) : commit, branche, fichiers non commités.
+    code: dict = field(default_factory=dict)
+    #: [Plan G2, 2.5] Jour, heure et météo figés de la mesure (`conditions.decrire`) ; vide avant le 02/12/2026.
+    conditions: dict = field(default_factory=dict)
 
     def a_dict(self) -> dict:
         return {**{k: v for k, v in self.__dict__.items() if k != "resultats"},

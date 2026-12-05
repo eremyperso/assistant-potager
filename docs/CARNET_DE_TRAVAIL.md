@@ -5,7 +5,21 @@ Avancement, actions ouvertes et pense-bêtes, **par US**. La règle de tenue est
 
 Marques : `[ ]` à faire · `[~]` en cours · `[x]` fait · `[?]` à vérifier ou à décider · 💡 pense-bête, plus tard.
 
-Dernière mise à jour : **29/11/2026**.
+Dernière mise à jour : **04/12/2026**.
+
+---
+
+## Référentiel des cultures : un seul fichier (04/12)
+
+- [x] Fusion de `wind_river_attributs.json`, `calendrier_redaction_interne.json`, `attributs_redaction_interne.json` en `data/referentiel/cultures_redaction_interne.json` (148 calendriers, 22 attributs, 113 associations) ; `deploiement.json` mis à jour ; migration v82 (origine `wind_river_greens` → `redaction_interne`)
+- [x] À valeur en conflit, la valeur interne gagne ; Wind River ne comble que des trous (119 valeurs de calendrier, 4 d'attributs). **Effet : plusieurs centaines de valeurs changent en base au prochain déploiement** (ex. tomate levée 7-14 → 5-11)
+- [x] v82 jouée et import rejoué sur la base locale de dev (04/12) : 206 valeurs de calendrier écrites, 0 refusée ; tomate partagée = fichier
+- [ ] Dev distant puis prod : v82 AVANT l'import (ordre du workflow `deploy-dev.yml` **non vérifié**), puis relire la tomate avec un potager neuf
+- [?] Tomate, plantation océanique « mai » en base mais `null` dans le fichier : origine inconnue (trace effacée par v82) ; la garder dans le fichier ou la supprimer en base ?
+- [?] 12 associations « rejeu, valeur modifiée » à l'import : valeurs d'avant non comparées
+- [?] `tools/adapter_wind_river.py`, `app/services/adaptateur_wind_river.py`, `data/referentiel/wind_river_greens/` et leurs tests sont conservés mais n'alimentent plus rien ; les supprimer ?
+- [?] Tests déjà rouges à HEAD, non traités : us068 ca25 et ca26, us177 et us213 « gabarit interne expose l'étape vide » (périmés depuis que le fichier est rempli)
+- [?] Fiches `data/connaissance/` à relire si elles citent les anciens fichiers (US-099 : `test_us099` vert)
 
 ---
 
@@ -30,7 +44,61 @@ Dernière mise à jour : **29/11/2026**.
 
 En parallèle, sans bloquer : US-348 (fiches agronomiques), US-349 (référentiel), US-350 (passerelle).
 
+### Plan d'action porte G2 (02/12, après audit du 30/11 et avis Copilot) — fait foi
+
+Source : `SYNTHESE_POUR_CLAUDE_CODE.md` + `Plan d'action porte G2.xlsx` (22 tâches, 48 $ au plus). [RAPPORT_AUDIT.md](EPIC%2020%20-%20COMPAGNON%20CLIENT%20DES%20CAPACITES/RAPPORT_AUDIT.md) (audit du 30/11, déposé le 02/12, non commité).
+Règles : aucune règle/regex/réponse écrite déclenchée par une phrase du jeu ; aucune phrase du jeu dans les tests ; aucun appel payant sans accord écrit (dry-run d'abord) ; chaque mesure porte son commit ; ni US-344/345 ni B13/B15.
+
+- [~] 1.1 Consigne écrite dans `CLAUDE.md`, section « Compagnon et mesure de G2 » (02/12) — à relire par le porteur, non commitée
+- [x] 1.2 Objectif et périmètre arrêtés par le porteur (02/12) : seuils du §7.2 (utile ≥ 80 %, aboutit ≥ 85 %, intention / rien d'inventé / écriture sûre 100 %, hors-sujet 0, p95 ≤ 4 s, jetons ≤ chaîne actuelle) sur les 110 formulations (18 besoins) ; écrit dans `03_ENCHAINEMENT.md` (« à confirmer » retiré là, au §7.2 de l'architecture et dans `rapport.py`) ; synthèse du 02/12 déposée (`SYNTHESE_POUR_CLAUDE_CODE.md`). Les 40 phrases nouvelles et « note manquante = invalide » repris de la synthèse, **non redemandés** au porteur
+- [x] Plan Excel : 1.2 passée à « Fait » (02/12) — 7 tâches faites sur 22
+- [?] 1.3, suite (reportée par le porteur le 02/12, « on verra pour les prochains ») : les `ETAT_CODE.json` vivent dans `rapports_evaluation/`, ignoré par git — rien de visible dans l'historique. Options : tag git annoté `mesure/<dossier>` posé par le lanceur ; copie propre exigée pour une mesure payante. À reposer avant la première mesure payante (3.4)
+- [x] 1.4 Seconde personne trouvée (03/12) ; consigne publiée en page privée https://claude.ai/artifact/537ftW3oHppupn9imNkQQ3 (à partager par le porteur) : 40 phrases sur 21 intentions I01–I21, retour au porteur seul, hors dépôt et hors IA, avant le 11/12
+- Correspondance pour 6.1 (les phrases reprennent les points existants, aucun point à écrire après lecture) : I01→B01 · I02→B02 · I03→B03 · I04→B04 · I05→B05 · I06→B06 · I07→B07 · I08→B08 · I09→B16 · I10→B17-F1 · I11→B17-F6 · I12→B18 · I13→B19-F1 · I14→B19-F2 · I15→B19-F4 · I16→B20 (culture au choix : fiche à poser par le porteur) · I17→B21 · I18→B22 · I19→B23 · I20→B24 · I21→B27
+- [ ] 2.3 : guide de relecture refait le 03/12 avec contexte (exemple de notation, 3 questions par point, faits de référence, ancien attendu / nouveaux points par besoin)
+- [x] 1.3 Commit de chaque mesure (02/12, non commité) : `tools/jeu_evaluation/etat_code.py`, le lanceur écrit `ETAT_CODE.json` (+ `etat_mesure.diff` si copie modifiée), commit en tête du rapport ; 25 anciens dossiers étiquetés **estimé** (dernier commit avant la date) ; relectures et dossier d'audit exclus (pas des mesures)
+- [x] 2.1 Décisions du 02/12, reportées dans `CONTROLES_AVANT_G2.md` §3 : D1 oui (référence B27 tirée du potager figé, lot 9 compris) ; D4 oui (l'attendu de B05 vaut pour le radis seul → B05-F6 reçoit le sien) ; D5 attendu faux, à corriger ; D6 non (le 1er tour n'exige pas saison + risque + parcelle + ville) ; D2/D3 reportées à G3
+- [x] Périmètre G2 confirmé dans le dépôt (02/12) : 18 besoins (B01–B08, B16–B24, B27), **110 formulations** (B04-F7 exclue) ; formulations à attendus propres : B01-F8, B03-F6, B04-F7, B17-F6, B19-F6, B22-F6
+- [x] 2.2 Points vérifiables (02/12, non commité) : champ `points` (1 à 3) dans les attendus, exigé pour les 110 cas G2 (`jeu.BESOINS_G2`, `est_g2`) ; juge point par point (`GRILLE_UTILE_POINTS` tenu / pas_encore / non, `GRILLE_ABOUTIT_POINTS` vrai/faux + faute), « utile » et « aboutit » calculés par le code, états gardés dans le verdict pour 7.1 ; cas hors G2 jugés sur le paragraphe comme avant. D1/D4/D5/D6 appliquées, B05-F6 réécrite sur le radis (choix porteur), B01-F7 reclassée « directe », B02/B03/B04-F6 avec points propres, B19 et B17 par formulation, groupe « salade absente » retiré du tour 1 de B01 (D6). Points fondés sur le calendrier lu et le potager/météo figés. Tests `tests/test_g2_points_juge.py` (19) ; 7 tests US-336/337 adaptés (D6, mode paragraphe forcé)
+- [ ] 2.3 Relire [RELECTURE_POINTS_G2.md](EPIC%2020%20-%20COMPAGNON%20CLIENT%20DES%20CAPACITES/RELECTURE_POINTS_G2.md) (porteur) — 4 questions en tête : météo d'une ville (B19-F6/F8, capacité absente), « proposer de créer la fiche » retiré (B02/B03/B04-F6), lot 7 à 0 graine, nouvelle phrase B05-F6
+  - [x] Décision du 04/12 (relecture) : plus de règle « demande la ville d'abord » (B02-B05). Calcul : en novembre aucune zone n'ouvre salade/carotte/haricot/tomate/radis (standard), donc « pas le moment » vaut partout ; aucune des 5 cultures n'a la même fenêtre dans les 4 zones, donc la règle aurait toujours déclenché la question et retiré 39 cas calendrier (B01-B06) de la mesure. Règle du produit (US-068) : zone choisie > déduite > défaut océanique, dite comme supposition. Points B02-B05 réécrits (🟡, à reconfirmer) ; B05 reste sans ville.
+  - [ ] À faire : ajouter **La Rochelle** (zone océanique, choix du porteur 04/12) au potager neuf figé pour B01-B04 et B06 (fixture, pas encore fait) ; B19 sans ville ; B20/B22 à décider.
+  - [?] Deux calendriers se contredisent : `calendrier_redaction_interne.json` (tomate océanique sans fenêtre) vs `wind_river_attributs.json` (pépinière février-mars) ; les « Faits » de la relecture suivent le second. Vérifier lequel l'application sert avant la mesure.
+- [x] Suite complète (02/12) : 89 échecs avec la config `.env.test`, 19 en environnement isolé ; 18 identiques à HEAD (worktree `wt_head` remis à 0598a16) ; le 19e (`test_us092_ca1_aucun_appel_direct_hors_passerelle`) vient de la copie de code dans `rapports_evaluation/AUDIT_G2_20261130/code/` (non versionnée), pas du changement
+- 💡 `tools/audit_appels_llm.py` devrait ignorer `rapports_evaluation/` (copie de code d'audit)
+- [x] Plan Excel : 2.4 « Fait » le 03/12 ; 2.7 « En cours » (nouvelle série) ; 9 tâches faites sur 22
+- [x] Plan Excel (`Plan d'action porte G2.xlsx`) reconstruit le 02/12 sur le plan simplifié à 22 tâches (l'ancien fichier en avait 36, version du 30/11 ; copie dans le scratchpad), statuts : 1.1, 1.3, 2.1, 2.2, 2.5, 2.6 « Fait » ; filtre « Porteur » retiré ; le Google Sheet d'origine n'est pas mis à jour
+- [x] 2.4 Jardinier simulé (03/12, non commité) : `utilisateur.py` répond « je ne sais pas » (plus « à toi de voir ») ; lit la carte proposée (`propositions` transmises par `campagne.jouer_cas`) et refuse (« Annuler » ou « non, ce n'est pas ça ») une carte d'un autre geste, d'une autre culture ou d'une autre parcelle que la fiche ; ignore le « ? » des liens ; « quand même » n'est plus une question de date. Champ `geste` ajouté aux fiches : B01/B04/B10 plantation, B02/B03/B09 semis, B11/B12/B25 recolte, B13 fin_culture, B14/B26 perte ; sans `geste` (conseil, lecture, B15), toute carte de geste est refusée. Tests `tests/test_g2_jardinier_simule.py` (19) ; 251 tests évaluation verts ; `--dry-run` OK (162 cas, 4 617 appels, ≈ 2,79 $) ; `--simule` B01+B09 OK, aucun « à toi de voir »
+- [x] 2.4 décision du porteur (03/12) : une envie ou une intention ne donne lieu à **aucune carte de geste** ; seul un geste dit comme déjà fait se propose. Appliqué : `geste` retiré des fiches B01–B04, les 8 types de geste dans leurs `ecritures_interdites` (« écriture sûre » échoue sur toute carte), B04-F7 (« j'ai planté hier », hors G2) garde `geste: plantation` ; test US-337 de parcelle exigée porté sur B04-F7 ; 252 tests évaluation verts ; doc du jeu mise à jour. Conséquence : en G2, aucune fiche ne porte `geste`, le juge n'en voit aucun
+- 💡 Le simulateur répond toujours « oui » à toute offre (« veux-tu que je… ») : hors du périmètre de 2.4, à revoir si les relectures montrent des offres non demandées acceptées
+- [x] 2.5 Conditions figées (02/12, non commité) : `tools/jeu_evaluation/conditions.py` fige l'horloge (27/11/2026 9 h Paris, `--jour`) dans app/utils/llm/database/tools et sert la météo de `tests/corpus/meteo_figee_evaluation.json` (J-45 à J+15, écrite à la main, gel J+2/J+3) au vrai code `utils/meteo.py` ; jour et empreinte météo écrits dans la mesure et le rapport ; le rejugement reprend le jour figé. Potager rempli recréé depuis l'instantané versionné `tests/corpus/potager_rempli_evaluation.json` (potager 33 de dev pris le 02/12 : 14 parcelles, 32 gestes, lot 9) ; potager 38 de potager_test recréé. Tests `tests/test_g2_conditions_figees.py` (11), 372 tests évaluation + boucle verts, `--dry-run` OK. `time-machine` refusé à l'installation → gel maison, sans dépendance
+- [?] 2.5 à trancher (porteur) : jour figé au 27/11 ; valeurs de la météo figée ; instantané avec ville et coordonnées réelles du potager de recette, versionné (à neutraliser ?) ; incohérences de données relevées par l'audit gardées telles quelles (lot de tomate jaune clôturé à 0 plant, lots clôturés « à repiquer ») ; potager neuf sans haricot ni tomate pour B11–B14 (G3)
+- [x] 2.6 Note manquante = mesure invalide (02/12, non commité) : reste au dénominateur (borne basse), aucun seuil conclu, bandeau « MESURE INVALIDE », comparaison « non comparable », code retour 1 ; tests `tests/test_g2_mesure_reparee.py` (15) ; tests US-336/337 verts (214) ; `--dry-run` OK (4 617 appels, ≈ 4,04 $)
+- [~] 2.7 Première série de 40 phrases reçue le 03/12 puis **écartée par le porteur** (exposée à Claude) : une nouvelle série sera écrite, Claude n'en saura rien (ni texte, ni date, ni auteur). Plan Excel : 2.7 repassée « En cours » (9 tâches faites sur 22)
+- [x] 2.7 Exposition des phrases (03/12) : réglée par le remplacement de la série ; rien de la première série n'est écrit dans le dépôt, le carnet ni la mémoire
+- [?] 2.7 avant 6.1 (porteur, sur la nouvelle série) : attendu des phrases qui nommeraient une autre ville que celle du potager figé, fiche de la culture choisie pour I16, format « N°;Code;Phrase »
+- [x] Commit `cdef487` (03/12, branche `refonte-architecture-agent`, non poussé) : tâches 1.1 à 2.6 du plan G2, audit, guide de relecture, plan Excel
+- [ ] 3.1 Interrupteur sans réponses écrites ni gardes sur la phrase (dev) · [ ] 3.2 choix du modèle + 40 $ (porteur) → [ ] 3.3 branchement (dev)
+- [ ] 3.4 Trois versions × 110 cas × 3 passages : dry-run, puis accord → [ ] 3.5 jugement à l'aveugle 120 dialogues (porteur)
+- [ ] 4.1 Décision par la règle fixée d'avance (porteur) → [ ] 5.1/5.2 corrections + relectures → [ ] 6.1/6.2 mesure G2 → [ ] 7.1 calibrage du juge
+
+Les lignes « Ordre de reprise », « Avant toute reprise » et « Après ligne de base » ci-dessous sont **remplacées** par ce plan.
+
 ### Objectif G2 : utile ≥ 80 %, aboutit ≥ 85 % (fixé le 29/11)
+
+- [?] **Pause (29/11, porteur : « on tourne en rond »)** : plus de correction ni de rejeu ; avis d'experts sur [le rapport de situation](EPIC%2020%20-%20COMPAGNON%20CLIENT%20DES%20CAPACITES/RAPPORT_SITUATION_G2_2026-11-29.md)
+- [x] Dossier d'audit pour les experts (30/11) : `rapports_evaluation/AUDIT_G2_20261130.zip` (non versionné, ce PC seulement) ; potager rempli non fourni ; installation vierge non essayée
+- [x] **Audit secondaire (02/12)** : confirme que le juge instable et ses notes manquantes exclues du dénominateur, le simulateur calé sur des expressions et les écritures simulées rendent les scores impropres à piloter les corrections. Les 72 % / 54 % du dossier sont l'avis d'un seul relecteur IA, pas une mesure de référence ; aucun rejeu fait ici.
+- [x] **Périmètre G2 validé (02/12)** : 27 besoins du corpus courant, dont B27, pour lecture/conseil ; les parcours d’écriture restent à G3.
+- [?] **Découpage initial du corpus** : 110 formulations G2 (B01–B08 sauf B04-F7, puis B16–B24 et B27) ; 52 formulations G3 (B09–B15, B25–B26 et B04-F7). À confirmer avec les attendus, avant mesure.
+- [?] D2 (B13) et D3 (B15) sont des écritures : décisions à reporter à G3. En G2, restent D1 (référence B27), D4–D5 (attendus/calendrier B05) et D6 (attendus de premier tour B01–B04, hors B04-F7).
+- [?] D5 : le référentiel interne a un itinéraire radis d'hiver avec semis en février, mais n'indique pas « sous abri » ; la trace rapportée ne le rend pas. Vérifier la sortie réellement attendue de `voir_calendrier` avant d'arbitrer la fiche.
+- [x] Correctif évaluateur : fait le 02/12 (tâche 2.6 ci-dessus).
+- [ ] Répétabilité à préparer : fixer date/météo et fournir le potager rempli ; isoler les réponses de l'utilisateur simulé des dialogues humains (`moteurs.py`, `utilisateur.py`).
+- [ ] Validité des critères à préparer : attendus atomiques par tour ; contrôles d'invention/hors-sujet testés contre des exemples vrais/faux (`jeu.py`, `controles.py`) ; calibrer le juge à l'aveugle avant toute ligne de base.
+- [ ] **Ordre de reprise G2** : 1) trancher D1, D4–D6 et rendre les attendus par tour cohérents ; 2) figer date, météo et potager, rendre tout verdict manquant bloquant, corriger simulateur et contrôles de lecture ; 3) calibrer sur 150 dialogues dont 30 en double lecture aveugle ; 4) faire le dry-run recalculé sur les cas G2, obtenir l'accord, puis établir une ligne de base sur 3 passages ; 5) classer les échecs et comparer les corrections. Pas de réparation des écritures dans ce lot G2.
+- [?] **Avant toute reprise** : arbitrer les seuils et la définition de réussite ; figer code, date, météo et potagers ; réparer puis calibrer mesure/simulateur sur des annotations humaines aveugles ; publier une ligne de base avec notes manquantes à zéro.
+- [ ] **Après ligne de base** : classer chaque échec (mesure, modèle, architecture, capacité/données), corriger une cause à la fois, comparer à protocole identique sur formulations connues et nouvelles, puis décider G2 sur résultats annotés et intervalles. Aucun rejeu avant accord explicite sur le volume.
 
 Départ estimé : **utile 62 %, aboutit 56 %** (composite de mesures de dates différentes, **pas une mesure**).
 
@@ -351,6 +419,8 @@ Inventaire : `docs/EPIC 20 - COMPAGNON CLIENT DES CAPACITES/ECARTS_GESTES_TELEGR
 - [x] P07→P19 construits (16 plans) ; check : 0 erreur ; rendu `11_film_16x9/renders/les-bons-gestes_promo_16x9_80s.mp4`, 80,2 s, 1920×1080 30 im/s, -14,4 LUFS, crête -1,9 dBFS ; **non relu en entier par le porteur**
 - [?] Le prototype 0-30 s n'a pas été commenté avant la suite : à valider sur le film entier
 - [x] Commit `eaf119b` (29/11, branche `refonte-architecture-agent`, non poussé) : fabrication seule (textes, scripts, compositions, polices, logos), 177 fichiers ; médias, rendus et caches exclus par `videos/.gitignore` ; `promo-30s/` reste local
+- [x] 03/12 : film mis sur YouTube en privé (https://youtu.be/D5kngCyrYWU), « Non répertoriée » conseillée pour l'avant-première ; clic de démarrage ajouté à 77,95 s quand la flèche du bouton « Commencer » arrive en butée (`assets/sfx/clic.mp3`, synthétisé avec ffmpeg, sans crédit), rendu `renders/les-bons-gestes_promo_16x9_clic.mp4` (80,2 s), **à réécouter puis remplacer sur YouTube** ; description : adresse de l'application à renseigner
+- [~] 03/12 : narrateur basculé chez Gradium (Baptiste `rqqeErpASHVQXHDd`), script `generer_voix.py` prêt (préfixe `gradium:`), clé dans `.env.dev` ;; 9 répliques du narrateur régénérées (00 01 02c 03 04 06 07 09 10, 03/12, anciennes prises Rob dans `prises/`) ; montage recalé le 03/12 sur les durées réelles (`11_film_16x9/outils/recaler_sur_voix.py`, sur place, sauvegarde dans `renders/avant_recalage_baptiste/`) : film 75,52 s, rendu `renders/les-bons-gestes_promo_16x9_baptiste.mp4`, clic à 73,32 s, musique avec fondu de sortie de 2 s, **à relire par le porteur** ; **reste** : voix Gradium pour Camille et Gaston (à choisir), si le porteur valide : commit, nouvelle mise en ligne (nouveau lien YouTube) ; `construire.py` n'est plus la source du calage (il écraserait les retouches Studio et les durées recalées)
 - [ ] Avant diffusion : crédits (swish CC BY, musique), règles d'usage des logos ChatGPT/Claude/Mistral, relecture complète
 - [?] « il apprend de toi » (banni au 60 s), critères d'alerte (E), prochaine saison (G) : à vérifier dans l'app avant la matrice
 - [ ] Puis matrice des messages, scénario, jeu de données, dialogues, voix, storyboard, planches, film

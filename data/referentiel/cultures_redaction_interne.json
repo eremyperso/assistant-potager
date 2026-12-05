@@ -1,5 +1,14 @@
 {
   "_lisez_moi": [
+    "[US-068, US-161, US-163, US-254] Référentiel des cultures — rédaction interne du projet. UN SEUL FICHIER pour trois blocs :",
+    "  cultures_calendriers  : fenêtres et durées (table du calendrier cultural)",
+    "  cultures_attributs    : exposition, besoin en eau, profondeur de semis, rusticité",
+    "  cultures_associations : compagnonnages et antagonismes entre cultures",
+    "Ce fichier est LA référence à maintenir ; il est importé à chaque déploiement (deploiement.json) sous l'origine",
+    "'redaction_interne'. Il remplace wind_river_attributs.json, calendrier_redaction_interne.json et",
+    "attributs_redaction_interne.json (fusion du 04/12/2026 : à valeur en conflit, la valeur interne a été gardée).",
+    "",
+    "════ BLOC cultures_calendriers ════",
     "[US-068] Calendrier cultural — rédaction interne du projet.",
     "",
     "CE FICHIER EST À REMPLIR À LA MAIN. Livré vide : toutes les valeurs sont à null,",
@@ -30,21 +39,46 @@
     "écrites quand même. Laisser null tout ce qu'on ne sait pas : l'écran affichera une",
     "frise neutre et un tiret, ce qui vaut mieux qu'une période inventée.",
     "",
-    "PÉRIMÈTRE : les cultures de culture_config (celles semées par les migrations et celles du",
-    "manifeste wind_river_greens). Une culture absente de la base est ignorée et comptée : ce fichier enrichit des cultures déjà dictées, il n'en crée aucune.",
+    "PÉRIMÈTRE : les cultures de culture_config (celles semées par les migrations).",
+    "Une culture absente de la base est ignorée et comptée : ce fichier enrichit des cultures déjà dictées, il n'en crée aucune.",
+    "",
+    "",
+    "════ BLOC cultures_attributs ════",
+    "[US-161] Attributs agronomiques de conduite — rédaction interne du projet.",
+    "",
+    "CE FICHIER SE REMPLIT À LA MAIN. Une valeur null n'écrit rien : c'est ce qui",
+    "permet de livrer des entrées partiellement renseignées sans risque — aucun",
+    "chiffre agronomique n'est produit par un modèle de langage (CA10).",
+    "",
+    "COMMENT LE REMPLIR",
+    "  exposition          : 'plein soleil' | 'mi-ombre' | 'ombre'   (vocabulaire fermé)",
+    "  besoin_eau          : 'faible' | 'moyen' | 'élevé'            (vocabulaire fermé)",
+    "  profondeur_semis_cm : nombre en cm, entre 0 et 30",
+    "  rusticite_min_c     : température minimale supportée en °C, entre -40 et 20",
+    "Une valeur hors de ces listes ou de ces bornes est refusée et signalée au",
+    "compte rendu ; les autres attributs de la même culture sont écrits quand même.",
+    "Laisser null tout ce qu'on ne sait pas : 'non renseigné' s'affiche tel quel et",
+    "vaut mieux qu'une valeur inventée.",
+    "",
+    "PÉRIMÈTRE — retiré le 17/09/2026 (US-161/CA7). N'importe quelle culture peut",
+    "figurer ici du moment qu'elle existe déjà dans culture_config ; sinon elle est",
+    "ignorée et comptée dans le compte rendu, mais aucune fiche n'est créée depuis",
+    "ce fichier. `attributs_culture.CULTURES_PERIMETRE_INITIAL` (dix cultures)",
+    "reste dans le code comme trace de la mesure du 25/08/2026, mais ne filtre",
+    "plus rien à l'import.",
+    "",
+    "",
+    "════ BLOC cultures_associations ════",
+    "  culture / compagnon / nature (favorable|defavorable) / motif / niveau_preuve (ex. 'traditionnel').",
+    "  Reprises de l'ancien manifeste Wind River à la fusion ; à relire et à corriger ici, plus à régénérer.",
     "",
     "CE QUI PRIME SUR CE FICHIER",
-    "Une correction faite au bot (/calendrier fenetre|duree ...) crée un calendrier PROPRE au",
-    "potager du jardinier. L'import n'écrit que le calendrier partagé : il ne peut, par",
-    "construction, jamais écraser une correction. Une valeur partagée écrite par une autre",
-    "source (wind_river_greens pour les durées et les fenêtres de 33 cultures, dont 16 avec plantation) est préservée",
-    "à son tour : ce gabarit sert d'abord à ce que cette source ne couvre pas (ail, échalote,",
-    "pomme de terre, mâche, épinard, blette… — liste dans wind_river_greens/SOURCE.md — et",
-    "semis de fin d'été ou d'automne, sur un itinéraire nommé).",
+    "Une correction faite au bot (/calendrier, /culture ...) porte l'origine 'saisie_manuelle' ou un calendrier PROPRE",
+    "au potager : l'import ne l'écrase jamais. Une valeur null n'écrit rien.",
     "",
     "IMPORTER",
-    "  python tools/importer_referentiel.py data/referentiel/calendrier_redaction_interne.json --dry-run",
-    "  python tools/importer_referentiel.py data/referentiel/calendrier_redaction_interne.json",
+    "  python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json --dry-run",
+    "  python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json",
     "Idempotent : rejouer ne crée aucun doublon et n'écrase aucune correction humaine."
   ],
   "source": {
@@ -55,6 +89,162 @@
     "url": null,
     "partageable": true
   },
+  "cultures_attributs": [
+    {
+      "culture": "tomate",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -1.0
+    },
+    {
+      "culture": "haricot",
+      "exposition": "plein soleil",
+      "besoin_eau": null,
+      "profondeur_semis_cm": 3.0,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "courgette",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": 1.5,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "chou",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": 1.0,
+      "rusticite_min_c": -12.0
+    },
+    {
+      "culture": "carotte",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -8.0
+    },
+    {
+      "culture": "concombre",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": 1.0,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "cornichon",
+      "exposition": "plein soleil",
+      "besoin_eau": null,
+      "profondeur_semis_cm": 1.0,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "poivron",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "ail",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -15.0
+    },
+    {
+      "culture": "blette",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -6.0
+    },
+    {
+      "culture": "asperge",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -15.0
+    },
+    {
+      "culture": "aubergine",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "betterave",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -5.0
+    },
+    {
+      "culture": "brocoli",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -7.0
+    },
+    {
+      "culture": "chou frisé",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -15.0
+    },
+    {
+      "culture": "haricot grimpant",
+      "exposition": "plein soleil",
+      "besoin_eau": null,
+      "profondeur_semis_cm": 3.0,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "mâche",
+      "exposition": null,
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -15.0
+    },
+    {
+      "culture": "melon",
+      "exposition": "plein soleil",
+      "besoin_eau": null,
+      "profondeur_semis_cm": 1.0,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "navet",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": 1.0,
+      "rusticite_min_c": -7.0
+    },
+    {
+      "culture": "oignon",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -15.0
+    },
+    {
+      "culture": "pomme de terre",
+      "exposition": "plein soleil",
+      "besoin_eau": null,
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -3.0
+    },
+    {
+      "culture": "épinard",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -10.0
+    }
+  ],
   "cultures_calendriers": [
     {
       "culture": "tomate",
@@ -68,10 +258,10 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "février-mars",
           "semis_pleine_terre": null,
           "plantation": null,
-          "recolte": null
+          "recolte": "juillet-septembre"
         },
         "continental": {
           "semis_pepiniere": "février-mars",
@@ -112,7 +302,7 @@
         },
         "continental": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "mai-juin",
           "plantation": "mai-juillet",
           "recolte": "juin-septembre"
         },
@@ -151,7 +341,7 @@
           "semis_pepiniere": "avril-mai",
           "semis_pleine_terre": "mai-juin",
           "plantation": "mai-juillet",
-          "recolte": null
+          "recolte": "juillet-septembre"
         },
         "mediterraneen": {
           "semis_pepiniere": "mars",
@@ -179,19 +369,19 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mars-mai",
           "plantation": null,
-          "recolte": null
+          "recolte": "juin-novembre"
         },
         "continental": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
           "plantation": "mars-août",
           "recolte": "août-décembre"
         },
         "mediterraneen": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "janvier-février",
           "semis_pleine_terre": "avril-mai",
           "plantation": "mars",
           "recolte": "mai"
@@ -401,14 +591,14 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "juillet-septembre"
         },
         "continental": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "mai-juillet",
           "plantation": "mai-août",
           "recolte": "juillet-septembre"
         },
@@ -416,7 +606,7 @@
           "semis_pepiniere": "avril-mai",
           "semis_pleine_terre": "mai",
           "plantation": null,
-          "recolte": null
+          "recolte": "juillet-août"
         },
         "montagnard": {
           "semis_pepiniere": "avril",
@@ -439,21 +629,21 @@
       "fenetres": {
         "oceanique": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "mai-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "juillet-août"
         },
         "continental": {
           "semis_pepiniere": "avril-mai",
           "semis_pleine_terre": "mai-juin",
           "plantation": "mai-juillet",
-          "recolte": null
+          "recolte": "juillet-septembre"
         },
         "mediterraneen": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "juin-août"
         },
         "montagnard": {
           "semis_pepiniere": "avril-mai",
@@ -475,10 +665,10 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "février-mars",
           "semis_pleine_terre": null,
           "plantation": null,
-          "recolte": null
+          "recolte": "juillet-septembre"
         },
         "continental": {
           "semis_pepiniere": "février-mars",
@@ -661,13 +851,13 @@
       "fenetres": {
         "oceanique": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "mars-mai",
           "plantation": "mars-septembre",
           "recolte": "mai-novembre"
         },
         "continental": {
           "semis_pepiniere": "janvier",
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-mai",
           "plantation": null,
           "recolte": "mars-novembre"
         },
@@ -735,13 +925,13 @@
       "fenetres": {
         "oceanique": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "mars-mai",
           "plantation": "mars-septembre",
           "recolte": "mai-novembre"
         },
         "continental": {
           "semis_pepiniere": "janvier",
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-mai",
           "plantation": null,
           "recolte": "mars-novembre"
         },
@@ -1008,7 +1198,7 @@
           "semis_pepiniere": "février-mars",
           "semis_pleine_terre": "mars-avril",
           "plantation": null,
-          "recolte": null
+          "recolte": "avril-décembre"
         },
         "montagnard": {
           "semis_pepiniere": "février-mars",
@@ -1179,7 +1369,7 @@
       "fenetres": {
         "oceanique": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "mars-mai",
           "plantation": "avril",
           "recolte": "juin"
         },
@@ -1187,13 +1377,13 @@
           "semis_pepiniere": null,
           "semis_pleine_terre": "avril-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "mai-novembre"
         },
         "mediterraneen": {
           "semis_pepiniere": null,
           "semis_pleine_terre": "février-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "avril-décembre"
         },
         "montagnard": {
           "semis_pepiniere": null,
@@ -1370,7 +1560,7 @@
         },
         "continental": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-mai",
           "plantation": "mars-juin",
           "recolte": "juin-août"
         },
@@ -1512,13 +1702,13 @@
       "fenetres": {
         "oceanique": {
           "semis_pepiniere": "janvier",
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "mars-mai",
           "plantation": "avril",
           "recolte": "juillet-septembre"
         },
         "continental": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-mai",
           "plantation": "mai-août",
           "recolte": "août-février"
         },
@@ -1530,7 +1720,7 @@
         },
         "montagnard": {
           "semis_pepiniere": "février-mars",
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-juin",
           "plantation": "mai-août",
           "recolte": "septembre-mars"
         }
@@ -1696,14 +1886,14 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mars-mai",
           "plantation": null,
-          "recolte": null
+          "recolte": "juin-novembre"
         },
         "continental": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
           "plantation": "mars-août",
           "recolte": "mai-novembre"
         },
@@ -2066,13 +2256,13 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "février-mars",
           "semis_pleine_terre": null,
           "plantation": null,
-          "recolte": null
+          "recolte": "juillet-septembre"
         },
         "continental": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "mars",
           "semis_pleine_terre": null,
           "plantation": "juin-juillet",
           "recolte": "août-septembre"
@@ -2081,7 +2271,7 @@
           "semis_pepiniere": "février-mars",
           "semis_pleine_terre": null,
           "plantation": "mai",
-          "recolte": null
+          "recolte": "juin-août"
         },
         "montagnard": {
           "semis_pepiniere": "février-mars",
@@ -2103,26 +2293,26 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "août-septembre"
         },
         "continental": {
           "semis_pepiniere": "avril-mai",
           "semis_pleine_terre": "mai-juin",
           "plantation": "mai-juin",
-          "recolte": null
+          "recolte": "août-octobre"
         },
         "mediterraneen": {
           "semis_pepiniere": "avril-mai",
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-juin",
           "plantation": "mai",
-          "recolte": null
+          "recolte": "juillet-septembre"
         },
         "montagnard": {
           "semis_pepiniere": "mai",
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "juin-juillet",
           "plantation": null,
           "recolte": "août-septembre"
         }
@@ -2140,28 +2330,28 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "août-septembre"
         },
         "continental": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "mai-juillet",
           "plantation": "mai-juin",
-          "recolte": null
+          "recolte": "août-octobre"
         },
         "mediterraneen": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-juin",
           "plantation": "avril-juin",
           "recolte": "juillet-septembre"
         },
         "montagnard": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "juin-juillet",
           "plantation": null,
-          "recolte": null
+          "recolte": "septembre-octobre"
         }
       }
     },
@@ -2547,22 +2737,22 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mars-mai",
           "plantation": null,
-          "recolte": null
+          "recolte": "mai-novembre"
         },
         "continental": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
           "plantation": "mars-août",
           "recolte": "août-décembre"
         },
         "mediterraneen": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "janvier-février",
+          "semis_pleine_terre": "mars-avril",
           "plantation": null,
-          "recolte": null
+          "recolte": "mai-décembre"
         },
         "montagnard": {
           "semis_pepiniere": "mars-avril",
@@ -3333,7 +3523,7 @@
           "semis_pepiniere": null,
           "semis_pleine_terre": "avril-mai",
           "plantation": "mai",
-          "recolte": null
+          "recolte": "juin-novembre"
         },
         "mediterraneen": {
           "semis_pepiniere": null,
@@ -3547,15 +3737,15 @@
       "fenetres": {
         "oceanique": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "juillet-septembre"
         },
         "continental": {
           "semis_pepiniere": null,
           "semis_pleine_terre": "mai-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "août-septembre"
         },
         "mediterraneen": {
           "semis_pepiniere": null,
@@ -3584,21 +3774,21 @@
       "fenetres": {
         "oceanique": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "mars-mai",
           "plantation": "mars",
           "recolte": "mai-juin"
         },
         "continental": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-mai",
           "plantation": null,
-          "recolte": null
+          "recolte": "juin-novembre"
         },
         "mediterraneen": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "mars-avril",
           "plantation": null,
-          "recolte": null
+          "recolte": "mai-décembre"
         },
         "montagnard": {
           "semis_pepiniere": "mars-avril",
@@ -3658,25 +3848,25 @@
       "fenetres": {
         "oceanique": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "septembre-octobre"
         },
         "continental": {
           "semis_pepiniere": "avril",
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "mai-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "septembre-novembre"
         },
         "mediterraneen": {
           "semis_pepiniere": "avril-mai",
           "semis_pleine_terre": "mai",
           "plantation": "mai",
-          "recolte": null
+          "recolte": "août-octobre"
         },
         "montagnard": {
           "semis_pepiniere": "mai",
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "juin-juillet",
           "plantation": null,
           "recolte": "septembre-octobre"
         }
@@ -3695,21 +3885,21 @@
       "fenetres": {
         "oceanique": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "juillet-août"
         },
         "continental": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "mai-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "juillet-septembre"
         },
         "mediterraneen": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-mai",
           "plantation": null,
-          "recolte": null
+          "recolte": "juin-août"
         },
         "montagnard": {
           "semis_pepiniere": "avril-mai",
@@ -3731,19 +3921,19 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "février-mars",
           "semis_pleine_terre": null,
           "plantation": null,
-          "recolte": null
+          "recolte": "juin-novembre"
         },
         "continental": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "mars-avril",
           "semis_pleine_terre": null,
           "plantation": "février-octobre",
           "recolte": "janvier-décembre"
         },
         "mediterraneen": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "février-mars",
           "semis_pleine_terre": "mars",
           "plantation": null,
           "recolte": "janvier-décembre"
@@ -3768,22 +3958,22 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "février-mars",
           "semis_pleine_terre": null,
           "plantation": null,
-          "recolte": null
+          "recolte": "juin-novembre"
         },
         "continental": {
           "semis_pepiniere": "avril-mai",
           "semis_pleine_terre": "mai-juin",
           "plantation": "juin-juillet",
-          "recolte": null
+          "recolte": "juin-novembre"
         },
         "mediterraneen": {
           "semis_pepiniere": "avril",
           "semis_pleine_terre": null,
           "plantation": null,
-          "recolte": null
+          "recolte": "mai-décembre"
         },
         "montagnard": {
           "semis_pepiniere": "avril-mai",
@@ -3805,22 +3995,22 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "février-mars",
           "semis_pleine_terre": null,
           "plantation": null,
-          "recolte": null
+          "recolte": "juin-novembre"
         },
         "continental": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "mars-avril",
           "semis_pleine_terre": "avril-mai",
           "plantation": null,
-          "recolte": null
+          "recolte": "juin-novembre"
         },
         "mediterraneen": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "février-mars",
           "semis_pleine_terre": null,
           "plantation": "octobre",
-          "recolte": null
+          "recolte": "mai-décembre"
         },
         "montagnard": {
           "semis_pepiniere": "avril-mai",
@@ -4101,26 +4291,26 @@
       },
       "fenetres": {
         "oceanique": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
           "plantation": null,
           "recolte": null
         },
         "continental": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "mars-avril",
           "semis_pleine_terre": "mai",
           "plantation": null,
           "recolte": null
         },
         "mediterraneen": {
           "semis_pepiniere": "février-mars",
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-juin",
           "plantation": null,
           "recolte": null
         },
         "montagnard": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "juin-juillet",
           "plantation": null,
           "recolte": null
         }
@@ -5439,13 +5629,13 @@
           "recolte": "juillet-août"
         },
         "continental": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "mars-avril",
           "semis_pleine_terre": null,
           "plantation": "mars-avril",
           "recolte": "juin"
         },
         "mediterraneen": {
-          "semis_pepiniere": null,
+          "semis_pepiniere": "février-mars",
           "semis_pleine_terre": "mai-juin",
           "plantation": "mars-mai",
           "recolte": "mai-juillet"
@@ -5499,7 +5689,7 @@
       "culture": "courge",
       "itineraire": "standard",
       "durees": {
-        "levee": null,
+        "levee": "7-13",
         "recolte": null,
         "repiquage": null,
         "plantation_recolte": null,
@@ -5508,29 +5698,822 @@
       "fenetres": {
         "oceanique": {
           "semis_pepiniere": null,
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "avril-juin",
           "plantation": null,
-          "recolte": null
+          "recolte": "août-octobre"
         },
         "continental": {
           "semis_pepiniere": "avril-mai",
           "semis_pleine_terre": "mai-juin",
           "plantation": "mai-juin",
-          "recolte": null
+          "recolte": "septembre-octobre"
         },
         "mediterraneen": {
           "semis_pepiniere": "avril-mai",
           "semis_pleine_terre": "mai",
           "plantation": "mai",
-          "recolte": null
+          "recolte": "août-septembre"
         },
         "montagnard": {
           "semis_pepiniere": "avril",
-          "semis_pleine_terre": null,
+          "semis_pleine_terre": "juin-juillet",
           "plantation": "mai-juin",
           "recolte": "octobre"
         }
       }
+    }
+  ],
+  "cultures_associations": [
+    {
+      "culture": "ail",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "répulsif croisé contre la mouche de la carotte",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "chou",
+      "nature": "favorable",
+      "motif": "répulsif contre la piéride du chou et les pucerons",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "fraise",
+      "nature": "favorable",
+      "motif": "répulsif contre limaces, pucerons et acariens",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "haricot",
+      "nature": "defavorable",
+      "motif": "inhibe la fixation d'azote du haricot",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "protège des pucerons et limaces sans concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "pois",
+      "nature": "defavorable",
+      "motif": "perturbe la fixation d'azote symbiotique du pois",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "poivron",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et acariens du poivron",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "tomate",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et sphinx de la tomate",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "épinard",
+      "nature": "favorable",
+      "motif": "protège contre pucerons et mineuses, besoins en eau proches",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "ail",
+      "nature": "favorable",
+      "motif": "répulsif naturel, limite les maladies fongiques",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "racines à profondeurs différentes, aucune concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables à la blette",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "haricot grimpant",
+      "nature": "defavorable",
+      "motif": "ombrage excessif et concurrence racinaire",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "racines superficielles complémentaires, paillage vivant",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "maïs",
+      "nature": "defavorable",
+      "motif": "ombrage excessif, forte concurrence nutritive",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "oignon",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et altises de la blette",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "croissance rapide, ameublit le sol avant que la blette n'occupe l'espace",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "épinard",
+      "nature": "favorable",
+      "motif": "besoins de culture proches, bonne culture en succession",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "Lamiacée",
+      "nature": "favorable",
+      "motif": "répulsif contre la mouche de la carotte, attire les auxiliaires",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "aneth",
+      "nature": "defavorable",
+      "motif": "ralentit la carotte plantée trop près",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "ciboulette",
+      "nature": "favorable",
+      "motif": "répulsif contre la mouche de la carotte et les pucerons",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "coriandre",
+      "nature": "defavorable",
+      "motif": "attire la mouche de la carotte, freine la germination",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables à la germination",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "racines superficielles complémentaires, garde l'humidité",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "oignon",
+      "nature": "favorable",
+      "motif": "répulsif contre la mouche de la carotte et les vers du pied",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "panais",
+      "nature": "defavorable",
+      "motif": "concurrence directe pour le sol, mêmes ravageurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "poireau",
+      "nature": "favorable",
+      "motif": "répulsif croisé, mouche de la carotte et teigne du poireau",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "pois",
+      "nature": "favorable",
+      "motif": "fixe l'azote, feuillage léger n'ombrage pas la carotte",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "ameublit le sol pour la racine, récolté rapidement",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "romarin",
+      "nature": "favorable",
+      "motif": "masque l'odeur de la carotte contre sa mouche",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "tomate",
+      "nature": "favorable",
+      "motif": "ameublit le sol pour la tomate, qui lui apporte de l'ombre",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "ail",
+      "nature": "favorable",
+      "motif": "fongicide naturel contre hernie du chou et nervation noire",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "aneth",
+      "nature": "favorable",
+      "motif": "attire les guêpes parasites contre la piéride du chou",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "ameublit le sol sans concurrence, bonne occupation de l'espace",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "céleri",
+      "nature": "favorable",
+      "motif": "répulsif contre la piéride, racines complémentaires",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "fraise",
+      "nature": "defavorable",
+      "motif": "freine la fraise, sensibilités telluriques communes",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "haricot grimpant",
+      "nature": "defavorable",
+      "motif": "ombrage excessif, concurrence pour l'azote",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "couvre-sol efficace sans concurrence nutritive",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "oignon",
+      "nature": "favorable",
+      "motif": "répulsif contre mouche du chou, pucerons et altises",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "thym",
+      "nature": "favorable",
+      "motif": "répulsif contre piéride et altises, attire les pollinisateurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "tomate",
+      "nature": "defavorable",
+      "motif": "concurrence nutritive et allélopathie défavorables au chou",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "épinard",
+      "nature": "favorable",
+      "motif": "paillage vivant, besoins nutritifs différents",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "Lamiacée",
+      "nature": "defavorable",
+      "motif": "odeurs fortes défavorables à la croissance et à la saveur",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "aneth",
+      "nature": "favorable",
+      "motif": "attire les guêpes parasites contre les ravageurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, acariens et thrips",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables au concombre",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "haricot",
+      "nature": "favorable",
+      "motif": "fixe l'azote et sert de tuteur naturel",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "couvre-sol qui garde l'humidité et limite les adventices",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "maïs",
+      "nature": "favorable",
+      "motif": "ombrage et protection contre le vent",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "melon",
+      "nature": "defavorable",
+      "motif": "concurrence directe, risque accru de flétrissement bactérien",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "pomme de terre",
+      "nature": "defavorable",
+      "motif": "concurrence nutritive, sensibilité accrue aux maladies",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "répulsif contre la chrysomèle, récolté avant de gêner",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "tomate",
+      "nature": "defavorable",
+      "motif": "deux cultures gourmandes en concurrence, maladies partagées",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "Lamiacée",
+      "nature": "defavorable",
+      "motif": "huiles essentielles défavorables à la germination",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "aneth",
+      "nature": "favorable",
+      "motif": "attire les guêpes prédatrices contre les ravageurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, acariens et thrips",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "sécrétions racinaires allélopathiques défavorables",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "haricot",
+      "nature": "favorable",
+      "motif": "fixe l'azote et couvre le sol",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "profite de l'ombre du cornichon, bonne occupation de l'espace",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "maïs",
+      "nature": "favorable",
+      "motif": "tuteur naturel et ombrage partiel",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "melon",
+      "nature": "defavorable",
+      "motif": "mêmes ravageurs, pression accrue de la chrysomèle",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "pomme de terre",
+      "nature": "defavorable",
+      "motif": "concurrence nutritive, sensibilité accrue aux maladies",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "répulsif contre chrysomèle et punaise, améliore le sol",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "Brassicacée",
+      "nature": "defavorable",
+      "motif": "besoins de sol différents, concurrence défavorable",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "ail",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, punaises et maladies fongiques",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "aneth",
+      "nature": "favorable",
+      "motif": "attire les guêpes parasites contre les ravageurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et aleurodes",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "concombre",
+      "nature": "defavorable",
+      "motif": "concurrence directe, mêmes ravageurs (chrysomèle)",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables à la courgette",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "haricot",
+      "nature": "favorable",
+      "motif": "fixe l'azote pour la courgette, grande consommatrice",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "profite de l'ombre de la courgette, couvre-sol efficace",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "maïs",
+      "nature": "favorable",
+      "motif": "support vertical et ombrage partiel (les trois sœurs)",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "melon",
+      "nature": "defavorable",
+      "motif": "mêmes ravageurs, pression accrue",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "pomme de terre",
+      "nature": "defavorable",
+      "motif": "deux cultures gourmandes en concurrence directe",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "potiron",
+      "nature": "defavorable",
+      "motif": "pollinisation croisée pouvant affecter les fruits",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "répulsif contre la pyrale et la chrysomèle",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "ail",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables au haricot",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, acariens et thrips",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "ameublit le sol pour le haricot, sans concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "chou-rave",
+      "nature": "defavorable",
+      "motif": "forte concurrence nutritive défavorable au haricot",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "ciboulette",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, assainit le potager",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "concombre",
+      "nature": "favorable",
+      "motif": "conditions de culture proches, le haricot apporte l'azote",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "courge",
+      "nature": "favorable",
+      "motif": "couvre-sol qui limite les adventices et garde l'humidité",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables au haricot",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "fraise",
+      "nature": "favorable",
+      "motif": "niveau de sol différent, profite de l'azote fixé",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "profite de l'azote fixé par le haricot, paillage vivant",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "maïs",
+      "nature": "favorable",
+      "motif": "tuteur naturel pour le haricot grimpant (les trois sœurs)",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "oignon",
+      "nature": "defavorable",
+      "motif": "sécrétions racinaires qui freinent la fixation d'azote",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "croissance rapide, ameublit le sol, répulsif contre la bruche",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "romarin",
+      "nature": "favorable",
+      "motif": "répulsif contre la bruche du haricot",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "épinard",
+      "nature": "favorable",
+      "motif": "profite de l'azote fixé, profondeurs racinaires différentes",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "Brassicacée",
+      "nature": "defavorable",
+      "motif": "forte concurrence racinaire défavorable au poivron",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "Lamiacée",
+      "nature": "favorable",
+      "motif": "répulsif contre la chrysomèle, garde l'humidité du sol",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, acariens et thrips",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "ameublit le sol pour le poivron, sans concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "chou-rave",
+      "nature": "defavorable",
+      "motif": "forte concurrence nutritive défavorable au poivron",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "ciboulette",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et vers gris",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables au poivron",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "paillage vivant, récoltée avant que le poivron n'ait besoin de place",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "oignon",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et thrips du poivron",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "persil",
+      "nature": "favorable",
+      "motif": "attire syrphes et guêpes parasites contre les ravageurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "tomate",
+      "nature": "favorable",
+      "motif": "besoins de culture proches, peuvent partager un tuteurage",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "Brassicacée",
+      "nature": "defavorable",
+      "motif": "concurrence nutritive défavorable à la tomate",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "Lamiacée",
+      "nature": "favorable",
+      "motif": "répulsif divers, améliorerait la saveur de la tomate",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "ail",
+      "nature": "favorable",
+      "motif": "fongicide naturel contre le mildiou, répulsif divers",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, aleurodes et sphinx",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "ameublit le sol pour la tomate, sans concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "ciboulette",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, limiterait les maladies fongiques",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables à la tomate",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "profite de l'ombre de la tomate, sans concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "maïs",
+      "nature": "defavorable",
+      "motif": "attire le même ravageur (noctuelle), pression accrue",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "persil",
+      "nature": "favorable",
+      "motif": "attire syrphes et guêpes parasites",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "poivron",
+      "nature": "favorable",
+      "motif": "besoins de culture proches, systèmes racinaires compatibles",
+      "niveau_preuve": "traditionnel"
     }
   ]
 }

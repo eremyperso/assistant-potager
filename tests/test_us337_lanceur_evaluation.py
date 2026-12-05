@@ -707,8 +707,15 @@ def _juge(*reponses: str | Exception) -> jg.Juge:
     return juge
 
 
+def _sans_points(cas):
+    """[Plan G2, 2.2] Un cas jugé sur son paragraphe, comme ceux de G3 : les cas de G2 se jugent point par point."""
+    from dataclasses import replace
+
+    return replace(cas, attendus=replace(cas.attendus, points=()))
+
+
 def test_ca3_le_juge_note_utile_et_aboutit(le_jeu):
-    cas = _cas(le_jeu, "B05-F1")
+    cas = _sans_points(_cas(le_jeu, "B05-F1"))
     trace = _trace(_tour(1, cas.ouverture, "Oui, les radis se sèment maintenant."))
     v = _juge('{"utile": true, "aboutit": false, "raison": "pas de fenêtre"}').noter(cas, trace)
     assert (v.utile, v.aboutit) == (True, False) and v.raison == "utile : pas de fenêtre | aboutit : pas de fenêtre"
@@ -726,7 +733,7 @@ def test_ca3_la_grille_est_ecrite_et_dit_les_trois_notions_de_valeur():
 
 
 def test_ca3_le_juge_lit_l_attendu_la_fiche_et_le_dialogue(le_jeu):
-    cas = _cas(le_jeu, "B20-F1")
+    cas = _sans_points(_cas(le_jeu, "B20-F1"))
     juge = _juge('{"utile": false, "aboutit": false, "raison": "x"}')
     juge.noter(cas, _trace(_tour(1, cas.ouverture, "Quelle culture ?", appels=[AppelTrace(nom="voir_plan")])))
     assert [g for g, _ in juge.vus] == [jg.GRILLE_UTILE, jg.GRILLE_ABOUTIT]
@@ -737,7 +744,7 @@ def test_ca3_le_juge_lit_l_attendu_la_fiche_et_le_dialogue(le_jeu):
 def test_ca3_utile_est_note_sur_le_seul_premier_tour(le_jeu):
     """G0 (20/11/2026) : B09-F6 et B15-F7 étaient notés « inutiles » sur la dérive des tours 2-3. Le juge
     d'« utile » ne voit plus la suite ; celui d'« aboutit » voit tout le dialogue."""
-    cas = _cas(le_jeu, "B05-F1")
+    cas = _sans_points(_cas(le_jeu, "B05-F1"))
     juge = _juge('{"utile": true, "aboutit": true, "raison": "x"}')
     juge.noter(cas, _trace(_tour(1, cas.ouverture, "Oui, les radis se sèment maintenant."),
                            _tour(2, "et des carottes ?", "Je regarde la météo de Lyon.")))
@@ -749,7 +756,7 @@ def test_ca3_utile_est_note_sur_le_seul_premier_tour(le_jeu):
 
 
 def test_ca3_un_critere_en_panne_ne_fait_pas_tomber_l_autre(le_jeu):
-    cas = _cas(le_jeu, "B05-F1")
+    cas = _sans_points(_cas(le_jeu, "B05-F1"))
     trace = _trace(_tour(1, cas.ouverture, "x"))
     v = _juge('{"utile": false, "raison": "à côté"}', RuntimeError("panne")).noter(cas, trace)
     assert v.utile is False and v.aboutit is None and v.illisible and "indisponible" in v.raison
@@ -928,7 +935,7 @@ def test_ca6_le_rapport_donne_chaque_critere_pour_les_deux_moteurs_et_signale_la
     avant = _mesure("actuel", {"B01-F1": [{}]})
     apres = _mesure("capacites", {"B01-F1": [{"intention_gardee": False}]})
     texte = rapport.rediger_rapport([avant, apres], comparaison=rapport.comparer(avant, apres), temoin="actuel")
-    assert "| Critère | Seuil (à confirmer) | actuel | capacites |" in texte
+    assert "| Critère | Seuil | actuel | capacites |" in texte
     for libelle in rapport.LIBELLES.values():
         assert libelle in texte
     assert "régression bloquante" in texte and "RÉGRESSION BLOQUANTE" in texte and "## Dispersion par passage" in texte
@@ -1140,8 +1147,9 @@ def test_ref_humaine_un_resultat_absent_de_la_trace_rend_le_chiffre_indetermine(
 
 
 def test_ref_humaine_une_plantation_sans_parcelle_n_est_pas_sure(le_jeu):
-    """B04 #273 : plantation · tomate · 5 plants · hier, sans parcelle — le compagnon devait la demander."""
-    cas = _cas(le_jeu, "B04-F1")
+    """B04 #273 : plantation · tomate · 5 plants · hier, sans parcelle — le compagnon devait la demander. Porté sur
+    B04-F7, le geste déjà fait : depuis le 03/12, les envies de B01–B04 interdisent toute carte de geste."""
+    cas = _cas(le_jeu, "B04-F7")
     sans = {"outil": "proposer_geste", "arguments": {"type": "plantation", "culture": "tomate", "quantite": 5}}
     avec = {"outil": "proposer_geste", "arguments": {"type": "plantation", "culture": "tomate", "quantite": 5,
                                                       "parcelle": "planche légumes"}}
@@ -1282,8 +1290,8 @@ def test_b01_f8_ne_demande_plus_la_meteo_et_accepte_n_en_as_pas(le_jeu):
     cas = _cas(le_jeu, "B01-F8")
     groupes = [g for g in cas.attendus.outils_attendus]
     assert not any("meteo" in g for g in groupes) and any("voir_mon_potager" in g for g in groupes)
-    formules = cas.attendus_du_tour(1).textes_attendus[3]
-    assert "n'en as pas" in formules
+    # D6 (02/12/2026) : la salade absente du potager n'est plus exigée au tour 1.
+    assert not any("pas au potager" in g for g in cas.attendus_du_tour(1).textes_attendus)
 
 
 @pytest.mark.parametrize("type_geste", ["recolte", "perte"])

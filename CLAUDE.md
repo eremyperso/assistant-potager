@@ -63,6 +63,21 @@ Le corpus agronomique (`data/connaissance/agronomie/`, US-140) a sa propre table
 dans son `README.md` ; ce qui le périme est un **retour de terrain**, et
 `pytest tests/test_us140_corpus_agronomique.py` doit rester vert.
 
+## Compagnon et mesure de G2 (NON NÉGOCIABLE, depuis le 02/12/2026)
+
+Plan et raisons : `docs/EPIC 20 - COMPAGNON CLIENT DES CAPACITES/RAPPORT_AUDIT.md` et le carnet.
+
+1. Ne jamais corriger un cas du jeu d'évaluation par une règle, une expression régulière ou une réponse écrite
+   déclenchée par la formulation d'une phrase. Les expressions régulières restent permises sur une forme fixe
+   (commande « /plan », texte exact d'un bouton) et pour des contrôles de structure en sortie.
+2. Aucune phrase de `tests/corpus/jeu_evaluation_compagnon.json` dans les tests unitaires du compagnon : des phrases de son cru.
+3. Aucun appel payant (compagnon ou juge) sans accord écrit du porteur ; `--dry-run` d'abord, volume et coût annoncés.
+   `--dry-run`, `--simule` et les tests unitaires sont toujours permis.
+4. Chaque mesure porte son commit (`ETAT_CODE.json`) ; on ne compare que des mesures aux mêmes attendus et au même juge.
+5. G2 ne touche ni aux écritures (US-344, US-345) ni aux cas B13 et B15 (G3) ; objectif et périmètre sont au porteur.
+6. Si une tâche semble exiger une règle sur une phrase pour réussir : s'arrêter et le signaler au porteur.
+7. Les 40 phrases nouvelles écrites par une autre personne ne se lisent ni ne se copient avant la mesure finale.
+
 ## Pull requests (NON NÉGOCIABLE)
 
 Toute description de PR qui livre au moins une US DOIT se terminer par :

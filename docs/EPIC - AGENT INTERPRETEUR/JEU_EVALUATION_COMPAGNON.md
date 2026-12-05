@@ -42,7 +42,7 @@ formulation en un **cas** autonome (`B05-F3`) et refuse toute clé inconnue.
 | `jeu_de_donnees` | `neuf` ou `rempli` |
 | `culture_type` | `vegetatif`, `reproducteur_pleine_terre`, `reproducteur_plants` ou `aucune` |
 | `couvre` | pour un reproducteur semé en pleine terre : `semis_initial`, `premiere_recolte`, `nieme_recolte`, `fin_de_vie` |
-| `fiche` | ce que le jardinier sait et répond quand le compagnon lui pose une question : `culture`, `variete`, `parcelle`, `quantite`, `unite`, `date`, plus des faits libres (`symptome`, `cause`, `contexte`). Une valeur absente de la fiche n'est **jamais** donnée |
+| `fiche` | ce que le jardinier sait et répond quand le compagnon lui pose une question : `culture`, `variete`, `parcelle`, `quantite`, `unite`, `date`, plus des faits libres (`symptome`, `cause`, `contexte`). Une valeur absente de la fiche n'est **jamais** donnée. `geste` (plan G2, 2.4) : le geste que le jardinier veut noter parce qu'il l'a **déjà fait** ; le simulateur refuse une carte d'un autre geste, d'une autre culture ou d'une autre parcelle. Sans `geste` (envie, conseil, lecture), toute carte de geste est refusée |
 | `attendus` | voir ci-dessous |
 | `formulations` | la liste des cas |
 

@@ -46,3 +46,11 @@ ou un enregistrement humain.
   Silences internes ≤ 1,4 s (le plus long dans 00, après « à la main ») ; 06 a cinq pauses de 0,7-0,95 s.
   L'expressivité 5 est instable d'une génération à l'autre (essai à 4 : 19 s) : contrôler la durée à
   chaque reprise. Prises de Manon déplacées dans `prises/`. **Pas encore écoutée par le porteur.**
+- 03/12/2026, **reprise de la réplique 03** (accent anglais de Rob sur « semis, godets, repiquage ») : texte mis au
+  singulier (« Semi, godet, repiquage, mise en terre… »), expressivité 5, `phoneme_hints` : `s e m i`, `g ɔ d ɛ`
+  (l'API refuse le « ɡ » U+0261, il faut le g ASCII), `ʁ ø p i k a ʒ` (le « ə » sortait en « é »). Prise retenue :
+  `prises/essai_03_repA_prise2.wav` (9,68 s), pauses resserrées à 0,18 s puis accélérée de 10 % → 8,52 s dans la marge
+  de 8,6 s avant la voix 04. Ancienne version : `prises/03_narrateur_AVANT_20261203_film.wav`.
+- 03/12/2026, **reprise de la réplique 10** (voix 9,12 s trop lente, texture différente des autres) : expressivité 3
+  au lieu de 5 (à 5 : 9,3-9,8 s sur trois prises). Prise retenue `prises/essai_10_expr3_prise2.wav`, **6,96 s**.
+  Ancienne version : `prises/10_narrateur_AVANT_20261203_film.wav`.
