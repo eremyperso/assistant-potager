@@ -18,7 +18,7 @@ import {
   retirer, orienter, annuler, refaire, selectionner, alignerFiche, posees, aPlacer, parcelleDe, cotes,
   ecartSurface, erreurRangs, erreurs, modifie, chargeEnregistrement, resumeModifications, demandeDeCreation,
   demandeDeDuplication, directionDuNord, estAlignee, aimanter, aimanterRotation, texteMetres,
-  DIRECTIONS, FORMES_NOUVELLES, PAS_AIMANT_M, TEXTE_ABANDON, empriseDe,
+  DIRECTIONS, FORMES_NOUVELLES, PAS_AIMANT_M, TEXTE_ABANDON, empriseDe, definirEmprise,
 } from '../lib/editeurPlan.js'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
@@ -426,6 +426,23 @@ export default function EditeurPlan({
 
         {/* Colonne de droite : la parcelle choisie */}
         <aside aria-label="Parcelle sélectionnée" className="flex flex-col gap-3 @[760px]:order-3 order-3">
+          <section aria-label="Taille du potager" className="flex flex-col gap-2">
+            <h3 className={TITRE_COLONNE}>Taille du potager</h3>
+            <div className="grid grid-cols-2 gap-2">
+              {[['longueur', 'Longueur (m)'], ['largeur', 'Largeur (m)']].map(([axe, libelle]) => (
+                <Champ key={axe} id={`ep-emprise-${axe}`} label={libelle}>
+                  <input id={`ep-emprise-${axe}`} type="number" min="1" step="0.5" className={CLASSE_SAISIE}
+                    key={`${axe}-${emprise?.[axe]}`} defaultValue={emprise?.[axe] || ''}
+                    onBlur={(e) => {
+                      const v = parseFloat(e.target.value)
+                      if (v > 0 && v !== emprise?.[axe]) appliquer((s) => definirEmprise(s, { ...empriseDe(s, emprise), [axe]: v }))
+                    }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+                </Champ>
+              ))}
+            </div>
+            <p className="text-[12px] text-txt3">Modifiable à tout moment ; la valeur s’applique en quittant le champ.</p>
+          </section>
           {!choisie ? (
             <p className="rounded-lg border border-dashed border-border px-3 py-3 text-[12.5px] text-txt2">
               Choisissez une parcelle sur le plan : sa forme, ses dimensions et ses rangs se règlent ici, au clavier comme à la souris.

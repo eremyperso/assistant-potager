@@ -1,3 +1,21 @@
+## [v3.149.0] — 2026-12-05
+
+### 🚀 Nouveautés
+- Regroupe le calendrier, les attributs et les associations des cultures dans un seul fichier de rédaction interne, `cultures_redaction_interne.json`, qui devient la référence à maintenir.
+- Ajoute dans l'éditeur du plan un bloc « Taille du potager » pour régler la longueur et la largeur à tout moment.
+- Remplace au déploiement les valeurs de calendrier partagé qui divergeaient de la rédaction interne (171 cases, par exemple la levée de la tomate passe de 7-14 à 5-11 jours) ; les calendriers propres aux potagers et les saisies au bot ne changent pas.
+
+### 🔧 Améliorations techniques
+- Retire de l'import au déploiement les manifestes Wind River, calendrier et attributs, remplacés par le fichier unique ; l'adaptateur Wind River est conservé mais n'alimente plus rien.
+- Supprime 8 tests portant sur l'ancien manifeste Wind River et remplace le test du gabarit vide par un test d'import sans refus et sans réécriture au rejeu.
+- Met à jour les fiches `docs/domaines/` du calendrier, du référentiel et des migrations (US-254).
+
+### 💾 Base de données
+- Ajoute `migration_v82.sql` : fait passer les valeurs du référentiel d'origine `wind_river_greens` sous l'origine `redaction_interne`, sans modifier aucune valeur ; à jouer avant l'import, ce que fait déjà le workflow de déploiement.
+
+### ⚠️ Breaking changes
+- Retire l'attribution Wind River Greens (CC BY 4.0) des calendriers et des attributs servis par l'API.
+
 ## [v3.148.1] — 2026-11-29
 
 ### 🐛 Corrections
