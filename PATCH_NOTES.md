@@ -2,6 +2,7 @@
 
 ### 🚀 Nouveautés
 - Regroupe le calendrier, les attributs et les associations des cultures dans un seul fichier de rédaction interne, `cultures_redaction_interne.json`, qui devient la référence à maintenir.
+- Ajoute dans l'éditeur du plan un bloc « Taille du potager » pour régler la longueur et la largeur à tout moment.
 - Remplace au déploiement les valeurs de calendrier partagé qui divergeaient de la rédaction interne (171 cases, par exemple la levée de la tomate passe de 7-14 à 5-11 jours) ; les calendriers propres aux potagers et les saisies au bot ne changent pas.
 
 ### 🔧 Améliorations techniques
