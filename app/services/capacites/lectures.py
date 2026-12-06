@@ -461,9 +461,40 @@ def _arrosage(db: Session, appel: AppelCapacite, meteo: dict) -> dict:
     return donnees
 
 
+def _meteo_d_ailleurs(lieu_dit: str) -> dict:
+    """La météo d'une ville que le jardinier nomme, quand ce n'est pas celle du potager. Lecture seule, sans
+    arrosage ni historique (une ville de passage n'a pas de culture). Jamais la météo du potager à sa place :
+    un lieu introuvable ou trop large se redemande."""
+    from app.services import meteo_lieu
+
+    try:
+        trouve = meteo_lieu.meteo_du_lieu(lieu_dit)
+    except meteo_lieu.LieuIntrouvable:
+        raise RefusCapacite(
+            "Lieu introuvable : demande au jardinier de quelle ville il parle. Ne donne la météo d'aucun autre lieu.",
+            "arguments")
+    except meteo_lieu.ServiceIndisponible as e:
+        raise RefusCapacite(f"Météo de ce lieu indisponible ({e}) : réessaie plus tard.", "lecture")
+    if trouve.lieu.trop_large():
+        raise RefusCapacite(
+            "Ce lieu est trop large (pays, région) : demande au jardinier une ville. Ne donne la météo d'aucun "
+            "autre lieu.", "arguments")
+    meteo = _nommer_le_jour(trouve.meteo)
+    for cle in ("previsions", "previsions_etendues"):
+        if meteo.get(cle):
+            meteo[cle] = [_nommer_le_jour(j) for j in meteo[cle]]
+    donnees: dict = {"lieu": trouve.lieu.libelle(), "meteo": meteo}
+    if trouve.homonymes():
+        donnees["autres_lieux_du_meme_nom"] = trouve.homonymes()
+    return _enveloppe(donnees)
+
+
 def _voir_meteo(db: Session, appel: AppelCapacite) -> dict:
-    """[CA1, CA2] Prévisions du potager, et son historique si on le demande."""
-    jours = _entier(appel.arguments, "historique_jours", 0, 0, JOURS_METEO_HISTORIQUE_MAX)
+    """[CA1, CA2] Prévisions du potager (ou d'une autre ville si `lieu`), et son historique si on le demande."""
+    lieu_dit = _texte(appel.arguments, "lieu")
+    if lieu_dit:
+        return _meteo_d_ailleurs(lieu_dit)
+    jours =_entier(appel.arguments, "historique_jours", 0, 0, JOURS_METEO_HISTORIQUE_MAX)
     meteo = _appeler(_api().meteo_potager, ctx=appel.ctx)
     if meteo.get("localisation_manquante"):
         return _enveloppe({"message": "Ce potager n'a pas de localisation : pas de météo."})
@@ -670,8 +701,14 @@ enregistrer_capacite(Capacite(
     description=("Lit la météo du jour et les prévisions du potager et, pour « faut-il arroser ? », la pluie tombée "
                  "ces derniers jours, celle prévue et les derniers arrosages notés ; pour « quand arroser ? », la "
                  "date du prochain arrosage (donne `culture`). L'historique long si demandé. "
+                 "Avec `lieu`, la météo du jour et les prévisions d'une autre ville (sans arrosage ni historique). "
                  "Lecture seule."),
     proprietes={
+        "lieu": {
+            "type": "string",
+            "description": ("Ville dont le jardinier veut la météo quand ce n'est pas celle de son potager "
+                            "(celle qu'il nomme lui-même). Absent : le potager. Jamais une ville devinée."),
+        },
         "historique_jours": {
             "type": "integer", "minimum": 0, "maximum": JOURS_METEO_HISTORIQUE_MAX,
             "description": "Nombre de jours passés à ajouter (0 par défaut).",

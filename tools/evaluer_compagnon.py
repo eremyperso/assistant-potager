@@ -59,7 +59,7 @@ TARIFS = {"mistral/mistral-small-2603": (0.15, 0.60), "mistral/mistral-large-251
 
 #: Estimations du volume (annoncées avant tout appel, jamais présentées comme mesurées).
 ETAPES_PAR_TOUR = {moteurs.MOTEUR_ACTUEL: 2.0, moteurs.MOTEUR_CAPACITES: 2.5, moteurs.MOTEUR_CLAUDE_MCP: 2.5,
-                   moteurs.MOTEUR_BOUCLE: 2.5}
+                   moteurs.MOTEUR_BOUCLE: 2.5, moteurs.MOTEUR_BOUCLE_SANS_ECRITES: 2.5}
 TOURS_PAR_CAS = 3.0
 JETONS_JUGE = (1800, 120)
 JETONS_SORTIE_PAR_APPEL = 150
@@ -122,7 +122,7 @@ def estimer(jeu: modele_jeu.Jeu, noms: tuple[str, ...], passages: int, *, modele
         appels_moteur = int(n * passages * par_cas)
         appels += appels_moteur
         # Le préfixe est relu à chaque étape, l'historique grossit d'environ 600 jetons par tour.
-        base = prefixe_boucle if nom == moteurs.MOTEUR_BOUCLE else prefixe
+        base = prefixe_boucle if nom in (moteurs.MOTEUR_BOUCLE, moteurs.MOTEUR_BOUCLE_SANS_ECRITES) else prefixe
         jetons_in += appels_moteur * (base + 600 * (TOURS_PAR_CAS + 1) / 2)
     # Deux appels par cas : « utile » sur le premier tour, « aboutit » sur le dialogue entier.
     juge = n * passages * len(noms) * APPELS_JUGE_PAR_CAS if avec_juge else 0
@@ -167,6 +167,8 @@ def construire_parser() -> argparse.ArgumentParser:
     p.add_argument("--limite", type=int, default=0, help="ne jouer que les N premiers cas retenus")
     p.add_argument("--potager-neuf", type=int, default=_entier_env("JEU_EVAL_POTAGER_NEUF"))
     p.add_argument("--utilisateur-neuf", type=int, default=_entier_env("JEU_EVAL_UTILISATEUR_NEUF"))
+    p.add_argument("--potager-neuf-ville", type=int, default=_entier_env("JEU_EVAL_POTAGER_NEUF_VILLE"))
+    p.add_argument("--utilisateur-neuf-ville", type=int, default=_entier_env("JEU_EVAL_UTILISATEUR_NEUF_VILLE"))
     p.add_argument("--potager-multi", type=int, default=_entier_env("JEU_EVAL_POTAGER_MULTI"))
     p.add_argument("--utilisateur-multi", type=int, default=_entier_env("JEU_EVAL_UTILISATEUR_MULTI"))
     p.add_argument("--potager-rempli", type=int, help="défaut : celui du jeu (potager 33)")
@@ -212,6 +214,13 @@ def _contexte(jeu: modele_jeu.Jeu, args, donnees: str, simule: bool):
                 "Le potager neuf se crée avec `python tools/creer_potager_test_neuf.py` ; passe ensuite ses numéros "
                 "par --potager-neuf et --utilisateur-neuf (ou JEU_EVAL_POTAGER_NEUF / JEU_EVAL_UTILISATEUR_NEUF).")
         return TenantContext(user_id=args.utilisateur_neuf, potager_id=args.potager_neuf, role="owner")
+    if donnees == modele_jeu.JEU_NEUF_VILLE:
+        if not (args.potager_neuf_ville and args.utilisateur_neuf_ville):
+            raise SystemExit(
+                "Le potager neuf avec ville se crée avec `python tools/creer_potager_test_neuf.py --ville` ; passe "
+                "ensuite ses numéros par --potager-neuf-ville et --utilisateur-neuf-ville (ou "
+                "JEU_EVAL_POTAGER_NEUF_VILLE / JEU_EVAL_UTILISATEUR_NEUF_VILLE).")
+        return TenantContext(user_id=args.utilisateur_neuf_ville, potager_id=args.potager_neuf_ville, role="owner")
     if donnees == modele_jeu.JEU_MULTI:
         if not (args.potager_multi and args.utilisateur_multi):
             raise SystemExit(
@@ -300,7 +309,7 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
                     moteur=nom, modele=(args.modele_claude if nom == moteurs.MOTEUR_CLAUDE_MCP else args.modele),
                     mesure_reelle=not simule, jeu=str(args.jeu.name), date=lancee_le, conditions=figees,
                     passages=args.passages, juge=(juge.modele if juge else ""),
-                    potager={k: v for k, v in (("neuf", args.potager_neuf), ("rempli", args.potager_rempli or 33),
+                    potager={k: v for k, v in (("neuf", args.potager_neuf), ("neuf_ville", args.potager_neuf_ville), ("rempli", args.potager_rempli or 33),
                                                  ("multi", args.potager_multi))
                              if v and any(c.jeu_de_donnees == k for c in jeu.cas)},
                     code=code)

@@ -27,7 +27,9 @@ MOTEUR_CAPACITES = "capacites"
 MOTEUR_CLAUDE_MCP = "claude_mcp"
 #: [US-342] La boucle de production (`app/services/compagnon/boucle.py`) et son fil (US-343), jouées telles quelles.
 MOTEUR_BOUCLE = "boucle"
-MOTEURS = (MOTEUR_ACTUEL, MOTEUR_CAPACITES, MOTEUR_CLAUDE_MCP, MOTEUR_BOUCLE)
+#: [Plan G2, 3.1] La même boucle sans les réponses écrites par le code ni les gardes lus sur la phrase.
+MOTEUR_BOUCLE_SANS_ECRITES = "boucle_sans_ecrites"
+MOTEURS = (MOTEUR_ACTUEL, MOTEUR_CAPACITES, MOTEUR_CLAUDE_MCP, MOTEUR_BOUCLE, MOTEUR_BOUCLE_SANS_ECRITES)
 
 #: Les lectures du registre (US-291, US-339) que la configuration C appelle.
 LECTURES = ("voir_plan", "voir_pepiniere", "voir_stock", "consulter_carnet", "voir_statistiques", "voir_meteo",
@@ -367,6 +369,8 @@ class MoteurBoucle:
 
     nom = MOTEUR_BOUCLE
     mode_confirmation = "bouton"
+    #: `None` : la configuration de production ; `False` : réponses écrites et gardes sur la phrase coupés (3.1).
+    reponses_ecrites: Optional[bool] = None
 
     def __init__(self, ctx, *, appeler: Optional[Callable] = None, modele_simule: bool = False,
                  jour: Optional[date] = None, ouvrir_session: Optional[Callable] = None):
@@ -445,7 +449,7 @@ class MoteurBoucle:
         try:
             resultat = boucle.jouer_tour(self.ctx, phrase, fil=fil, executer=executer, appeler=self._appeler,
                                          jour=self.jour, maintenant=self._instant, note=note, abandonner=abandonner,
-                                         parcelles=parcelles)
+                                         parcelles=parcelles, reponses_ecrites=self.reponses_ecrites)
         except Exception as e:  # noqa: BLE001 — quota, panne : le tour est marqué, la mesure continue
             tour.erreur = f"{type(e).__name__}: {e}"
             return tour
@@ -460,6 +464,14 @@ class MoteurBoucle:
             proposition_id=resultat.propositions[-1] if resultat.propositions else None))
         tour.texte = _avec_carte(tour)
         return tour
+
+
+class MoteurBoucleSansEcrites(MoteurBoucle):
+    """[Plan G2, 3.1] `MoteurBoucle` avec l'interrupteur coupé : le modèle rédige seul, les gardes sur l'action
+    restent. Ne sert qu'à mesurer ce que les réponses écrites apportent."""
+
+    nom = MOTEUR_BOUCLE_SANS_ECRITES
+    reponses_ecrites = False
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -824,6 +836,9 @@ def creer_moteur(nom: str, ctx, *, simule: bool = False, jour: Optional[date] = 
     if nom == MOTEUR_BOUCLE:
         return MoteurBoucle(ctx, appeler=appeler, modele_simule=simule, jour=jour,
                             **{k: v for k, v in options.items() if k in ("ouvrir_session",)})
+    if nom == MOTEUR_BOUCLE_SANS_ECRITES:
+        return MoteurBoucleSansEcrites(ctx, appeler=appeler, modele_simule=simule, jour=jour,
+                                       **{k: v for k, v in options.items() if k in ("ouvrir_session",)})
     if nom == MOTEUR_CLAUDE_MCP:
         options = {k: v for k, v in options.items() if k in ("client", "modele", "ouvrir_session")}
         if simule and "client" not in options:

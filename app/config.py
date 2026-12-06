@@ -404,6 +404,10 @@ def moteur_du_compagnon(brut: Optional[str]) -> str:
 _COMPAGNON_MOTEUR_BRUT = os.environ.get("COMPAGNON_MOTEUR", COMPAGNON_MOTEUR_ANCIEN).strip().lower()
 COMPAGNON_MOTEUR = moteur_du_compagnon(_COMPAGNON_MOTEUR_BRUT)
 COMPAGNON_ETAPES_MAX = _entier_strictement_positif("COMPAGNON_ETAPES_MAX", 6)
+# [Plan G2, 3.1] « non » coupe, dans la boucle à capacités, les réponses écrites par le code et les gardes lus sur la
+# phrase du jardinier : le modèle rédige seul, les gardes sur l'action restent. Défaut « oui » : rien ne change.
+# Sert à mesurer ce que ces réponses apportent (moteur `boucle_sans_ecrites` du lanceur) ; ne se règle pas en production.
+COMPAGNON_REPONSES_ECRITES = os.environ.get("COMPAGNON_REPONSES_ECRITES", "oui").strip().lower() != "non"
 # [US-343 / CA3, CA6, arbitrage A3] Le fil de conversation : les 12 derniers tours en entier, les plus anciens
 # compactés en faits établis. Une pause de plus de COMPAGNON_FIL_PAUSE_H heures clôt la séance : la suivante
 # repart sur le seul résumé, tant que la séance close a moins de COMPAGNON_FIL_REPRISE_H heures.
@@ -580,6 +584,7 @@ def etat_configuration() -> list[str]:
     _ligne("COMPAGNON_MOTEUR", COMPAGNON_MOTEUR,  # [US-342]
            invalide=_COMPAGNON_MOTEUR_BRUT not in (COMPAGNON_MOTEUR_ANCIEN, COMPAGNON_MOTEUR_CAPACITES))
     _ligne("COMPAGNON_ETAPES_MAX", COMPAGNON_ETAPES_MAX)
+    _ligne("COMPAGNON_REPONSES_ECRITES", "oui" if COMPAGNON_REPONSES_ECRITES else "non")  # [Plan G2, 3.1]
     _ligne("COMPAGNON_FIL_TOURS", COMPAGNON_FIL_TOURS)  # [US-343]
     _ligne("PILOTAGE_ALERTES", "oui" if PILOTAGE_ALERTES else "non")  # [US-316]
     _ligne("PILOTAGE_RESUME_QUOTIDIEN", "oui" if PILOTAGE_RESUME_QUOTIDIEN else "non")  # [US-317]

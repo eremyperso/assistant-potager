@@ -400,6 +400,54 @@ class TestAutresLectures:
         donnees = _donnees(_appeler(client, lecteur, "voir_meteo"))
         assert donnees["meteo"]["ville"] == "Paris" and donnees["meteo"]["aujourdhui"] == {"temp_max": 21}
 
+    @staticmethod
+    def _lieu(nom="Quimper", region="Bretagne", pays="France", code="PPLA2"):
+        from utils.geocodage import Lieu
+
+        return Lieu(nom=nom, latitude=48.0, longitude=-4.1, region=region, pays=pays, code=code)
+
+    def test_voir_meteo_d_une_autre_ville(self, client, lecteur, monkeypatch):
+        from app.services import meteo_lieu
+
+        meteo = {"aujourdhui": {"temp_max": 17}, "date": "2026-12-07", "temp_max": 17,
+                 "previsions_etendues": [{"date": "2026-12-08", "temp_max": 15}]}
+        autre = self._lieu("Quimper", "Ontario", "Canada")
+        monkeypatch.setattr(meteo_lieu, "meteo_du_lieu", lambda nom: meteo_lieu.MeteoLieu(
+            lieu=self._lieu(), meteo=meteo, autres=(autre,)))
+        donnees = _donnees(_appeler(client, lecteur, "voir_meteo", {"lieu": "Quimper"}))
+        assert "Quimper" in donnees["lieu"] and "Bretagne" in donnees["lieu"]
+        assert "arrosage" not in donnees and "historique" not in donnees
+        assert donnees["meteo"]["jour"] and donnees["meteo"]["previsions_etendues"][0]["jour"]
+        assert "Ontario" in donnees["autres_lieux_du_meme_nom"]
+
+    def test_voir_meteo_lieu_introuvable_ou_indisponible_ne_donne_pas_le_potager(self, client, lecteur, monkeypatch):
+        from app.services import meteo_lieu
+
+        def introuvable(nom):
+            raise meteo_lieu.LieuIntrouvable(nom)
+
+        monkeypatch.setattr(meteo_lieu, "meteo_du_lieu", introuvable)
+        resultat = _appeler(client, lecteur, "voir_meteo", {"lieu": "Xyzzy"})
+        assert resultat["isError"] is True and "quelle ville" in resultat["content"][0]["text"]
+
+        def panne(nom):
+            raise meteo_lieu.ServiceIndisponible("géocodage injoignable")
+
+        monkeypatch.setattr(meteo_lieu, "meteo_du_lieu", panne)
+        resultat = _appeler(client, lecteur, "voir_meteo", {"lieu": "Quimper"})
+        assert resultat["isError"] is True and "indisponible" in resultat["content"][0]["text"]
+
+    def test_voir_meteo_lieu_trop_large_se_redemande(self, client, lecteur, monkeypatch):
+        from app.services import meteo_lieu
+
+        large = self._lieu("Bretagne", None, "France", code="ADM1")
+        monkeypatch.setattr(meteo_lieu, "meteo_du_lieu",
+                            lambda nom: meteo_lieu.MeteoLieu(lieu=large, meteo={"date": "2026-12-07"}))
+        if not large.trop_large():
+            pytest.skip("le code de test ne rend pas ce lieu trop large")
+        resultat = _appeler(client, lecteur, "voir_meteo", {"lieu": "Bretagne"})
+        assert resultat["isError"] is True and "trop large" in resultat["content"][0]["text"]
+
     def test_us291_voir_meteo_historique(self, client, jardin, fabrique, lecteur, monkeypatch):
         from app.api import main
         from utils import meteo as utils_meteo

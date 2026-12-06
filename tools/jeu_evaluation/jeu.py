@@ -20,10 +20,12 @@ RACINE = Path(__file__).resolve().parent.parent.parent
 JEU = RACINE / "tests" / "corpus" / "jeu_evaluation_compagnon.json"
 
 JEU_NEUF = "neuf"
+#: Le potager neuf AVEC ville (La Rochelle) : B01-B04 et B06 (décision du 04/12/2026) ; JEU_NEUF reste sans ville.
+JEU_NEUF_VILLE = "neuf_ville"
 JEU_REMPLI = "rempli"
 #: La même culture sur deux parcelles (relecture G2, 27/11/2026).
 JEU_MULTI = "multi"
-JEUX_DE_DONNEES = (JEU_NEUF, JEU_REMPLI, JEU_MULTI)
+JEUX_DE_DONNEES = (JEU_NEUF, JEU_NEUF_VILLE, JEU_REMPLI, JEU_MULTI)
 
 #: [Plan G2, périmètre validé le 02/12/2026] Les besoins de lecture et de conseil mesurés à la porte G2 ; les
 #: parcours d'écriture (B09–B15, B25, B26 et B04-F7) relèvent de G3.
@@ -301,7 +303,7 @@ def controler_exigences(jeu: Jeu) -> list[str]:
     premier = jeu.cas[0]
     if premier.genre != "reel" or premier.phrases_ecrites != DIALOGUE_1411 or premier.simule:
         ecarts.append("CA2 : le premier cas n'est pas le dialogue du 14/11 en 7 phrases réelles")
-    if premier.jeu_de_donnees != JEU_NEUF:
+    if premier.jeu_de_donnees not in (JEU_NEUF, JEU_NEUF_VILLE):
         ecarts.append("CA2 : le dialogue du 14/11 se joue sur le potager neuf")
     tour_1 = premier.attendus_tours.get("1", {})
     if not tour_1.get("textes_attendus"):
@@ -311,8 +313,9 @@ def controler_exigences(jeu: Jeu) -> list[str]:
     for c in jeu.cas:
         if c.jeu_de_donnees not in jeu.jeux_de_donnees:
             ecarts.append(f"CA3 : {c.id} : jeu de données {c.jeu_de_donnees!r} non décrit")
-    if not (jeu.jeux_de_donnees.get(JEU_NEUF) or {}).get("script"):
-        ecarts.append("CA3 : le potager neuf n'indique pas son script de création")
+    for neuf in (JEU_NEUF, JEU_NEUF_VILLE):
+        if any(c.jeu_de_donnees == neuf for c in jeu.cas) and not (jeu.jeux_de_donnees.get(neuf) or {}).get("script"):
+            ecarts.append(f"CA3 : le potager {neuf} n'indique pas son script de création")
 
     # CA4 — les écritures d'une culture reproductive semée en pleine terre
     couverts = {c.couvre for c in jeu.cas if c.couvre and c.culture_type == "reproducteur_pleine_terre"}
