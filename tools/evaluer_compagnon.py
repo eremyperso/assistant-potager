@@ -172,7 +172,7 @@ def construire_parser() -> argparse.ArgumentParser:
     p.add_argument("--utilisateur-neuf-ville", type=int, default=_entier_env("JEU_EVAL_UTILISATEUR_NEUF_VILLE"))
     p.add_argument("--potager-multi", type=int, default=_entier_env("JEU_EVAL_POTAGER_MULTI"))
     p.add_argument("--utilisateur-multi", type=int, default=_entier_env("JEU_EVAL_UTILISATEUR_MULTI"))
-    p.add_argument("--potager-rempli", type=int, help="défaut : celui du jeu (potager 33)")
+    p.add_argument("--potager-rempli", type=int, help="défaut : celui du jeu")
     p.add_argument("--utilisateur-rempli", type=int, help="défaut : celui du jeu")
     p.add_argument("--sans-juge", action="store_true", help="ne note que les critères du code")
     p.add_argument("--modele-juge", default=MODELE_JUGE)
@@ -310,7 +310,7 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
                     moteur=nom, modele=(args.modele_claude if nom == moteurs.MOTEUR_CLAUDE_MCP else args.modele),
                     mesure_reelle=not simule, jeu=str(args.jeu.name), date=lancee_le, conditions=figees,
                     passages=args.passages, juge=(juge.modele if juge else ""),
-                    potager={k: v for k, v in (("neuf", args.potager_neuf), ("neuf_ville", args.potager_neuf_ville), ("rempli", args.potager_rempli or 33),
+                    potager={k: v for k, v in (("neuf", args.potager_neuf), ("neuf_ville", args.potager_neuf_ville), ("rempli", args.potager_rempli or jeu.jeux_de_donnees.get(modele_jeu.JEU_REMPLI, {}).get("potager_id")),
                                                  ("multi", args.potager_multi))
                              if v and any(c.jeu_de_donnees == k for c in jeu.cas)},
                     code=code)
