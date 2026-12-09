@@ -98,7 +98,7 @@ Règles : aucune règle/regex/réponse écrite déclenchée par une phrase du je
 - [x] Commit `cdef487` (03/12, branche `refonte-architecture-agent`, non poussé) : tâches 1.1 à 2.6 du plan G2, audit, guide de relecture, plan Excel
 - [x] 3.1 Interrupteur sans réponses écrites ni gardes sur la phrase (dev, fait 06/12, fiche dans `.env.example`) · [x] 3.2 modèle : **bras C = Mistral Large 4, juge = Large 3** (décision porteur 09/12 ; Large 3 déprécié depuis le 31/10 : risque que le juge disparaisse) ; budget 40 $ au plus validé le 09/12 ; identifiant et tarif officiels de Large 4 à vérifier, Sonnet 5.5 en bras D seulement si le gain C < 10 points → [x] 3.3 branchement (09/12, non commité) : `top_p=1` et contenu en liste dans la passerelle (US-350 CA1-CA3), tarif Large 4 ; dry-run OK, **aucun appel réel à Large 4**
 - [x] Essai réel Large 4 (09/12, accord porteur, `rapports_evaluation/ESSAI_LARGE4_20261209`, f23b707 + non commité) : 3 cas × 3 passages, aucune erreur d'appel ; utile 100 %, aboutit 78 %, p95 15,9 s (seuil 4 s) ; trop peu de cas pour conclure. Potager neuf avec ville créé en test : 42 (utilisateur 53)
-- [x] Avant 3.4 (09/12) : potagers de test prêts (neuf 37/48, neuf_ville 42/53, multi 41/52, rempli 38/49) ; 110 cas par `jeu.est_g2` ; dry-run : A+B 5,54 $ (volume 6270), C 10,05 $ (3135), total ≈ 15,6 $ ; **attend le GO du porteur**. Colonne « Résultat obtenu » ajoutée au plan Excel
+- [x] Avant 3.4 (09/12) : potagers de test prêts (neuf 37/48, neuf_ville 42/53, multi 41/52, rempli 38/49) ; 110 cas par `jeu.est_g2` ; dry-run : A+B 5,54 $ (volume 6270), C 10,05 $ (3135), total ≈ 15,6 $ ; GO du porteur le 09/12, **mesure lancée à 22:21** (`rapports_evaluation/G2_3_4/`, suivi dans `suivi.txt`, commit a0876c2) ; ne pas modifier le code pendant la mesure. Colonne « Résultat obtenu » ajoutée au plan Excel
 - [ ] Plus tard, US-350 : CA3b (400 journalisé comme tel) et CA4 (coût Large 4 dans le pilotage) non faits
 - [?] `test_us092_ca1` en échec en local : la copie de code sous `rapports_evaluation/AUDIT_G2_20261130/` est auditée
 - [ ] 3.4 Trois versions × 110 cas × 3 passages : dry-run, puis accord → [ ] 3.5 jugement à l'aveugle 120 dialogues (porteur)
@@ -519,3 +519,5 @@ Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : 
 - 250 US/bugs passés en « Revue en cours » (19/08 → 25/11) : points ↔ durée unitaire faible (Spearman 0,45) ; débit 08/10 → 29/11 : médiane 77 pts/semaine (P20 45, P80 107).
 - Le 12/09, 50 tickets passés en lot sans « En cours » : à exclure des mesures.
 - [?] Porteur : faut-il en faire un outil dans `tools/` ou un tableau de bord ? (scripts encore en dossier temporaire)
+
+- 09/12 Correctif mobile Pépinière (Parcours/Lots) : PagerAimante — colonnes min-w-0, défilement programmé ignoré en route, recalage au redimensionnement. Tests node + build OK ; **non vérifié sur téléphone**, non commité.
