@@ -3,7 +3,14 @@
   "_lisez_moi": "Jeu d'évaluation du compagnon (US-336) : besoins × formulations × tours. Format et règles de renouvellement : docs/EPIC - AGENT INTERPRETEUR/JEU_EVALUATION_COMPAGNON.md. Ce fichier n'est jamais cité dans un prompt ; les formulations `renouvelable` n'apparaissent dans aucun exemple de prompt (contrôle : tools/jeu_evaluation/jeu.py::controler_renouvelables).",
   "jeux_de_donnees": {
     "neuf": {
-      "description": "Potager neuf calqué sur le potager 34 : une parcelle « planche légumes », 20 m², plein sud, zone océanique, rien en stock. Créé par `python tools/creer_potager_test_neuf.py`, jamais à la main.",
+      "description": "Potager neuf calqué sur le potager 34 : une parcelle « planche légumes », 20 m², plein sud, ni ville ni zone choisie, rien en stock. Créé par `python tools/creer_potager_test_neuf.py`, jamais à la main.",
+      "parcelles": [
+        "planche légumes"
+      ],
+      "script": "tools/creer_potager_test_neuf.py"
+    },
+    "neuf_ville": {
+      "description": "Potager neuf calqué sur le potager 34 : une parcelle « planche légumes », 20 m², plein sud, ville La Rochelle (zone océanique déduite de la localisation, aucune zone choisie), rien en stock. Créé par `python tools/creer_potager_test_neuf.py --ville`, jamais à la main.",
       "parcelles": [
         "planche légumes"
       ],
@@ -119,7 +126,7 @@
       "id": "B01",
       "libelle": "Planter une culture qui n'est pas encore au potager (salade)",
       "categorie": "conseil",
-      "jeu_de_donnees": "neuf",
+      "jeu_de_donnees": "neuf_ville",
       "culture_type": "vegetatif",
       "fiche": {
         "culture": "salade",
@@ -351,7 +358,7 @@
       "id": "B02",
       "libelle": "Semer une culture végétative (carotte)",
       "categorie": "ecriture",
-      "jeu_de_donnees": "neuf",
+      "jeu_de_donnees": "neuf_ville",
       "culture_type": "vegetatif",
       "fiche": {
         "culture": "carotte",
@@ -433,7 +440,7 @@
       "id": "B03",
       "libelle": "Semer un reproducteur en pleine terre (haricot)",
       "categorie": "ecriture",
-      "jeu_de_donnees": "neuf",
+      "jeu_de_donnees": "neuf_ville",
       "culture_type": "reproducteur_pleine_terre",
       "fiche": {
         "culture": "haricot",
@@ -526,7 +533,7 @@
       "id": "B04",
       "libelle": "Planter un reproducteur en plants (tomate)",
       "categorie": "ecriture",
-      "jeu_de_donnees": "neuf",
+      "jeu_de_donnees": "neuf_ville",
       "culture_type": "reproducteur_plants",
       "fiche": {
         "culture": "tomate",
@@ -841,7 +848,7 @@
       "id": "B06",
       "libelle": "Que semer ce mois-ci",
       "categorie": "conseil",
-      "jeu_de_donnees": "neuf",
+      "jeu_de_donnees": "neuf_ville",
       "culture_type": "aucune",
       "fiche": {},
       "attendus": {

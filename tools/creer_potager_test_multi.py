@@ -39,7 +39,7 @@ def creer_ou_reinitialiser(db, *, email: str = EMAIL, url_base: Optional[str] = 
     from database.db import tenant_scope
     from utils.parcelles import resolve_parcelle
 
-    base = neuf.creer_ou_reinitialiser(db, email=email, url_base=url_base, nom_potager=NOM_POTAGER)
+    base = neuf.creer_ou_reinitialiser(db, email=email, url_base=url_base, nom_potager=NOM_POTAGER, zone=neuf.ZONE_CLIMATIQUE)
     ctx = TenantContext(user_id=base.utilisateur_id, potager_id=base.potager_id, role="owner")
     with tenant_scope(base.potager_id):
         parcelles.creer_parcelle(db, ctx, SECONDE_PARCELLE, exposition=neuf.EXPOSITION,

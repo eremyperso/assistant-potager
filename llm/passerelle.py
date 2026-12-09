@@ -468,8 +468,11 @@ def _adapter_pour_mistral(kwargs: dict) -> dict:
     """Écarts de l'API Mistral avec Groq, corrigés à la sortie :
     * `tool_choice="required"` s'y écrit `"any"` ;
     * une conversation ne peut pas finir sur un message `system` (prompt seul) ;
-    * un message assistant porteur d'appels d'outils veut un contenu texte, pas `None`."""
+    * un message assistant porteur d'appels d'outils veut un contenu texte, pas `None` ;
+    * [US-350] les modèles Large refusent le glouton (`temperature=0`) sans `top_p=1`."""
     adapte = dict(kwargs)
+    if adapte.get("temperature") == 0 and "mistral-large" in str(adapte.get("model", "")):
+        adapte["top_p"] = 1
     if adapte.get("tool_choice") == "required":
         adapte["tool_choice"] = "any"
     messages = [dict(m) for m in adapte.get("messages", [])]
@@ -480,6 +483,16 @@ def _adapter_pour_mistral(kwargs: dict) -> dict:
             message["content"] = ""
     adapte["messages"] = messages
     return adapte
+
+
+def _texte_du_contenu(contenu) -> str:
+    """[US-350] Texte d'une réponse, rendue en chaîne ou en liste de morceaux
+    (Mistral Large 4). Seuls les morceaux `text` sont gardés : le raisonnement
+    du modèle ne s'adresse pas au jardinier."""
+    if isinstance(contenu, list):
+        morceaux = [m if isinstance(m, dict) else getattr(m, "__dict__", {}) for m in contenu]
+        contenu = "".join(str(m.get("text") or "") for m in morceaux if m.get("type") == "text")
+    return (contenu or "").strip()
 
 
 def _preparer_requete(kwargs: dict, modele: str) -> dict:
@@ -865,7 +878,7 @@ def appeler_chat(
 
     contenu = chat.choices[0].message.content
     return ReponseLLM(
-        texte        = (contenu or "").strip(),
+        texte        = _texte_du_contenu(contenu),
         modele       = modele,
         appel_type   = appel_type,
         tokens_in    = tokens_in,
@@ -1061,7 +1074,7 @@ def appeler_chat_outils(
     tokens_in, tokens_out, tokens_cache = _clore_appel(ctx, appel_type, modele, brut, latence_ms)
     message = brut.choices[0].message
     return ReponseOutils(
-        texte        = (getattr(message, "content", None) or "").strip(),
+        texte        = _texte_du_contenu(getattr(message, "content", None)),
         modele       = modele,
         appel_type   = appel_type,
         tokens_in    = tokens_in,

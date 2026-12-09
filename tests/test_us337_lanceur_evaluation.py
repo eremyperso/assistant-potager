@@ -558,7 +558,8 @@ def test_ca0_un_clic_confirmer_devient_un_oui(test_db):
 # CA1 — un même lanceur, trois moteurs, deux jeux de données
 # ═════════════════════════════════════════════════════════════════════════════
 def test_ca1_creer_moteur_connait_les_trois_moteurs_et_refuse_un_inconnu():
-    assert moteurs.MOTEURS == ("actuel", "capacites", "claude_mcp", "boucle")  # + la boucle de production (US-342)
+    assert moteurs.MOTEURS == ("actuel", "capacites", "claude_mcp", "boucle",
+                              "boucle_sans_ecrites")  # + la boucle de production (US-342), sans réponses écrites (3.1)
     assert isinstance(moteurs.creer_moteur("capacites", CTX, simule=True), moteurs.MoteurCapacites)
     assert isinstance(moteurs.creer_moteur("claude_mcp", CTX, simule=True), moteurs.MoteurClaudeMcp)
     with pytest.raises(ValueError, match="moteur inconnu"):

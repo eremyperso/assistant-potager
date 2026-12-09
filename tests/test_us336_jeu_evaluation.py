@@ -69,7 +69,7 @@ def test_ca2_le_premier_cas_est_le_dialogue_du_14_novembre(le_jeu):
     assert premier.phrases_ecrites == (
         "j'aimerai planter des salades", "oui si tu veux", "oui je veux bien", "la planche légumes", "demain",
         "des salades", "comment je plante des salades ?")
-    assert premier.simule is False and premier.jeu_de_donnees == j.JEU_NEUF
+    assert premier.simule is False and premier.jeu_de_donnees == j.JEU_NEUF_VILLE
     assert "441 à 447" in premier.source
 
 
@@ -86,14 +86,20 @@ def test_ca2_le_potager_neuf_de_reference_est_calque_sur_le_potager_34(le_jeu):
     neuf = le_jeu.jeux_de_donnees[j.JEU_NEUF]
     assert neuf["parcelles"] == ["planche légumes"]
     assert "20 m²" in neuf["description"] and "plein sud" in neuf["description"]
-    assert "océanique" in neuf["description"]
+    assert "ni ville ni zone choisie" in neuf["description"]
+    avec_ville = le_jeu.jeux_de_donnees[j.JEU_NEUF_VILLE]
+    assert avec_ville["parcelles"] == ["planche légumes"] and "La Rochelle" in avec_ville["description"]
 
 
 # ── CA3 ──────────────────────────────────────────────────────────────────────
 def test_ca3_chaque_cas_dit_son_jeu_de_donnees_et_le_neuf_vient_d_un_script(le_jeu):
-    assert {c.jeu_de_donnees for c in le_jeu.cas} == {j.JEU_NEUF, j.JEU_REMPLI, j.JEU_MULTI}
-    script = le_jeu.jeux_de_donnees[j.JEU_NEUF]["script"]
-    assert (RACINE / script).is_file()
+    assert {c.jeu_de_donnees for c in le_jeu.cas} == {j.JEU_NEUF, j.JEU_NEUF_VILLE, j.JEU_REMPLI, j.JEU_MULTI}
+    for neuf in (j.JEU_NEUF, j.JEU_NEUF_VILLE):
+        assert (RACINE / le_jeu.jeux_de_donnees[neuf]["script"]).is_file()
+    # Décision du 04/12/2026 : B01-B04 et B06 ont une ville ; B05, B19, B20 et B22 n'en ont pas
+    par_besoin = {c.besoin: c.jeu_de_donnees for c in le_jeu.cas}
+    assert {b for b, d in par_besoin.items() if d == j.JEU_NEUF_VILLE} == {"B01", "B02", "B03", "B04", "B06"}
+    assert all(par_besoin[b] == j.JEU_NEUF for b in ("B05", "B19", "B20", "B22"))
     rempli = le_jeu.jeux_de_donnees[j.JEU_REMPLI]
     assert rempli["potager_id"] and rempli["script"] == "tools/creer_potager_test_rempli.py" and rempli["lecture_seule"] is True
 
@@ -293,9 +299,25 @@ def test_le_script_cree_le_potager_neuf_de_reference(test_db):
     r = script.creer_ou_reinitialiser(test_db)
     assert r.cree is True
     potager = test_db.get(Potager, r.potager_id)
-    assert potager.zone_climatique == "oceanique" and potager.proprietaire_id == r.utilisateur_id
+    assert potager.zone_climatique is None and potager.ville is None and potager.latitude is None
+    assert potager.proprietaire_id == r.utilisateur_id
     parcelles = test_db.query(Parcelle).filter(Parcelle.potager_id == r.potager_id).all()
     assert [(p.nom, p.superficie_m2, p.exposition) for p in parcelles] == [("planche légumes", 20.0, "plein sud")]
+
+
+def test_le_script_cree_la_variante_avec_ville_sans_zone_choisie(test_db):
+    from app.services import calendrier_cultural
+    from database.models import Potager
+    from tools import creer_potager_test_neuf as script
+
+    r = script.creer_ou_reinitialiser(test_db, email=script.EMAIL_VILLE, nom_potager=script.NOM_POTAGER_VILLE,
+                                      ville=script.VILLE)
+    potager = test_db.get(Potager, r.potager_id)
+    assert potager.ville == "La Rochelle" and potager.zone_climatique is None
+    # la zone océanique est déduite de la ville, comme pour un vrai jardinier (US-068)
+    assert calendrier_cultural.zone_depuis_localisation(potager.latitude, potager.longitude, potager.altitude) == "oceanique"
+    sans = script.creer_ou_reinitialiser(test_db)
+    assert sans.potager_id != r.potager_id and test_db.get(Potager, sans.potager_id).ville is None
 
 
 def test_le_script_est_rejouable_et_remet_le_potager_a_neuf(test_db):

@@ -780,3 +780,45 @@ def test_saison_hors_fenetre_dit_la_prochaine_et_la_serre():
 def test_saison_dans_la_fenetre_ni_prochaine_ni_serre():
     texte = _saison("je veux planter des tomates", date="2026-05-10", serre_chauffee=False).texte
     assert "Prochaine" not in texte and "serre" not in texte
+
+
+# ════════════════════════════════════════════════════════
+# [Plan G2, 3.1] L'interrupteur des réponses écrites : le modèle rédige seul
+# ════════════════════════════════════════════════════════
+def test_interrupteur_par_defaut_rien_ne_change():
+    assert config.COMPAGNON_REPONSES_ECRITES is True
+    assert moteurs.MoteurBoucle.reponses_ecrites is None and moteurs.MoteurBoucleSansEcrites.reponses_ecrites is False
+
+
+def test_interrupteur_coupe_la_demande_vague_et_va_au_modele():
+    modele = ModeleScripte(_reponse(texte="Que veux-tu faire d'une parcelle ?"))
+    tour = _tour(modele, phrase="nouvelle parcelle", reponses_ecrites=False)
+    assert tour.texte == "Que veux-tu faire d'une parcelle ?" and len(modele.appels) == 1
+
+
+def test_interrupteur_coupe_la_reponse_de_saison_ecrite_par_le_code():
+    espion = ExecuteurEspion({"situation_culture": _TOMATE})
+    modele = ModeleScripte(_reponse(_appel("situation_culture", culture="tomates")), _reponse(texte="Attends mai."))
+    texte = _tour(modele, espion, phrase="Je voudrais planter des plants de tomates", reponses_ecrites=False).texte
+    assert texte == "Attends mai."
+    assert _saison("Je voudrais planter des plants de tomates").texte.startswith("Non, tu ne peux pas")
+
+
+def test_interrupteur_coupe_la_garde_lue_sur_la_phrase_mais_garde_celle_sur_l_action():
+    tour = svc_boucle.TourBoucle(phrase="je ne sais pas, à toi de voir")
+    assert svc_boucle._garde("proposer_geste", {}, tour) == svc_boucle.TEXTE_INDECIS
+    assert svc_boucle._garde("proposer_geste", {}, tour, lire_la_phrase=False) is None
+    ecarte = sorted(svc_boucle.CAPACITES_ECARTEES)[0]
+    assert svc_boucle._garde(ecarte, {}, tour, lire_la_phrase=False).startswith("Outil indisponible")
+
+
+def test_interrupteur_ne_touche_ni_aux_propositions_ni_au_texte_du_modele():
+    modele = ModeleScripte(_reponse(texte="Voilà ce que je vois."))
+    tour = _tour(modele, phrase="quelles sont mes parcelles ?", reponses_ecrites=False)
+    assert tour.texte == "Voilà ce que je vois." and tour.propositions == []
+
+
+def test_le_moteur_sans_ecrites_est_au_lanceur_et_joue_en_simule():
+    assert moteurs.MOTEUR_BOUCLE_SANS_ECRITES in moteurs.MOTEURS
+    moteur = moteurs.creer_moteur(moteurs.MOTEUR_BOUCLE_SANS_ECRITES, CTX, simule=True, jour=JOUR)
+    assert moteur.nom == "boucle_sans_ecrites" and moteur.reponses_ecrites is False

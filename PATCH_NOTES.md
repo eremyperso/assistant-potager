@@ -1,3 +1,9 @@
+## [v3.149.1] — 2026-12-09
+
+### 🐛 Corrections
+- Corrige sur mobile le défilement horizontal de la Pépinière (Parcours et Lots) : les colonnes ne sont plus décalées ni coupées à gauche.
+- Corrige le blocage lors du passage d'un stade ou d'un filtre à l'autre, et recale la colonne après une rotation ou un changement d'onglet.
+
 ## [v3.149.0] — 2026-12-05
 
 ### 🚀 Nouveautés

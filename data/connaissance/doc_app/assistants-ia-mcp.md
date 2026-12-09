@@ -40,7 +40,7 @@ L'assistant ouvre alors la page de connexion de l'application Les bons gestes. C
 **Intention :** information
 **On parle aussi de :** ce que fait Claude ; ce que fait ChatGPT ; ce que fait Le Chat ; lire mon carnet depuis Claude ; bilan de la semaine ; préparer ma sortie au jardin ; demandes toutes prêtes
 
-En **lecture**, il consulte le plan et les cultures en place, la pépinière, les stocks, le carnet, les statistiques, le calendrier, les échéances et la météo, et cherche dans la connaissance de l'application. En **écriture**, il prépare une proposition (semis, plantation, récolte, correction, parcelle) avec son récapitulatif et son effet sur le stock ; **rien n'est écrit avant votre accord**, que vous pouvez aussi donner dans l'application ou dans Telegram. Quatre demandes toutes prêtes sont proposées dans l'assistant : « Bilan de la semaine », « Que semer ce mois-ci ? », « Préparer ma sortie au jardin » et « Bilan de saison d'une culture ».
+En **lecture**, il consulte le plan et les cultures en place, la pépinière, les stocks, le carnet, les statistiques, le calendrier, les échéances et la météo (celle du potager, ou d'une autre ville nommée ponctuellement), et cherche dans la connaissance de l'application. En **écriture**, il prépare une proposition (semis, plantation, récolte, correction, parcelle) avec son récapitulatif et son effet sur le stock ; **rien n'est écrit avant votre accord**, que vous pouvez aussi donner dans l'application ou dans Telegram. Quatre demandes toutes prêtes sont proposées dans l'assistant : « Bilan de la semaine », « Que semer ce mois-ci ? », « Préparer ma sortie au jardin » et « Bilan de saison d'une culture ».
 
 ## Pourquoi ChatGPT ou Claude ne peut pas supprimer ma parcelle
 

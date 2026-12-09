@@ -212,15 +212,15 @@ TEXTE_PAS_DE_CARTE_DEMANDEE = (
     "lis chercher_connaissance avec domaine=application.")
 
 
-def _garde(nom: str, arguments: dict, tour: TourBoucle) -> Optional[str]:
+def _garde(nom: str, arguments: dict, tour: TourBoucle, *, lire_la_phrase: bool = True) -> Optional[str]:
     """P5 : les garde-fous portent sur l'action, jamais sur la phrase. Une capacité écartée n'est pas appelable,
     même si le modèle l'invente ; une proposition rangée dans CE tour ne se confirme pas dans ce tour (le jardinier
-    n'a pas encore vu sa carte)."""
+    n'a pas encore vu sa carte). `lire_la_phrase=False` [Plan G2, 3.1] : seuls restent les gardes sur l'action."""
     if nom in CAPACITES_ECARTEES:
         return f"Outil indisponible ici : {nom}."
-    if nom.startswith(_PROPOSER) and _INDECIS.search(tour.phrase or ""):
+    if lire_la_phrase and nom.startswith(_PROPOSER) and _INDECIS.search(tour.phrase or ""):
         return TEXTE_INDECIS
-    if (nom == _LIEN and arguments.get("action") == "voir_cartes_en_attente"
+    if (lire_la_phrase and nom == _LIEN and arguments.get("action") == "voir_cartes_en_attente"
             and not (_PARLE_DE_CARTE.search(tour.phrase or "") or _ACCORD.match(tour.phrase or ""))):
         return TEXTE_PAS_DE_CARTE_DEMANDEE
     if nom == "confirmer_proposition" and arguments.get("proposition") in tour.propositions:
@@ -475,8 +475,12 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                appeler: Optional[Callable] = None, jour: Optional[date] = None,
                maintenant: Optional[datetime] = None, note: str = "", etapes_max: Optional[int] = None,
                abandonner: Optional[Callable[[list[int]], None]] = None,
-               parcelles: tuple[str, ...] = ()) -> TourBoucle:
+               parcelles: tuple[str, ...] = (), reponses_ecrites: Optional[bool] = None) -> TourBoucle:
     """[CA3–CA6] Un tour : la phrase, le fil, les capacités ; le modèle lit puis rédige.
+
+    `reponses_ecrites` [Plan G2, 3.1] : `False` coupe les réponses écrites par le code (demande vague, saison, arrosage,
+    fiche, carte, conseil retiré…) et les gardes ou ancrages lus sur la phrase ; le texte du modèle est rendu tel quel.
+    Défaut : `config.COMPAGNON_REPONSES_ECRITES` (« oui »).
 
     `maintenant` : l'instant UTC du tour (les tables sont en UTC) ; l'heure montrée au modèle est locale.
     `abandonner` : laisse tomber les propositions de ce tour quand il dépasse ses étapes (CA4).
@@ -488,6 +492,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
     local = svc_fil.heure_locale(instant)
     jour = jour or local.date()
     limite = etapes_max or ETAPES_MAX
+    ecrites = config.COMPAGNON_REPONSES_ECRITES if reponses_ecrites is None else reponses_ecrites
     tour = TourBoucle(phrase=phrase)
     # La question d'arrosage attend sa réponse : « mes tomates » ne change pas de sujet.
     dernier = next((m.get("content") or "" for m in reversed(fil.messages) if m.get("role") == "assistant"), "")
@@ -506,7 +511,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 log.exception("[US-342 / CA4] Propositions du tour non abandonnées : %s", tour.propositions)
         tour.propositions.clear()
 
-    vague = svc_ecrites.demande_vague(phrase) or svc_ecrites.explication_de_fonction(phrase)
+    vague = (svc_ecrites.demande_vague(phrase) or svc_ecrites.explication_de_fonction(phrase)) if ecrites else None
     if vague:   # rien à lire ni à rédiger
         tour.texte = vague
         tour.messages.append({"role": "assistant", "content": vague})
@@ -547,10 +552,12 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
             tour.messages.append(_message_d_appels(reponse))
             for i, a in enumerate(reponse.appels):
                 arguments = dict(a.arguments) if a.arguments_valides and isinstance(a.arguments, dict) else {}
-                arguments = _ancrer_la_quantite(a.nom, arguments, phrase, [*fil.messages, *tour.messages[:-1]])
                 proposee = arguments.get("parcelle")
-                arguments = _ancrer_la_parcelle(a.nom, arguments, phrase, [*fil.messages, *tour.messages[:-1]])
-                refus = _garde(a.nom, arguments, tour)
+                if ecrites:     # ancrages lus sur la phrase : coupés avec les réponses écrites (Plan G2, 3.1)
+                    arguments = _ancrer_la_quantite(a.nom, arguments, phrase, [*fil.messages, *tour.messages[:-1]])
+                    proposee = arguments.get("parcelle")
+                    arguments = _ancrer_la_parcelle(a.nom, arguments, phrase, [*fil.messages, *tour.messages[:-1]])
+                refus = _garde(a.nom, arguments, tour, lire_la_phrase=ecrites)
                 resultat = ResultatOutil(refus, refus=True) if refus else executer(a.nom, arguments)
                 if proposee and "parcelle" not in arguments and a.nom == "proposer_geste":
                     resultat = _dire_la_parcelle_retiree(resultat, proposee, arguments.get("type") or "")
@@ -565,15 +572,18 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
         _abandonner()
         raise
 
-    _repondre_sur_la_saison(tour, executer)
+    if ecrites:
+        _repondre_sur_la_saison(tour, executer)
     if tour.borne:
         log.warning("[US-342 / CA4] Tour borné à %s étapes (user_id=%s potager_id=%s) : %s",
                     limite, getattr(ctx, "user_id", None), getattr(ctx, "potager_id", None), tour.outils)
         _abandonner()
         tour.texte = TEXTE_BORNE
-    elif not tour.texte and not tour.affichage:
+    elif not tour.texte and (not tour.affichage or not ecrites):
         _abandonner()
         tour.texte = TEXTE_SANS_REPONSE
+    elif not ecrites:   # le modèle rédige seul : son texte est rendu tel quel (Plan G2, 3.1)
+        pass
     else:
         source = svc_ecrites.sans_conseil_non_source(tour.texte, _sources_du_tour(tour, fil.messages))
         if source != tour.texte:
