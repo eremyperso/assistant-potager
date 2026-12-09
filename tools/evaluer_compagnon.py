@@ -55,7 +55,8 @@ LIGNE_DE_BASE = DOSSIER_EPIC / "RAPPORT_LIGNE_DE_BASE_COMPAGNON.md"
 MODELE_PAR_DEFAUT = "mistral/mistral-small-2603"
 #: USD par million de jetons (entrée, sortie). Small 4 : grille du 01/11/2026 (`evaluer_dialogues`). Large 3 : tarif
 #: public de Mistral, À CONFIRMER — c'est une estimation, pas une facture.
-TARIFS = {"mistral/mistral-small-2603": (0.15, 0.60), "mistral/mistral-large-2512": (0.50, 1.50)}
+TARIFS = {"mistral/mistral-small-2603": (0.15, 0.60), "mistral/mistral-large-2512": (0.50, 1.50),
+          "mistral/mistral-large-4-0": (0.70, 2.10)}  # Large 4 : grille Mistral relevée le 09/12/2026
 
 #: Estimations du volume (annoncées avant tout appel, jamais présentées comme mesurées).
 ETAPES_PAR_TOUR = {moteurs.MOTEUR_ACTUEL: 2.0, moteurs.MOTEUR_CAPACITES: 2.5, moteurs.MOTEUR_CLAUDE_MCP: 2.5,

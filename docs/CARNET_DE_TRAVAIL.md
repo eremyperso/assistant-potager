@@ -96,7 +96,11 @@ Règles : aucune règle/regex/réponse écrite déclenchée par une phrase du je
 - [x] 2.7 Exposition des phrases (03/12) : réglée par le remplacement de la série ; rien de la première série n'est écrit dans le dépôt, le carnet ni la mémoire
 - [?] 2.7 avant 6.1 (porteur, sur la nouvelle série) : attendu des phrases qui nommeraient une autre ville que celle du potager figé, fiche de la culture choisie pour I16, format « N°;Code;Phrase »
 - [x] Commit `cdef487` (03/12, branche `refonte-architecture-agent`, non poussé) : tâches 1.1 à 2.6 du plan G2, audit, guide de relecture, plan Excel
-- [x] 3.1 Interrupteur sans réponses écrites ni gardes sur la phrase (dev, fait 06/12, fiche dans `.env.example`) · [~] 3.2 modèle : **Large 3 pour le bras C** (décision porteur 06/12) ; budget 40 $ à valider, Sonnet 5.5 en bras D seulement si le gain C < 10 points → [ ] 3.3 branchement (dev, après US-350 `top_p`)
+- [x] 3.1 Interrupteur sans réponses écrites ni gardes sur la phrase (dev, fait 06/12, fiche dans `.env.example`) · [x] 3.2 modèle : **bras C = Mistral Large 4, juge = Large 3** (décision porteur 09/12 ; Large 3 déprécié depuis le 31/10 : risque que le juge disparaisse) ; budget 40 $ au plus validé le 09/12 ; identifiant et tarif officiels de Large 4 à vérifier, Sonnet 5.5 en bras D seulement si le gain C < 10 points → [x] 3.3 branchement (09/12, non commité) : `top_p=1` et contenu en liste dans la passerelle (US-350 CA1-CA3), tarif Large 4 ; dry-run OK, **aucun appel réel à Large 4**
+- [x] Essai réel Large 4 (09/12, accord porteur, `rapports_evaluation/ESSAI_LARGE4_20261209`, f23b707 + non commité) : 3 cas × 3 passages, aucune erreur d'appel ; utile 100 %, aboutit 78 %, p95 15,9 s (seuil 4 s) ; trop peu de cas pour conclure. Potager neuf avec ville créé en test : 42 (utilisateur 53)
+- [ ] Avant 3.4 : créer/vérifier les potagers neuf et multi en base de test ; `MISTRAL_API_KEY_MESURE` n'est que dans `.env.dev` ; commiter pour que la mesure porte un commit propre
+- [ ] Plus tard, US-350 : CA3b (400 journalisé comme tel) et CA4 (coût Large 4 dans le pilotage) non faits
+- [?] `test_us092_ca1` en échec en local : la copie de code sous `rapports_evaluation/AUDIT_G2_20261130/` est auditée
 - [ ] 3.4 Trois versions × 110 cas × 3 passages : dry-run, puis accord → [ ] 3.5 jugement à l'aveugle 120 dialogues (porteur)
 - [ ] 4.1 Décision par la règle fixée d'avance (porteur) → [ ] 5.1/5.2 corrections + relectures → [ ] 6.1/6.2 mesure G2 → [ ] 7.1 calibrage du juge
 
@@ -509,3 +513,9 @@ Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : 
 - 💡 « Que faire ? » : ajouter semis, levées, récoltes prévues, données manquantes
 - 💡 Au déploiement : réingérer le corpus (fiche « enregistrer un geste » modifiée)
 - 💡 Avant livraison : `VERSION` et `PATCH_NOTES.md` pour les correctifs US-342
+
+## 💡 Vélocité de production (mesure du 09/12/2026, lecture Jira)
+
+- 250 US/bugs passés en « Revue en cours » (19/08 → 25/11) : points ↔ durée unitaire faible (Spearman 0,45) ; débit 08/10 → 29/11 : médiane 77 pts/semaine (P20 45, P80 107).
+- Le 12/09, 50 tickets passés en lot sans « En cours » : à exclure des mesures.
+- [?] Porteur : faut-il en faire un outil dans `tools/` ou un tableau de bord ? (scripts encore en dossier temporaire)
