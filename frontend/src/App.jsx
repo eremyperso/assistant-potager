@@ -283,7 +283,7 @@ function AppInner({ intentionAdresse }) {
 
             {/* `relative` : sans parent positionné, un élément absolu du contenu (`sr-only`) s'accroche
                 au document et l'allonge — toute la page se mettait à défiler. */}
-            <main ref={mainRef} onScroll={surDefilement} className="zone-defilement relative min-h-0 flex-1 overflow-y-auto">
+            <main ref={mainRef} onScroll={surDefilement} className="zone-defilement relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-x-none">
               <div className="max-w-[1320px] mx-auto px-4 nav:px-6 pt-4 pb-28 nav:pb-24">
                 <MessageIntention />
                 {/* [US-224 / CA22] Le compte de la file, sur tous les écrans — une
