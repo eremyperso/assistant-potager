@@ -94,7 +94,7 @@ Des plants sont **prêts pour le plan** quand leur mise en terre prévue est att
 **Intention :** diagnostic
 **On parle aussi de :** lot dormant ; lot oublié ; plus de geste depuis longtemps ; clôturer un lot ; 60 jours sans geste ; plants oubliés
 
-Un lot est **dormant** quand il reste des graines à lever ou des plants en pot, qu'aucun geste ne lui a été imputé depuis 60 jours, et que sa mise en terre prévue est dépassée ou inconnue. L'action suggérée est alors « Clôturer », et le lot passe en fin de liste. Un lot dont les plants attendent une mise en terre prévue qui n'est pas encore arrivée n'est jamais dormant, même si vous n'y avez pas touché depuis des mois : il attend, il n'est pas oublié. Un lot épuisé n'est pas dormant non plus. Pour le solder, voir « Clôturer un lot ».
+Un lot est **dormant** quand il reste des graines à lever ou des plants en pot, qu'aucun geste ne lui a été imputé depuis 60 jours, et que sa mise en terre prévue est dépassée ou inconnue. L'action suggérée est alors « Clôturer », et le lot passe en fin de liste. Un lot dont les plants attendent une mise en terre prévue qui n'est pas encore arrivée n'est jamais dormant, même si vous n'y avez pas touché depuis des mois : il attend, il n'est pas oublié. Un lot épuisé n'est pas dormant non plus. Pour le solder, voir « Clôturer un lot ». Quand vous demandez à votre compagnon où en sont vos semis, il termine sa réponse par la liste des lots dormants à mettre à jour, avec un lien pour les ouvrir.
 
 ## Ouvrir la fiche d'un lot et y faire ses gestes
 

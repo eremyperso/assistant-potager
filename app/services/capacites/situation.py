@@ -26,7 +26,8 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.services import situation_culture as svc_situation
-from app.services.capacites.lectures import _api, _appeler, _cle, _date_iso, _enveloppe, _ligne_statistique, _texte, meteo_a_venir
+from app.services.capacites.lectures import (TEXTE_COMPLETER_UNE_CULTURE, _api, _appeler, _cle, _date_iso, _enveloppe,
+                                             _ligne_statistique, _texte, meteo_a_venir)
 from app.services.capacites.registre import AppelCapacite, Capacite, RefusCapacite, enregistrer_capacite
 from database.models import CultureConfig
 from utils.culture_resolve import _meilleure_correspondance, normaliser_culture
@@ -148,6 +149,7 @@ def _situation_culture(db: Session, appel: AppelCapacite) -> dict:
             "culture_dite": dite, "verdict": svc_situation.VERDICT_INCONNUE,
             "texte": f"« {dite} » n'est pas dans le référentiel des cultures : je n'ai ni calendrier ni fiche. "
                      "Je ne donne pas de période au hasard.",
+            "pour_completer": TEXTE_COMPLETER_UNE_CULTURE,
         })
 
     verdict, calendriers = verdict_de_saison(db, appel, culture, quand)

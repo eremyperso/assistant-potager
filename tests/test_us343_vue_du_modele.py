@@ -168,3 +168,21 @@ def test_us342_le_recapitulatif_des_semis_est_celui_du_porteur():
         "Cornichon, lot 3, pépinière, semé le 15/04 : 30 graines\n"
         "repiqués en godet : 5 · levés sur place : 15 · non levés : 10",
     ]
+
+
+def test_us342_les_lots_oublies_sont_rappeles_ensemble():
+    from app.services.lots_pepiniere import lots_a_mettre_a_jour, rappel_de_mise_a_jour
+
+    def lot(numero, culture, jours, dormant=True, **autres):
+        return {"numero_lot": numero, "culture": culture, "cloture": False, **autres, "echeances": {"dormance": {
+            "est_dormant": dormant, "jours_sans_geste": jours, "dernier_geste": "2026-06-02", "seuil_jours": 60}}}
+
+    lots = [lot(4, "poireau", 70), lot(2, "blette", 200), lot(5, "céleri", 3, dormant=False),
+            lot(6, "fenouil", 90, cloture=True)]
+    dormants = lots_a_mettre_a_jour(lots)
+
+    assert [d["numero_lot"] for d in dormants] == [2, 4]
+    texte = rappel_de_mise_a_jour(dormants)
+    assert "- Blette, lot 2 (dernier geste le 02/06)\n- Poireau, lot 4" in texte and "Pépinière" in texte
+    assert rappel_de_mise_a_jour([]) == ""
+    assert "- et 2 autres" in rappel_de_mise_a_jour([lot(n, "navet", 80) for n in range(7)])
