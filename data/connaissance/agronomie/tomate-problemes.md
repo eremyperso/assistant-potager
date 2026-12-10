@@ -72,6 +72,16 @@ De jeunes plants de tomate qui s'allongent démesurément, avec une tige pâle, 
 
 Rapprocher les plants de la lumière la plus vive disponible, en les tournant régulièrement, et abaisser la température si les godets sont posés près d'une source de chaleur. Éclaircir un semis trop serré, et manipuler ces tiges fragiles en les tenant par une feuille plutôt que par la tige.
 
+## Les feuilles de mes tomates jaunissent
+
+**Intention :** diagnostic
+**Organes concernés :** feuille
+**On parle aussi de :** feuilles de tomate jaunes ; tomate qui jaunit ; feuillage jaune ; feuilles du bas qui jaunissent ; feuilles pâles entre les nervures
+
+Quelques feuilles qui jaunissent tout en bas d'un pied qui pousse bien et porte des fruits relèvent le plus souvent d'un vieillissement normal, surtout si elles sont à l'ombre du reste du feuillage. Quand le jaunissement gagne le pied, la cause la plus probable est un arrosage mal réglé, trop d'eau dans un sol qui draine mal ou au contraire un dessèchement. Un manque de nourriture vient ensuite : les vieilles feuilles pâlissent en premier, parfois en gardant des nervures vertes. Une maladie est moins probable tant qu'il n'y a ni taches ni flétrissement.
+
+Regarder où le jaunissement a commencé, toucher la terre sous la surface et chercher des taches ou des insectes sous les feuilles. Régulariser l'arrosage, pailler, et retirer les feuilles complètement jaunes du bas. Si des taches brunes ou un flétrissement apparaissent, ce n'est plus un simple jaunissement.
+
 ## Sources et licence
 
 - Rédaction interne Assistant Potager. Texte écrit de zéro pour ce corpus, sans reproduction de contenu tiers.

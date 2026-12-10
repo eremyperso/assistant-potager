@@ -219,6 +219,32 @@ def _voir_pepiniere(db: Session, appel: AppelCapacite) -> dict:
     return _enveloppe(donnees)
 
 
+_NATURE_DU_STOCK = {
+    ("semis", True): "semées en pleine terre (ce ne sont plus des graines en réserve)",
+    ("pep", True): "semées en pépinière (ce ne sont plus des graines en réserve)",
+    ("semis", False): "semés en pleine terre",
+    ("pep", False): "en pépinière",
+    ("potager", False): "au potager",
+}
+
+
+def stock_en_clair(varietes: list[dict]) -> list[str]:
+    """Chaque stock dit avec sa nature : « radis : 8 graines » se lisait comme des graines restant à semer."""
+    lignes = []
+    for v in varietes:
+        quantite = v.get("stock_actuel") or 0
+        if quantite <= 0:
+            continue
+        unite = v.get("unite") or "plants"
+        variete = v.get("variete")
+        nom = v.get("culture") or ""
+        if variete and variete != "Variété non précisée":
+            nom = f"{nom} {variete}"
+        nature = _NATURE_DU_STOCK.get((v.get("etat"), unite == "graines"), "")
+        lignes.append(f"{nom} : {quantite:g} {unite} {nature}".strip())
+    return lignes
+
+
 # ── 3. voir_stock ─────────────────────────────────────────────────────────────
 def _voir_stock(db: Session, appel: AppelCapacite) -> dict:
     """[CA1, CA2, CA3] Graines et plants par variété — l'écran Stocks de la PWA."""
@@ -229,6 +255,9 @@ def _voir_stock(db: Session, appel: AppelCapacite) -> dict:
         varietes = [v for v in varietes if culture in _cle(v.get("culture"))]
     donnees = {
         "date": stock["date_ref_effective"], "total_varietes": len(varietes),
+        # Avant le détail : un résultat trop long est coupé par la fin.
+        "en_clair": stock_en_clair(varietes),
+        "a_dire": "Donne toutes les lignes de `en_clair`, une par culture, sans en changer la nature.",
         "varietes": varietes[:VARIETES_MAX],
     }
     if len(varietes) > VARIETES_MAX:
@@ -610,7 +639,8 @@ def _voir_echeances(db: Session, appel: AppelCapacite) -> dict:
         "date": pepiniere["date_ref_effective"],
         "pepiniere_resume": pepiniere["resume"],
         "lots_a_traiter": [
-            {"lot": lot.get("numero") or lot.get("lot_id"), "culture": lot.get("culture"),
+            # Le numéro que lit le jardinier ; l'identifiant technique (« semis-745 ») lui était montré.
+            {"lot": lot.get("numero_lot") or lot.get("lot_id"), "culture": lot.get("culture"),
              "variete": lot.get("variete"), "action": lot["action_suggeree"],
              "echeances": lot.get("echeances")}
             for lot in a_faire[:ECHEANCES_MAX]

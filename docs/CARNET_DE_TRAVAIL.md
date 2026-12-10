@@ -116,6 +116,10 @@ Règles : aucune règle/regex/réponse écrite déclenchée par une phrase du je
 - [ ] Plus tard : même logique pour les semis en pleine terre et les récoltes dépassées ; US-362 (dormants absents du Parcours) rendrait le rappel visible hors du compagnon
 - 💡 À vérifier à l'écran : liens sous la réponse du compagnon ; les dormants figurent-ils dans « À faire » du tableau de bord ?
 - [ ] 5.1 suite : causes sourcées des feuilles qui jaunissent (B18), stock rendu partiellement (B16), B21
+- [x] 5.1 lot 1 commité d7048ee (10/12, non poussé)
+- [x] Accord porteur 10/12 : mesure ciblée des lots 1 et 2 + contrôle (B01-B04, B09, B10, B16, B18, B20, B21, B24, B27 : 73 cas × 3) ≈ 1,85 $, volume 2080
+- [x] 5.1 lot 2 (10/12, commité, mesure à venir) : `voir_stock` rend `en_clair` (nature de chaque stock) ; « à faire » : numéro de lot au lieu de « semis-745 », « rien à repiquer / endurcir » calculé
+- [x] 5.1 lot 2 : rubrique « Les feuilles de mes tomates jaunissent » (`tomate-problemes.md`) validée par le porteur le 10/12
 - [ ] 3.4 Trois versions × 110 cas × 3 passages : dry-run, puis accord → [ ] 3.5 jugement à l'aveugle 120 dialogues (porteur)
 - [ ] 4.1 Décision par la règle fixée d'avance (porteur) → [ ] 5.1/5.2 corrections + relectures → [ ] 6.1/6.2 mesure G2 → [ ] 7.1 calibrage du juge
 

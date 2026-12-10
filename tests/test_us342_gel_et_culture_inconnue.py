@@ -27,3 +27,22 @@ def test_le_gel_d_aujourd_hui_compte_et_l_horizon_est_borne():
 
 def test_le_moyen_de_completer_une_culture_nomme_la_commande():
     assert "/calendrier" in TEXTE_COMPLETER_UNE_CULTURE
+
+
+def test_le_stock_dit_la_nature_de_ce_qu_il_compte():
+    from app.services.capacites.lectures import stock_en_clair
+
+    lignes = stock_en_clair([
+        {"culture": "navet", "variete": "Variété non précisée", "etat": "semis", "unite": "graines", "stock_actuel": 12},
+        {"culture": "poireau", "variete": "d'hiver", "etat": "pep", "unite": "plants", "stock_actuel": 7},
+        {"culture": "blette", "variete": None, "etat": "potager", "unite": "plants", "stock_actuel": 0},
+    ])
+    assert lignes == ["navet : 12 graines semées en pleine terre (ce ne sont plus des graines en réserve)",
+                      "poireau d'hiver : 7 plants en pépinière"]
+
+
+def test_la_pepiniere_en_bref_dit_aussi_ce_qui_n_est_pas_a_faire():
+    from app.services.capacites.que_faire import pepiniere_en_bref
+
+    assert pepiniere_en_bref({}) == "Pépinière : rien à repiquer, rien à endurcir."
+    assert pepiniere_en_bref({"a_repiquer": {"lots": 2}}) == "Pépinière : 2 lot(s) à repiquer, rien à endurcir."
