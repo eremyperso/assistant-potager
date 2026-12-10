@@ -101,6 +101,21 @@ Règles : aucune règle/regex/réponse écrite déclenchée par une phrase du je
 - [x] Avant 3.4 (09/12) : potagers de test prêts (neuf 37/48, neuf_ville 42/53, multi 41/52, rempli 38/49) ; 110 cas par `jeu.est_g2` ; dry-run : A+B 5,54 $ (volume 6270), C 10,05 $ (3135), total ≈ 15,6 $ ; GO du porteur le 09/12, **mesure lancée à 22:21** (`rapports_evaluation/G2_3_4/`, suivi dans `suivi.txt`, commit a0876c2) ; ne pas modifier le code pendant la mesure. Colonne « Résultat obtenu » ajoutée au plan Excel
 - [ ] Plus tard, US-350 : CA3b (400 journalisé comme tel) et CA4 (coût Large 4 dans le pilotage) non faits
 - [?] `test_us092_ca1` en échec en local : la copie de code sous `rapports_evaluation/AUDIT_G2_20261130/` est auditée
+- [~] 3.4 jouée (09-10/12, `rapports_evaluation/G2_3_4/`, A+B sur a0876c2, C sur 159f01e qui ne touche que le frontend) : 990 dialogues, **mesure invalide** tant qu'il manque des notes (A 76, B 108, C 15, limite de débit du juge) ; latence p95 A 3,8 s, B 3,1 s, C 28,7 s ; rejuger ≈ 2,09 $ (volumes 1318 et 624), accord à demander
+- [?] Latence de C (09/12) : Large 4 raisonne en `high` par défaut (doc Mistral), la passerelle n'envoie pas `reasoning_effort` aux modèles Mistral ; appel médian 5,4 s contre 0,8 s, 190 jetons de sortie contre 35. Piste : bras C' en `low` (≈ 10 $, accord à demander), après les notes de C
+- [~] 3.4 renotée le 10/12 (≈ 2,09 $) puis deux notations réunies (`G2_3_4/*_complet`, `reunir.py`) : reste 32 dialogues sans note (≈ 0,07 $, accord à demander). Bornes basses utile / aboutit : A 81 / 78, B 79 / 76, C 82 / 76
+- [?] Juge instable : sur les dialogues notés deux fois, 3 à 9 % de verdicts différents ; et limite de débit à corriger dans le lanceur (relance après 0,5 s trop courte)
+- [x] Porteur (10/12) : constat jugé sans appel, on n'investit plus dans le choix du modèle ; les 32 notes manquantes ne sont pas demandées
+- [?] 3.5 / 4.1 : confirmer Small 4 version A sans le jugement à l'aveugle des 3 versions (proposé : relire ~30 échecs de A à la place)
+- 💡 Échecs « aboutit » de A (61/317) : B27, B18, B01, B20 en font 33 ; motifs vus : propose de noter une action à venir, réponse recopiée sans synthèse, détails non demandés
+- [x] 4.1 (10/12, porteur : « avançons ») : Small 4 version A gardée ; 3.5 remplacé par la relecture des échecs de A ; plan Excel à jour. 5.1 démarrée
+- [~] 5.1 lot 1 (10/12, non commité, non mesuré, 247 tests ciblés verts) : gel annoncé calculé par `voir_meteo` ; culture inconnue → seul moyen `/calendrier` donné par l'outil et consigne du prompt ajustée
+- [x] 5.1 (10/12, accord du porteur) : consigne ajoutée au prompt, « un geste envisagé n'est pas un geste fait, on ne propose pas de le noter » ; non mesurée
+- [x] 5.1 / B27 tranché (porteur, 10/12) : le lot 3 est un semis en cours (15 levés non repiqués, 10 non levés) ; répondre d'abord « oui, il reste des semis », puis le détail
+- [x] 5.1 « une culture vit », pépinière (GO porteur 10/12, non commité, non mesuré, 495 tests verts) : le bilan des semis se termine par UN rappel listant les lots dormants (60 j, 5 au plus), avec liens vers leur fiche (3 au plus, sinon l'onglet Lots) ; attendu B27 point 2 corrigé (les mesures d'avant ne sont plus comparables sur B27) ; fiche pépinière à jour — réingestion du corpus à faire
+- [ ] Plus tard : même logique pour les semis en pleine terre et les récoltes dépassées ; US-362 (dormants absents du Parcours) rendrait le rappel visible hors du compagnon
+- 💡 À vérifier à l'écran : liens sous la réponse du compagnon ; les dormants figurent-ils dans « À faire » du tableau de bord ?
+- [ ] 5.1 suite : causes sourcées des feuilles qui jaunissent (B18), stock rendu partiellement (B16), B21
 - [ ] 3.4 Trois versions × 110 cas × 3 passages : dry-run, puis accord → [ ] 3.5 jugement à l'aveugle 120 dialogues (porteur)
 - [ ] 4.1 Décision par la règle fixée d'avance (porteur) → [ ] 5.1/5.2 corrections + relectures → [ ] 6.1/6.2 mesure G2 → [ ] 7.1 calibrage du juge
 
@@ -521,3 +536,5 @@ Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : 
 - [?] Porteur : faut-il en faire un outil dans `tools/` ou un tableau de bord ? (scripts encore en dossier temporaire)
 
 - 09/12 Correctif mobile Pépinière (Parcours/Lots) : PagerAimante — colonnes min-w-0, défilement programmé ignoré en route, recalage au redimensionnement. Tests node + build OK ; **non vérifié sur téléphone**, non commité.
+- 10/12 PagerAimante, 2e passe : points suivis en direct pendant le défilement ; un toucher annule l attente d une colonne visée (piste figée à mi-chemin) ; aimantation finie à la main si le navigateur la laisse en route. Build + tests node OK, **non vérifié sur téléphone**, non commité.
+- 10/12 Point 2 (recette porteur KO) : c est <main> (App.jsx) qui défilait en largeur ; overflow-x-hidden posé. **Non vérifié sur téléphone**, non commité.

@@ -1,3 +1,10 @@
+## [v3.149.2] — 2026-12-10
+
+### 🐛 Corrections
+- Corrige sur mobile le décalage latéral de toute la page lors d'un glissement en diagonale (par exemple sur la Pépinière).
+- Corrige le retard des points du Parcours et des Lots, qui suivent maintenant la colonne en direct pendant le défilement.
+- Corrige la zone des colonnes qui pouvait rester figée à mi-chemin quand le doigt interrompait un changement de stade.
+
 ## [v3.149.1] — 2026-12-09
 
 ### 🐛 Corrections
