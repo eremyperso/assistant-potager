@@ -1,3 +1,8 @@
+## [v3.149.3] — 2026-12-10
+
+### 🐛 Corrections
+- Corrige sur iPhone le zoom automatique à la saisie (chat du compagnon, recherche de la Pépinière) qui obligeait à recadrer l'écran.
+
 ## [v3.149.2] — 2026-12-10
 
 ### 🐛 Corrections

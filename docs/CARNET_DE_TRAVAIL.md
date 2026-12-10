@@ -538,3 +538,4 @@ Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : 
 - 09/12 Correctif mobile Pépinière (Parcours/Lots) : PagerAimante — colonnes min-w-0, défilement programmé ignoré en route, recalage au redimensionnement. Tests node + build OK ; **non vérifié sur téléphone**, non commité.
 - 10/12 PagerAimante, 2e passe : points suivis en direct pendant le défilement ; un toucher annule l attente d une colonne visée (piste figée à mi-chemin) ; aimantation finie à la main si le navigateur la laisse en route. Build + tests node OK, **non vérifié sur téléphone**, non commité.
 - 10/12 Point 2 (recette porteur KO) : c est <main> (App.jsx) qui défilait en largeur ; overflow-x-hidden posé. **Non vérifié sur téléphone**, non commité.
+- 10/12 iPhone (recette dev v3.149.2) : zoom Safari à la saisie (recherche Pépinière, compagnon) → champs forcés à 16 px sur iOS (index.css). Build OK, **à vérifier sur iPhone après déploiement**, v3.149.3.

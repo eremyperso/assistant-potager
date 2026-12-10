@@ -628,3 +628,9 @@
 @keyframes feuille-monte { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
 .feuille { animation: feuille-monte .2s ease; }
 @media (prefers-reduced-motion: reduce) { .feuille { animation: none; } }
+
+/* iOS Safari zoome sur tout champ dont le texte fait moins de 16 px, et ne dézoome pas ensuite.
+   Hors @layer et en !important pour passer devant les classes de taille. iOS seulement. */
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select, [contenteditable='true'] { font-size: 16px !important; }
+}
