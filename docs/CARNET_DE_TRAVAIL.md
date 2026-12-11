@@ -41,11 +41,19 @@ Dernière mise à jour : **10/12/2026**.
 - [x] QA (10/12) : GO avec réserves. 20 tests Python + 18 tests front ; front 1249/1252 ; suite Python 9399 verts, 23 rouges dont 22 déjà à HEAD (5292a7e) et 1 dû au dossier local ignoré `rapports_evaluation/AUDIT_G2_20261130/code` (audit US-092).
 - [x] PATCH_NOTES + VERSION v3.150.0 ; PIA-348 en « Revue en cours ».
 - [x] Commit sur accord du porteur (11/12).
+- [x] Défaut vu par le porteur (11/12), calendrier au 1er sept. : clôture datée du jour donc invisible, et nouveau geste préparable sur un lot clôturé. Corrigé (v3.150.1, non commité) : date de l'écran, fiche lue à la même date, refus sur lot clos ; 9 cas de test ajoutés ; suite 9417 verts, 23 rouges.
+- [ ] Porteur : revalider à l'écran ; abandonner les clôtures en attente et vérifier au journal la clôture du lot 9 datée du jour de l'essai (la supprimer pour la refaire au 1er sept.).
+- [?] Bot Telegram : une perte ou un repiquage dicté sur un lot clôturé n'a pas été vérifié.
 - [ ] Corpus : réingéré tout seul au déploiement ; pas encore sur la base locale (`tools/ingerer_connaissance.py --strict --elaguer`).
 - [?] Libellé : « 1 lot dormant » (maquette) au lieu de « Dormants · 1 » (CA2).
 - [?] Réponse écrite librement à « Où les mettez-vous en terre ? » : passe par le modèle, jamais essayée avec un vrai modèle (aucun appel payant).
 - 💡 Maquette : « j'en garde trois » → 2ᵉ proposition « 2 godets notés perdus » : non automatisée, dépend du modèle.
 - [?] Vu en passant, non vérifié : `filtreLots` absent de `INTENTIONS.pepiniere`, le bouton « Voir les lots » du Mot de Gaston perdrait son filtre.
+
+## « corriger cloture patisson » sur Telegram (11/12)
+
+- [x] Plantage `_find_candidates` quand le modèle répond `null` : corrigé, test ciblé vert (15 passés), non commité.
+- [?] L'agent répond « Je vais corriger la cloture du lot pâtisson » sans aucun appel d'outil : rien n'est fait. Corriger ou annuler une clôture de lot depuis la conversation, est-ce prévu ? (non vérifié ; touche aux écritures, hors G2)
 
 ## Défauts vus en dev après déploiement (29/11)
 
@@ -136,6 +144,10 @@ Règles : aucune règle/regex/réponse écrite déclenchée par une phrase du je
 - [x] Rejugé 10/12 (`lots_1_2_rejuge`, 2 notes reprises du 1er jugement) : cas retouchés utile 77,7→87,8 %, aboutit 69,1→86,7 % ; projection sur le périmètre complet : utile 90 %, aboutit 90 % (à confirmer par une mesure complète)
 - [x] Écriture sûre (accord porteur 11/12, mesuré 11/12, `G2_5_1/cartes`, commité) : `proposer_geste` du compagnon exige `deja_fait` (MCP inchangé) ; après un « oui », seuls les nombres d'une question comptent (cause du « 1 plant » : le « une » d'une phrase du compagnon) → écriture sûre 13 → 1 échec (hors B04-F7), gestes faits : carte 36/36, aboutit 16→18/36, utile envies 107→104/117 ; 2 notes manquantes sur 312
 - [ ] Restent faibles : B16 stock (utile 8/15), B21 utile en baisse (13→10/15) ; contrôle B09/B10 : carte préparée 36/36, mais parcelle oubliée ou quantité « 1 » inventée (aboutit 16/36, hors périmètre G2)
+- [x] 5.1 hors-sujet (11/12, non commité, non mesuré) : le « 76 » venait de 2 dialogues récitant le calendrier ; `que_semer_ce_mois`, mois vide → prochaine ouverture seule, suite renvoyée à l'onglet Semer
+- [?] Hors-sujet : à « quelque chose de nouveau » (B20-F5), proposer des cultures compte comme hors-sujet — attendu à revoir par le porteur ?
+- [~] 5.2 : 20 dialogues à relire dans `EPIC 20…/RELECTURE_20_DIALOGUES_G2.md` (porteur) ; B16 et B21 non retouchés avant son avis ; dernière carte à tort (1/153) laissée
+- [?] Mesure complète 110 cas × 3 ≈ 2,81 $, volume 3135 : accord attendu ; les 40 phrases sont chez le porteur (11/12), à ne pas déposer avant la mesure finale
 - [ ] 3.4 Trois versions × 110 cas × 3 passages : dry-run, puis accord → [ ] 3.5 jugement à l'aveugle 120 dialogues (porteur)
 - [ ] 4.1 Décision par la règle fixée d'avance (porteur) → [ ] 5.1/5.2 corrections + relectures → [ ] 6.1/6.2 mesure G2 → [ ] 7.1 calibrage du juge
 
@@ -542,6 +554,17 @@ Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : 
 ---
 
 ## Pense-bêtes (plus tard)
+
+- [~] Impeccable (11/12) : installé dans `.claude/skills/impeccable/`, `PRODUCT.md` écrit (`init`), non commité
+- [x] 11/12 : intention du porteur ajoutée (voix + Gaston au centre, carnet lisible d'un coup d'œil, fiches à la demande)
+- [x] 11/12 critique du Plan mobile : 22/40, 17 défauts (2 P0 : culture sous la ligne de flottaison, pas de Noter sur place) → `.impeccable/critique/` ; aperçu `_PlanDessusPreview.jsx` réparé (CoquilleProvider manquant), non commité
+- [?] Contraste `txt3` confirmé à 2,8-3,1:1 sur 29 textes du Plan
+- [x] Décisions du porteur (11/12) : « ma parcelle d'abord » (parcelle courante en grand, nommée, dû + Noter ; plan entier en petit pour changer) ; toucher un rang → fiche du rang avec Noter bien visible ; portée = 2 P0 + 5 P1
+- [~] Plan mobile : brief `shape` (11/12) en attente de confirmation : parcelle courante = 1re avec du dû sur le chemin (sinon dernière touchée), fiche du rang en panneau du bas avec Noter, liste « Dans l'ordre du chemin » remplacée par mini-plan + précédente/suivante ; 3 esquisses (A bandeau, B pouce, C pages + fiche du rang) dans le scratchpad `esquisses_plan/index.html`, choix attendu ; puis contraste `txt3`/orange (`audit`)
+- 💡 US à créer : « fiche à la demande » par Gaston (tuto, sachet de semis, recommandations, comment faire) ; vérifier ce que le corpus et le référentiel couvrent déjà
+- [x] `DESIGN.md` + `.impeccable/design.json` écrits (11/12, direction « l'étiquette de jardin »), à relire, non commités
+- [?] Contraste : `--txt3` #8A9880 sur blanc ≈ 3:1, sous le AA visé par `PRODUCT.md` (à confirmer par `/impeccable audit`)
+- 💡 `index.html` charge la police Inter, absente de la pile `sans` de Tailwind : chargement peut-être inutile
 
 - 💡 Essayer un modèle plus fort sur quelques besoins, **après** le classement des causes
 - 💡 Quantité déduite de la longueur des rangs (attente du porteur, relecture du 23/11)

@@ -204,6 +204,9 @@ def habitudes_de_saison(evenements: list[dict], quand: date) -> list[dict]:
     return lignes[:HABITUDES_MAX]
 
 
+TEXTE_SUITE_DANS_LA_PEPINIERE = "La suite du calendrier se voit dans la Pépinière, onglet Semer."
+
+
 def _liste(noms: list[str]) -> str:
     return ", ".join(noms[:8]) + (" …" if len(noms) > 8 else "")
 
@@ -235,8 +238,11 @@ def _que_semer_ce_mois(db: Session, appel: AppelCapacite) -> dict:
     donnees.update({"a_semer_pleine_terre": en_terre, "suite_du_calendrier": suite})
     rien_en_pepiniere = not (donnees["a_semer"] or donnees["a_semer_sans_graines"])
     if rien_en_pepiniere and not en_terre:
+        # [Plan G2, 5.1] La prochaine ouverture seulement : avec six mois sous les yeux, le modèle récitait tout.
+        donnees["suite_du_calendrier"] = suite[:1]
         donnees["texte"] = ("Aucun semis ce mois-ci, ni en pépinière ni en pleine terre. "
-                            + _texte_de_la_suite(suite)).strip()
+                            + _texte_de_la_suite(suite[:1])
+                            + (f" {TEXTE_SUITE_DANS_LA_PEPINIERE}" if len(suite) > 1 else "")).strip()
     elif rien_en_pepiniere:
         donnees["texte"] = f"Rien à semer en pépinière ce mois-ci. En pleine terre : {_liste(en_terre)}."
     elif en_terre:
