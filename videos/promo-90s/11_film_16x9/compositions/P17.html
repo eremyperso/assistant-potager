@@ -30,7 +30,7 @@
 
 [data-composition-id="P17"]{background:#fff}
 </style>
-<div data-composition-id="P17" id="P17" data-width="1920" data-height="1080" data-duration="6.0">
+<div data-composition-id="P17" id="P17" data-width="1920" data-height="1080" data-duration="5.84">
 
 <div class="abs titre" id="P17-ti" style="left:110px;top:150px;width:520px;font-size:76px"><span class="mot">À </span><span class="mot">plusieurs, </span><span class="mot">un </span><span class="mot">seul </span><span class="mot pk">carnet</span></div>
 <div class="tel" id="P17-tel" style="left:640px;top:60px;width:440px;height:960px;border-radius:66px"><div class="ecr" style="border-radius:54px"><div class="ilot"></div><img src="assets/cap/09_membres.png" style="width:100%;display:block"></div></div>
@@ -38,7 +38,7 @@
 <div class="abs carte inv" id="P17-inv"><div class="crop" style="width:499px;height:434px;background-image:url(assets/cap/19_invitation_code.png);background-size:682px auto;background-position:-93px -598px;position:relative;border-radius:20px"></div></div>
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline();
 
 tl.fromTo('#P17-tel',{y:800,rotation:-6},{y:0,rotation:0,duration:0.9,ease:'expo.out'},0.0);
 tl.fromTo('#P17-ti .mot',{opacity:0,y:50},{opacity:1,y:0,duration:0.45,stagger:0.12,ease:'power3.out'},0.25);
@@ -48,6 +48,9 @@ for(let i=0;i<3;i++){tl.to('#P17-f'+i,{strokeDashoffset:0,duration:0.4,ease:'pow
   tl.fromTo('#P17-r'+i,{opacity:0,x:30,rotation:-4},{opacity:1,x:0,rotation:0,duration:0.4,ease:'back.out(2)'},2.15+i*0.3);}
 tl.to('#P17-tel',{y:-12,duration:2,yoyo:true,repeat:1,ease:'sine.inOut'},1.0);
 
-window.__timelines["P17"] = tl;
+tl.timeScale(1.0274);
+const __racine = gsap.timeline({ paused: true });
+__racine.add(tl, 0);
+window.__timelines["P17"] = __racine;
 </script>
 </template>

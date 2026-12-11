@@ -33,7 +33,7 @@
 
 [data-composition-id="P09"]{background:#5B8F3A}
 </style>
-<div data-composition-id="P09" id="P09" data-width="1920" data-height="1080" data-duration="4.0">
+<div data-composition-id="P09" id="P09" data-width="1920" data-height="1080" data-duration="4.04">
 
 <div class="abs titre" id="P09-ti" style="left:120px;top:90px;color:#fff;font-size:76px"><span class="mot">D'étape </span><span class="mot">en </span><span class="mot">étape, </span><span class="mot pk">sur ton plan</span></div>
 <div class="abs persp9">
@@ -42,7 +42,7 @@
 <div class="abs rang9"><div class="ch9" id="P09-c0"><i style="background:#E7D3A8"></i>Semé</div><div class="ch9" id="P09-c1"><i style="background:#CFE6B0"></i>Levé</div><div class="ch9" id="P09-c2"><i style="background:#B4D98C"></i>Planté</div><div class="ch9" id="P09-c3"><i style="background:#7FB85A"></i>En croissance</div><div class="ch9" id="P09-c4"><i style="background:#F3D65F"></i>En fleur</div><div class="ch9" id="P09-c5"><i style="background:#F0A24A"></i>En récolte</div></div>
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline();
 
 tl.fromTo('#P09-pl',{y:900,rotationX:0,scale:0.8},{y:0,scale:0.92,duration:0.7,ease:'expo.out'},0);
 tl.to('#P09-pl',{rotationX:48,rotationZ:-24,x:80,y:40,scale:0.95,duration:1.0,ease:'power3.inOut'},0.75);
@@ -51,6 +51,9 @@ tl.fromTo('#P09-ti .mot',{opacity:0,y:50},{opacity:1,y:0,duration:0.45,stagger:0
 tl.fromTo('#P09-ti .pk',{backgroundSize:'0% 100%'},{backgroundSize:'100% 100%',color:'#1F4D3A',duration:0.45,ease:'power3.out'},2.2);
 for(let i=0;i<6;i++){tl.fromTo('#P09-c'+i,{opacity:0,x:-80,scale:0.6},{opacity:1,x:0,scale:1,duration:0.45,ease:'back.out(1.8)'},1.25+i*0.17);}
 
-window.__timelines["P09"] = tl;
+tl.timeScale(0.9901);
+const __racine = gsap.timeline({ paused: true });
+__racine.add(tl, 0);
+window.__timelines["P09"] = __racine;
 </script>
 </template>

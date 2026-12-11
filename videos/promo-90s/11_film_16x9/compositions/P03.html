@@ -33,7 +33,7 @@
 
 [data-composition-id="P03"]{background:transparent}
 </style>
-<div data-composition-id="P03" id="P03" data-width="1920" data-height="1080" data-duration="2.4">
+<div data-composition-id="P03" id="P03" data-width="1920" data-height="1080" data-duration="2.09">
 
 <div class="abs rond3" id="P03-in"></div>
 <div class="abs med" id="P03-med"><svg viewBox="0 0 200 200" width="100%" height="100%">
@@ -50,7 +50,7 @@
 <div class="abs sous" id="P03-sous">c'est <b>l'inverse</b></div>
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline();
 
 tl.fromTo('#P03-in',{scale:0},{scale:1,duration:0.45,ease:'power3.inOut'},0);
 tl.set('#P03-med .anneau .tr, #P03-med circle.tr',{opacity:1},0.06);
@@ -69,6 +69,9 @@ tl.fromTo('#P03-sous',{opacity:0,y:20},{opacity:1,y:0,duration:0.4,ease:'power3.
 tl.to('#P03-med',{rotation:8,duration:1.2,ease:'sine.inOut'},1.1);
 
 
-window.__timelines["P03"] = tl;
+tl.timeScale(1.1483);
+const __racine = gsap.timeline({ paused: true });
+__racine.add(tl, 0);
+window.__timelines["P03"] = __racine;
 </script>
 </template>

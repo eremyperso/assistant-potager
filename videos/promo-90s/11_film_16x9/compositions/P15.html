@@ -47,7 +47,7 @@
 
 [data-composition-id="P15"]{background:#fff}
 </style>
-<div data-composition-id="P15" id="P15" data-width="1920" data-height="1080" data-duration="5.6">
+<div data-composition-id="P15" id="P15" data-width="1920" data-height="1080" data-duration="6.56">
 
 <div class="abs titre" id="P15-t1" style="left:0;right:0;top:130px;text-align:center;font-size:76px"><span class="mot">Ton </span><span class="mot pk">assistant IA</span><span class="mot"> ?</span></div>
 <div class="lg" id="P15-l0" style="left:430px;top:430px"><img src="assets/logos/chatgpt.svg"></div><div class="lg" id="P15-l1" style="left:830px;top:290px"><img src="assets/logos/claude.svg"></div><div class="lg" id="P15-l2" style="left:1230px;top:430px"><img src="assets/logos/mistral.svg"></div>
@@ -71,7 +71,7 @@
 <div class="curseur" id="P15-cur"><svg viewBox="0 0 100 100" width="86" height="86"><path d="M18 12 L84 52 L52 60 L36 88 Z" fill="#1F4D3A" stroke="#1F4D3A" stroke-width="12" stroke-linejoin="round"/></svg></div>
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline();
 
 tl.fromTo('#P15-t1 .mot',{opacity:0,y:50},{opacity:1,y:0,duration:0.45,stagger:0.12,ease:'power3.out'},0.1);
 tl.fromTo('#P15-t1 .pk',{backgroundSize:'0% 100%'},{backgroundSize:'100% 100%',color:'#fff',duration:0.45,ease:'power3.out'},0.7);
@@ -112,6 +112,9 @@ tl.fromTo('#P15-e14',{x:400,y:600,rotation:294,opacity:1,scale:1},{x:493,y:392,r
 tl.fromTo('#P15-e15',{x:400,y:600,rotation:300,opacity:1,scale:1},{x:478,y:466,rotation:460,opacity:0,scale:0.6,duration:0.8,ease:'power3.out',immediateRender:false},4.62);
 tl.fromTo('#P15-e16',{x:400,y:600,rotation:327,opacity:1,scale:1},{x:561,y:495,rotation:487,opacity:0,scale:0.6,duration:0.8,ease:'power3.out',immediateRender:false},4.62);
 tl.fromTo('#P15-e17',{x:400,y:600,rotation:354,opacity:1,scale:1},{x:628,y:576,rotation:514,opacity:0,scale:0.6,duration:0.8,ease:'power3.out',immediateRender:false},4.62);
-window.__timelines["P15"] = tl;
+tl.timeScale(0.8537);
+const __racine = gsap.timeline({ paused: true });
+__racine.add(tl, 0);
+window.__timelines["P15"] = __racine;
 </script>
 </template>

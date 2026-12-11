@@ -29,11 +29,11 @@
 
 [data-composition-id="P18"]{background:#1F4D3A}
 </style>
-<div data-composition-id="P18" id="P18" data-width="1920" data-height="1080" data-duration="5.8">
+<div data-composition-id="P18" id="P18" data-width="1920" data-height="1080" data-duration="5.35">
 <div class="abs pan" id="P18-p0" style="background:#1F4D3A;color:#fff"><div class="mt" id="P18-m0"><span style="font-family:Fraunces,serif;font-weight:600">Les bons gestes.</span></div></div><div class="abs pan" id="P18-p1" style="background:#5B8F3A;color:#fff"><div class="mt" id="P18-m1">Désormais,</div></div><div class="abs pan" id="P18-p2" style="background:#CFE6B0;color:#1F4D3A"><div class="mt" id="P18-m2">tu ne jardines</div></div><div class="abs pan" id="P18-p3" style="background:#fff;color:#16210C"><div class="mt" id="P18-m3">plus <span class="pk" id="P18-pk">seul.</span></div></div>
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline();
 
 const T=[0.0,1.8,2.9,3.8];
 for(let i=0;i<4;i++){tl.set('#P18-p'+i,{opacity:1},T[i]); if(i>0) tl.set('#P18-p'+(i-1),{opacity:0},T[i]);
@@ -41,6 +41,9 @@ for(let i=0;i<4;i++){tl.set('#P18-p'+i,{opacity:1},T[i]); if(i>0) tl.set('#P18-p
 tl.fromTo('#P18-pk',{backgroundSize:'0% 100%'},{backgroundSize:'100% 100%',color:'#fff',duration:0.45,ease:'power3.out'},4.25);
 tl.to('#P18-m3',{scale:1.05,duration:0.9,ease:'sine.out'},4.3);
 
-window.__timelines["P18"] = tl;
+tl.timeScale(1.0841);
+const __racine = gsap.timeline({ paused: true });
+__racine.add(tl, 0);
+window.__timelines["P18"] = __racine;
 </script>
 </template>
