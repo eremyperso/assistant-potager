@@ -50,7 +50,8 @@ export const INTENTIONS = Object.freeze({
   // [US-334] `editeur=oui` : le plan s'ouvre sur l'éditeur (sortie de l'assistant « Premier potager »). Lecture seule : l'éditeur n'écrit qu'à « Enregistrer ».
   'plan-vue': Object.freeze({ parcelle: ENTIER, editeur: OUI }),
   cultures: Object.freeze({ culture: TEXTE }),
-  pepiniere: Object.freeze({ onglet: TEXTE, emplacement: TEXTE, lot: TEXTE }),
+  // [US-362] `dormant` : le lot dormant à montrer dans le Parcours (« Voir le lot » du Mot de Gaston).
+  pepiniere: Object.freeze({ onglet: TEXTE, emplacement: TEXTE, lot: TEXTE, dormant: TEXTE }),
   // [US-232 / CA8] « Tout voir » ouvre le Journal filtré sur UNE parcelle et sur
   // les gestes de sol. `gestes` transporte la liste de `type_action` telle que
   // le serveur l'a servie (`GET /plan` → `gestes_sol`) : le Journal ne la

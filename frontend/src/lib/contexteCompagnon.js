@@ -57,6 +57,8 @@ export function normaliserSujet(s) {
     texte: s.texte || '',
     emoji: s.emoji ?? (s.culture ? symboleDeCulture(s.culture, s.variete || '') : ''),
     varietes: Array.isArray(s.varietes) ? s.varietes.filter(Boolean) : [],
+    // [US-362] « Mettre en terre » un lot dormant : de quoi ouvrir Gaston sur la question « Où ? ».
+    ...(s.miseEnTerre ? { miseEnTerre: s.miseEnTerre } : {}),
   }
 }
 

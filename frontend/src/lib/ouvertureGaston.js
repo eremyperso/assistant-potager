@@ -15,6 +15,7 @@ import { avecArticle } from './pepiniereSocle.js'
 import { libelleEtape } from './etapes.js'
 import { normaliserContexte, normaliserSujet, SUJET } from './contexteCompagnon.js'
 import { RACCOURCI, SORTE } from './noter.js'
+import { phraseMiseEnTerre } from './dormants.js'   // [US-362]
 
 // ── Les phrases d'ouverture (CA2) ───────────────────────────────────────────────────────────────────
 export const PHRASE_SANS_CONTEXTE = 'Je vous écoute : une récolte, un semis, une observation, ou une culture à ajouter…'
@@ -79,6 +80,7 @@ export function phraseOuverture({ contexte = null, sujet = null, champ = null } 
   const s = normaliserSujet(sujet)
   const c = normaliserContexte(contexte)
   if (s?.type === SUJET.AJOUT) return PHRASE_AJOUT
+  if (s?.miseEnTerre) return phraseMiseEnTerre(s)   // [US-362]
   if (champ) {
     // Une phrase pré-écrite : le jardinier l'envoie lui-même.
     if (s?.type === SUJET.CATALOGUE) return `Vous voulez ajouter ${avecArticle(s.culture)} à votre potager. ${PHRASE_A_ENVOYER}`

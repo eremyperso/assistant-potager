@@ -11,6 +11,9 @@
 // bloc `parcours` de `GET /pepiniere/lots`, mis en forme par `lib/parcours.js` et `lib/pepiniereSocle.js`.
 // Le dessin se met en page par la structure de page (`bureau`, US-353 / D7) ; chaque carte, par son
 // conteneur.
+//
+// [US-362] `bandeau` : les lots dormants (`BandeauDormants`), posés au-dessus du kanban. Le serveur les
+// retire des colonnes : ils ne comptent dans aucun total.
 import { Sprout, X } from 'lucide-react'
 import CarteLot from './CarteLot.jsx'
 import PagerAimante from './PagerAimante.jsx'
@@ -34,14 +37,14 @@ function TeteDeColonne({ colonne }) {
 }
 
 export default function OngletParcours({
-  data, etat, setEtat, bureau, alertes, lotSelectionne, onOuvrirLot,
+  data, etat, setEtat, bureau, alertes, lotSelectionne, onOuvrirLot, bandeau = null,
 }) {
   const parcours = data?.parcours ?? {}
   const lotsParId = new Map((data?.lots ?? []).map((l) => [l.lot_id, l]))
   const k = kanban(parcours, { filtre: etat.filtre })
   const colonnes = colonnesParStade(k)
   const choisie = pepiniereChoisie(parcours, etat.filtre)
-  const aucunLot = !(parcours.etiquettes ?? []).length
+  const aucunLot = !(parcours.etiquettes ?? []).length && !(parcours.dormants ?? []).length
 
   const carteDe = (e) => {
     const lot = lotsParId.get(e.lot.id)
@@ -79,6 +82,7 @@ export default function OngletParcours({
     return (
       <div className="@container/parcours flex flex-col gap-3">
         {filtre}
+        {bandeau}
         <PagerAimante
           etiquette="Stades" actif={actif} onChange={(cle) => setEtat({ stade: cle })}
           pages={colonnes.map((c) => ({
@@ -115,8 +119,9 @@ export default function OngletParcours({
   // ── Ordinateur : la matrice emplacement × stade ───────────────────────────────────────────────
   return (
     <section className="@container/parcours flex flex-col gap-3" aria-labelledby="titre-parcours">
-      <h2 id="titre-parcours" className="text-[13px] font-bold text-txt2">Le parcours du plant · emplacement × stade</h2>
       {filtre}
+      {bandeau}
+      <h2 id="titre-parcours" className="text-[13px] font-bold text-txt2">Le parcours du plant · emplacement × stade</h2>
       <div role="table" aria-label="Les lots par emplacement et par stade" className="grid grid-cols-[150px_repeat(4,minmax(0,1fr))] overflow-hidden rounded-[18px] border border-border bg-card shadow-card">
         <div role="columnheader" className="border-b border-border px-3.5 py-3 text-[12.5px] font-bold text-txt">Emplacement</div>
         {colonnes.map((c) => (
