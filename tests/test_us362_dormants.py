@@ -21,6 +21,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from app.services import echeances_lots as svc_echeances
+from app.services import file_gestes as svc_file
 from app.services import gestes_lot_ecran as svc_ecran
 from app.services.compagnon import contexte_ecran as svc_contexte
 from app.services.compagnon import gestes_conversation as svc_gestes_dits
@@ -224,3 +225,69 @@ class TestRoutes:
         with patch.object(svc_ecran, "annuler_geste_du_lot") as annuler:
             assert client.delete("/pepiniere/lots/3/gestes/7").status_code == 204
         assert annuler.call_args.args[2:] == (3, 7)
+
+
+class TestCloturerEtSesConsequences:
+    """Retour du porteur : calendrier placé dans le passé, la clôture restait sans effet à l'écran."""
+
+    PASSE = date.today() - timedelta(days=90)
+
+    def _lu_au(self, db, semis, quand):
+        return next(l for l in calcul_lots_pepiniere(db, quand, potager_id=1) if l["semis_id"] == semis.id)
+
+    def test_cloture_a_la_date_de_l_ecran_est_visible_a_cette_date(self, db):
+        semis = _lot_oublie(db)
+        numero = _lot(db, semis)["numero_lot"]
+        rendu = svc_ecran.cloturer_lot(db, CTX, numero, self.PASSE)
+
+        assert db.get(Evenement, rendu["evenement_id"]).date.date() == self.PASSE
+        for quand in (self.PASSE, None):
+            lot = self._lu_au(db, semis, quand)
+            assert lot["cloture"] is True
+            assert lot["stock_residuel_godet"] == 0
+            assert lot["graines_en_germination"] == 0
+            assert lot["graines_non_soldees"] == 0
+            suite = svc_echeances.echeances_d_un_lot(db, CTX, lot, quand or date.today())
+            assert suite["echeances"]["dormance"]["est_dormant"] is False
+
+    def test_cloture_refusee_avant_un_geste_deja_note(self, db):
+        semis = _lot_oublie(db)
+        numero = _lot(db, semis)["numero_lot"]
+        avant = db.query(Evenement).count()
+        with pytest.raises(svc_ecran.ClotureImpossibleError, match="datée d'avant"):
+            svc_ecran.cloturer_lot(db, CTX, numero, ANCIEN.date())
+        assert db.query(Evenement).count() == avant
+
+    def test_une_seule_cloture_par_lot(self, db):
+        semis = _lot_oublie(db)
+        numero = _lot(db, semis)["numero_lot"]
+        svc_ecran.cloturer_lot(db, CTX, numero)
+        with pytest.raises(svc_ecran.ClotureImpossibleError, match="déjà clôturé"):
+            svc_ecran.cloturer_lot(db, CTX, numero, self.PASSE)
+        assert db.query(Evenement).filter(Evenement.type_action == "cloture_lot").count() == 1
+
+    @pytest.mark.parametrize("action", ["cloture_lot", "plantation", "perte_godet", "mise_en_godet"])
+    def test_aucune_proposition_sur_un_lot_cloture(self, db, action):
+        semis = _lot_oublie(db)
+        numero = _lot(db, semis)["numero_lot"]
+        svc_ecran.cloturer_lot(db, CTX, numero)
+        item = {"action": action, "culture": "cornichon", "numero_lot_cite": numero, "quantite": 1}
+        preparation = svc_gestes_dits.controler(db, CTX, [item], f"geste du lot {numero}")
+        assert not preparation.items
+        assert "déjà clôturé" in preparation.precision
+
+    @pytest.mark.parametrize("action", ["cloture_lot", "plantation", "perte_godet"])
+    def test_aucun_depot_dans_la_file_sur_un_lot_cloture(self, db, action):
+        semis = _lot_oublie(db)
+        svc_ecran.cloturer_lot(db, CTX, _lot(db, semis)["numero_lot"])
+        with pytest.raises(svc_file.LotClotureError):
+            svc_file._controler_geste_de_lot(db, CTX, semis.id, action, None)
+
+    def test_annuler_rouvre_le_lot_cloture_dans_le_passe(self, db):
+        semis = _lot_oublie(db)
+        numero = _lot(db, semis)["numero_lot"]
+        rendu = svc_ecran.cloturer_lot(db, CTX, numero, self.PASSE)
+        svc_ecran.annuler_geste_du_lot(db, CTX, numero, rendu["evenement_id"])
+        lot = self._lu_au(db, semis, self.PASSE)
+        assert lot["cloture"] is False
+        assert lot["stock_residuel_godet"] == 5

@@ -183,6 +183,11 @@ def controler(db, ctx: TenantContext, items: list[dict], texte: str) -> Preparat
             item["variete"] = resolve_variete(db, ctx.potager_id, item["culture"], item["variete"])
 
     preparation = Preparation()
+    # [US-362] Aucune proposition sur un lot clôturé : elle serait refusée à la confirmation.
+    clos = next((i["_lot_clos"] for i in items if i.get("_lot_clos")), None)
+    if clos:
+        preparation.precision = clos
+        return preparation
     valides: list[dict] = []
     for item in items:
         est_valide, raison = validate_parsed_action(item, texte)

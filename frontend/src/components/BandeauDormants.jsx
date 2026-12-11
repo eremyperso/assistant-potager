@@ -33,7 +33,7 @@ export function GestesDormant({ carte, bureau, occupe = false, onMettreEnTerre, 
 }
 
 function CarteDormant({
-  carte, bureau, ecriture, aConfirmer, enEvidence, occupe, erreur,
+  carte, bureau, ecriture, aConfirmer, enEvidence, occupe, erreur, dateGeste,
   onOuvrir, onMettreEnTerre, onCloturer, onRenoncer, onConfirmer,
 }) {
   const ref = useRef(null)
@@ -86,7 +86,7 @@ function CarteDormant({
       <div className="mt-auto">
       {aConfirmer ? (
         <div role="group" aria-label={`Confirmer la clôture du lot ${carte.numero}`} className="mt-1 rounded-[10px] bg-card-alt px-2.5 py-2">
-          <p className="text-[12.5px] font-semibold leading-snug text-txt">{phraseCloture(carte)}</p>
+          <p className="text-[12.5px] font-semibold leading-snug text-txt">{phraseCloture(carte, dateGeste)}</p>
           {erreur && <p role="alert" className="mt-1 text-[12.5px] font-semibold text-red">{erreur}</p>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <button ref={renoncerRef} type="button" disabled={occupe} onClick={onRenoncer}className={`${BOUTON} ${bureau ? 'min-h-[38px]' : 'min-h-[42px]'} ${SECONDAIRE}`}>

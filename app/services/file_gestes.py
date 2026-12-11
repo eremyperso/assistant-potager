@@ -53,6 +53,7 @@ from sqlalchemy.orm import Session
 from app.services.context import TenantContext
 from app.services.permissions import require_potager_non_archive, require_role
 from app.services import contexte_semis as svc_contexte_semis
+from app.services import stock as svc_stock
 from database.db import tenant_scope, SessionLocal
 from database.models import Evenement, Parcelle, Potager, Proposition
 from app.services.compagnon import propositions as svc_propositions
@@ -225,6 +226,14 @@ class GesteDeLotDejaEnAttenteError(Exception):
             "Un geste identique attend déjà pour ce lot dans votre file : "
             "confirmez-le ou retirez-le avant d'en préparer un autre."
         )
+
+
+class LotClotureError(Exception):
+    """[US-362] Plus aucun geste ne se prépare sur un lot clôturé."""
+
+    def __init__(self, numero: Optional[int] = None):
+        ref = f"Le lot {numero}" if numero is not None else "Ce lot"
+        super().__init__(f"{ref} est déjà clôturé : il n'y a plus rien à noter dessus.")
 
 
 class CodeIntrouvableError(Exception):
@@ -519,6 +528,10 @@ def _controler_geste_de_lot(
     2. **Un geste avec nombre** ne dépasse pas le restant du stock qu'il prélève, moins ce
        que les gestes déjà en attente ont réservé.
     """
+    lot = svc_stock.lot_pepiniere_par_semis(db, ctx, lot_id)
+    if lot and lot.get("cloture"):
+        raise LotClotureError(lot.get("numero_lot"))
+
     en_attente = _gestes_de_lot_en_attente(db, ctx.user_id, ctx.potager_id, lot_id, maintenant)
     memes = [it for it in en_attente if it.get("action") == geste]
     if memes and (quantite is None or any(_quantite_du_geste(it) is None for it in memes)):

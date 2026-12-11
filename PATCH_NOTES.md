@@ -1,3 +1,11 @@
+## [v3.150.1] — 2026-12-11
+
+### 🐛 Corrections
+- Corrige la clôture d'un lot dormant quand le calendrier est placé sur une date passée : elle est notée à cette date, et le lot passe bien dans « Terminés » (US-362).
+- Corrige la fiche d'un lot, qui se lit maintenant à la même date que le Parcours (US-362).
+- Empêche de préparer un nouveau geste sur un lot déjà clôturé (US-362).
+- Refuse une clôture datée d'avant le dernier geste noté sur le lot (US-362).
+
 ## [v3.150.0] — 2026-12-10
 
 ### 🚀 Nouveautés

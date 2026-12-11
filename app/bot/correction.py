@@ -134,6 +134,13 @@ JSON brut uniquement."""
         log.error(f"Extraction de critères en échec : {e}")
         criteres = {}
 
+    # Un JSON valide n'est pas forcément un objet : le modèle peut répondre
+    # `null` ou une liste. Sans critères, on ne propose rien plutôt que les
+    # derniers événements toutes cultures confondues.
+    if not isinstance(criteres, dict):
+        log.warning(f"🔎 CRITÈRES RECHERCHE : réponse inexploitable ({criteres!r})")
+        return []
+
     # Normaliser l'action
     if criteres.get("action"):
         criteres["action"] = _normalize_action_search(criteres["action"])

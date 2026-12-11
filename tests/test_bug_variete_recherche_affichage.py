@@ -331,3 +331,9 @@ class TestIssue77RechercheCulturesAccentuees:
         )
         assert any(e.id == 302 for e in results), \
             "L'événement 'courgette' doit être retrouvé"
+
+
+@pytest.mark.parametrize("reponse_modele", [None, [], "rien"])
+def test_reponse_modele_non_objet_ne_propose_rien(reponse_modele):
+    """Le modèle répond un JSON valide qui n'est pas un objet : ni plantage, ni candidat au hasard."""
+    assert _call_find_candidates_with_groq("fin du lot de radis", reponse_modele, None) == []

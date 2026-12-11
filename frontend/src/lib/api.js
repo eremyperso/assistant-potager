@@ -268,9 +268,9 @@ export const api = {
   // `/godets`, qui reste agrégée par culture + variété pour Stocks, Stats et le bot.
   // [US-083 / CA7] potagerId optionnel : consulte un potager archivé (non-actif)
   // [US-209 / CA9, CA11] Un lot par son numéro court, dans le potager consulté (404 si inconnu).
-  pepiniereLot: (numero, potagerId) => get(`/pepiniere/lots/${numero}${qs({ ...(potagerId && { potager_id: potagerId }) })}`),
+  pepiniereLot: (numero, potagerId, dateRef) => get(`/pepiniere/lots/${numero}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-362] Clôture confirmée sur la carte d'un lot dormant, et « Annuler » d'un geste de ce lot.
-  cloturerLot: (numero, potagerId) => post(`/pepiniere/lots/${numero}/cloture${qs({ ...(potagerId && { potager_id: potagerId }) })}`),
+  cloturerLot: (numero, potagerId, dateRef) => post(`/pepiniere/lots/${numero}/cloture${qs({ ...(dateRef && { date_geste: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   annulerGesteLot: (numero, evenementId, potagerId) => del(`/pepiniere/lots/${numero}/gestes/${evenementId}${qs({ ...(potagerId && { potager_id: potagerId }) })}`),
   pepiniereLots: (dateRef, potagerId) => get(`/pepiniere/lots${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-061 CA10] `semisId` / `sansSemisRattache` ciblent le lot ouvert ; sans eux

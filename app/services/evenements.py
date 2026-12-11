@@ -836,6 +836,15 @@ def resoudre_lot_cloture(db: Session, ctx: TenantContext, parsed: dict) -> dict:
         raise ClotureRefuseeError(f"{ref} est déjà clôturé : rien n'est enregistré.")
     if _lot_deplacement_epuise(lot):
         raise ClotureRefuseeError(f"{ref} n'a plus rien en pépinière : rien à clôturer.")
+    # [US-362] Une clôture datée du passé solde ce qui reste : elle ne peut pas précéder
+    # un geste déjà noté sur le lot.
+    quand = str(parsed.get("date") or "")[:10]
+    dernier = str(lot.get("date_dernier_geste") or "")[:10]
+    if quand and dernier and quand < dernier:
+        en_clair = "/".join(reversed(dernier.split("-")))
+        raise ClotureRefuseeError(
+            f"{ref} a un geste noté le {en_clair} : la clôture ne peut pas être datée d'avant. Rien n'est enregistré."
+        )
 
     parsed["origine_graines_id"] = lot["semis_id"]
     parsed["culture"] = lot["culture"]

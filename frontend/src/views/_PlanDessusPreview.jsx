@@ -14,6 +14,7 @@ import { PotagerContextProvider } from '../context/PotagerContext.jsx'
 import { AppContextProvider } from '../context/AppContext.jsx'
 import { NavigationProvider } from '../context/NavigationContext.jsx'
 import { FileGestesProvider } from '../context/FileGestesContext.jsx'
+import { CoquilleProvider } from '../context/CoquilleContext.jsx'
 import { useTheme } from '../hooks/useTheme.js'
 import PlanDessus from './PlanDessus.jsx'
 import { Btn } from '../components/ui'
@@ -246,7 +247,7 @@ export default function PlanDessusPreview() {
               <Btn small kind="soft" onClick={toggle}>Thème {theme === 'dark' ? 'clair' : 'sombre'}</Btn>
             </div>
             {sortie && <p role="status" className="text-[13px] text-txt2">Sortie demandée : {sortie}</p>}
-            <PlanDessus key={cle} refresh={0} />
+            <CoquilleProvider><PlanDessus key={cle} refresh={0} /></CoquilleProvider>
           </div>
           </FileGestesProvider>
           </NavigationProvider>

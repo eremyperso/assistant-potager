@@ -52,8 +52,11 @@ def _lot(db: Session, ctx: TenantContext, numero: int) -> dict:
     return lot
 
 
-def cloturer_lot(db: Session, ctx: TenantContext, numero: int) -> dict:
+def cloturer_lot(db: Session, ctx: TenantContext, numero: int, date_geste: date | None = None) -> dict:
     """[US-362 / CA3, CA6] Clôture le lot `numero`, confirmée sur sa carte.
+
+    `date_geste` est la date à laquelle l'écran lit le potager : la clôture la porte, sinon
+    elle resterait invisible à l'écran. Absente ou à venir : aujourd'hui.
 
     Rend `{evenement_id, numero_lot, godets_soldes, graines_soldees}`. Lève
     `LotIntrouvableError`, `ClotureImpossibleError`, `PermissionInsuffisanteError`
@@ -63,7 +66,7 @@ def cloturer_lot(db: Session, ctx: TenantContext, numero: int) -> dict:
     texte = f"cloture du lot {numero}"
     item = {
         "action": "cloture_lot", "culture": lot.get("culture"), "variete": lot.get("variete"),
-        "numero_lot_cite": numero, "date": date.today().isoformat(), "origine_parsing": "ecran_parcours",
+        "numero_lot_cite": numero, "date": min(date_geste or date.today(), date.today()).isoformat(), "origine_parsing": "ecran_parcours",
     }
     preparation = svc_gestes_dits.controler(db, ctx, [item], texte)
     if not preparation.items:
