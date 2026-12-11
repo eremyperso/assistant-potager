@@ -1,0 +1,600 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T16:11:43.770Z",
+  "title": "Design System: Assistant Potager",
+  "extensions": {
+    "colorMeta": {
+      "vert-potager": {
+        "role": "primary",
+        "displayName": "vert potager",
+        "canonical": "#4A7C22",
+        "tonalRamp": [
+          "#0f1907",
+          "#1e320e",
+          "#2c4a14",
+          "#3b631b",
+          "#4A7C22",
+          "#92b07a",
+          "#c0d1b2",
+          "#e9efe4"
+        ]
+      },
+      "vert-profond": {
+        "role": "primary",
+        "displayName": "vert profond",
+        "canonical": "#2F5416",
+        "tonalRamp": [
+          "#091104",
+          "#132209",
+          "#1c320d",
+          "#264312",
+          "#2F5416",
+          "#829873",
+          "#b6c3ad",
+          "#e6eae3"
+        ]
+      },
+      "vert-tendre": {
+        "role": "primary",
+        "displayName": "vert tendre",
+        "canonical": "#EAF3DE",
+        "tonalRamp": [
+          "#2f312c",
+          "#5e6159",
+          "#8c9285",
+          "#bbc2b2",
+          "#EAF3DE",
+          "#f2f8eb",
+          "#f8fbf3",
+          "#fcfefb"
+        ]
+      },
+      "vert-texte": {
+        "role": "primary",
+        "displayName": "vert texte",
+        "canonical": "#3B6A1B",
+        "tonalRamp": [
+          "#0c1505",
+          "#182a0b",
+          "#234010",
+          "#2f5516",
+          "#3B6A1B",
+          "#89a676",
+          "#bacbaf",
+          "#e7ede4"
+        ]
+      },
+      "fond": {
+        "role": "neutral",
+        "displayName": "fond",
+        "canonical": "#F5F7F1",
+        "tonalRamp": [
+          "#313130",
+          "#626360",
+          "#939491",
+          "#c4c6c1",
+          "#F5F7F1",
+          "#f9faf7",
+          "#fcfcfa",
+          "#fefefd"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "surface",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#333333",
+          "#666666",
+          "#999999",
+          "#cccccc",
+          "#FFFFFF",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "surface-alt": {
+        "role": "neutral",
+        "displayName": "surface alt",
+        "canonical": "#F1F5EB",
+        "tonalRamp": [
+          "#30312f",
+          "#60625e",
+          "#91938d",
+          "#c1c4bc",
+          "#F1F5EB",
+          "#f7f9f3",
+          "#fafcf8",
+          "#fdfefd"
+        ]
+      },
+      "bordure": {
+        "role": "neutral",
+        "displayName": "bordure",
+        "canonical": "#E2E7DA",
+        "tonalRamp": [
+          "#2d2e2c",
+          "#5a5c57",
+          "#888b83",
+          "#b5b9ae",
+          "#E2E7DA",
+          "#eef1e9",
+          "#f5f7f2",
+          "#fcfcfb"
+        ]
+      },
+      "texte": {
+        "role": "neutral",
+        "displayName": "texte",
+        "canonical": "#16210C",
+        "tonalRamp": [
+          "#040702",
+          "#090d05",
+          "#0d1407",
+          "#121a0a",
+          "#16210C",
+          "#737a6d",
+          "#adb1aa",
+          "#e3e4e2"
+        ]
+      },
+      "texte-second": {
+        "role": "neutral",
+        "displayName": "texte second",
+        "canonical": "#5A6B4B",
+        "tonalRamp": [
+          "#12150f",
+          "#242b1e",
+          "#36402d",
+          "#48563c",
+          "#5A6B4B",
+          "#9ca693",
+          "#c5cbc0",
+          "#ebede9"
+        ]
+      },
+      "texte-discret": {
+        "role": "neutral",
+        "displayName": "texte discret",
+        "canonical": "#8A9880",
+        "tonalRamp": [
+          "#1c1e1a",
+          "#373d33",
+          "#535b4d",
+          "#6e7a66",
+          "#8A9880",
+          "#b9c1b3",
+          "#d6dbd3",
+          "#f1f3f0"
+        ]
+      },
+      "etape-seme": {
+        "role": "secondary",
+        "displayName": "etape seme",
+        "canonical": "#E6CFA2",
+        "tonalRamp": [
+          "#2e2920",
+          "#5c5341",
+          "#8a7c61",
+          "#b8a682",
+          "#E6CFA2",
+          "#f0e2c7",
+          "#f6eede",
+          "#fcf9f4"
+        ]
+      },
+      "etape-leve": {
+        "role": "secondary",
+        "displayName": "etape leve",
+        "canonical": "#CDE9A6",
+        "tonalRamp": [
+          "#292f21",
+          "#525d42",
+          "#7b8c64",
+          "#a4ba85",
+          "#CDE9A6",
+          "#e1f2ca",
+          "#eef7e0",
+          "#f9fcf4"
+        ]
+      },
+      "etape-croissance": {
+        "role": "secondary",
+        "displayName": "etape croissance",
+        "canonical": "#86C163",
+        "tonalRamp": [
+          "#1b2714",
+          "#364d28",
+          "#50743b",
+          "#6b9a4f",
+          "#86C163",
+          "#b6daa1",
+          "#d5e9c8",
+          "#f0f8ec"
+        ]
+      },
+      "etape-fleur": {
+        "role": "secondary",
+        "displayName": "etape fleur",
+        "canonical": "#F4D35E",
+        "tonalRamp": [
+          "#312a13",
+          "#625426",
+          "#927f38",
+          "#c3a94b",
+          "#F4D35E",
+          "#f8e59e",
+          "#fbf0c7",
+          "#fefaec"
+        ]
+      },
+      "etape-recolte": {
+        "role": "secondary",
+        "displayName": "etape recolte",
+        "canonical": "#F2A54A",
+        "tonalRamp": [
+          "#30210f",
+          "#61421e",
+          "#91632c",
+          "#c2843b",
+          "#F2A54A",
+          "#f7c992",
+          "#fae0c0",
+          "#fdf4e9"
+        ]
+      },
+      "etape-termine": {
+        "role": "secondary",
+        "displayName": "etape termine",
+        "canonical": "#DADAD2",
+        "tonalRamp": [
+          "#2c2c2a",
+          "#575754",
+          "#83837e",
+          "#aeaea8",
+          "#DADAD2",
+          "#e9e9e4",
+          "#f2f2ef",
+          "#fbfbfa"
+        ]
+      },
+      "etape-encre": {
+        "role": "secondary",
+        "displayName": "etape encre",
+        "canonical": "#2A3A1A",
+        "tonalRamp": [
+          "#080c05",
+          "#11170a",
+          "#192310",
+          "#222e15",
+          "#2A3A1A",
+          "#7f8976",
+          "#b4baaf",
+          "#e5e7e4"
+        ]
+      },
+      "du": {
+        "role": "tertiary",
+        "displayName": "du",
+        "canonical": "#D9822B",
+        "tonalRamp": [
+          "#2b1a09",
+          "#573411",
+          "#824e1a",
+          "#ae6822",
+          "#D9822B",
+          "#e8b480",
+          "#f2d3b5",
+          "#faf0e6"
+        ]
+      },
+      "du-fond": {
+        "role": "tertiary",
+        "displayName": "du fond",
+        "canonical": "#FFF1E2",
+        "tonalRamp": [
+          "#33302d",
+          "#66605a",
+          "#999188",
+          "#ccc1b5",
+          "#FFF1E2",
+          "#fff7ee",
+          "#fffaf5",
+          "#fffdfc"
+        ]
+      },
+      "du-texte": {
+        "role": "tertiary",
+        "displayName": "du texte",
+        "canonical": "#8A3B0B",
+        "tonalRamp": [
+          "#1c0c02",
+          "#371804",
+          "#532307",
+          "#6e2f09",
+          "#8A3B0B",
+          "#b9896d",
+          "#d6baaa",
+          "#f1e7e2"
+        ]
+      },
+      "autre-jour-fond": {
+        "role": "tertiary",
+        "displayName": "autre jour fond",
+        "canonical": "#FFF4DC",
+        "tonalRamp": [
+          "#33312c",
+          "#666258",
+          "#999284",
+          "#ccc3b0",
+          "#FFF4DC",
+          "#fff8ea",
+          "#fffbf3",
+          "#fffefb"
+        ]
+      },
+      "autre-jour-texte": {
+        "role": "tertiary",
+        "displayName": "autre jour texte",
+        "canonical": "#7A4D00",
+        "tonalRamp": [
+          "#180f00",
+          "#311f00",
+          "#492e00",
+          "#623e00",
+          "#7A4D00",
+          "#af9466",
+          "#d0c1a6",
+          "#efeae0"
+        ]
+      },
+      "encre-carnet": {
+        "role": "tertiary",
+        "displayName": "encre carnet",
+        "canonical": "#2B3A63",
+        "tonalRamp": [
+          "#090c14",
+          "#111728",
+          "#1a233b",
+          "#222e4f",
+          "#2B3A63",
+          "#8089a1",
+          "#b5bac8",
+          "#e6e7ec"
+        ]
+      },
+      "papier-carnet": {
+        "role": "tertiary",
+        "displayName": "papier carnet",
+        "canonical": "#FBF8EF",
+        "tonalRamp": [
+          "#323230",
+          "#646360",
+          "#97958f",
+          "#c9c6bf",
+          "#FBF8EF",
+          "#fdfbf5",
+          "#fefdf9",
+          "#fffefd"
+        ]
+      },
+      "pepiniere": {
+        "role": "tertiary",
+        "displayName": "pepiniere",
+        "canonical": "#5B4690",
+        "tonalRamp": [
+          "#120e1d",
+          "#241c3a",
+          "#372a56",
+          "#493873",
+          "#5B4690",
+          "#9d90bc",
+          "#c6bed8",
+          "#ebe9f2"
+        ]
+      },
+      "alerte": {
+        "role": "tertiary",
+        "displayName": "alerte",
+        "canonical": "#AF3A2F",
+        "tonalRamp": [
+          "#230c09",
+          "#461713",
+          "#69231c",
+          "#8c2e26",
+          "#AF3A2F",
+          "#cf8982",
+          "#e3bab6",
+          "#f5e7e6"
+        ]
+      },
+      "information": {
+        "role": "tertiary",
+        "displayName": "information",
+        "canonical": "#2A6E8F",
+        "tonalRamp": [
+          "#08161d",
+          "#112c39",
+          "#194256",
+          "#225872",
+          "#2A6E8F",
+          "#7fa8bc",
+          "#b4ccd8",
+          "#e5eef2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Titre de page",
+        "purpose": "Titre de chaque vue."
+      },
+      "title": {
+        "displayName": "Titre de carte",
+        "purpose": "Titres de cartes et de fiches."
+      },
+      "body": {
+        "displayName": "Corps",
+        "purpose": "Texte courant et contrôles."
+      },
+      "label": {
+        "displayName": "Étiquette",
+        "purpose": "Métadonnées, puces, navigation."
+      },
+      "carnet": {
+        "displayName": "Carnet",
+        "purpose": "Texte dicté ou écrit par le jardinier."
+      }
+    },
+    "shadows": [
+      {
+        "name": "carte",
+        "value": "0 1px 2px rgba(22,33,12,.06), 0 4px 14px rgba(22,33,12,.05)",
+        "purpose": "Cartes."
+      },
+      {
+        "name": "noter",
+        "value": "0 0 0 5px #FFFFFF, 0 8px 18px rgba(47,84,22,.42)",
+        "purpose": "Bouton Noter."
+      },
+      {
+        "name": "menu-montant",
+        "value": "0 -12px 30px rgba(0,0,0,.14)",
+        "purpose": "Menu Plus."
+      }
+    ],
+    "motion": [
+      {
+        "name": "feuille-monte",
+        "value": "0.2s ease",
+        "purpose": "Ouverture de la feuille mobile ; coupée si mouvement réduit."
+      },
+      {
+        "name": "deplier",
+        "value": "0.25s ease",
+        "purpose": "Dépliage d’une fiche."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "nav",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Bouton principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Action principale d’un bloc.",
+      "html": "<button class=\"ds-primary\">Confirmer</button>",
+      "css": ".ds-primary{background:#4A7C22;color:#FFFFFF;border:1px solid #4A7C22;border-radius:10px;padding:10px 16px;font:600 13.5px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}.ds-primary:hover{filter:brightness(.96)}.ds-primary:active{filter:brightness(.92)}.ds-primary:focus-visible{outline:2px solid #4A7C22;outline-offset:2px}"
+    },
+    {
+      "name": "Bouton fantôme",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Action secondaire.",
+      "html": "<button class=\"ds-ghost\">Corriger</button>",
+      "css": ".ds-ghost{background:#FFFFFF;color:#5A6B4B;border:1px solid #E2E7DA;border-radius:10px;padding:10px 16px;font:600 13.5px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}.ds-ghost:hover{filter:brightness(.96)}.ds-ghost:active{filter:brightness(.92)}.ds-ghost:focus-visible{outline:2px solid #4A7C22;outline-offset:2px}"
+    },
+    {
+      "name": "Bouton doux",
+      "kind": "button",
+      "refersTo": "button-soft",
+      "description": "Action d’appoint.",
+      "html": "<button class=\"ds-soft\">Voir les lots</button>",
+      "css": ".ds-soft{background:#EAF3DE;color:#3B6A1B;border:1px solid transparent;border-radius:10px;padding:10px 16px;font:600 13.5px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}.ds-soft:hover{filter:brightness(.96)}.ds-soft:active{filter:brightness(.92)}.ds-soft:focus-visible{outline:2px solid #4A7C22;outline-offset:2px}"
+    },
+    {
+      "name": "Champ",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Saisie avec halo au focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"Rechercher\">",
+      "css": ".ds-input{height:46px;padding:0 12px;border:1px solid #E2E7DA;border-radius:12px;background:#fff;color:#16210C;font:400 14.5px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;outline:0}.ds-input:focus{border-color:#4A7C22;box-shadow:0 0 0 3px #EAF3DE}"
+    },
+    {
+      "name": "Carte",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Conteneur de contenu.",
+      "html": "<div class=\"ds-card\"><b>Planche centrale</b><div>6 rangs</div></div>",
+      "css": ".ds-card{background:#fff;border:1px solid #E2E7DA;border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(22,33,12,.06),0 4px 14px rgba(22,33,12,.05);color:#16210C;font:400 13.5px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}.ds-card b{font:600 17px Lora,Georgia,serif}"
+    },
+    {
+      "name": "Pastille d’étape",
+      "kind": "custom",
+      "refersTo": "pastille-etape",
+      "description": "Étape d’une culture ; point orange si dû.",
+      "html": "<span class=\"ds-pastille\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 20.5h18M12 20.5v-7M12 13.5c0-3-2-5-5-5 0 3 2 5 5 5zM12 13.5c0-3 2-5 5-5 0 3-2 5-5 5z\"/></svg><i></i></span>",
+      "css": ".ds-pastille{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#CDE9A6;color:#2A3A1A}.ds-pastille svg{width:21px;height:21px}.ds-pastille i{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#D9822B;box-shadow:0 0 0 2px #fff}"
+    },
+    {
+      "name": "Note du carnet",
+      "kind": "card",
+      "refersTo": "note-carnet",
+      "description": "Texte du jardinier.",
+      "html": "<div class=\"ds-note\"><small>Dicté · aujourd’hui</small><p>La fève sort de terre.</p></div>",
+      "css": ".ds-note{background:#FBF8EF;border:1px solid #E9E1CB;border-radius:12px;padding:9px 12px 10px}.ds-note small{font:400 11.5px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#5A6B4B}.ds-note p{margin:2px 0 0;font:400 16.5px/1.3 Kalam,cursive;color:#2B3A63}"
+    },
+    {
+      "name": "Noter",
+      "kind": "button",
+      "refersTo": "bouton-noter",
+      "description": "Seule porte vers Gaston.",
+      "html": "<button class=\"ds-noter\" aria-label=\"Noter\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z\"/></svg></button>",
+      "css": ".ds-noter{display:grid;place-items:center;width:62px;height:62px;border:0;border-radius:50%;background:linear-gradient(145deg,#5E9A2E,#2F5416);color:#fff;box-shadow:0 0 0 5px #fff,0 8px 18px rgba(47,84,22,.42)}.ds-noter svg{width:27px;height:27px}.ds-noter:hover{filter:brightness(1.06)}.ds-noter:active{filter:brightness(.92)}.ds-noter:focus-visible{outline:2px solid #4A7C22;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "L’étiquette de jardin",
+    "overview": "**Creative North Star: « L'étiquette de jardin »**\n\nAu potager, une étiquette plantée dans la terre dit en un coup d'œil ce qui pousse là et où il en est. L'interface fait\npareil : chaque culture porte une pastille de couleur et un pictogramme qui donnent son étape, partout au même\nendroit et de la même façon. La couleur sert à repérer, pas à décorer.\n\nL'interface est le carnet du potager : en un coup d'œil, ce qui ne va pas ressort et ce qui va reste calme. Gaston en\nest un acteur central : on le rejoint depuis chaque écran, à la voix d'abord.\n\nAutour des étiquettes, tout reste calme : surfaces claires, bordures fines, une seule couleur d'action (le vert\npotager). Le jardinier lit dehors, au téléphone, en quelques secondes.\n\nL'interface ne doit devenir ni un tableau de bord SaaS froid (cartes de chiffres génériques, gris, graphiques\npartout), ni une application ludique (badges, mascotte envahissante, couleurs criardes), ni un décor rustique\n(textures bois, illustrations, écriture manuscrite partout).",
+    "keyCharacteristics": [
+      "L'étape d'une culture se lit à la couleur **et** au pictogramme.",
+      "Un vert unique pour agir ; les autres teintes ont chacune un sens fixe.",
+      "L'écriture manuscrite appartient au jardinier.",
+      "Presque à plat : bordures fines, ombre très légère.",
+      "Mode clair et mode sombre sur toutes les vues."
+    ],
+    "rules": [
+      {
+        "name": "La règle de l'étiquette",
+        "body": "Une couleur d'étape ne dit que l'étape. Elle ne sert jamais à décorer un bloc, un bouton ou un graphique sans rapport.",
+        "section": "colors"
+      },
+      {
+        "name": "La règle des deux indices",
+        "body": "Aucune information ne repose sur la couleur seule : un pictogramme, une trame ou un mot la double. Les hachures veulent dire « prévu, à confirmer » ; le point orange veut dire « dû ».",
+        "section": "colors"
+      },
+      {
+        "name": "La règle du coup d'œil",
+        "body": "Les signaux (orange dû, rouge) sont réservés à ce qui demande l'attention, placé en tête. Ce qui va bien ne réclame rien. Le test : sans lire une phrase, on trouve ce qui ne va pas.",
+        "section": "colors"
+      },
+      {
+        "name": "La règle du carnet",
+        "body": "Kalam est réservée à ce que le jardinier a dicté ou écrit. Ni le nom de Gaston, ni un titre, ni une date. Le test `frontend/src/lib/kalam.test.js` le surveille.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "**Do** montrer l'étape d'une culture avec la pastille ou la puce d'étape, jamais avec un style local.",
+      "**Do** passer par les variables de `frontend/src/index.css` ; elles portent le mode sombre.",
+      "**Do** viser le contraste WCAG AA et des cibles tactiles confortables : l'écran se lit dehors.",
+      "**Do** doubler tout survol d'un appui long.",
+      "**Do** garder une seule action principale en vert plein par bloc."
+    ],
+    "donts": [
+      "**Don't** utiliser Kalam pour autre chose que le texte du jardinier.",
+      "**Don't** composer un tableau de bord SaaS froid : grille de chiffres génériques, gris, graphiques sans question.",
+      "**Don't** gamifier : pas de badges de récompense, pas de mascotte envahissante, pas de couleurs criardes.",
+      "**Don't** ajouter de décor rustique : textures bois, illustrations de remplissage.",
+      "**Don't** employer les alias `g-*` dans du code neuf.",
+      "**Don't** remplacer une zone vide par un contenu de remplissage."
+    ]
+  }
+}
