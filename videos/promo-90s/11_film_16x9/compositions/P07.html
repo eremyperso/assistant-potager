@@ -35,7 +35,7 @@
 
 [data-composition-id="P07"]{background:#1F4D3A}
 </style>
-<div data-composition-id="P07" id="P07" data-width="1920" data-height="1080" data-duration="3.75">
+<div data-composition-id="P07" id="P07" data-width="1920" data-height="1080" data-duration="3.33">
 
 <div class="abs halo"></div>
 <svg class="abs cercle7" id="P07-c" viewBox="0 0 600 600" width="600" height="600"><circle cx="300" cy="300" r="290" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-dasharray="1300 520" stroke-linecap="round"/></svg>
@@ -43,7 +43,7 @@
 <div class="abs fl7">Du semis au potager</div>
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline();
 
 const ST=[0.15,1.0,1.75,2.75];
 tl.fromTo('#P07-c',{scale:0.6,opacity:0,rotation:-60},{scale:1,opacity:1,rotation:0,duration:0.7,ease:'power3.out'},0);
@@ -63,6 +63,9 @@ for(let s=1;s<4;s++){
 tl.fromTo('#P07-i0',{y:200,opacity:0},{y:0,opacity:1,duration:0.5,ease:'power3.out',immediateRender:false},0.05);
 tl.to('#P07-roue',{scale:1.6,opacity:0,duration:0.35,ease:'power2.in'},3.4);
 
-window.__timelines["P07"] = tl;
+tl.timeScale(1.1261);
+const __racine = gsap.timeline({ paused: true });
+__racine.add(tl, 0);
+window.__timelines["P07"] = __racine;
 </script>
 </template>

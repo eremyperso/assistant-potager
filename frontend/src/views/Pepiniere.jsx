@@ -28,6 +28,11 @@ import FicheLot, { FicheLotInconnu } from '../components/FicheLot.jsx'   // [US-
 import FicheLotCommune from '../components/FicheLotCommune.jsx'   // [US-356 / CA11]
 import FicheCulture from '../components/FicheCulture.jsx'
 import OngletParcours from '../components/OngletParcours.jsx'   // [US-218, US-356]
+import BandeauDormants from '../components/BandeauDormants.jsx'   // [US-362]
+import {
+  dormantsAffiches, carteDormant, definitionDormant, bandeauDeplie, lireRepli, ecrireRepli, sujetMiseEnTerre,
+  toastCloture, EVENEMENT_MISE_EN_TERRE,
+} from '../lib/dormants.js'   // [US-362]
 import OngletSemer from '../components/OngletSemer.jsx'   // [US-356]
 import OngletLots from '../components/OngletLots.jsx'   // [US-242, US-356]
 import { RelectureAuRetourProvider } from '../hooks/useRelectureAuRetour.jsx'
@@ -46,6 +51,10 @@ function fmt(dateStr) {
 }
 
 const pluriel = (n, mot, suffixe = 's') => `${n} ${mot}${n > 1 ? suffixe : ''}`
+
+/** [US-362] Combien de temps « Annuler » reste proposé après une clôture ou une mise en terre. */
+const DUREE_TOAST_MS = 10_000
+const stockage = () => (typeof window !== 'undefined' ? window.localStorage : null)
 
 // ── Panneau de détail : cycle de vie du lot ───────────────────────────────────
 
@@ -305,6 +314,14 @@ export default function Pepiniere({ refresh }) {
   const [toutes, setToutes] = useState(false)
   const [numeroInconnu, setNumeroInconnu] = useState(null)
   const [cultureOuverte, setCultureOuverte] = useState(null)
+  // [US-362] Les dormants : le repli du bandeau (par potager), la carte mise en évidence, celle dont on
+  // confirme la clôture, et ce qui peut encore s'annuler.
+  const [repli, setRepli] = useState(() => lireRepli(stockage(), potagerId))
+  const [enEvidence, setEnEvidence] = useState(null)
+  const [aCloturer, setACloturer] = useState(null)
+  const [envoi, setEnvoi] = useState(false)
+  const [erreurCloture, setErreurCloture] = useState(null)
+  const [toast, setToast] = useState(null)
   // [US-195 / CA2] Une étiquette scannée ou un lien partagé ouvrent CE lot (`/?vue=pepiniere&lot=128`).
   // [US-356 / CA1] `onglet` (parcours, semer, lots), `emplacement` et `filtreLots` viennent du Plan
   // (US-201 / I5) et du mot de Gaston. [RT12] L'état exact de l'écran est rendu tel quel au retour.
@@ -312,6 +329,7 @@ export default function Pepiniere({ refresh }) {
     q: '', onglet: 'parcours', filtre: null, stade: null, filtreLots: 'en_cours',
   })
   const intention = useIntention('pepiniere', (i) => {
+    if (i?.dormant) { voirDormant(i.dormant); return }   // [US-362] « Voir le lot »
     const onglet = ongletDeLIntention(i)
     if (onglet || i?.emplacement || i?.filtreLots) {
       setEtat({
@@ -343,8 +361,79 @@ export default function Pepiniere({ refresh }) {
     } catch { /* la fiche garde ce qu'elle montre : rien ne disparaît en silence */ }
   }, [dateRef, potagerId, fiche?.numero_lot])
 
+  useEffect(() => { setRepli(lireRepli(stockage(), potagerId)); setToast(null); setACloturer(null) }, [potagerId])
+  useEffect(() => {
+    if (!toast) return undefined
+    const minuterie = setTimeout(() => setToast(null), DUREE_TOAST_MS)
+    return () => clearTimeout(minuterie)
+  }, [toast])
+  // [US-362] Une mise en terre confirmée dans Gaston : elle s'annonce ici, avec « Annuler ».
+  useEffect(() => {
+    const surMiseEnTerre = (e) => { setEnEvidence(null); setToast(e.detail) }
+    window.addEventListener(EVENEMENT_MISE_EN_TERRE, surMiseEnTerre)
+    return () => window.removeEventListener(EVENEMENT_MISE_EN_TERRE, surMiseEnTerre)
+  }, [])
+
   const tousLots = data?.lots ?? []
   const parcours = data?.parcours ?? {}
+  const lotsParId = new Map(tousLots.map((l) => [l.lot_id, l]))
+  const carteDe = (d) => carteDormant(d, lotsParId.get(d.lot?.id), parcours)
+  const idsDormants = (parcours.dormants ?? []).map((d) => String(d.lot?.id))
+  const deplie = bandeauDeplie(repli, idsDormants)
+
+  const retenirRepli = (memoire) => { setRepli(memoire); ecrireRepli(stockage(), potagerId, memoire) }
+  const basculerBandeau = () => {
+    retenirRepli(deplie ? idsDormants : null)
+    setEnEvidence(null); setACloturer(null)
+  }
+  /** Le Parcours, bandeau déplié, filtre et recherche levés : le lot demandé est à l'écran. */
+  function montrerDormants() {
+    setEtat({ onglet: 'parcours', filtre: null, q: '' })
+    retenirRepli(null)
+    setFiche(null); setToutes(false)
+  }
+  function voirDormant(id) {
+    montrerDormants()
+    setACloturer(null)
+    setEnEvidence(String(id))
+  }
+  const demanderCloture = (carte) => {
+    // Un lot sans numéro ne se désigne pas ici : sa fiche complète s'en charge.
+    if (carte.numero == null) { setFiche(carte.lot); setToutes(true); return }
+    if (fiche) montrerDormants()
+    setEnEvidence(null); setErreurCloture(null); setToast(null)
+    setACloturer(carte.cle)
+  }
+  async function confirmerCloture(carte) {
+    setEnvoi(true); setErreurCloture(null)
+    try {
+      const { evenement_id: evenement } = await api.cloturerLot(carte.numero, potagerId)
+      setACloturer(null)
+      await relire()
+      setToast({ numero: carte.numero, evenements: [evenement], texte: toastCloture(carte.numero) })
+    } catch (e) {
+      setErreurCloture(e.message)
+    } finally {
+      setEnvoi(false)
+    }
+  }
+  async function annulerLeGeste() {
+    const { numero, evenements } = toast
+    setToast(null)
+    try {
+      for (const id of evenements) await api.annulerGesteLot(numero, id, potagerId)
+      annoncer(`Geste annulé sur le lot ${numero}.`)
+    } catch (e) {
+      signaler(e.message)
+    }
+    await relire()
+  }
+  /** [US-362] « Mettre en terre » : Gaston s'ouvre sur ce lot et demande où ; rien n'est écrit sans Confirmer. */
+  const mettreEnTerre = (carte) => {
+    setACloturer(null); setEnEvidence(null); setToast(null)
+    fermerFiche()
+    ouvrirGastonSur({ sujet: sujetMiseEnTerre(carte) })
+  }
   const aujourdhui = data?.date_ref_effective ?? null
   const onglet = ongletPepiniere(etat.onglet)
   const alertes = useMemo(() => alertesDesLots(tousLots, parcours, aujourdhui), [data]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -399,7 +488,7 @@ export default function Pepiniere({ refresh }) {
     if (!data) return null
     if (onglet === 'semer') return motDeSemer(parcours)
     if (onglet === 'lots') return motDesLots({ lots: tousLots, alertes })
-    return motDuParcours({ lots: tousLots, alertes })
+    return motDuParcours({ lots: tousLots, alertes, parcours })
   }, [data, onglet, alertes, bureau]) // eslint-disable-line react-hooks/exhaustive-deps
   const placeholder = onglet === 'semer' ? 'Culture ou variété' : onglet === 'lots' ? 'Lot n°, culture ou variété' : 'Lot, culture ou variété'
   useDeclarerEcran({
@@ -443,12 +532,18 @@ export default function Pepiniere({ refresh }) {
   const nbPepinieres = Array.isArray(data?.pepinieres) ? data.pepinieres.length : null
   const alerteDeLaFiche = fiche ? alertes.get(fiche.lot_id) ?? null : null
 
+  const dormantDeLaFiche = fiche ? (parcours.dormants ?? []).find((d) => d.lot?.id === fiche.lot_id) : null
   // Le contenu de la fiche : le même dans le panneau et dans la feuille.
   const contenuFiche = fiche && (
     <FicheLotCommune
       lot={fiche} parcours={parcours} alerte={alerteDeLaFiche} ecriture={ecriture}
+      dormant={dormantDeLaFiche ? carteDe(dormantDeLaFiche) : null} bureau={bureau}
+      onMettreEnTerre={mettreEnTerre} onCloturer={demanderCloture}
       onNoter={() => ouvrirGastonSur({ sujet: sujetLot({ numero: fiche.numero_lot, culture: fiche.culture, variete: fiche.variete, emplacement: emplacementDuLot(fiche, parcours).texte }) })}
-      onVoirParcours={() => { setEtat({ onglet: 'parcours' }); setToutes(false) }}
+      onVoirParcours={() => {
+        if (dormantDeLaFiche) { voirDormant(fiche.lot_id); return }   // [US-362] il est dans le bandeau
+        setEtat({ onglet: 'parcours' }); setToutes(false)
+      }}
       // [US-358] Depuis le Parcours, la fiche mène au registre des Lots, sur la colonne de ce lot (le lot est amené en vue).
       onglet={onglet}
       onVoirLots={() => { setEtat({ onglet: 'lots', q: '', filtreLots: statutPepiniere(fiche, alertes) }); setToutes(false) }}
@@ -457,6 +552,7 @@ export default function Pepiniere({ refresh }) {
   )
 
   const ouvrirLot = (lot) => { setNumeroInconnu(null); setToutes(false); setFiche(lot) }
+  const cartesDormants = dormantsAffiches(parcours, { filtre: etat.filtre, q: etat.q }).map(carteDe)
 
   return (
     <RelectureAuRetourProvider relire={relire}>
@@ -466,6 +562,16 @@ export default function Pepiniere({ refresh }) {
           <OngletParcours
             data={recherche(data, etat.q)} etat={etat} setEtat={setEtat} bureau={bureau} alertes={alertes}
             lotSelectionne={fiche?.lot_id} onOuvrirLot={ouvrirLot}
+            bandeau={cartesDormants.length > 0 && (
+              <BandeauDormants
+                cartes={cartesDormants} definition={definitionDormant(tousLots)}
+                deplie={deplie} onBasculer={basculerBandeau} aConfirmer={aCloturer} enEvidence={enEvidence}
+                bureau={bureau} ecriture={ecriture} occupe={envoi} erreur={erreurCloture}
+                onOuvrir={(carte) => carte.lot && ouvrirLot(carte.lot)}
+                onMettreEnTerre={mettreEnTerre} onCloturer={demanderCloture}
+                onRenoncer={() => { setACloturer(null); setErreurCloture(null) }} onConfirmer={confirmerCloture}
+              />
+            )}
           />
         )}
         {onglet === 'semer' && <OngletSemer data={data} dateRef={dateRef} q={etat.q} />}
@@ -493,6 +599,14 @@ export default function Pepiniere({ refresh }) {
           onOuvrirDetail={() => setLotOuvert(fiche)}
           onOuvrirCulture={setCultureOuverte}
         />
+      )}
+      {toast && (
+        <div role="status" className="fixed bottom-[104px] left-1/2 z-[60] flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3.5 rounded-[12px] bg-[#16210C] py-2 pl-3.5 pr-2 text-[13px] font-semibold text-white shadow-[0_8px_24px_rgba(22,33,12,.3)] md:bottom-5">
+          <span>{toast.texte}</span>
+          <button type="button" onClick={annulerLeGeste} className="min-h-[36px] shrink-0 rounded-lg px-2 font-bold text-[#B5DB82] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B5DB82]">
+            Annuler
+          </button>
+        </div>
       )}
       {numeroInconnu != null && <FicheLotInconnu numero={numeroInconnu} onClose={() => setNumeroInconnu(null)} />}
       {lotOuvert && <DetailModal lot={lotOuvert} onClose={() => setLotOuvert(null)} />}

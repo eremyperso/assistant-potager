@@ -59,6 +59,10 @@ LONGUEUR_PASSAGE_MAX = 600
 
 TEXTE_POTAGER_VIDE = "Aucune parcelle dans ce potager."
 TEXTE_RIEN_DANS_LE_CORPUS = "Rien dans le corpus."
+#: Le seul moyen de renseigner une culture : sans lui, le modèle en inventait d'autres.
+TEXTE_COMPLETER_UNE_CULTURE = (
+    "Son calendrier se renseigne sur Telegram avec la commande /calendrier, une fois la culture notée dans un geste. "
+    "Il n'existe pas d'autre moyen, et tu ne peux pas le faire toi-même.")
 
 
 # ── Aides communes ────────────────────────────────────────────────────────────
@@ -167,6 +171,20 @@ def _voir_plan(db: Session, appel: AppelCapacite) -> dict:
     return _enveloppe(donnees)
 
 
+LIENS_DE_LOTS_MAX = 3
+
+
+def _liens_vers_les_lots(appel: AppelCapacite, dormants: list[dict]) -> list[dict]:
+    """Un lien par lot à mettre à jour (sa fiche, avec ses gestes) ; au-delà de trois, le registre des lots."""
+    from app.services.capacites.commandes import lien_vers_l_ecran
+
+    numeros = [lot.get("numero_lot") for lot in dormants]
+    if len(numeros) <= LIENS_DE_LOTS_MAX and all(n is not None for n in numeros):
+        return [{"url": lien_vers_l_ecran(appel.ctx, "pepiniere", lot=str(n)), "libelle": f"Ouvrir le lot {n}"}
+                for n in numeros]
+    return [{"url": lien_vers_l_ecran(appel.ctx, "pepiniere", onglet="lots"), "libelle": "Voir les lots"}]
+
+
 # ── 2. voir_pepiniere ─────────────────────────────────────────────────────────
 def _voir_pepiniere(db: Session, appel: AppelCapacite) -> dict:
     """[CA1, CA2, CA8] Les lots de la pépinière et ce qui est à faire — la Pépinière de la PWA."""
@@ -183,11 +201,15 @@ def _voir_pepiniere(db: Session, appel: AppelCapacite) -> dict:
         "pepinieres": pepiniere.get("pepinieres", []),
     }
     if appel.arguments.get("bilan_des_semis"):
+        dormants = svc_lots.lots_a_mettre_a_jour(lots)
+        recap = svc_lots.recap_des_semis(lots, donnees["semis_en_pleine_terre"])
         # En tête : un résultat trop long est coupé par la fin.
         donnees = {
-            "a_afficher": svc_lots.recap_des_semis(lots, donnees["semis_en_pleine_terre"]),
+            "a_afficher": "\n\n".join(x for x in (recap, svc_lots.rappel_de_mise_a_jour(dormants)) if x),
             "a_dire": ("`a_afficher` est la réponse calculée : le compagnon de l'application l'affiche lui-même, "
-                       "n'écris alors qu'une courte introduction sans aucun chiffre ; ailleurs, recopie-la telle quelle."),
+                       "n'écris alors qu'une courte phrase qui répond à sa question (oui, il en reste, ou non), sans "
+                       "aucun chiffre ; ailleurs, recopie-la telle quelle."),
+            **({"liens": _liens_vers_les_lots(appel, dormants)} if dormants else {}),
             **donnees,
         }
     if len(lots) > LOTS_MAX:
@@ -195,6 +217,32 @@ def _voir_pepiniere(db: Session, appel: AppelCapacite) -> dict:
     if not lots:
         donnees["message"] = "Aucun lot de semis en pépinière."
     return _enveloppe(donnees)
+
+
+_NATURE_DU_STOCK = {
+    ("semis", True): "semées en pleine terre (ce ne sont plus des graines en réserve)",
+    ("pep", True): "semées en pépinière (ce ne sont plus des graines en réserve)",
+    ("semis", False): "semés en pleine terre",
+    ("pep", False): "en pépinière",
+    ("potager", False): "au potager",
+}
+
+
+def stock_en_clair(varietes: list[dict]) -> list[str]:
+    """Chaque stock dit avec sa nature : « radis : 8 graines » se lisait comme des graines restant à semer."""
+    lignes = []
+    for v in varietes:
+        quantite = v.get("stock_actuel") or 0
+        if quantite <= 0:
+            continue
+        unite = v.get("unite") or "plants"
+        variete = v.get("variete")
+        nom = v.get("culture") or ""
+        if variete and variete != "Variété non précisée":
+            nom = f"{nom} {variete}"
+        nature = _NATURE_DU_STOCK.get((v.get("etat"), unite == "graines"), "")
+        lignes.append(f"{nom} : {quantite:g} {unite} {nature}".strip())
+    return lignes
 
 
 # ── 3. voir_stock ─────────────────────────────────────────────────────────────
@@ -207,6 +255,9 @@ def _voir_stock(db: Session, appel: AppelCapacite) -> dict:
         varietes = [v for v in varietes if culture in _cle(v.get("culture"))]
     donnees = {
         "date": stock["date_ref_effective"], "total_varietes": len(varietes),
+        # Avant le détail : un résultat trop long est coupé par la fin.
+        "en_clair": stock_en_clair(varietes),
+        "a_dire": "Donne toutes les lignes de `en_clair`, une par culture, sans en changer la nature.",
         "varietes": varietes[:VARIETES_MAX],
     }
     if len(varietes) > VARIETES_MAX:
@@ -323,6 +374,25 @@ def _nommer_le_jour(jour: dict) -> dict:
         return {"jour": _JOURS_SEMAINE[date.fromisoformat(str(jour.get("date"))[:10]).weekday()], **jour}
     except ValueError:
         return dict(jour)
+
+
+JOURS_DE_GEL_A_VENIR = 7
+SEUIL_GEL_C = 0.0
+
+
+def _gel_a_venir(meteo: dict) -> dict:
+    """Les jours de gel annoncés, calculés par l'application : le modèle lisait une minimale négative et
+    répondait qu'il ne gèlerait pas (mesure du 10/12)."""
+    jours = [{"jour": "aujourd'hui", "temp_min": meteo.get("temp_min")}]
+    jours += (meteo.get("previsions_etendues") or [])[:JOURS_DE_GEL_A_VENIR - 1]
+    gel = [
+        {"jour": j.get("jour"), "date": j.get("date"), "temp_min": j["temp_min"]}
+        for j in jours if j.get("temp_min") is not None and j["temp_min"] <= SEUIL_GEL_C
+    ]
+    if not gel:
+        return {"annonce": False, "texte": f"Aucun gel annoncé sur les {len(jours)} prochains jours."}
+    dits = ", ".join(f"{j['jour'] or j['date']} ({j['temp_min']:g} °C)".replace(".", ",") for j in gel)
+    return {"annonce": True, "jours": gel, "texte": f"Gel annoncé : {dits}."}
 
 
 def meteo_a_venir(appel: AppelCapacite) -> dict:
@@ -483,7 +553,7 @@ def _meteo_d_ailleurs(lieu_dit: str) -> dict:
     for cle in ("previsions", "previsions_etendues"):
         if meteo.get(cle):
             meteo[cle] = [_nommer_le_jour(j) for j in meteo[cle]]
-    donnees: dict = {"lieu": trouve.lieu.libelle(), "meteo": meteo}
+    donnees: dict = {"lieu": trouve.lieu.libelle(), "gel": _gel_a_venir(meteo), "meteo": meteo}
     if trouve.homonymes():
         donnees["autres_lieux_du_meme_nom"] = trouve.homonymes()
     return _enveloppe(donnees)
@@ -502,8 +572,8 @@ def _voir_meteo(db: Session, appel: AppelCapacite) -> dict:
     for cle in ("previsions", "previsions_etendues"):
         if nommee.get(cle):
             nommee[cle] = [_nommer_le_jour(j) for j in nommee[cle]]
-    # `arrosage` en tête : un résultat trop long est coupé par la fin.
-    donnees = {"arrosage": _arrosage(db, appel, nommee), "meteo": nommee}
+    # `gel` puis `arrosage` en tête : un résultat trop long est coupé par la fin.
+    donnees = {"gel": _gel_a_venir(nommee), "arrosage": _arrosage(db, appel, nommee), "meteo": nommee}
     if jours:
         from utils import meteo as utils_meteo
 
@@ -569,7 +639,8 @@ def _voir_echeances(db: Session, appel: AppelCapacite) -> dict:
         "date": pepiniere["date_ref_effective"],
         "pepiniere_resume": pepiniere["resume"],
         "lots_a_traiter": [
-            {"lot": lot.get("numero") or lot.get("lot_id"), "culture": lot.get("culture"),
+            # Le numéro que lit le jardinier ; l'identifiant technique (« semis-745 ») lui était montré.
+            {"lot": lot.get("numero_lot") or lot.get("lot_id"), "culture": lot.get("culture"),
              "variete": lot.get("variete"), "action": lot["action_suggeree"],
              "echeances": lot.get("echeances")}
             for lot in a_faire[:ECHEANCES_MAX]
@@ -602,7 +673,8 @@ def _chercher_connaissance(db: Session, appel: AppelCapacite) -> dict:
     culture = connaissance.culture_visee(db, appel.ctx, question, dite or None)
     if dite and culture is None:
         return {"passages": [], "culture_dite": dite, "culture_connue": False,
-                "message": f"« {dite} » n'est pas dans le référentiel des cultures : {TEXTE_RIEN_DANS_LE_CORPUS}"}
+                "message": f"« {dite} » n'est pas dans le référentiel des cultures : {TEXTE_RIEN_DANS_LE_CORPUS}",
+                "pour_completer": TEXTE_COMPLETER_UNE_CULTURE}
     contexte = connaissance.rechercher(
         db, appel.ctx, question, domaine=domaine,
         culture_id=culture.id if culture is not None else None, culture_stricte=culture is not None)

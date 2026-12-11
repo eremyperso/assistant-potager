@@ -8,7 +8,8 @@
 // « Toutes les actions du lot », qui ouvre la fiche complète.
 //
 // Aucun calcul ici : stade, emplacement, alerte et gestes viennent de `lib/pepiniereSocle.js`.
-import { Pencil, ListChecks, Map as IconeCarte } from 'lucide-react'
+import { Pencil, ListChecks, Hourglass, Map as IconeCarte } from 'lucide-react'
+import { GestesDormant } from './BandeauDormants.jsx'   // [US-362]
 import { PuceEtape, PastilleEtape } from './ui/EtapeCulture.jsx'
 import { NoteCarnet, IconeLot } from './ui'
 import {
@@ -22,6 +23,8 @@ const majuscule = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 
 export default function FicheLotCommune({
   lot, parcours, alerte = null, onNoter, onVoirParcours, onVoirLots = null, onglet = 'lots', onToutesLesActions, ecriture = true,
+  // [US-362] La carte du dormant (`lib/dormants.carteDormant`) quand ce lot dort, et ses deux gestes.
+  dormant = null, bureau = false, onMettreEnTerre, onCloturer,
 }) {
   // [US-358] Le lien suit l'onglet d'où l'on vient : depuis Parcours on va aux Lots, depuis Lots au Parcours.
   const versLots = onglet !== 'lots' && onVoirLots
@@ -49,7 +52,17 @@ export default function FicheLotCommune({
         <span>{lieu.texte}</span>
       </div>
 
-      {alerte && (
+      {dormant && (
+        <div>
+          <p className="flex items-start gap-2 rounded-[10px] border-[1.5px] border-dashed border-[#8E9A82] bg-card-alt px-2.5 py-2 text-[12.5px] text-txt">
+            <Hourglass size={16} className="mt-px shrink-0" aria-hidden="true" />
+            <span><b>Lot dormant</b> · sans geste depuis {dormant.dormant.jours_sans_geste} jours, aucune mise en terre prévue. Il n’apparaît dans aucune colonne du Parcours.</span>
+          </p>
+          {ecriture && <GestesDormant carte={dormant} bureau={bureau} onMettreEnTerre={onMettreEnTerre} onCloturer={onCloturer} />}
+        </div>
+      )}
+
+      {alerte && !(dormant && alerte.code === 'dormant') && (
         <p role="status" className="rounded-[12px] bg-due-bg px-3 py-2 text-[13px] font-bold text-due-tx">
           {alerte.texte ?? TEXTE_ALERTE[alerte.code]?.(alerte.jours)}
         </p>

@@ -323,6 +323,7 @@ def resoudre_contexte(ctx: TenantContext, contexte: Optional[dict]) -> Optional[
         return svc_contexte_ecran.resoudre(
             db, ctx, parcelle_id=contexte.get("parcelle_id"), culture=contexte.get("culture"),
             variete=contexte.get("variete"), rang=contexte.get("rang"),
+            numero_lot=contexte.get("numero_lot"),
         )
 
 

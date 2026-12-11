@@ -37,7 +37,7 @@
 
 [data-composition-id="P02"]{background:transparent}
 </style>
-<div data-composition-id="P02" id="P02" data-width="1920" data-height="1080" data-duration="2.75">
+<div data-composition-id="P02" id="P02" data-width="1920" data-height="1080" data-duration="2.47">
 
 <div class="abs rond" id="P02-vague"></div>
 <div class="abs pilule" id="P02-pil">
@@ -48,7 +48,7 @@
 <div class="abs rond" id="P02-sortie"></div>
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline();
 
 tl.fromTo('#P02-vague',{scale:0},{scale:1,duration:0.45,ease:'power3.inOut'},0);
 tl.fromTo('#P02-bt',{scale:0},{scale:1,duration:0.4,ease:'back.out(1.8)'},0.12);
@@ -65,6 +65,9 @@ tl.fromTo('#P02-b',{opacity:0,x:60},{opacity:1,x:0,duration:0.4,ease:'power3.out
 tl.to('#P02-pil',{scale:1.06,duration:0.25,yoyo:true,repeat:1,ease:'sine.inOut'},1.95);
 tl.fromTo('#P02-sortie',{scale:0,x:-(1060/2-62-13)},{scale:1,x:0,duration:0.4,ease:'power3.in'},2.35);
 
-window.__timelines["P02"] = tl;
+tl.timeScale(1.1134);
+const __racine = gsap.timeline({ paused: true });
+__racine.add(tl, 0);
+window.__timelines["P02"] = __racine;
 </script>
 </template>

@@ -70,6 +70,8 @@ def lire_placement(brut: Optional[dict]) -> Optional[dict]:
         "unite": (brut.get("unite") or "plants").strip() or "plants",
         "numero_lot": numero,
         "part": part,
+        # [US-362] « Mettre en terre » un lot dormant : on dit la parcelle, pas le rang.
+        "sans_rang": bool(brut.get("sans_rang")) and numero is not None,
     }
 
 
@@ -91,7 +93,7 @@ def items_du_placement(
     """
     if not placement.get("culture"):
         return Lecture(precision=TEXTE_SANS_CULTURE)
-    if contexte is None or not contexte.rang:
+    if contexte is None or not contexte.parcelle or not (contexte.rang or placement.get("sans_rang")):
         return Lecture(precision=TEXTE_SANS_RANG)
     item = {
         "action": "plantation",

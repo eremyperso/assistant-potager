@@ -29,11 +29,11 @@
 
 [data-composition-id="P10"]{background:#fff}
 </style>
-<div data-composition-id="P10" id="P10" data-width="1920" data-height="1080" data-duration="3.8">
+<div data-composition-id="P10" id="P10" data-width="1920" data-height="1080" data-duration="3.84">
 <div class="abs titre" id="P10-ti" style="left:0;right:0;top:60px;text-align:center;font-size:64px"><span class="mot">Une </span><span class="mot">observation </span><span class="mot">? </span><span class="mot pk">Dis-la.</span></div><div class="b10" id="P10-b0" style="left:190px;top:350px;width:500px;height:500px"><div class="crop" style="width:452px;height:140px;background-image:url(assets/cap/06_journal.png);background-size:488px auto;background-position:-18px -702px;left:24px;top:160px;border-radius:18px;box-shadow:0 10px 24px rgba(31,77,58,.18)"></div><div class="l10">Dis-la</div></div><div class="b10" id="P10-b1" style="left:765px;top:195px;width:430px;height:430px"><div class="crop" style="width:362px;height:200px;background-image:url(assets/cap/06_journal.png);background-size:390px auto;background-position:-14px -330px;left:34px;top:95px;border-radius:18px;box-shadow:0 10px 24px rgba(31,77,58,.18)"></div><div class="l10">Elle est rangée</div></div><div class="b10" id="P10-b2" style="left:1235px;top:355px;width:530px;height:530px"><div class="crop" style="width:428px;height:216px;background-image:url(assets/cap/17_stocks.png);background-size:916px auto;background-position:-33px -733px;left:51px;top:137px;border-radius:18px;box-shadow:0 10px 24px rgba(31,77,58,.18)"></div><div class="l10">Retrouvée la saison suivante</div></div>
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline();
 
 const T=[0.0,1.2,2.65], X=[440,980,1500], Y=[600,410,620];
 for(let i=0;i<3;i++){tl.fromTo('#P10-b'+i,{y:700,scale:0.4,opacity:0},{y:0,scale:1,opacity:1,duration:0.75,ease:'back.out(1.25)'},T[i]);
@@ -44,6 +44,9 @@ tl.to('#P10-ti',{opacity:0,duration:0.25},3.2);
 for(let i=0;i<3;i++){tl.to('#P10-b'+i,{scale:0.12,x:(960-X[i])+(i-1)*90,y:540-Y[i],duration:0.4,ease:'power3.in'},3.2);
   tl.to('#P10-b'+i,{x:960-X[i],duration:0.2,ease:'power2.in'},3.6);}
 
-window.__timelines["P10"] = tl;
+tl.timeScale(0.9896);
+const __racine = gsap.timeline({ paused: true });
+__racine.add(tl, 0);
+window.__timelines["P10"] = __racine;
 </script>
 </template>

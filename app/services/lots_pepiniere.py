@@ -447,6 +447,34 @@ def _jour_court(iso: Optional[str]) -> str:
     return f"{iso[8:10]}/{iso[5:7]}" if iso else "date inconnue"
 
 
+LOTS_A_METTRE_A_JOUR_MAX = 5
+
+
+def lots_a_mettre_a_jour(lots: list[dict]) -> list[dict]:
+    """[US-342] Les lots dormants (règle d'US-240), du plus anciennement oublié au plus récent. Une culture vit :
+    passé ce délai, seul le jardinier sait ce que le lot est devenu."""
+    dormants = [lot for lot in lots
+                if not lot.get("cloture") and ((lot.get("echeances") or {}).get("dormance") or {}).get("est_dormant")]
+    return sorted(dormants, key=lambda lot: lot["echeances"]["dormance"].get("jours_sans_geste") or 0, reverse=True)
+
+
+def rappel_de_mise_a_jour(dormants: list[dict]) -> str:
+    """Un seul rappel pour tous les lots oubliés, jamais une question sur l'un d'eux : la liste peut être longue."""
+    if not dormants:
+        return ""
+    lignes = [f"À mettre à jour, rien de noté depuis plus de {dormants[0]['echeances']['dormance'].get('seuil_jours')} jours :"]
+    for lot in dormants[:LOTS_A_METTRE_A_JOUR_MAX]:
+        nom = " ".join(x for x in (lot.get("culture"), lot.get("variete")) if x)
+        numero = f", lot {lot['numero_lot']}" if lot.get("numero_lot") is not None else ""
+        depuis = _jour_court(lot["echeances"]["dormance"].get("dernier_geste"))
+        lignes.append(f"- {nom[:1].upper()}{nom[1:]}{numero} (dernier geste le {depuis})")
+    reste = len(dormants) - LOTS_A_METTRE_A_JOUR_MAX
+    if reste > 0:
+        lignes.append(f"- et {reste} autre{'s' if reste > 1 else ''}")
+    lignes.append("Ouvre la Pépinière pour les mettre à jour ou les clôturer, ou dis-moi ce qu'ils sont devenus.")
+    return "\n".join(lignes)
+
+
 def recap_des_semis(lots: list[dict], pleine_terre: list[dict]) -> str:
     """[US-342] Les semis en cours, un par un, chiffrés par l'application (référence du porteur, 29/11) : lots non
     clôturés dont la quantité semée est notée, et semis en pleine terre. Pas de total. Texte brut : le panneau ne

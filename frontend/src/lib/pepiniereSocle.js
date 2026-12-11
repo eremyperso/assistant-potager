@@ -5,13 +5,14 @@
 // fenêtre, aucun délai ni aucune durée n'est recalculé ici (RT6) : les jours restants, la part
 // écoulée, les motifs d'écart et les prochaines ouvertures sont ceux du serveur ; un motif qu'il ne
 // donne pas n'est pas affiché.
-import { STADES, dateCourte, quantitesEtiquette } from './parcours.js'
+import { STADES, dateCourte, quantitesEtiquette, resteDormant } from './parcours.js'
 import { statutLot, quantiteNonDite, comptesFiltres } from './lotsJournal.js'
 import { estTermine, estCloture, deLaCulture } from './ficheLot.js'
 import { gestesDates } from './lotsJournal.js'
 import { normaliserMot } from './motDeGaston.js'
 import { symboleDeCulture } from './pictosCultures.js'
 import { etapeDuStade } from './etapes.js'
+import { nomDeLaPepiniere } from './dormants.js'
 
 // ── Les trois onglets (CA1) ──────────────────────────────────────────────────────────────────────
 
@@ -201,10 +202,28 @@ export function phraseARegler(lots, alertes) {
 }
 
 /**
- * [CA5] Le mot du Parcours : les lots à régler → *Ranger le chou-fleur* (Gaston) si l'un attend un
- * emplacement, *Voir les lots* (onglet Lots, filtre À régler). Rien à dire → `null`.
+ * [US-362] « **Le cornichon (lot #3) est sans geste depuis 196 jours** : encore 5 godets en serre chaude.
+ * Le mettre en terre ou le clôturer ? » → *Voir le lot* (déplie le bandeau et met la carte en évidence).
  */
-export function motDuParcours({ lots, alertes }) {
+function motDuDormant(dormant, parcours) {
+  const { id, numero, culture } = dormant.lot ?? {}
+  const lieu = nomDeLaPepiniere(parcours, dormant.emplacement_id)
+  const qui = `${majuscule(avecArticle(culture))}${numero != null ? ` (lot #${numero})` : ''}`
+  const question = dormant.a_des_godets ? 'Le mettre en terre ou le clôturer ?' : 'Le clôturer ?'
+  return normaliserMot({
+    texte: `**${qui} est sans geste depuis ${dormant.jours_sans_geste} jours** : encore ${resteDormant(dormant)}${lieu ? ` en ${lieu.toLowerCase()}` : ''}. ${question}`,
+    actions: [{ libelle: 'Voir le lot', vue: 'pepiniere', intention: { onglet: 'parcours', dormant: String(id) }, principale: true }],
+  })
+}
+
+/**
+ * [CA5] Le mot du Parcours : [US-362] un lot dormant d'abord — le plus ancien, tout le potager confondu.
+ * Sinon les lots à régler → *Ranger le chou-fleur* (Gaston) si l'un attend un emplacement, *Voir les lots*
+ * (onglet Lots, filtre À régler). Rien à dire → `null`.
+ */
+export function motDuParcours({ lots, alertes, parcours = null }) {
+  const dormant = parcours?.dormants?.[0]
+  if (dormant) return motDuDormant(dormant, parcours)
   const p = phraseARegler(lots, alertes)
   if (!p) return null
   const actions = []

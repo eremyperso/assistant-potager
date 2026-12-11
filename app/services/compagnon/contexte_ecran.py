@@ -85,6 +85,37 @@ class ContexteEcran:
         return {"niveau": self.niveau, "parcelle_id": self.parcelle_id, **self.pour_l_agent()}
 
 
+@dataclass(frozen=True)
+class ContexteLot:
+    """[US-362] Un lot de pépinière sous les yeux, sans parcelle : Gaston ouvert par « Mettre en
+    terre » d'un lot dormant. La réponse du jardinier (« au bout de la planche centrale ») ne nomme
+    ni le lot ni la culture : ils viennent d'ici, vérifiés en base."""
+
+    numero: int
+    culture: str
+    variete: Optional[str] = None
+
+    #: Aucune parcelle : c'est ce que le jardinier doit encore dire.
+    parcelle_id = None
+    parcelle = None
+    rang = None
+
+    niveau = "lot"
+
+    def libelle(self) -> str:
+        """« lot n° 3 · cornichon » — pour les journaux."""
+        return f"lot n° {self.numero} · " + " ".join(x for x in (self.culture, self.variete) if x)
+
+    def pour_l_agent(self) -> dict:
+        donnees: dict[str, Any] = {"lot": self.numero, "culture": self.culture}
+        if self.variete:
+            donnees["variete"] = self.variete
+        return donnees
+
+    def pour_le_journal(self) -> dict:
+        return {"niveau": self.niveau, **self.pour_l_agent()}
+
+
 # ═════════════════════════════════════════════════════════════════════════════
 # C4 — vérifier les identifiants
 # ═════════════════════════════════════════════════════════════════════════════
@@ -107,7 +138,8 @@ def resoudre(
     variete: Optional[str] = None,
     rang: Any = None,
     date_ref: Optional[date] = None,
-) -> Optional[ContexteEcran]:
+    numero_lot: Any = None,
+) -> Optional[ContexteEcran | ContexteLot]:
     """[US-323 / C4, CA2] Le contexte d'écran vérifié contre le potager actif, ou None (tout le potager).
 
     Lève `ContexteIntrouvableError` quand un identifiant est étranger au potager actif : parcelle
@@ -124,7 +156,8 @@ def resoudre(
     if pid is None:
         if culture or variete or numero is not None:
             raise ContexteIntrouvableError("contexte sans parcelle")
-        return None
+        lot_demande = _entier(numero_lot)
+        return None if lot_demande is None else _resoudre_lot(db, ctx, lot_demande)
 
     parcelle = get_parcelle(db, ctx, pid)
     if parcelle is None or parcelle.actif is False:
@@ -153,6 +186,42 @@ def resoudre(
         parcelle_id=parcelle.id, parcelle=parcelle.nom,
         culture=entree.get("culture"), variete=entree.get("variete") or None, rang=numero,
     )
+
+
+def _resoudre_lot(db: Session, ctx: TenantContext, numero: int) -> ContexteLot:
+    """[US-362] Le lot de ce numéro dans le potager actif ; 404 s'il n'y est pas."""
+    from app.services import stock as svc_stock
+
+    lot = svc_stock.lot_pepiniere_par_numero(db, ctx, numero)
+    if lot is None or not lot.get("culture"):
+        raise ContexteIntrouvableError("lot")
+    return ContexteLot(numero=numero, culture=lot["culture"], variete=lot.get("variete") or None)
+
+
+def _appliquer_le_lot(items: list, lot: ContexteLot) -> list:
+    """[US-362] Un geste de pépinière qui ne nomme pas d'autre culture porte sur le lot sous les yeux."""
+    from app.services.lots_pepiniere import ACTIONS_AVEC_LOT
+    from utils.actions import normalize_action
+
+    complets: list = []
+    for item in items or []:
+        if not isinstance(item, dict) or normalize_action(item.get("action")) not in ACTIONS_AVEC_LOT:
+            complets.append(item)
+            continue
+        dite = item.get("culture")
+        if dite and normaliser_culture(dite) != normaliser_culture(lot.culture):
+            complets.append(item)
+            continue
+        item = dict(item)
+        if item.get("numero_lot_cite") is None:
+            item["numero_lot_cite"] = lot.numero
+        if not dite:
+            item["culture"] = lot.culture
+            item[CLE_CULTURE_DU_CONTEXTE] = True
+            if lot.variete and not item.get("variete"):
+                item["variete"] = lot.variete
+        complets.append(item)
+    return complets
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -191,6 +260,8 @@ def appliquer(items: list, contexte: Optional[ContexteEcran], texte: str) -> lis
     """
     if contexte is None:
         return items
+    if isinstance(contexte, ContexteLot):
+        return _appliquer_le_lot(items, contexte)
     complets: list = []
     for item in items or []:
         if not isinstance(item, dict):

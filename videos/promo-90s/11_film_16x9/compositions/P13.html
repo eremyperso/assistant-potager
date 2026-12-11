@@ -49,7 +49,7 @@
 
 [data-composition-id="P13"]{background:#EAF3E0}
 </style>
-<div data-composition-id="P13" id="P13" data-width="1920" data-height="1080" data-duration="5.7">
+<div data-composition-id="P13" id="P13" data-width="1920" data-height="1080" data-duration="4.96">
 
 <div class="abs titre" id="P13-ti" style="left:110px;top:150px;font-size:80px;width:470px"><span class="mot">Le </span><span class="mot">soir, </span><span class="mot pk">le point</span></div>
 <div class="tel" id="P13-tel" style="left:620px;top:70px;width:440px;height:950px;border-radius:66px"><div class="ecr" style="border-radius:54px"><div class="ilot"></div><div class="tg"><div class="tg-h"><span class="ret">‹ Retour</span><div class="mid"><b>Les bons gestes</b><span>bot</span></div><img src="assets/marque/avatar-bulle-512.png"></div><div class="tg-fil"><div class="tg-b out" id="P13-m1">Le point du soir ?<span class="t">19:30 ✓✓</span></div><div class="tg-b in" id="P13-m2">🌙 <b>Ton bilan du 12 mai</b><br>💧 2 arrosages — Planches 2 et 3<br>🧺 Récolte — radis, 1 kg<br>📝 1 note<br><br>Cette semaine : <b>3 récoltes (3 kg)</b>.<span class="t">19:30</span></div></div><div class="tg-in"><span>📎</span><div class="ch">Message</div><span style="color:#3390EC">🎙</span></div></div></div></div>
@@ -58,7 +58,7 @@
 <div class="abs carte k14" id="P13-k2"><div class="ann"><svg viewBox="0 0 300 300" width="300" height="300"><circle cx="150" cy="150" r="122" fill="none" stroke="#EEF3E7" stroke-width="30"/><circle id="P13-arc" cx="150" cy="150" r="122" fill="none" stroke="#5B8F3A" stroke-width="30" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 150 150)"/></svg><div class="num"><b id="P13-n">0,0</b><span>kg</span></div></div><div class="leg">de radis récoltés<br>cette saison</div></div>
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline();
 
 tl.fromTo('#P13-tel',{y:800,rotation:-8},{y:0,rotation:-2,duration:0.9,ease:'expo.out'},0.0);
 tl.to('#P13-tel',{rotation:1,y:-10,duration:4.6,ease:'sine.inOut'},0.9);
@@ -73,6 +73,9 @@ tl.fromTo('#P13-arc',{strokeDashoffset:1},{strokeDashoffset:0.2,duration:1.0,eas
 const cpt={v:0};
 tl.to(cpt,{v:4,duration:1.0,ease:'power2.out',onUpdate:()=>{const e=document.getElementById('P13-n'); if(e) e.textContent=cpt.v.toFixed(1).replace('.',',');}},4.45);
 
-window.__timelines["P13"] = tl;
+tl.timeScale(1.1492);
+const __racine = gsap.timeline({ paused: true });
+__racine.add(tl, 0);
+window.__timelines["P13"] = __racine;
 </script>
 </template>

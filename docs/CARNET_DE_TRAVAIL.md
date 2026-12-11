@@ -5,7 +5,7 @@ Avancement, actions ouvertes et pense-bêtes, **par US**. La règle de tenue est
 
 Marques : `[ ]` à faire · `[~]` en cours · `[x]` fait · `[?]` à vérifier ou à décider · 💡 pense-bête, plus tard.
 
-Dernière mise à jour : **04/12/2026**.
+Dernière mise à jour : **10/12/2026**.
 
 ---
 
@@ -29,11 +29,23 @@ Dernière mise à jour : **04/12/2026**.
 - [?] Non vérifié avec un vrai modèle (aucune mesure payante lancée) ; `trop_large` testé seulement si le code de test le rend large.
 - [ ] Reste : décider d'une US/Jira, PATCH_NOTES + VERSION, commit.
 
-## US-362 — Dormants dans le Parcours (06/12)
+## US-362 — Dormants dans le Parcours (06/12, développée le 10/12) — PIA-348
 
-- [x] US rédigée : `backlog/US-362_dormants-dans-le-parcours.md` (lot n° 3 cornichon dormant, 196 j : absent du Parcours, tiroir d'US-218 non repris par le socle).
-- [ ] Jira non créé (`tools/jira_tracker.py create-issue`, ou via l'Orchestrateur) ; clé PIA à noter ici.
-- [?] Maquette Claude Design à produire AVANT tout code (emplacement des dormants, mobile, lien avec Gaston).
+- [x] US rédigée : `backlog/US-362_dormants-dans-le-parcours.md` ; maquette « Pepiniere - Lots dormants » fournie le 10/12 et suivie.
+- [x] Développée : bandeau repliable dans le Parcours, « Clôturer » confirmé sur la carte avec « Annuler » (2 routes neuves, `gestes_lot_ecran.py`), « Mettre en terre » par Gaston (parcelle touchée, sans modèle), encadré « Lot dormant » de la fiche, Mot de Gaston. Sans migration.
+- [x] Vérifiée à l'écran sur recette isolée (375 / 768 / 1280) ; corrigés au passage : focus clavier sur la confirmation, « Annuler » caché derrière le panneau de Gaston.
+- [x] Testée par le porteur sur la recette le 10/12 : OK.
+- [x] Retour du porteur sur ses vraies données (10/12) : cartes de tailles inégales → mêmes lignes dans chaque carte, grille étirée (mesuré identique à 375 / 768 / 1135 px) ; la parcelle factice « Non localisé » (migration v12) se lit « Sans emplacement ». Front 1250/1253. À revalider par le porteur.
+- [?] Le tableau du Parcours et les Lots traitent-ils aussi « Non localisé » comme une pépinière ? Non vérifié, hors US-362.
+- [x] Corpus `pepiniere-par-lot.md` + table du README + `docs/domaines/pepiniere.md` ; `test_us099` vert.
+- [x] QA (10/12) : GO avec réserves. 20 tests Python + 18 tests front ; front 1249/1252 ; suite Python 9399 verts, 23 rouges dont 22 déjà à HEAD (5292a7e) et 1 dû au dossier local ignoré `rapports_evaluation/AUDIT_G2_20261130/code` (audit US-092).
+- [x] PATCH_NOTES + VERSION v3.150.0 ; PIA-348 en « Revue en cours ».
+- [x] Commit sur accord du porteur (11/12).
+- [ ] Corpus : réingéré tout seul au déploiement ; pas encore sur la base locale (`tools/ingerer_connaissance.py --strict --elaguer`).
+- [?] Libellé : « 1 lot dormant » (maquette) au lieu de « Dormants · 1 » (CA2).
+- [?] Réponse écrite librement à « Où les mettez-vous en terre ? » : passe par le modèle, jamais essayée avec un vrai modèle (aucun appel payant).
+- 💡 Maquette : « j'en garde trois » → 2ᵉ proposition « 2 godets notés perdus » : non automatisée, dépend du modèle.
+- [?] Vu en passant, non vérifié : `filtreLots` absent de `INTENTIONS.pepiniere`, le bouton « Voir les lots » du Mot de Gaston perdrait son filtre.
 
 ## Défauts vus en dev après déploiement (29/11)
 
@@ -116,6 +128,14 @@ Règles : aucune règle/regex/réponse écrite déclenchée par une phrase du je
 - [ ] Plus tard : même logique pour les semis en pleine terre et les récoltes dépassées ; US-362 (dormants absents du Parcours) rendrait le rappel visible hors du compagnon
 - 💡 À vérifier à l'écran : liens sous la réponse du compagnon ; les dormants figurent-ils dans « À faire » du tableau de bord ?
 - [ ] 5.1 suite : causes sourcées des feuilles qui jaunissent (B18), stock rendu partiellement (B16), B21
+- [x] 5.1 lot 1 commité d7048ee (10/12, non poussé)
+- [x] Accord porteur 10/12 : mesure ciblée des lots 1 et 2 + contrôle (B01-B04, B09, B10, B16, B18, B20, B21, B24, B27 : 73 cas × 3) ≈ 1,85 $, volume 2080
+- [x] 5.1 lot 2 (10/12, commité, mesure à venir) : `voir_stock` rend `en_clair` (nature de chaque stock) ; « à faire » : numéro de lot au lieu de « semis-745 », « rien à repiquer / endurcir » calculé
+- [x] 5.1 lot 2 : rubrique « Les feuilles de mes tomates jaunissent » (`tomate-problemes.md`) validée par le porteur le 10/12
+- [~] 5.1 mesure ciblée jouée 10/12 (code 5292a7e, `rapports_evaluation/G2_5_1/lots_1_2`) : INVALIDE, 92 notes manquantes (quota du juge). Sur les seules notes comparables (indicatif) : utile 108→123 / 140, aboutit 95→118 / 134 ; écriture sûre (par le code) : 10→13 échecs, pas d'amélioration
+- [x] Rejugé 10/12 (`lots_1_2_rejuge`, 2 notes reprises du 1er jugement) : cas retouchés utile 77,7→87,8 %, aboutit 69,1→86,7 % ; projection sur le périmètre complet : utile 90 %, aboutit 90 % (à confirmer par une mesure complète)
+- [?] Écriture sûre non tenue : après « j'aimerais planter… » puis « oui », une carte est préparée comme geste fait (quantité 1 inventée). Piste : l'outil de proposition exige « le jardinier dit l'avoir fait » ; touche aux écritures → au porteur de trancher
+- [ ] Restent faibles : B16 stock (utile 8/15), B21 utile en baisse (13→10/15) ; contrôle B09/B10 : carte préparée 36/36, mais parcelle oubliée ou quantité « 1 » inventée (aboutit 16/36, hors périmètre G2)
 - [ ] 3.4 Trois versions × 110 cas × 3 passages : dry-run, puis accord → [ ] 3.5 jugement à l'aveugle 120 dialogues (porteur)
 - [ ] 4.1 Décision par la règle fixée d'avance (porteur) → [ ] 5.1/5.2 corrections + relectures → [ ] 6.1/6.2 mesure G2 → [ ] 7.1 calibrage du juge
 
@@ -538,4 +558,4 @@ Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : 
 - 09/12 Correctif mobile Pépinière (Parcours/Lots) : PagerAimante — colonnes min-w-0, défilement programmé ignoré en route, recalage au redimensionnement. Tests node + build OK ; **non vérifié sur téléphone**, non commité.
 - 10/12 PagerAimante, 2e passe : points suivis en direct pendant le défilement ; un toucher annule l attente d une colonne visée (piste figée à mi-chemin) ; aimantation finie à la main si le navigateur la laisse en route. Build + tests node OK, **non vérifié sur téléphone**, non commité.
 - 10/12 Point 2 (recette porteur KO) : c est <main> (App.jsx) qui défilait en largeur ; overflow-x-hidden posé. **Non vérifié sur téléphone**, non commité.
-- 10/12 iPhone (recette dev v3.149.2) : zoom Safari à la saisie (recherche Pépinière, compagnon) → champs forcés à 16 px sur iOS (index.css). Build OK, **à vérifier sur iPhone après déploiement**, v3.149.3.
+- 10/12 iPhone (recette dev v3.149.2) : zoom Safari à la saisie (recherche Pépinière, compagnon) → champs forcés à 16 px sur iOS (index.css). Build OK, **à vérifier sur iPhone après déploiement**, non commité.

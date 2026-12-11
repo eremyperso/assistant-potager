@@ -21,7 +21,8 @@ test('[CA2] les vues du tableau, avec exactement leurs clés', () => {
   assert.deepEqual(vuesAvecIntention().sort(), ['cultures', 'journal', 'pepiniere', 'plan-vue'])
   assert.deepEqual(clesDe('plan-vue'), ['parcelle', 'editeur'])
   assert.deepEqual(clesDe('cultures'), ['culture'])
-  assert.deepEqual(clesDe('pepiniere'), ['onglet', 'emplacement', 'lot'])
+  // [US-362] `dormant` : « Voir le lot » du Mot de Gaston.
+  assert.deepEqual(clesDe('pepiniere'), ['onglet', 'emplacement', 'lot', 'dormant'])
   // [US-232 / CA8] « Tout voir » de la carte « Sol et entretien » ouvre le
   // Journal filtré sur une parcelle et sur une liste de gestes.
   assert.deepEqual(clesDe('journal'), ['date', 'culture', 'parcelle', 'gestes'])

@@ -235,7 +235,18 @@ règles vivent dans `lib/pepiniereSocle.js` (pures, testées par `us356_pepinier
 
 - **Parcours** (`OngletParcours`) : matrice emplacement × stade sur ordinateur, un stade à la fois (`PagerAimante`,
   défilement aimanté et points) sur mobile ; chaque lot est une `CarteLot` (alerte orange, note en Kalam). Les gestes
-  se font depuis la fiche du lot ; plus de compteurs, de bande des semis ni de tiroir dans cet onglet.
+  se font depuis la fiche du lot ; plus de compteurs ni de bande des semis dans cet onglet.
+- **Lots dormants** (US-362, `BandeauDormants`, règles pures dans `lib/dormants.js`) : bandeau repliable au-dessus du
+  kanban, alimenté par `parcours.dormants` (la dormance reste calculée par le serveur) ; absent sans dormant. Repli
+  mémorisé par potager avec les lots qu'il couvrait : un nouveau dormant le rouvre. Le Mot de Gaston parle d'abord du
+  plus ancien (intention `dormant`).
+  - « Clôturer » est confirmé sur la carte et écrit aussitôt : `POST /pepiniere/lots/{numero}/cloture`, puis
+    `DELETE /pepiniere/lots/{numero}/gestes/{evenement_id}` pour « Annuler » (`app/services/gestes_lot_ecran.py`, mêmes
+    contrôles que le geste dit ; l'annulation ne vise qu'une clôture ou une plantation de ce lot).
+  - « Mettre en terre » ouvre Gaston sur le lot : `contexte.numero_lot` part au serveur (`ContexteLot`, exception à
+    la règle US-358 « le sujet ne part pas ») ; toucher une parcelle envoie un placement `sans_rang`, donc sans modèle,
+    et rien n'est écrit sans « Confirmer ». L'événement `potager:mise-en-terre` rend la main à la page (message et
+    « Annuler »). Une réponse écrite librement passe, elle, par le modèle.
 - **Semer** (`OngletSemer`) : `parcours.a_semer` (fenêtre ouverte), `a_semer_ecartees` (motif `lot_en_cours` avec le n° du
   lot, `graines_epuisees` quand le stock est connu et nul) et `prochaines_ouvertures` (plusieurs). Ces deux champs sont
   AJOUTÉS à `echeances_lots._parcours` — lecture seule, sans migration ni route (`tests/test_us356_semer_donnees.py`).

@@ -45,6 +45,9 @@ import {
   SORTE, TEXTE_RETOUR_PLAN, PLACEHOLDER_QUANTITE, apresConfirmation,
 } from '../lib/noter.js'
 import { phraseOuverture, suggestionsDe, propositionDeReport } from '../lib/ouvertureGaston.js'  // [US-358]
+import {
+  parcellesProposees, contexteDuLot, placementDuLot, bilanMiseEnTerre, EVENEMENT_MISE_EN_TERRE,
+} from '../lib/dormants.js'   // [US-362]
 
 const ETAGES_AVEC_AVIS = ['savoir', 'raisonnement']
 
@@ -271,6 +274,17 @@ export default function PanneauCompagnon({
   // [US-358 / CA3] Les messages envoyés depuis l'ouverture : après le premier, Gaston a répondu et un
   // sujet du catalogue propose ses variétés.
   const [envoyesDepuisOuverture, setEnvoyesDepuisOuverture] = useState(0)
+  // [US-362] Ouvert par « Mettre en terre » d'un lot dormant : les parcelles du potager en suggestion.
+  const miseEnTerre = barreContexte && sujet?.miseEnTerre ? sujet : null
+  const [parcelles, setParcelles] = useState([])
+  useEffect(() => {
+    if (!miseEnTerre) return undefined
+    let vivant = true
+    api.plan()
+      .then((plan) => { if (vivant) setParcelles(parcellesProposees(plan)) })
+      .catch(() => { /* sans la liste, le jardinier dit la parcelle */ })
+    return () => { vivant = false }
+  }, [miseEnTerre?.numero]) // eslint-disable-line react-hooks/exhaustive-deps
   const accueil = charge && fil.length === 0 && !noterEnCours
   // « Noter » retouché alors que le panneau est ouvert : l'accueil et les pastilles reviennent.
   useEffect(() => {
@@ -351,7 +365,7 @@ export default function PanneauCompagnon({
   // [US-357 / CA4] La durée de la dernière dictée : « Dicté · 0:06 » sur la bulle de la phrase.
   const derniereDuree = useRef(0)
 
-  const envoyer = useCallback(async (brut, modeForce, dictee = false, raccourciForce = null, carteAPlacer = null, demandeDuPlan = null, echangeRef = null) => {
+  const envoyer = useCallback(async (brut, modeForce, dictee = false, raccourciForce = null, carteAPlacer = null, demandeDuPlan = null, echangeRef = null, contexteForce = null) => {
     const phrase = (brut ?? texte).trim()
     if (!peutEnvoyer(phrase, occupe)) return
     // [US-324 / CA2] La pastille touchée, ou celle qui attend sa quantité (« Récolte » → « 800 g »).
@@ -374,8 +388,12 @@ export default function PanneauCompagnon({
     setFil((f) => ajouterPhrase(f, phrase, cleJ, dictee, dureeS))
     try {
       // [US-323 / C4] Le contexte d'écran part avec la phrase, en identifiants (sans barre : aucun).
+      const ecran = barreContexte ? contexteAEnvoyer(contexte) : undefined
+      // [US-362] La seule exception au « sujet jamais envoyé » (US-358) : sur un lot dormant à mettre en
+      // terre, son numéro part. Une parcelle touchée en suggestion impose la sienne.
+      const lot = barreContexte ? contexteDuLot(sujet) : undefined
       const reponse = await api.messageCompagnon(
-        phrase, modeForce ?? mode, barreContexte ? contexteAEnvoyer(contexte) : undefined, raccourci || undefined,
+        phrase, modeForce ?? mode, contexteForce ?? ecran ?? lot, raccourci || undefined,
         carteAPlacer || undefined, demandeDuPlan || undefined, echangeRef || undefined,
       )
       setFil((f) => ajouterEchange(remplacerLesAnciennes(f, reponse.propositions), phrase, reponse, cleJ))
@@ -395,7 +413,7 @@ export default function PanneauCompagnon({
       setAnalyse(false)
       saisie.current?.focus()
     }
-  }, [texte, occupe, mode, modeVocal, lectureAuto, lecture.lireAutomatiquement, barreContexte, contexte, attente])
+  }, [texte, occupe, mode, modeVocal, lectureAuto, lecture.lireAutomatiquement, barreContexte, contexte, sujet, attente])
 
   // [US-328 / CA4] Une carte « À placer » posée sur un rang : la proposition part aussitôt, une
   // fois la conversation chargée (sinon la relecture du fil l'effacerait). Rien n'est écrit :
@@ -491,6 +509,7 @@ export default function PanneauCompagnon({
     setOccupe(true)
     let derniereIssue = null
     let aEcrit = false
+    const confirmees = []
     try {
       const { echec } = await confirmerEnSerie(cartes, (carte) => api.confirmerProposition(carte.id), (carte, issue, erreur) => {
         if (erreur) {
@@ -503,14 +522,18 @@ export default function PanneauCompagnon({
         setFil((f) => remplacerCarte(f, carteApresIssue(carte, issue)))
         if (aEnregistre(issue)) aEcrit = true
         derniereIssue = issue
+        confirmees.push({ carte, issue })
       })
       if (aEcrit) onEnregistre?.()
+      // [US-362] La Pépinière annonce la mise en terre, avec « Annuler » quelques secondes.
+      const bilan = miseEnTerre ? bilanMiseEnTerre(miseEnTerre.numero, confirmees) : null
+      if (bilan) window.dispatchEvent(new CustomEvent(EVENEMENT_MISE_EN_TERRE, { detail: bilan }))
       // [US-324 / CA5] Ce qui a changé sur le plan, et « Retour au plan » quand on venait de « Noter ».
-      if (!echec && derniereIssue) setSuite(apresConfirmation(derniereIssue, { noter }))
+      if (!echec && derniereIssue) setSuite(apresConfirmation(derniereIssue, { noter: noter && !miseEnTerre }))
     } finally {
       setOccupe(false)
     }
-  }, [onEnregistre, noter])
+  }, [onEnregistre, noter, miseEnTerre])
 
   const abandonnerCartes = useCallback(async (cartes) => {
     setOccupe(true)
@@ -558,7 +581,14 @@ export default function PanneauCompagnon({
   const pastillesDuContexte = report || !barreContexte || !(noterEnCours || varietesAProposer) ? [] : suggestionsDe({
     contexte, sujet, repondu: varietesAProposer,
   })
-  const suggestions = pastillesDuContexte.length > 0
+  const choisirParcelle = (parcelle) => {
+    const p = placementDuLot(miseEnTerre, parcelle)
+    envoyer(p.phrase, undefined, false, null, p.carte, null, null, p.contexte)
+  }
+  // [US-362] « Où les mettez-vous en terre ? » : une parcelle touchée propose la plantation du lot.
+  const suggestions = miseEnTerre && noterEnCours && miseEnTerre.miseEnTerre.godets
+    ? parcelles.map((x) => ({ cle: `parcelle-${x.parcelleId}`, libelle: x.parcelle, onClick: () => choisirParcelle(x) }))
+    : pastillesDuContexte.length > 0
     ? pastillesDuContexte.map((pastille) => ({
       cle: pastille.libelle, libelle: pastille.libelle, onClick: () => toucherPastille(pastille),
       appuye: pastille.sorte === SORTE.SAISIR ? attente === pastille.raccourci : undefined,

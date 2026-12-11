@@ -41,7 +41,7 @@
 
 [data-composition-id="P14"]{background:linear-gradient(150deg,#1F4D3A,#5B8F3A)}
 </style>
-<div data-composition-id="P14" id="P14" data-width="1920" data-height="1080" data-duration="3.5">
+<div data-composition-id="P14" id="P14" data-width="1920" data-height="1080" data-duration="3.12">
 
 <div class="abs titre" id="P14-ti" style="left:1080px;top:90px;width:760px;color:#fff;font-size:84px;z-index:40"><span class="mot">Il </span><span class="mot">te </span><span class="mot">prévient </span><span class="mot pk">avant</span></div>
 <div class="abs scene14" id="P14-sc">
@@ -54,7 +54,7 @@
 <div class="abs onde" id="P14-onde"></div>
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline();
 
 tl.fromTo('#P14-tel',{y:30,scale:0.96},{y:0,scale:1,duration:0.5,ease:'power3.out'},0);
 tl.fromTo('#P14-n',{y:-260,opacity:0},{y:0,opacity:1,duration:0.55,ease:'back.out(1.4)'},0.3);
@@ -68,6 +68,9 @@ tl.to('#P14-cur',{scale:0.8,duration:0.1,yoyo:true,repeat:1},2.65);
 tl.fromTo('#P14-onde',{x:1340,y:640,scale:0.3,opacity:1},{scale:3,opacity:0,duration:0.5,ease:'power2.out',immediateRender:false},2.67);
 tl.to('#P14-p',{scale:1.04,rotation:0,duration:0.2,yoyo:true,repeat:1},2.65);
 
-window.__timelines["P14"] = tl;
+tl.timeScale(1.1218);
+const __racine = gsap.timeline({ paused: true });
+__racine.add(tl, 0);
+window.__timelines["P14"] = __racine;
 </script>
 </template>

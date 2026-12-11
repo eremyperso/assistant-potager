@@ -129,6 +129,7 @@ from app.services import oauth_google as svc_oauth_google  # [US-090]
 from app.services import potager_actif as svc_potager_actif
 from app.services import potagers as svc_potagers
 from app.services import evenements as svc_evenements
+from app.services import gestes_lot_ecran as svc_gestes_lot_ecran  # [US-362]
 from app.services import carnet_compagnon as svc_carnet  # [US-265]
 from app.services import voix as svc_voix  # [US-300]
 from app.services.voix import transcription as svc_dictee  # [US-302]
@@ -2988,6 +2989,49 @@ def get_pepiniere_lot_par_numero(
         db.close()
 
 
+@app.post("/pepiniere/lots/{numero}/cloture", status_code=201)
+def cloturer_pepiniere_lot(
+    numero: int,
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-362] Clôture un lot, confirmée sur sa carte du Parcours : 404 lot inconnu, 409 clôture impossible."""
+    db = SessionLocal()
+    try:
+        use_ctx = ctx_pour_potager_consulte(db, ctx, potager_id)
+        try:
+            return svc_gestes_lot_ecran.cloturer_lot(db, use_ctx, numero)
+        except svc_gestes_lot_ecran.LotIntrouvableError as e:
+            raise HTTPException(status_code=404, detail=str(e))
+        except svc_gestes_lot_ecran.ClotureImpossibleError as e:
+            raise HTTPException(status_code=409, detail=str(e))
+        except (PermissionInsuffisanteError, PotagerArchiveError) as e:
+            raise HTTPException(status_code=403, detail=str(e))
+    finally:
+        db.close()
+
+
+@app.delete("/pepiniere/lots/{numero}/gestes/{evenement_id}", status_code=204)
+def annuler_geste_pepiniere_lot(
+    numero: int,
+    evenement_id: int,
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-362] « Annuler » après une clôture ou une mise en terre : seul un geste de ce lot part."""
+    db = SessionLocal()
+    try:
+        use_ctx = ctx_pour_potager_consulte(db, ctx, potager_id)
+        try:
+            svc_gestes_lot_ecran.annuler_geste_du_lot(db, use_ctx, numero, evenement_id)
+        except (svc_gestes_lot_ecran.LotIntrouvableError, svc_gestes_lot_ecran.GesteDuLotIntrouvableError) as e:
+            raise HTTPException(status_code=404, detail=str(e))
+        except (PermissionInsuffisanteError, PotagerArchiveError) as e:
+            raise HTTPException(status_code=403, detail=str(e))
+    finally:
+        db.close()
+
+
 @app.get("/pepiniere/lots")
 def get_pepiniere_lots(
     date_ref: date = Query(default=None),
@@ -3222,6 +3266,8 @@ class ContexteEcranRequest(BaseModel):
     culture: Optional[str] = None
     variete: Optional[str] = None
     rang: Optional[int] = None
+    #: [US-362] Gaston ouvert sur un lot de pépinière (« Mettre en terre » d'un dormant) : son numéro.
+    numero_lot: Optional[int] = None
 
 
 class MessageCompagnonRequest(BaseModel):

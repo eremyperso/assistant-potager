@@ -185,6 +185,14 @@ def _texte(potager_neuf: bool, gestes: list[dict], a_faire_ce_mois: list[dict]) 
     return " ".join(morceaux)
 
 
+def pepiniere_en_bref(resume: dict) -> str:
+    """Ce qui est à repiquer et à endurcir, dit même quand il n'y a rien : une liste ne dit pas ce qui manque."""
+    comptes = {cle: ((resume or {}).get(cle) or {}).get("lots") or 0 for cle in ("a_repiquer", "a_endurcir")}
+    dits = [f"{n} lot(s) à {verbe}" if n else f"rien à {verbe}"
+            for n, verbe in ((comptes["a_repiquer"], "repiquer"), (comptes["a_endurcir"], "endurcir"))]
+    return f"Pépinière : {dits[0]}, {dits[1]}."
+
+
 def _que_faire_maintenant(db: Session, appel: AppelCapacite) -> dict:
     """[CA1-CA5] Les gestes du jour classés par urgence, puis ce qui se sème ou se plante ce mois-ci."""
     api = _api()
@@ -208,7 +216,9 @@ def _que_faire_maintenant(db: Session, appel: AppelCapacite) -> dict:
         "gestes": gestes[:GESTES_MAX], "nombre_de_gestes": len(gestes),
         "aujourdhui": taches,
         "a_semer_ou_planter_ce_mois": ce_mois,
-        "texte": _texte(potager_neuf, gestes, ce_mois),
+        "texte": " ".join(x for x in (
+            "" if potager_neuf else pepiniere_en_bref(echeances.get("pepiniere_resume")),
+            _texte(potager_neuf, gestes, ce_mois)) if x),
         "consigne": ("Réponds d'après `texte` et `gestes`, dans l'ordre : l'urgence est déjà triée. Liste ce qui est à "
                      "faire, puis arrête-toi : ne propose pas d'enregistrer, de noter ni de rappeler. Si, et seulement "
                      "si, le jardinier demande de noter un geste, utilise `geste_a_proposer.type` de la ligne ; une "

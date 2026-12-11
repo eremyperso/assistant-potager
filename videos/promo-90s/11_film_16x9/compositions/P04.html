@@ -32,7 +32,7 @@
 
 [data-composition-id="P04"]{background:#fff}
 </style>
-<div data-composition-id="P04" id="P04" data-width="1920" data-height="1080" data-duration="8.1">
+<div data-composition-id="P04" id="P04" data-width="1920" data-height="1080" data-duration="7.46">
 
 <div class="abs titre" id="P04-ti" style="left:140px;top:360px;width:720px;font-size:88px"><span class="mot">Ton </span><span class="mot">potager </span><span class="mot">prêt </span><span class="mot pk">en 4 étapes</span></div>
 <div class="abs sous4" id="P04-so">dès la première connexion</div>
@@ -46,7 +46,7 @@
 <div class="abs volet" id="P04-volet"></div>
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+const tl = gsap.timeline();
 
 tl.fromTo('#P04-d1',{scale:0},{scale:1,duration:0.8,ease:'expo.out'},0.0);
 tl.fromTo('#P04-d2',{scale:0},{scale:1,duration:0.8,ease:'expo.out'},0.08);
@@ -61,6 +61,9 @@ tl.fromTo('#P04-so',{opacity:0,y:20},{opacity:1,y:0,duration:0.5,ease:'power3.ou
 tl.to('#P04-amas',{y:-16,duration:1.6,yoyo:true,repeat:3,ease:'sine.inOut'},1.2);
 tl.fromTo('#P04-volet',{x:2000,rotation:12},{x:-340,rotation:0,duration:0.55,ease:'power3.inOut'},7.55);
 
-window.__timelines["P04"] = tl;
+tl.timeScale(1.0858);
+const __racine = gsap.timeline({ paused: true });
+__racine.add(tl, 0);
+window.__timelines["P04"] = __racine;
 </script>
 </template>

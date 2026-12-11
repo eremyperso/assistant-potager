@@ -1,3 +1,15 @@
+## [v3.150.0] — 2026-12-10
+
+### 🚀 Nouveautés
+- Ajoute en tête du Parcours de la pépinière un bandeau repliable des lots dormants, avec pour chacun le nombre de jours sans geste, ce qui reste, la pépinière et le dernier geste noté (US-362).
+- Ajoute la clôture d'un lot dormant directement à l'écran, confirmée sur sa carte et annulable pendant quelques secondes (US-362).
+- Ajoute « Mettre en terre » sur un lot dormant : Gaston demande où, propose la plantation sur la parcelle touchée et n'écrit rien sans « Confirmer » (US-362).
+- Ajoute à la fiche d'un lot dormant un encadré qui l'explique, avec les deux mêmes gestes (US-362).
+- Améliore le Mot de Gaston du Parcours, qui signale d'abord le lot dormant le plus ancien et mène à sa carte (US-362).
+
+### 🔧 Améliorations techniques
+- Ajoute les routes `POST /pepiniere/lots/{numero}/cloture` et `DELETE /pepiniere/lots/{numero}/gestes/{evenement_id}`, et le contexte de lot (`numero_lot`) transmis au compagnon (US-362).
+
 ## [v3.149.3] — 2026-12-10
 
 ### 🐛 Corrections
