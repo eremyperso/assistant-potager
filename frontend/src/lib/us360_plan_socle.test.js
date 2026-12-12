@@ -145,14 +145,15 @@ test('[CA3] « 3 à confirmer » et « 3 à libérer » ouvrent la fiche de la p
   assert.deepEqual(boutons.map((b) => b.texte), ['3 à confirmer', '3 à libérer'])
   assert.equal(boutons[0].premiere.selection.culture, 'fève')
   assert.equal(boutons[1].premiere.selection.culture, 'tomate cerise')
-  assert.match(MOBILE, /onClick=\{\(\) => onOuvrir\?\.\(b\.premiere\.selection\)\}/)
+  // Esquisse A : ce qui est à faire se marque sur le rang, qui ouvre sa culture.
+  assert.match(MOBILE, /onClick=\{\(\) => onOuvrir\?\.\(ligne\.selection\)\}/)
 })
 
 test('[CA3] le plan mobile : bandeau, rose des vents, « ? Légende ⌄ » et son appui long, chemin, pépinière', () => {
   assert.match(MOBILE, /data-bandeau-plan/)
   assert.match(MOBILE, /<RoseDesVents rose=\{rose\} petite \/>/)
   assert.match(MOBILE, /<LegendeCommune sujet="un rang ou une pastille" \/>/)
-  assert.match(MOBILE, /Dans l’ordre du chemin/)
+  assert.match(MOBILE, /Parcourir le chemin/)
   assert.match(MOBILE, /Ma pépinière/)
   assert.match(MOBILE, /Détail/)
   assert.match(MOBILE, /trouvees\.has\(p\.id\)/)

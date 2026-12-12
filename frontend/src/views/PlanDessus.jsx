@@ -15,7 +15,8 @@
 // L'état exact (parcelle, onglet, mode, culture) survit à un aller-retour (US-195 / CA8).
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import { Leaf, MapPin, ChevronLeft } from 'lucide-react'
+import { Leaf, MapPin, ChevronLeft, ChevronRight } from 'lucide-react'
+import BoutonParcelle from '../components/ui/BoutonParcelle.jsx'
 import { api } from '../lib/api.js'
 import {
   formesDuPlan, empriseDuPlan, echelle, roseDesVents, enteteDuPlan, filtresDuPlan,
@@ -32,18 +33,17 @@ import { useMedia } from '../hooks/useMedia.js'
 import LoadingSkeleton from '../components/LoadingSkeleton.jsx'
 import ApiError from '../components/ApiError.jsx'
 import FicheCommune from '../components/FicheCommune.jsx'   // [US-355 / CA1] la même fiche que partout
-import { ParcellePlan, RoseDesVents, EchellePlan } from '../components/PlanDessin.jsx'
+import { ParcellePlan, RoseDesVents, EchellePlan, ordreDArrivee } from '../components/PlanDessin.jsx'
 import { LegendeEtapes, LegendeRepliable, Modal } from '../components/ui'
 import { publierSelection, ouvrirGastonPourPlacer, ouvrirGastonAvec, ouvrirGastonPourPlan } from '../lib/contexteCompagnon.js'  // [US-325, US-328, US-330]
 import { tachesDuPlan, meteoDuJour, propositionDePlacement, annonceCarteEnMain } from '../lib/aujourdhui.js'  // [US-328]
-import { parcellesDuChemin, estCheminMobile } from '../lib/planMobile.js'  // [US-329]
-import AujourdhuiPotager from '../components/AujourdhuiPotager.jsx'
-import PlanMobile from '../components/PlanMobile.jsx'
+import { parcellesDuChemin, estCheminMobile, aFaireParParcelle, culturesAFaire, parcelleDeDepart, voisinesDuChemin } from '../lib/planMobile.js'  // [US-329]
+import PlanMobile, { ParcelleLue, HorsPlan } from '../components/PlanMobile.jsx'
 import DetailParcelle, { ListeParcelles } from '../components/DetailParcelle.jsx'  // [US-330]
 import { peutEnregistrer } from '../lib/gestes.js'
 import EditeurPlan from '../components/EditeurPlan.jsx'  // [US-333]
 import { peutModifierLePlan } from '../lib/editeurPlan.js'  // [US-333 / CA7]
-import { encartMiseEnPlace, estPremiereOuverture, TEXTE_SUR_ORDINATEUR } from '../lib/miseEnPlace.js'  // [US-334]
+import { encartMiseEnPlace, estPremiereOuverture, TEXTE_SUR_ORDINATEUR, ENCART_PARTIEL } from '../lib/miseEnPlace.js'  // [US-334]
 import { RelectureAuRetourProvider } from '../hooks/useRelectureAuRetour.jsx'  // [US-196 / CA12]
 import {
   AFFICHAGES, AFFICHAGE_PLAN, AFFICHAGE_LISTE, ONGLET_EN_PLACE, ONGLET_LOTS,
@@ -85,39 +85,33 @@ function BasculeAffichage({ actif, onChange }) {
 }
 
 /**
- * [P10] Les PARCELLES sans position sur le plan (≠ les cultures « À placer » d'US-328) : le plan
- * ne leur invente aucune place.
- */
-function ParcellesSansPosition({ aPlacer }) {
-  if (!aPlacer.length) return null
-  return (
-    <div className="flex flex-col gap-3 text-[13px] text-txt2">
-      {aPlacer.length > 0 && (
-        <section aria-label="Parcelles sans position" className="mt-1">
-          <h4 className="text-[11.5px] font-bold uppercase tracking-[.05em] text-txt2 mb-2">
-            Parcelles sans position · {aPlacer.length}
-          </h4>
-          <ul className="flex flex-col gap-1.5">
-            {aPlacer.map((p) => (
-              <li key={p.id} className="flex items-center gap-2 rounded-[10px] border border-dashed border-border px-3 py-2 text-txt">
-                <MapPin size={14} aria-hidden="true" className="text-txt3" />{p.nom}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-[12px] text-txt3">Une parcelle sans position n’est pas dessinée : le plan ne lui invente aucune place.</p>
-        </section>
-      )}
-    </div>
-  )
-}
-
-/**
  * [US-334 / M1, M2] L'encart « Mettre en place le plan » (aucune parcelle posée) ou « N parcelles à placer »
  * (quelques-unes). Il ne mémorise rien : il disparaît quand tout est posé et revient dès qu'une parcelle ne l'est plus (M5).
  * Sans éditeur — téléphone, lecteur — il dit ce qu'il faut faire au lieu d'offrir un bouton qui ne mène nulle part.
  */
-function EncartMiseEnPlace({ encart, onOuvrir, peutEditer, peutEcrire }) {
+function EncartMiseEnPlace({ encart, onOuvrir, peutEditer, peutEcrire, compact = false, horsPlan = [], choisie = null, onChoisir }) {
   if (!encart) return null
+  // [Plan, 12/12] Parcelles hors du plan : une ligne et des boutons pour les ouvrir (HorsPlan), l'aide à la demande.
+  if (encart.type === ENCART_PARTIEL && horsPlan.length > 0) {
+    return (
+      <HorsPlan parcelles={horsPlan} choisie={choisie} onChoisir={onChoisir}
+        aide={peutEditer ? `« ${encart.libelleBouton} » ouvre l’éditeur du plan.` : 'Le dessin se fait sur ordinateur.'}
+        action={peutEditer ? (
+          <button type="button" onClick={onOuvrir}
+            className="min-h-[36px] rounded-[10px] bg-brand px-3.5 text-[12.5px] font-semibold text-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+            {encart.libelleBouton}
+          </button>
+        ) : null} />
+    )
+  }
+  // [Plan mobile, esquisse A / F17] Sur téléphone, une ligne discrète : la parcelle courante passe avant.
+  if (compact) {
+    return (
+      <p data-encart-mise-en-place={encart.type} className="rounded-lg bg-brand-soft/40 px-3 py-2 text-[12.5px] text-txt2">
+        <b className="font-semibold text-txt">{encart.titre}</b>{peutEcrire ? ' · à faire sur ordinateur' : ''}
+      </p>
+    )
+  }
   return (
     <section aria-label={encart.titre} data-encart-mise-en-place={encart.type}
       className="@container flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand bg-brand-soft/40 px-4 py-3">
@@ -188,12 +182,15 @@ export default function PlanDessus({ refresh }) {
   const [carteEnMain, setCarteEnMain] = useState(null)
   const [carteGlissee, setCarteGlissee] = useState(null)
 
+  const [passage, setPassage] = useState(0)
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
       // [CA1] UNE lecture : tout le dessin en sort.
       setData(await api.plan(dateRef, potagerId))
+      // [Arrivée du plan] Chaque lecture rejoue l'arrivée : parcelles, noms, puis cultures.
+      setPassage((n) => n + 1)
     } catch (e) {
       setError(e.message)
     } finally {
@@ -225,9 +222,16 @@ export default function PlanDessus({ refresh }) {
   // [US-325 / CA3] La sélection courante devient le contexte du bouton « Noter » de la barre basse ;
   // quitter le plan l'efface. [US-330] Une parcelle ouverte sans culture est le contexte « cette parcelle ».
   const parcelleOuverte = useMemo(() => parcelleParId(data, etat.parcelle), [data, etat.parcelle])
+  // [Plan mobile, esquisse A] Sans rien d'ouvert, la parcelle affichée en grand est le contexte de « Noter ».
+  const [parcelleMobile, setParcelleMobile] = useState(null)
+  // Sur ordinateur, la parcelle lue dans la colonne de droite (porteur, 12/12) : distincte du détail ouvert.
+  const [idLue, setIdLue] = useState(null)
+  const titreLue = useRef(null)
   useEffect(() => {
-    publierSelection(choix ?? (parcelleOuverte ? { parcelleId: parcelleOuverte.id, parcelle: parcelleOuverte.nom } : null))
-  }, [choix, parcelleOuverte])
+    const p = parcelleMobile
+    const affichee = p ? (p.pepiniere ? { pepiniere: true, parcelleId: p.id, parcelle: p.nom } : { parcelleId: p.id, parcelle: p.nom }) : null
+    publierSelection(choix ?? (parcelleOuverte ? { parcelleId: parcelleOuverte.id, parcelle: parcelleOuverte.nom } : affichee))
+  }, [choix, parcelleOuverte, parcelleMobile])
   useEffect(() => () => publierSelection(null), [])
   // [US-330 / CA5] Un lien vers une parcelle qui n'existe plus : on le dit, jamais une erreur.
   useEffect(() => {
@@ -272,6 +276,7 @@ export default function PlanDessus({ refresh }) {
   }, [data, loading, error, edition.ouverte])
 
   const formes = useMemo(() => formesDuPlan(data), [data])
+  const ordres = useMemo(() => ordreDArrivee(formes), [formes])
   const emprise = useMemo(() => empriseDuPlan(data, formes), [data, formes])
   const u = echelle(emprise, largeurCadre)
   const mode = modeDuPlan(data)
@@ -284,6 +289,7 @@ export default function PlanDessus({ refresh }) {
   const chemin = useMemo(() => parcellesDuChemin(data), [data])
   const liste = useMemo(() => parcellesDeListe(data), [data])
   const meteoJour = meteoDuJour(meteo)
+  const aFaire = useMemo(() => aFaireParParcelle(taches), [taches])
   // [US-329 / CA1] Sous 720 px de conteneur : le chemin mobile. Avant la première mesure, la
   // largeur de la fenêtre en tient lieu (pas de clignotement sur téléphone).
   // [US-360 / CA4] Le panneau droit réduit le plan, il ne le fait pas basculer en mobile : sa largeur
@@ -307,6 +313,10 @@ export default function PlanDessus({ refresh }) {
   const bandeau = useMemo(() => bandeauDuPlan(entete), [entete.titre, entete.fond, entete.dimension]) // eslint-disable-line react-hooks/exhaustive-deps
   // [US-360 / CA1] Ce que cherche le jardinier : les parcelles qui y répondent, les autres s'estompent.
   const trouvees = useMemo(() => parcellesTrouvees(data, recherche), [data, recherche])
+  const lisibles = useMemo(() => chemin.filter((p) => !trouvees || trouvees.has(p.id)), [chemin, trouvees])
+  const idCourantLue = lisibles.some((p) => p.id === idLue) ? idLue : parcelleDeDepart(lisibles, aFaire, null)
+  const parcelleLue = lisibles.find((p) => p.id === idCourantLue) || null
+  const voisinesLue = voisinesDuChemin(lisibles, idCourantLue)
   // [US-360 / CA5] Le mot de Gaston du Plan, calculé sans modèle ; la barre : date et recherche.
   const mot = useMemo(() => motDuPlan({ taches, engraisVert: data?.engrais_vert }), [taches, data])
   useDeclarerEcran({
@@ -403,15 +413,25 @@ export default function PlanDessus({ refresh }) {
     if (el?.isConnected) requestAnimationFrame(() => el.focus?.())
   }
 
+  // [Plan ordinateur, 12/12] Choisir une parcelle sur le plan la lit à droite ; « Détail » ouvre sa fiche.
+  const lire = (id) => {
+    const p = lisibles.find((x) => x.id === id)
+    if (!p) { ouvrirParcelle({ id }); return }
+    setIdLue(id)
+    setMessage('')
+    requestAnimationFrame(() => titreLue.current?.focus?.({ preventScroll: true }))
+    const n = (aFaire.get(id) || []).length
+    annoncer(`${p.nom} affichée${n ? `, ${n} à faire` : ''}`)
+  }
   const handlers = {
-    onSegment: ouvrirSegment, onParcelle: ouvrirParcelle, onRangLibre: rangLibre, onLot: ouvrirLot,
+    onSegment: ouvrirSegment, onParcelle: (forme) => lire(forme.id), onRangLibre: rangLibre, onLot: ouvrirLot,
     onDeposer: deposer, accueillant: Boolean(carteEnMain || carteGlissee),
   }
 
   const suivi = choix && (
     <FicheCommune
       key={`${choix.parcelleId}|${choix.culture}|${choix.variete || ''}`}
-      selection={choix} publier onFermer={panneauDroit ? undefined : fermer}
+      selection={choix} publier onFermer={panneauDroit ? undefined : fermer} sansLienPlace={dansPanneau}
       onVoirAuPlan={() => { retourParcelle(); setFeuilleParcelle(true) }}
       onLot={(numero) => aller('pepiniere', { onglet: 'parcours', lot: String(numero) })}
     />
@@ -470,23 +490,20 @@ export default function PlanDessus({ refresh }) {
       {detail}
     </Modal>
   )
-  const panneauAujourdhui = (
-    <AujourdhuiPotager taches={taches} meteo={meteoJour} dateRef={data?.date_ref_effective}
-      carteEnMain={carteEnMain} onOuvrir={ouvrirLigne} onPrendre={prendre}
-      onGlisser={setCarteGlissee} onLacher={() => setCarteGlissee(null)} />
-  )
 
   if (mobile) {
     // [US-329] Un seul écran : mini-plan, légende, tâches, puis le chemin.
     return (
       <div ref={racine} className="@container min-w-0 flex flex-col gap-3">
-        <EncartMiseEnPlace encart={encart} peutEditer={false} peutEcrire={peutEnregistrer(role)} />
+        {encart?.type !== ENCART_PARTIEL && <EncartMiseEnPlace encart={encart} peutEditer={false} peutEcrire={peutEnregistrer(role)} compact />}
         <PlanMobile bandeau={bandeau} rose={rose} trouvees={trouvees} formes={mode === MODE_PLAN ? formes : []} emprise={emprise} angle={angle}
           chemin={chemin} taches={taches} largeur={largeurRacine || 343}
           onOuvrir={ouvrirLigne}
           onDetail={(p) => ouvrirParcelle({ id: p.id, nom: p.nom })}
           onLot={(lot) => aller('pepiniere', lot.intention)}
           onPepiniere={() => aller('pepiniere')}
+          onParcelleCourante={setParcelleMobile}
+          horsPlan={encart?.type === ENCART_PARTIEL ? aPlacer : []}
           annoncer={annoncer} />
         {feuilleDetail}
         {feuilleSuivi}
@@ -515,7 +532,7 @@ export default function PlanDessus({ refresh }) {
           <div className="min-w-0 text-[12.5px] text-txt2" data-bandeau-plan="">
             <b className="font-bold text-txt">{bandeau.date}</b>{bandeau.fond ? ` · ${bandeau.fond}` : ''}
             {mode === MODE_ZONES && ' · plan par zones : aucune parcelle n’est encore placée, chacune en tuile dans l’ordre du chemin'}
-            {bandeau.dimension && <span className="ml-3 text-txt3">{bandeau.dimension}</span>}
+            {bandeau.dimension && <span className="ml-3 text-txt2">{bandeau.dimension}</span>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {peutEditer && (
@@ -530,9 +547,13 @@ export default function PlanDessus({ refresh }) {
         </div>
 
         <EncartMiseEnPlace encart={encart} peutEditer={peutEditer} peutEcrire={peutEnregistrer(role)}
-          onOuvrir={() => ouvrirEditeur(null)} />
+          onOuvrir={() => ouvrirEditeur(null)}
+          horsPlan={etat.affichage === AFFICHAGE_PLAN ? aPlacer : []} choisie={idCourantLue} onChoisir={lire} />
 
-        <div ref={cadre} className="min-w-0">
+        {/* [Plan ordinateur, 12/12] Le plan d'un côté, la parcelle choisie de l'autre : une seule parcelle lue. */}
+        <div className={etat.affichage === AFFICHAGE_PLAN && parcelleLue
+          ? 'grid items-start gap-5 @[900px]:grid-cols-[minmax(0,1.35fr)_minmax(320px,1fr)]' : ''}>
+        <div ref={cadre} className="min-w-0 @[900px]:sticky @[900px]:top-0">
           {etat.affichage === AFFICHAGE_LISTE ? (
             // [US-330 / CA4] La liste : toutes les parcelles, posées ou non — même sélection que le plan.
             <ListeParcelles parcelles={trouvees ? liste.filter((p) => trouvees.has(p.id)) : liste} choisie={etat.parcelle}
@@ -542,11 +563,11 @@ export default function PlanDessus({ refresh }) {
             <div className="overflow-auto rounded-xl" tabIndex={-1}>
               <div className="plan-cadre plan-grille relative rounded-xl"
                 style={{ width: emprise.longueur * u, height: emprise.largeur * u, backgroundSize: `${u}px ${u}px` }}>
-                <div className="absolute inset-0" style={angle ? { transform: `rotate(${angle}deg)` } : undefined}>
+                <div key={passage} className="plan-entre absolute inset-0" style={{ ...(angle ? { transform: `rotate(${angle}deg)` } : {}), '--n': Math.min(formes.length, 12) }}>
                   {formes.map((forme) => (
-                    <ParcellePlan key={`${forme.actif ? 'a' : 'i'}-${forme.id}`} forme={forme} u={u} filtre={filtre}
+                    <ParcellePlan key={`${forme.actif ? 'a' : 'i'}-${forme.id}`} forme={forme} u={u} filtre={filtre} ordre={Math.min(ordres.get(forme.id) ?? 0, 12)}
                       estompee={Boolean(trouvees) && !trouvees.has(forme.id)}
-                      choix={choix} parcelleChoisie={etat.parcelle} {...handlers} />
+                      choix={choix} parcelleChoisie={idCourantLue} {...handlers} />
                   ))}
                 </div>
                 <RoseDesVents rose={rose} />
@@ -555,34 +576,39 @@ export default function PlanDessus({ refresh }) {
             </div>
           ) : (
             // [P10] Le plan par zones : une tuile par parcelle, dans l'ordre du chemin.
-            <div className="plan-cadre rounded-xl p-5 pt-6 flex flex-wrap gap-x-4 gap-y-6 items-start">
-              {tuilesParZones(data).map((t) => (
-                <ParcellePlan key={t.id} forme={t} u={u} filtre={filtre} choix={choix} parcelleChoisie={etat.parcelle} positionnee={false}
+            <div key={passage} className="plan-entre plan-cadre rounded-xl p-5 pt-6 flex flex-wrap gap-x-4 gap-y-6 items-start"
+              style={{ '--n': Math.min(tuilesParZones(data).length, 12) }}>
+              {tuilesParZones(data).map((t, i) => (
+                <ParcellePlan key={t.id} ordre={Math.min(i, 12)} forme={t} u={u} filtre={filtre} choix={choix} parcelleChoisie={idCourantLue} positionnee={false}
                   estompee={Boolean(trouvees) && !trouvees.has(t.id)}
                   largeurPx={t.largeurPx} hauteurPx={t.hauteurPx} {...handlers} />
               ))}
             </div>
           )}
         </div>
+        {etat.affichage === AFFICHAGE_PLAN && parcelleLue && (
+          <div className="min-w-0">
+            <ParcelleLue parcelle={parcelleLue} cles={culturesAFaire(aFaire.get(parcelleLue.id))} titre={titreLue}
+              idTitre="plan-lu-titre" precedente={voisinesLue.precedente} suivante={voisinesLue.suivante}
+              onChoisir={lire} onOuvrir={ouvrirLigne}
+              onDetail={(p) => ouvrirParcelle({ id: p.id, nom: p.nom })}
+              onLot={(lot) => aller('pepiniere', lot.intention)} onPepiniere={() => aller('pepiniere')} />
+          </div>
+        )}
+        </div>
 
         {message && (
           <p role="status" className="rounded-[10px] border border-border bg-card px-3 py-2 text-[12.5px] text-txt2">{message}</p>
         )}
         {!rose && mode === MODE_PLAN && (
-          <p className="text-[12px] text-txt3">Le nord du potager n’est pas encore posé : la rose des vents s’affichera dès qu’il le sera.</p>
+          <p className="text-[12px] text-txt2">Le nord du potager n’est pas encore posé : la rose des vents s’affichera dès qu’il le sera.</p>
         )}
         {/* [P9] La légende des étapes (US-321), sous le plan. */}
         <LegendeRepliable className="mt-1"><LegendeEtapes /></LegendeRepliable>
       </div>
 
-      {/* [US-360 / CA4] « Aujourd'hui au potager » reste sous le plan (cartes à placer, tâches). La fiche d'une
-          culture ou d'une parcelle s'ouvre dans le panneau droit partagé (portail) sur ordinateur, en feuille
-          sur mobile. */}
-      <section aria-label="Aujourd’hui au potager"
-        className="flex flex-col gap-5 rounded-xl border border-border bg-card px-4 py-4">
-        {panneauAujourdhui}
-        <ParcellesSansPosition aPlacer={mode === MODE_ZONES ? [] : aPlacer} />
-      </section>
+      {/* Plan ordinateur (porteur, 12/12) : plus de cadre « Aujourd'hui au potager » sous le plan ; le « à faire »
+          se lit sur la parcelle choisie. Les parcelles sans position restent signalées. */}
       {!panneauDroit && feuilleDetail}
       {!panneauDroit && feuilleSuivi}
       {dansPanneau && hote && createPortal(
@@ -590,10 +616,9 @@ export default function PlanDessus({ refresh }) {
           {suivi ? (
             <>
               {/* [US-330] Le retour vers la parcelle d'où l'on vient. */}
-              <button type="button" onClick={retourParcelle}
-                className="mb-2 inline-flex min-h-[44px] items-center gap-1 rounded-lg text-[13px] font-semibold text-brand-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-                <ChevronLeft size={15} aria-hidden="true" />{choix.parcelle}
-              </button>
+              <BoutonParcelle nom={`${choix.parcelle}${choix.rang ? ` · rang ${choix.rang}` : ''}`} onClick={retourParcelle} className="mb-3 max-w-full"
+                aria-label={`Revenir à la parcelle ${choix.parcelle}`}
+                avant={<ChevronLeft size={15} aria-hidden="true" className="shrink-0" />} />
               {suivi}
             </>
           ) : detail}

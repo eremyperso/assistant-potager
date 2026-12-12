@@ -119,7 +119,7 @@ test('[Agrandir] le mini-plan ouvre le plan agrandi, qui renvoie la parcelle cho
   assert.ok(mobile.includes('aria-label="Agrandir le plan"'))
   assert.ok(mobile.includes('<PlanAgrandi'))
   // fermer d'abord, défiler ensuite : la fenêtre rend le focus au bouton en se fermant
-  assert.ok(mobile.includes('setAgrandi(false)') && mobile.includes('setTimeout(() => allerA(forme), 0)'))
+  assert.ok(mobile.includes('setAgrandi(false)') && mobile.includes('setTimeout(() => choisir(forme.id), 0)'))
   const agrandi = lire('../components/PlanAgrandi.jsx')
   assert.ok(agrandi.includes('disposition="plein_mobile"'))
   assert.ok(agrandi.includes('onParcelle={choisir} onSegment={choisir}'))
@@ -157,9 +157,10 @@ test('[M5] états en lettres', () => {
   assert.equal(etatDeLigne(null), '')
 })
 
-test('[CA3] lignes de 54 px, sans défilement horizontal', () => {
+test('[CA3] lignes tactiles (≥ 48 px), sans défilement horizontal', () => {
   const mobile = lire('../components/PlanMobile.jsx')
-  assert.ok(mobile.split('min-h-[54px]').length - 1 >= 3)
+  assert.ok(mobile.split('min-h-[54px]').length - 1 >= 2)  // lots et lignes du détail
+  assert.match(mobile, /min-h-\[48px\]/)                    // rangs de la parcelle en grand
   assert.match(mobile, /truncate/)
   assert.doesNotMatch(mobile, /overflow-x-auto|whitespace-nowrap/)
 })
@@ -175,14 +176,16 @@ test('[M6, Gherkin] une pépinière froide : ses trois lots et « Ma pépinière
   assert.deepEqual(laitue.intention, { onglet: 'parcours', lot: '12' })
   const mobile = lire('../components/PlanMobile.jsx')
   assert.match(mobile, /Ma pépinière/)
-  assert.doesNotMatch(mobile, /Noter/)
+  // Pas de second « Noter » : le bouton central prend la parcelle affichée pour contexte.
+  assert.doesNotMatch(mobile, /Noter sur|onNoter|<Mic/)
+  assert.match(mobile, /onParcelleCourante\?\.\(parcelle\)/)
   assert.equal(TEXTE_LOTS_PEPINIERE, 'Les lots se suivent et se notent dans Ma pépinière')
 })
 
-test('[CA5] toucher le mini-plan défile, met le focus et annonce', () => {
+test('[CA5] toucher le mini-plan choisit la parcelle, met le focus sur son nom et annonce', () => {
   const mobile = lire('../components/PlanMobile.jsx')
   assert.match(mobile, /scrollIntoView/)
-  assert.match(mobile, /el\.focus\?\.\(/)
+  assert.match(mobile, /titre\.current\?\.focus\?\.\(/)
   assert.match(mobile, /annoncer\?\.\(/)
   assert.match(mobile, /tabIndex=\{-1\}/)
   assert.equal(idCarteChemin(4), 'chemin-parcelle-4')
@@ -192,4 +195,47 @@ test('[CA5] toucher le mini-plan défile, met le focus et annonce', () => {
 test('[CA6] au retour de Gaston, l’écran se relit une fois', () => {
   // `refresh` (App.handleRefresh, appelé par onEnregistre du panneau) relance l'unique lecture.
   assert.ok(lire('../views/PlanDessus.jsx').includes('useEffect(() => { load() }, [load, refresh])'))
+})
+
+// ── Esquisse A « Ma parcelle d'abord » (11/12/2026) ──────────────────────────────────────────────
+
+test('[A] « à faire » rangé par parcelle, marqué par culture, jamais « dû »', async () => {
+  const { aFaireParParcelle, culturesAFaire, TEXTE_A_FAIRE } = await import('./planMobile.js')
+  const sel = (parcelleId, culture, rang) => ({ parcelleId, culture, rang, cle: `${culture}||${rang}` })
+  const taches = {
+    a_confirmer: [{ cle: 'c1', nom: 'Fève', selection: sel(2, 'fève', 6) }],
+    a_liberer: [{ cle: 'l1', nom: 'Chou', selection: sel(2, 'chou', 3) }, { cle: 'l2', nom: 'Épinard', selection: sel(1, 'épinard', 2) }],
+  }
+  const parP = aFaireParParcelle(taches)
+  assert.deepEqual(parP.get(2).map((e) => `${e.verbe} ${e.nom} ${e.rang}`), ['Confirmer Fève 6', 'Libérer Chou 3'])
+  assert.deepEqual([...culturesAFaire(parP.get(1))], ['épinard||2'])
+  assert.equal(TEXTE_A_FAIRE, 'à faire')
+  assert.doesNotMatch(lire('../components/PlanMobile.jsx'), />[^<]*\bdû\b/)
+})
+
+test('[A] parcelle de départ : la première à faire du chemin, sinon la dernière vue, sinon la première', async () => {
+  const { parcelleDeDepart, voisinesDuChemin } = await import('./planMobile.js')
+  const chemin = [{ id: 1 }, { id: 2 }, { id: 3 }]
+  assert.equal(parcelleDeDepart(chemin, new Map([[3, [{}]]]), 2), 3)
+  assert.equal(parcelleDeDepart(chemin, new Map(), 2), 2)
+  assert.equal(parcelleDeDepart(chemin, new Map(), 99), 1)
+  assert.equal(parcelleDeDepart([], new Map(), null), null)
+  assert.deepEqual(voisinesDuChemin(chemin, 1), { precedente: null, suivante: { id: 2 } })
+  assert.deepEqual(voisinesDuChemin(chemin, 3), { precedente: { id: 2 }, suivante: null })
+})
+
+test('[Critique 12/12, F3] grouperParRang : un numéro par rang, occupants regroupés', async () => {
+  const { grouperParRang } = await import('./planMobile.js')
+  const g = grouperParRang([
+    { cle: 'a', rang: 'R2' }, { cle: 'b', rang: 'R3' }, { cle: 'c', rang: 'R2' }, { cle: 'd', rang: '—' }, { cle: 'e', rang: '—' },
+  ])
+  assert.deepEqual(g.map((x) => [x.numero, x.lignes.map((l) => l.cle)]), [['2', ['a', 'c']], ['3', ['b']], ['', ['d']], ['', ['e']]])
+})
+
+test('[Critique 12/12] petit plan replié par défaut, plus de liens « À faire ailleurs »', () => {
+  const src = readFileSync(new URL('../components/PlanMobile.jsx', import.meta.url), 'utf8')
+  assert.match(src, /\[planOuvert, setPlanOuvert\] = useState\(false\)/)
+  assert.match(src, /aria-expanded=\{planOuvert\}/)
+  assert.match(src, /setPlanOuvert\(false\)/)
+  assert.doesNotMatch(src, /À faire ailleurs/)
 })

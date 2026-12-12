@@ -420,7 +420,7 @@ export function lotAvecNom(forme, u) {
 // ── Toucher un rang libre ───────────────────────────────────────────────────────
 
 /** [Interactions] Le message d'un rang libre : le plan n'écrit rien (US-333). */
-export const MESSAGE_RANG_LIBRE = 'Rang libre : glissez une culture « À placer », ou dites-le à Gaston'
+export const MESSAGE_RANG_LIBRE = 'Rang libre : pour le remplir, dites-le à Gaston'
 
 /** La sélection d'une culture du plan, telle que le suivi (US-322) la reçoit. */
 export function selectionDeSegment(forme, segment) {

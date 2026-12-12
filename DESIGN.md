@@ -160,7 +160,7 @@ En récolte (etape-recolte), Terminé (etape-termine). L'encre posée dessus est
 
 ### Tertiary : les signaux
 
-- **Orange dû** (du, du-fond, du-texte) : ce qui attend un geste aujourd'hui ou en retard.
+- **Orange « à faire »** (jetons du, du-fond, du-texte) : ce qui attend un geste aujourd'hui (« à faire ») ou en retard (« en retard »). À l'écran on n'écrit jamais « dû ».
 - **Ambre autre jour** (autre-jour-fond, autre-jour-texte) : on regarde une date qui n'est pas aujourd'hui.
 - **Violet pépinière** (pepiniere) : la pépinière et ses lots.
 - **Encre et papier du carnet** (encre-carnet, papier-carnet) : le texte du jardinier.
@@ -180,9 +180,9 @@ couleurs d'étape ne changent pas, et les boutons pleins gardent le vert potager
 ou un graphique sans rapport.
 
 **La règle des deux indices.** Aucune information ne repose sur la couleur seule : un pictogramme, une trame ou un mot
-la double. Les hachures veulent dire « prévu, à confirmer » ; le point orange veut dire « dû ».
+la double. Les hachures veulent dire « prévu, à confirmer » ; le point orange veut dire « à faire ».
 
-**La règle du coup d'œil.** Les signaux (orange dû, rouge) sont réservés à ce qui demande l'attention, placé en tête.
+**La règle du coup d'œil.** Les signaux (orange « à faire », rouge) sont réservés à ce qui demande l'attention, placé en tête.
 Ce qui va bien ne réclame rien. Le test : sans lire une phrase, on trouve ce qui ne va pas.
 
 ## Typography
@@ -259,7 +259,7 @@ l'icône active. Les onglets de page sont des tuiles de 84 × 64 px sur ordinate
 ### La pastille d'étape (signature)
 
 Carré arrondi à la couleur de l'étape avec un pictogramme au trait de 21 px. Hachurée : prévu, à confirmer. Point
-orange en coin : dû. Au survol ou après un appui long de 380 ms, une infobulle nomme l'étape.
+orange en coin : à faire. Au survol ou après un appui long de 380 ms, une infobulle nomme l'étape.
 
 ### Noter (signature)
 
@@ -279,7 +279,7 @@ vert plein. Il se replie sur une ligne au défilement et peut être fermé.
 
 Aujourd'hui : un plan réduit, une légende repliable, puis les cartes de parcelles dans l'ordre du chemin. Ce qui est
 attendu : que le jardinier reconnaisse son potager au premier regard (formes, positions relatives, repères), puis
-trouve sa parcelle et ce qui y est dû en un geste. Mieux vaut un plan simplifié qu'on reconnaît qu'un plan exact
+trouve sa parcelle et ce qui y est à faire en un geste. Mieux vaut un plan simplifié qu'on reconnaît qu'un plan exact
 qu'on ne lit pas. La vue complète à l'échelle reste sur ordinateur.
 
 ### La fiche sortie par Gaston (à concevoir)

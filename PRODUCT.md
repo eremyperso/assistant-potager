@@ -13,7 +13,7 @@ son appareil.
 
 **1. Au jardin, sur téléphone (posture « faire »).** Debout, une main occupée ou sale, parfois en plein soleil, quelques
 secondes d'attention. Son travail : noter un geste sur le moment (semis, plantation, levée, récolte, perte, observation),
-souvent à la voix, et savoir ce qui est dû aujourd'hui. Il veut une seule action évidente par écran, pas une vue complète.
+souvent à la voix, et savoir ce qui est à faire aujourd'hui. Il veut une seule action évidente par écran, pas une vue complète.
 
 **2. Chez lui, sur ordinateur (posture « piloter »).** Assis, du temps devant lui, un grand écran. Son travail :
 planifier la saison, dessiner et modifier le plan du potager, comparer, faire le bilan. Il attend une vue complète et
@@ -62,14 +62,14 @@ application de jardinage n'utilise pas cet avantage.
 
   | | Téléphone (< 900 px) | Ordinateur (≥ 900 px) |
   |---|---|---|
-  | Priorité | Noter, agir sur ce qui est dû, consulter | Planifier, dessiner, comparer, faire le bilan |
+  | Priorité | Noter, agir sur ce qui est à faire, consulter | Planifier, dessiner, comparer, faire le bilan |
   | Densité | Une chose à la fois, en tête ce qui demande une action | Vue complète, plusieurs zones de travail visibles ensemble |
   | Fiche et Gaston | Feuille par-dessus l'écran (Gaston en plein écran) | Panneau droit à côté du contenu, sans le masquer |
   | Usages propres | Saisie à la voix, appui long | Édition du plan, modes comparatifs entre saisons, calendriers plus riches, représentation des cultures plus réaliste, exports |
 
 - **Le plan sur téléphone est un problème ouvert.** Un plan de potager entier tient mal sur 375 px : réduit, il devient
   illisible et méconnaissable. Sur téléphone, le plan doit d'abord servir au jardin : se repérer (« je suis devant
-  quelle parcelle, quel rang ? »), voir ce qui est dû là où l'on se trouve, et noter au bon endroit. La vue complète
+  quelle parcelle, quel rang ? »), voir ce qui est à faire là où l'on se trouve, et noter au bon endroit. La vue complète
   et fidèle à l'échelle reste l'affaire de l'ordinateur.
 - Le réseau est supposé disponible au jardin : aucun mode hors-ligne n'est attendu.
 
@@ -99,8 +99,8 @@ application de jardinage n'utilise pas cet avantage.
 
 À employer tel quel dans l'interface : **potager**, **parcelle**, **rang**, **place**, **culture**, **variété**,
 **geste** (ce que le jardinier fait), **étape** (Semé, Levé, Planté, En godet, En croissance, En fleur, En récolte,
-Terminé), **prévu / à confirmer** (étape attendue mais pas encore constatée), **dû** (à faire aujourd'hui ou en
-retard), **rang à libérer**, **lot** et **godet** (pépinière), **stade** (En levée, En godet, Endurcissement, Prêt à
+Terminé), **prévu / à confirmer** (étape attendue mais pas encore constatée), **à faire** (aujourd'hui) et **en retard** — jamais « dû » à
+l'écran), **rang à libérer**, **lot** et **godet** (pépinière), **stade** (En levée, En godet, Endurcissement, Prêt à
 sortir), **fenêtre de semis**, **carnet** et **note** (ce que le jardinier a dicté ou écrit), **Mot de Gaston**,
 **fiche** (Suivi, Référence).
 

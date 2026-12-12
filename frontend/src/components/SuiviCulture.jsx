@@ -13,6 +13,7 @@ import {
 import { ouvrirGastonAvec, publierSelection } from '../lib/contexteCompagnon.js'
 import { peutEnregistrer } from '../lib/gestes.js'
 import { classesSegment } from '../lib/etapes.js'
+import BoutonParcelle from './ui/BoutonParcelle.jsx'
 import LoadingSkeleton from './LoadingSkeleton.jsx'
 import ApiError from './ApiError.jsx'
 import { EtiquetteEtape, IconeEtape } from './ui/EtapeCulture.jsx'
@@ -164,11 +165,9 @@ export default function SuiviCulture({ selection, dateRef, potagerId, role, comp
 
       {/* S2 + S3 — Localisation et place sur le rang */}
       {loc && (loc.lien && onParcelle ? (
-        <button type="button" onClick={onParcelle}
-          className={`mt-3.5 w-full min-h-[44px] flex justify-between items-center gap-2 rounded-[10px] bg-card-alt px-3 py-2.5 text-left text-[13px] font-semibold ${FOCUS}`}>
-          <span>{loc.texte}</span>
-          <span className="text-[12.5px] text-brand-text whitespace-nowrap">Voir la parcelle →</span>
-        </button>
+        <BoutonParcelle nom={loc.texte} onClick={onParcelle} className="mt-3.5 max-w-full"
+          aria-label={`${loc.texte} : voir la parcelle`}
+          apres={<ChevronRight size={15} aria-hidden="true" className="shrink-0" />} />
       ) : (
         <p className="mt-3.5 rounded-[10px] bg-card-alt px-3 py-2.5 text-[13px] font-semibold">{loc.texte}</p>
       ))}

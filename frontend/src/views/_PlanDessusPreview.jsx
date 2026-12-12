@@ -17,6 +17,7 @@ import { FileGestesProvider } from '../context/FileGestesContext.jsx'
 import { CoquilleProvider } from '../context/CoquilleContext.jsx'
 import { useTheme } from '../hooks/useTheme.js'
 import PlanDessus from './PlanDessus.jsx'
+import FicheCommune from '../components/FicheCommune.jsx'
 import { Btn } from '../components/ui'
 
 const DATE_REF = '2026-11-12'
@@ -171,6 +172,17 @@ const PLAN = {
   potager_geometrie: { emprise_longueur_m: 25, emprise_largeur_m: 15, angle_deg: 0, orientation_nord: 'n' },
   filtres_plan: { a_confirmer: 2, en_recolte: 8, rangs_libres: 5 },
   totaux: {}, vocabulaires: {}, gestes_sol: [],
+  // [Plan mobile, esquisse A] Ce qui est à faire : la Planche centrale passe en premier.
+  taches_du_jour: {
+    a_confirmer: [
+      { parcelle_id: 2, parcelle: 'Planche centrale', culture: 'fève', variete: 'Aguadulce', rang: 6, etape_libelle: 'Levé' },
+      { parcelle_id: 1, parcelle: 'Serre', culture: 'épinard', variete: 'Géant d’hiver', rang: 2, etape_libelle: 'Levé' },
+    ],
+    a_liberer: [
+      { parcelle_id: 2, parcelle: 'Planche centrale', culture: 'chou de Bruxelles', variete: 'Groninger', rang: 3, fin_le: '2026-11-08' },
+    ],
+    a_placer: [],
+  },
 }
 
 const sansPlace = (p) => ({ ...p, geometrie: { ...p.geometrie, placee: false, a_placer: true, x_m: null, y_m: null } })
@@ -222,6 +234,10 @@ function simulerApi(etat) {
     }
   }
   api.lireFileGestes = async () => ({ gestes: [], recents: [] })
+  // La frise de saison : quelques récoltes du chou, de poids variés.
+  api.historique = async () => ({ evenements: [
+    ['2026-10-20', 600], ['2026-10-29', 350], ['2026-11-05', 900], ['2026-11-12', 300], ['2026-11-21', 750],
+  ].map(([date, g], i) => ({ id: 100 + i, type_action: 'recolte', date, quantite: g, unite: 'g', culture: 'chou de Bruxelles', variete: 'Groninger' })) })
 }
 
 export default function PlanDessusPreview() {
@@ -247,7 +263,9 @@ export default function PlanDessusPreview() {
               <Btn small kind="soft" onClick={toggle}>Thème {theme === 'dark' ? 'clair' : 'sombre'}</Btn>
             </div>
             {sortie && <p role="status" className="text-[13px] text-txt2">Sortie demandée : {sortie}</p>}
-            <CoquilleProvider><PlanDessus key={cle} refresh={0} /></CoquilleProvider>
+            <CoquilleProvider>{new URLSearchParams(window.location.search).has('fiche')
+              ? <div className="w-[360px] rounded-xl bg-surface p-5"><FicheCommune selection={{ culture: 'chou de Bruxelles', variete: 'Groninger', parcelleId: 2, parcelle: 'Planche centrale', rang: 3 }} /></div>
+              : <PlanDessus key={cle} refresh={0} />}</CoquilleProvider>
           </div>
           </FileGestesProvider>
           </NavigationProvider>

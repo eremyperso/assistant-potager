@@ -1,3 +1,21 @@
+## [v3.151.0] — 2026-12-13
+
+### 🚀 Nouveautés
+- Améliore le Plan sur téléphone, qui montre la parcelle courante en grand avec ses rangs numérotés, « à faire » marqué sur la culture, la parcelle précédente ou suivante et un petit plan à la demande.
+- Améliore le Plan sur ordinateur, avec le potager à gauche et la parcelle choisie à droite, rang par rang.
+- Ajoute la ligne « Hors du plan », qui ouvre d'un bouton les parcelles pas encore dessinées.
+- Ajoute une animation d'arrivée du plan, désactivée si la réduction des mouvements est demandée.
+- Améliore la fiche d'une culture : emplacement et origine en tête, récolte cumulée, actions selon la situation et carnet replié par mois.
+
+### 🐛 Corrections
+- Corrige le message affiché sur un rang libre, qui invitait à glisser une carte disparue.
+- Améliore le contraste de plusieurs textes du Plan.
+
+### 🔧 Améliorations techniques
+- Retire du Plan le cadre « Aujourd'hui au potager » et le glisser d'une carte vers un rang libre.
+- Met à jour la fiche d'aide `parcelles-et-plan.md` du corpus (US-099).
+- Ajoute le protocole de retouche des écrans (`docs/PROTOCOLE_IMPECCABLE.md`) et remplace « dû » par « à faire » dans `DESIGN.md` et `PRODUCT.md`.
+
 ## [v3.150.1] — 2026-12-11
 
 ### 🐛 Corrections

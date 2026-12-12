@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-11T16:11:43.770Z",
+  "generatedAt": "2026-12-11T23:00:15.174Z",
   "title": "Design System: Assistant Potager",
   "extensions": {
     "colorMeta": {
@@ -567,12 +567,12 @@
       },
       {
         "name": "La règle des deux indices",
-        "body": "Aucune information ne repose sur la couleur seule : un pictogramme, une trame ou un mot la double. Les hachures veulent dire « prévu, à confirmer » ; le point orange veut dire « dû ».",
+        "body": "Aucune information ne repose sur la couleur seule : un pictogramme, une trame ou un mot la double. Les hachures veulent dire « prévu, à confirmer » ; le point orange veut dire « à faire ».",
         "section": "colors"
       },
       {
         "name": "La règle du coup d'œil",
-        "body": "Les signaux (orange dû, rouge) sont réservés à ce qui demande l'attention, placé en tête. Ce qui va bien ne réclame rien. Le test : sans lire une phrase, on trouve ce qui ne va pas.",
+        "body": "Les signaux (orange « à faire », rouge) sont réservés à ce qui demande l'attention, placé en tête. Ce qui va bien ne réclame rien. Le test : sans lire une phrase, on trouve ce qui ne va pas.",
         "section": "colors"
       },
       {

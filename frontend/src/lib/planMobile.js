@@ -182,5 +182,75 @@ export function parcellesDuChemin(plan) {
     })
 }
 
+// ── « Ma parcelle d'abord » (esquisse A, 11/12/2026) ────────────────────────────────────────────────
+
+/** Le mot que voit le jardinier : « à faire », jamais « dû ». */
+export const TEXTE_A_FAIRE = 'à faire'
+
+const VERBES_A_FAIRE = { a_confirmer: 'Confirmer', a_liberer: 'Libérer' }
+const numeroRang = (r) => (r == null || r === '' ? null : Number(String(r).replace(/^R/, '')) || null)
+
+/**
+ * Ce qui est à faire, par parcelle : les listes « à confirmer » et « à libérer » du serveur
+ * (`tachesDuPlan`), rangées par `parcelleId`. Chaque entrée : verbe, nom, rang, sélection.
+ */
+export function aFaireParParcelle(taches) {
+  const parParcelle = new Map()
+  for (const cle of Object.keys(VERBES_A_FAIRE)) {
+    for (const l of taches?.[cle] || []) {
+      const id = l.selection?.parcelleId
+      if (id == null) continue
+      if (!parParcelle.has(id)) parParcelle.set(id, [])
+      parParcelle.get(id).push({
+        cle: `${cle}-${l.cle}`, verbe: VERBES_A_FAIRE[cle], nom: l.nom,
+        rang: numeroRang(l.selection.rang), selection: l.selection,
+      })
+    }
+  }
+  return parParcelle
+}
+
+/**
+ * Les cultures qui ont quelque chose à faire, par la clé de leur sélection (culture | variété | rang) :
+ * un rang partagé par deux cultures ne marque que la bonne.
+ */
+export const culturesAFaire = (entrees) => new Set((entrees || []).map((e) => e.selection?.cle).filter(Boolean))
+
+/**
+ * La parcelle affichée en grand à l'ouverture : la première du chemin où il y a quelque chose à
+ * faire, sinon la dernière consultée (si elle existe encore), sinon la première du chemin.
+ */
+export function parcelleDeDepart(chemin, aFaire, derniereId = null) {
+  if (!chemin?.length) return null
+  const avecAFaire = chemin.find((p) => (aFaire?.get(p.id) || []).length > 0)
+  if (avecAFaire) return avecAFaire.id
+  if (derniereId != null && chemin.some((p) => p.id === derniereId)) return derniereId
+  return chemin[0].id
+}
+
+/** La parcelle précédente et la suivante sur le chemin (null aux deux bouts). */
+export function voisinesDuChemin(chemin, id) {
+  const i = (chemin || []).findIndex((p) => p.id === id)
+  if (i < 0) return { precedente: null, suivante: null }
+  return { precedente: chemin[i - 1] || null, suivante: chemin[i + 1] || null }
+}
+
+/**
+ * [Critique 12/12, F3] Un rang = un lieu : les lignes qui partagent un numéro (deux cultures, ou une
+ * culture et un reste libre) sont regroupées sous ce numéro, dans l'ordre de première apparition.
+ * Une ligne sans numéro (« — ») reste seule.
+ */
+export function grouperParRang(lignes) {
+  const groupes = []
+  const parNumero = new Map()
+  for (const l of lignes || []) {
+    const numero = String(l.rang || '').replace(/^R/, '')
+    if (!numero || numero === '—') { groupes.push({ numero: '', lignes: [l] }); continue }
+    if (!parNumero.has(numero)) { const g = { numero, lignes: [] }; parNumero.set(numero, g); groupes.push(g) }
+    parNumero.get(numero).lignes.push(l)
+  }
+  return groupes
+}
+
 /** L'identifiant DOM de la carte d'une parcelle, cible du défilement depuis le mini-plan. */
 export const idCarteChemin = (id) => `chemin-parcelle-${id}`

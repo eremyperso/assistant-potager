@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  X, Pencil, NotebookText, ShoppingBasket, Sprout, Leaf, Droplet, Euro, Skull, Scissors, Package, MoreHorizontal,
+  X, Pencil, MapPin, Sprout, ShoppingBag, ShoppingBasket,
 } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useDateRef } from '../context/AppContext.jsx'
@@ -10,64 +10,58 @@ import { useCoquille } from '../context/CoquilleContext.jsx'
 import { peutEnregistrer } from '../lib/gestes.js'
 import { ouvrirGastonAvec, ouvrirGastonSur, publierSelection } from '../lib/contexteCompagnon.js'
 import { sujetCulture } from '../lib/ouvertureGaston.js'  // [US-358]
-import { origine, contexteNoter, nomEvenement, ETAT_A_VENIR } from '../lib/suiviCulture.js'
+import { origine, contexteNoter, nomEvenement, dateLisible, ETAT_A_VENIR } from '../lib/suiviCulture.js'
 import {
   ONGLETS, ONGLET_SUIVI, ONGLET_REFERENCE, enteteDeFiche, emplacementDeFiche, etapeDeFiche, libelleDuBoutonNoter,
-  friseDeFiche, carnetDeCulture, nombreDeRecoltes, ligneDeRecolte, phraseOrigine, resoudreSelection,
+  friseDeFiche, carnetDeCulture, phraseOrigine, resoudreSelection,
 } from '../lib/ficheCommune.js'
+import CarnetCulture, { kilosDe, kilosLisibles } from './CarnetCulture.jsx'
+import { MOIS_COURTS } from '../lib/calendrierAnnee.js'
 import LoadingSkeleton from './LoadingSkeleton.jsx'
 import ApiError from './ApiError.jsx'
 import ReferenceCulture from './ReferenceCulture.jsx'
 import { Frise } from './SuiviCulture.jsx'
-import { PuceEtape, PastilleEtape, NoteCarnet, IconeLot } from './ui'
+import { PuceEtape, IconeLot } from './ui'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
 const TITRE_BLOC = 'mb-2 mt-5 text-[11.5px] font-bold uppercase tracking-[.06em] text-txt2'
+const PETIT_TITRE = 'block text-[11px] font-bold uppercase tracking-[.05em] text-txt2'
+const BOUTON = `inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-bold ${FOCUS}`
+const BOUTON_PRINCIPAL = `${BOUTON} w-full min-h-[44px] bg-brand text-[14px] text-white shadow-[0_1px_2px_rgba(42,58,26,.25)] hover:bg-brand/90`
+const BOUTON_SECOND = `${BOUTON} flex-1 border border-border bg-card text-txt hover:bg-card-alt`
 
-/** Le pictogramme d'un geste, par `type_action` (les mêmes familles que le filtre du Journal). */
-const ICONE_PAR_ACTION = {
-  recolte: ShoppingBasket, semis: Sprout, mise_en_godet: Package, deplacement: Package, levee: Sprout,
-  plantation: Leaf, repiquage: Leaf, arrosage: Droplet, vendu: Euro, perte: Skull, perte_godet: Skull,
-  desherbage: Scissors, paillage: Scissors, fertilisation: Scissors, traitement: Scissors, taille: Scissors, tuteurage: Scissors,
+/** « 23 nov. » depuis « 2026-11-23 » (ou aujourd'hui sans date). */
+const dateCourte = (iso) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''))
+  const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date()
+  return `${d.getDate()} ${MOIS_COURTS[d.getMonth()]}`
 }
+
+/** Une ligne du bloc « Où et d'où » : icône, intitulé, valeur, lien à droite (bouton s'il y a une action). */
+function LigneIdentite({ Icone, intitule, valeur, precision, lien, onClick, pointille = false, teinte = 'text-txt2' }) {
+  const corps = (
+    <>
+      <Icone size={18} aria-hidden="true" className={teinte} />
+      <span className="min-w-0">
+        <small className={PETIT_TITRE}>{intitule}</small>
+        <b className="block text-[13.5px] font-semibold leading-snug text-txt">{valeur}</b>
+        {precision && <span className="block text-[12px] text-txt2">{precision}</span>}
+      </span>
+      {lien ? <em className="whitespace-nowrap text-[12.5px] font-bold not-italic text-brand-text">{lien}</em> : <span />}
+    </>
+  )
+  const classe = `grid w-full min-h-[52px] grid-cols-[22px_1fr_auto] items-center gap-2.5 px-3 py-2 text-left text-[13px] [&+&]:border-t [&+&]:border-[color:var(--bd2,var(--border))] ${pointille ? 'etape-libre' : ''}`
+  return onClick
+    ? <button type="button" onClick={onClick} className={`${classe} hover:bg-card-alt ${FOCUS}`}>{corps}</button>
+    : <div className={classe}>{corps}</div>
+}
+
 
 /** Les étapes d'une culture sans étape notée : la frise est là, toute grisée (cas « à placer »). */
 const ETAPES_SANS_SUIVI = ['plantee', 'croissance', 'en_recolte', 'terminee']
 const friseGrisee = () => ETAPES_SANS_SUIVI.map((cle) => ({
   cle, nom: nomEvenement(cle), etat: ETAT_A_VENIR, date: '', variante: 'plein', aConfirmer: false,
 }))
-
-/** Une ligne du carnet : la pastille de sa nature à gauche, son titre et sa date, puis son mot s'il en a un. */
-function LigneDeCarnet({ l }) {
-  if (l.type === 'note') {
-    return (
-      <li className="grid grid-cols-[30px_1fr] items-start gap-2.5 border-t border-border-soft py-2 first:border-t-0">
-        <span aria-hidden="true" className="grid h-[30px] w-[30px] place-items-center rounded-full bg-[var(--paper)] text-[#7B6A3E] shadow-[inset_0_0_0_1px_var(--paper-bd)]">
-          <NotebookText size={15} />
-        </span>
-        <NoteCarnet dicte={null} texte={l.texte} date={l.date} lieu={l.lieu} />
-      </li>
-    )
-  }
-  const Icone = ICONE_PAR_ACTION[l.action] ?? MoreHorizontal
-  return (
-    <li className="grid grid-cols-[30px_1fr] items-start gap-2.5 border-t border-border-soft py-2 first:border-t-0">
-      {l.type === 'recolte'
-        ? <PastilleEtape etape="en_recolte" petite />
-        : (
-          <span aria-hidden="true" className={`grid h-[30px] w-[30px] place-items-center rounded-full ${l.perte ? 'bg-red-soft text-red' : 'bg-card-alt text-txt2'}`}>
-            <Icone size={15} />
-          </span>
-        )}
-      <span className="min-w-0">
-        <b className={`text-[13.5px] font-semibold ${l.perte ? 'text-red' : 'text-txt'}`}>{l.titre}</b>
-        <span className="ml-1.5 text-[12px] text-txt2">{l.date}</span>
-        {l.detail && <small className="block text-[12px] text-txt2">{l.detail}</small>}
-        {l.texte && <span className="note-carnet-texte mt-0.5 block">{l.texte}</span>}
-      </span>
-    </li>
-  )
-}
 
 /**
  * [US-355 / CA1, CA2] La fiche commune d'une culture : la même ouverte depuis le Tableau de bord, le Plan, Cultures,
@@ -80,9 +74,9 @@ function LigneDeCarnet({ l }) {
  * `parcelleId` la culture n'a pas encore de place : la fiche le dit, sans étape. Une lecture à la fois par onglet,
  * aucune règle recalculée ici : l'étape, « à confirmer » et le cumul récolté viennent du serveur.
  * `publier` : le Plan relaie la culture choisie à la barre basse « Noter » (US-325). `onVoirAuPlan` : le Plan ouvre
- * lui-même la parcelle ; ailleurs, « Voir au plan → » referme la fiche et ouvre le Plan sur la parcelle.
+ * lui-même la parcelle ; `sansLienPlace` : le Plan affiche déjà le retour vers la parcelle ; ailleurs, « Voir au plan → » referme la fiche et ouvre le Plan sur la parcelle.
  */
-export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET_SUIVI, publier = false, onVoirAuPlan = null, onLot = null, onFermer = null }) {
+export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET_SUIVI, publier = false, onVoirAuPlan = null, onLot = null, onFermer = null, sansLienPlace = false }) {
   const { dateRef } = useDateRef()
   const { potagerId, potagerActif } = usePotager()
   const { aller } = useNavigation()
@@ -150,10 +144,20 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
   const t = enteteDeFiche(suivi, sel)
   const place = emplacementDeFiche(suivi, sel)
   const courante = etapeDeFiche(suivi)
-  const nbRecoltes = nombreDeRecoltes(evenements || [], { variete: sel.variete })
-  const recolte = ligneDeRecolte(suivi, nbRecoltes)
   const etapes = suivi ? friseDeFiche(suivi) : friseGrisee()
   const carnet = carnetDeCulture(evenements || [], { variete: sel.variete })
+  // Récolte cumulée : le total du serveur, le nombre et la dernière date lus dans le carnet ; masquée à zéro.
+  const recoltes = carnet.filter((l) => l.type === 'recolte').sort((x, y) => String(y.iso).localeCompare(String(x.iso)))
+  const totalServeur = suivi?.recolte?.quantite ? `${String(suivi.recolte.quantite).replace('.', ',')} ${suivi.recolte.unite}` : null
+  const totalCarnet = recoltes.reduce((n, l) => n + kilosDe(l.titre), 0)
+  const totalRecolte = totalServeur || (totalCarnet ? kilosLisibles(totalCarnet) : null)
+  // L'étape franchie chaque mois (étapes notées seulement), pour les blocs du carnet.
+  const etapesParMois = {}
+  for (const x of suivi?.etapes?.etapes || []) {
+    if (!x.date || x.statut === 'prevue' || x.statut === 'non_notee') continue
+    const m = String(x.date).slice(0, 7)
+    ;(etapesParMois[m] ||= []).push(x.code)
+  }
   const orig = suivi ? origine(suivi) : null
   const texteOrigine = orig ? phraseOrigine(orig) : (sel.origineTexte || null)
   const ecrire = peutEnregistrer(role)
@@ -163,7 +167,7 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
     aller('plan', aUnePlace ? { parcelle: sel.parcelleId } : undefined)
   })
   const ouvrirLot = onLot || ((numero) => { fermerPanneau(); aller('pepiniere', { onglet: 'parcours', lot: String(numero) }) })
-  const voirLeJournal = () => { fermerPanneau(); aller('journal', { culture: sel.culture }) }
+  const voirLeJournal = (iso) => { fermerPanneau(); aller('journal', { culture: sel.culture, ...(iso ? { date: iso } : {}) }) }
   const noter = () => {
     if (suivi) ouvrirGastonAvec({ ...contexteNoter(suivi), rang: sel.rang ?? contexteNoter(suivi).rang })
     else ouvrirGastonSur({ sujet: sujetCulture(sel.culture, sel.variete) })   // [US-358] sans place : la culture, affichée
@@ -192,44 +196,75 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
         </div>
       </div>
 
-      {/* Emplacement : « Planche centrale · rang 3 — Voir au plan → », ou « Pas encore placé » en pointillé */}
-      <button
-        type="button" onClick={voirAuPlan}
-        className={`mt-3 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[11px] px-3 text-left text-[13px] font-semibold ${FOCUS} ${place.place ? 'bg-card-alt' : 'border-[1.5px] border-dashed border-border bg-transparent'}`}
-      >
-        <span>{place.texte}</span>
-        <span className="whitespace-nowrap text-[12.5px] font-semibold text-brand-text">{place.lien}</span>
-      </button>
-
-      {/* Étape courante : la puce et « depuis le 20 octobre » (orange quand elle est due) */}
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-txt2">
-        {courante.aucune ? (
-          <>
-            <span className="inline-flex items-center rounded-full bg-card-alt px-2.5 py-0.5 text-[11.5px] font-semibold text-txt2">{courante.texte}</span>
-            <span>{courante.precision}</span>
-          </>
-        ) : (
-          <>
-            <PuceEtape etape={courante.cle} prevue={courante.prevue} />
-            <span className={courante.due ? 'font-semibold text-due-tx' : ''}>{courante.texte}</span>
-          </>
+      {/* Où et d'où : l'emplacement (→ Plan) et l'origine (→ fiche du lot s'il y en a un). */}
+      <div className="mt-3.5 overflow-hidden rounded-[14px] border border-border bg-card">
+        {place.place
+          ? <LigneIdentite Icone={MapPin} intitule="Emplacement" valeur={place.texte} lien={place.lien} onClick={voirAuPlan} />
+          : <LigneIdentite Icone={MapPin} intitule="Emplacement" valeur="Pas encore placé" lien="Placer →" onClick={voirAuPlan} pointille />}
+        {(orig || texteOrigine) && (
+          <LigneIdentite
+            Icone={orig?.type === 'pepiniere' ? IconeLot : orig?.type === 'achat' ? ShoppingBag : Sprout}
+            teinte={orig?.type === 'pepiniere' ? 'text-[color:var(--parcelle-pep-t)]' : 'text-txt2'}
+            intitule="Origine" valeur={orig ? orig.titre : texteOrigine} precision={orig?.type === 'pepiniere' ? (suivi?.origine?.date_semis ? `semé le ${dateLisible(suivi.origine.date_semis)}` : null) : (orig?.detail || null)}
+            lien={orig?.numeroLot != null ? 'Voir le lot →' : null}
+            onClick={orig?.numeroLot != null ? () => ouvrirLot(orig.numeroLot) : null} />
         )}
       </div>
 
-      {recolte && <p className="mt-2.5 rounded-[9px] px-3 py-2 text-[13px] font-semibold etape-recolte">{recolte}</p>}
+      {/* Statut à date : l'étape et depuis quand (ou son échéance). */}
+      <div className="mt-3.5">
+        <small className={`${PETIT_TITRE} mb-1.5`}>Au {dateCourte(dateRef)}</small>
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-txt2">
+          {courante.aucune ? (
+            <>
+              <span className="inline-flex items-center rounded-full bg-card-alt px-2.5 py-0.5 text-[11.5px] font-semibold text-txt2">{courante.texte}</span>
+              <span>{courante.precision}</span>
+            </>
+          ) : (
+            <>
+              <PuceEtape etape={courante.cle} prevue={courante.prevue} />
+              <span className={courante.due ? 'font-semibold text-due-tx' : ''}>{courante.texte}</span>
+            </>
+          )}
+        </div>
 
-      {/* Noter : ouvre Gaston sur cette culture */}
-      {ecrire && (
-        <button
-          type="button" onClick={noter}
-          className={`mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[10px] bg-brand px-4 text-[13.5px] font-semibold text-white hover:opacity-95 ${FOCUS}`}
-        >
-          <Pencil size={15} aria-hidden="true" />{libelleDuBoutonNoter(suivi)}
-        </button>
-      )}
+        {/* Récolte cumulée : le total en gros, le nombre de récoltes et la dernière date. */}
+        {totalRecolte && (
+          <div className="mt-2.5 flex items-center gap-2.5 rounded-xl bg-[color:var(--recolte-fond,#FEF3E6)] px-3 py-2.5">
+            <ShoppingBasket size={22} aria-hidden="true" className="shrink-0 text-[#9A5B12]" />
+            <b className="text-[20px] font-bold leading-none text-txt">{totalRecolte}</b>
+            <span className="text-[12.5px] leading-snug text-txt2">
+              récoltés{recoltes.length > 0 && <> en <strong className="font-semibold text-txt">{recoltes.length} récolte{recoltes.length > 1 ? 's' : ''}</strong><br />dernière le {dateCourte(recoltes[0].iso)}</>}
+            </span>
+          </div>
+        )}
+      </div>
 
-      {/* Les deux onglets */}
-      <div role="tablist" aria-label="Fiche" className="mt-3 flex gap-[3px] rounded-xl bg-card-alt p-[3px]">
+      {/* Actions : une principale selon le statut, deux au plus à côté ; toutes ouvrent Gaston, sauf « Placer ». */}
+      {ecrire && (() => {
+        const placer = !place.place
+        const termine = courante.cle === 'terminee'
+        const enRecolte = courante.cle === 'en_recolte'
+        const [principale, secondes] = placer ? [['Placer sur le plan', voirAuPlan, MapPin], ['Noter']]
+          : courante.due ? [[libelleDuBoutonNoter(suivi), noter, Pencil], ['Autre note']]
+          : enRecolte ? [['Noter une récolte', noter, ShoppingBasket], ['Autre geste', 'Fin de culture']]
+          : termine ? [['Libérer le rang', noter, Sprout], ['Noter']]
+          : [['Noter', noter, Pencil], []]
+        const [libelle, action, Icone] = principale
+        return (
+          <div className="mt-3.5 flex flex-col gap-2">
+            <button type="button" onClick={action} className={BOUTON_PRINCIPAL}><Icone size={16} aria-hidden="true" />{libelle}</button>
+            {secondes.length > 0 && (
+              <div className="flex gap-2">
+                {secondes.map((l) => <button key={l} type="button" onClick={noter} className={BOUTON_SECOND}>{l}</button>)}
+              </div>
+            )}
+          </div>
+        )
+      })()}
+
+      {/* Suivi / Référence : deux onglets soulignés, l'actif porte le trait vert. */}
+      <div role="tablist" aria-label="Fiche" className="mt-4 flex gap-[3px] rounded-xl bg-card-alt p-[3px]">
         {ONGLETS.map((o) => (
           <button
             key={o.id} type="button" role="tab" id={`fiche-onglet-${o.id}`} aria-selected={onglet === o.id}
@@ -245,35 +280,8 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
         <h3 className={TITRE_BLOC}>Étapes</h3>
         <Frise etapes={etapes} />
 
-        <h3 className={TITRE_BLOC}>Carnet de la culture</h3>
-        {carnetEchoue ? (
-          <p className="text-[12.5px] text-txt2">
-            Le carnet n’a pas pu être lu.{' '}
-            <button type="button" onClick={charger} className={`font-semibold text-brand-text underline ${FOCUS}`}>Réessayer</button>
-          </p>
-        ) : carnet.length === 0 ? (
-          <p className="text-[12.5px] text-txt2">Rien de noté pour l’instant.</p>
-        ) : (
-          <ul>{carnet.map((l) => <LigneDeCarnet key={l.cle} l={l} />)}</ul>
-        )}
-        <button
-          type="button" onClick={voirLeJournal}
-          className={`mt-1.5 min-h-[36px] text-[12.5px] font-bold text-brand-text hover:underline ${FOCUS}`}
-        >
-          Voir dans le Journal →
-        </button>
-
-        {texteOrigine && (
-          <>
-            <h3 className={TITRE_BLOC}>Origine</h3>
-            <p className="flex items-center gap-[3px] text-[13px]">{/lot #/.test(texteOrigine) && <IconeLot />}{texteOrigine}</p>
-            {orig?.numeroLot != null && (
-              <button type="button" onClick={() => ouvrirLot(orig.numeroLot)} className={`mt-0.5 min-h-[32px] text-[12.5px] font-semibold text-brand-text hover:underline ${FOCUS}`}>
-                Voir le lot →
-              </button>
-            )}
-          </>
-        )}
+        <CarnetCulture lignes={carnetEchoue ? [] : carnet} etapesParMois={etapesParMois} echoue={carnetEchoue} onReessayer={charger}
+          onOuvrir={voirLeJournal} classeTitre={TITRE_BLOC} />
       </div>
 
       {referenceOuverte && (

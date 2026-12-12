@@ -137,5 +137,5 @@ test('[CA7] mobile : « N à confirmer » et « N à libérer » ouvrent la prem
   assert.deepEqual(b.map((x) => x.texte), ['2 à confirmer', '1 à libérer'])
   assert.equal(b[0].premiere.nom, 'Fève')
   assert.deepEqual(boutonsMobile(tachesDuPlan({})), [])
-  assert.ok(lire('../components/PlanMobile.jsx').includes('min-h-[44px] rounded-full'))
+  assert.ok(lire('../components/PlanMobile.jsx').includes('min-h-[44px]'))  // cibles tactiles
 })
