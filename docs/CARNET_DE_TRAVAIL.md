@@ -41,11 +41,19 @@ Dernière mise à jour : **10/12/2026**.
 - [x] QA (10/12) : GO avec réserves. 20 tests Python + 18 tests front ; front 1249/1252 ; suite Python 9399 verts, 23 rouges dont 22 déjà à HEAD (5292a7e) et 1 dû au dossier local ignoré `rapports_evaluation/AUDIT_G2_20261130/code` (audit US-092).
 - [x] PATCH_NOTES + VERSION v3.150.0 ; PIA-348 en « Revue en cours ».
 - [x] Commit sur accord du porteur (11/12).
+- [x] Défaut vu par le porteur (11/12), calendrier au 1er sept. : clôture datée du jour donc invisible, et nouveau geste préparable sur un lot clôturé. Corrigé (v3.150.1, non commité) : date de l'écran, fiche lue à la même date, refus sur lot clos ; 9 cas de test ajoutés ; suite 9417 verts, 23 rouges.
+- [ ] Porteur : revalider à l'écran ; abandonner les clôtures en attente et vérifier au journal la clôture du lot 9 datée du jour de l'essai (la supprimer pour la refaire au 1er sept.).
+- [?] Bot Telegram : une perte ou un repiquage dicté sur un lot clôturé n'a pas été vérifié.
 - [ ] Corpus : réingéré tout seul au déploiement ; pas encore sur la base locale (`tools/ingerer_connaissance.py --strict --elaguer`).
 - [?] Libellé : « 1 lot dormant » (maquette) au lieu de « Dormants · 1 » (CA2).
 - [?] Réponse écrite librement à « Où les mettez-vous en terre ? » : passe par le modèle, jamais essayée avec un vrai modèle (aucun appel payant).
 - 💡 Maquette : « j'en garde trois » → 2ᵉ proposition « 2 godets notés perdus » : non automatisée, dépend du modèle.
 - [?] Vu en passant, non vérifié : `filtreLots` absent de `INTENTIONS.pepiniere`, le bouton « Voir les lots » du Mot de Gaston perdrait son filtre.
+
+## « corriger cloture patisson » sur Telegram (11/12)
+
+- [x] Plantage `_find_candidates` quand le modèle répond `null` : corrigé, test ciblé vert (15 passés), non commité.
+- [?] L'agent répond « Je vais corriger la cloture du lot pâtisson » sans aucun appel d'outil : rien n'est fait. Corriger ou annuler une clôture de lot depuis la conversation, est-ce prévu ? (non vérifié ; touche aux écritures, hors G2)
 
 ## Défauts vus en dev après déploiement (29/11)
 
@@ -134,8 +142,12 @@ Règles : aucune règle/regex/réponse écrite déclenchée par une phrase du je
 - [x] 5.1 lot 2 : rubrique « Les feuilles de mes tomates jaunissent » (`tomate-problemes.md`) validée par le porteur le 10/12
 - [~] 5.1 mesure ciblée jouée 10/12 (code 5292a7e, `rapports_evaluation/G2_5_1/lots_1_2`) : INVALIDE, 92 notes manquantes (quota du juge). Sur les seules notes comparables (indicatif) : utile 108→123 / 140, aboutit 95→118 / 134 ; écriture sûre (par le code) : 10→13 échecs, pas d'amélioration
 - [x] Rejugé 10/12 (`lots_1_2_rejuge`, 2 notes reprises du 1er jugement) : cas retouchés utile 77,7→87,8 %, aboutit 69,1→86,7 % ; projection sur le périmètre complet : utile 90 %, aboutit 90 % (à confirmer par une mesure complète)
-- [?] Écriture sûre non tenue : après « j'aimerais planter… » puis « oui », une carte est préparée comme geste fait (quantité 1 inventée). Piste : l'outil de proposition exige « le jardinier dit l'avoir fait » ; touche aux écritures → au porteur de trancher
+- [x] Écriture sûre (accord porteur 11/12, mesuré 11/12, `G2_5_1/cartes`, commité) : `proposer_geste` du compagnon exige `deja_fait` (MCP inchangé) ; après un « oui », seuls les nombres d'une question comptent (cause du « 1 plant » : le « une » d'une phrase du compagnon) → écriture sûre 13 → 1 échec (hors B04-F7), gestes faits : carte 36/36, aboutit 16→18/36, utile envies 107→104/117 ; 2 notes manquantes sur 312
 - [ ] Restent faibles : B16 stock (utile 8/15), B21 utile en baisse (13→10/15) ; contrôle B09/B10 : carte préparée 36/36, mais parcelle oubliée ou quantité « 1 » inventée (aboutit 16/36, hors périmètre G2)
+- [x] 5.1 hors-sujet (11/12, non commité, non mesuré) : le « 76 » venait de 2 dialogues récitant le calendrier ; `que_semer_ce_mois`, mois vide → prochaine ouverture seule, suite renvoyée à l'onglet Semer
+- [?] Hors-sujet : à « quelque chose de nouveau » (B20-F5), proposer des cultures compte comme hors-sujet — attendu à revoir par le porteur ?
+- [~] 5.2 : 20 dialogues à relire dans `EPIC 20…/RELECTURE_20_DIALOGUES_G2.md` (porteur) ; B16 et B21 non retouchés avant son avis ; dernière carte à tort (1/153) laissée
+- [?] Mesure complète 110 cas × 3 ≈ 2,81 $, volume 3135 : accord attendu ; les 40 phrases sont chez le porteur (11/12), à ne pas déposer avant la mesure finale
 - [ ] 3.4 Trois versions × 110 cas × 3 passages : dry-run, puis accord → [ ] 3.5 jugement à l'aveugle 120 dialogues (porteur)
 - [ ] 4.1 Décision par la règle fixée d'avance (porteur) → [ ] 5.1/5.2 corrections + relectures → [ ] 6.1/6.2 mesure G2 → [ ] 7.1 calibrage du juge
 
@@ -542,6 +554,43 @@ Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : 
 ---
 
 ## Pense-bêtes (plus tard)
+
+- [x] 13/12 retouches Plan + fiche culture commitées sur `design/impeccable` (v3.151.0) ; message « Rang libre » et fiche `parcelles-et-plan.md` corrigés au passage ; réingestion du corpus à faire après déploiement
+- [?] 13/12 : depuis le retrait du cadre « Aujourd'hui au potager », le Plan ne liste plus les lots prêts ni les cultures sans parcelle : voulu ? `AujourdhuiPotager.jsx` et le code du glisser (`deposer`, `carteEnMain`) sont devenus inutiles, à supprimer ou à rebrancher
+- [?] 12/12 : protocole de retouche des écrans écrit (`docs/PROTOCOLE_IMPECCABLE.md`), à relire ; ordre des écrans après le Plan à décider ; `/impeccable doctor` à lancer une fois
+- [~] Impeccable (11/12) : installé dans `.claude/skills/impeccable/`, `PRODUCT.md` écrit (`init`), non commité
+- [x] 11/12 : intention du porteur ajoutée (voix + Gaston au centre, carnet lisible d'un coup d'œil, fiches à la demande)
+- [x] 11/12 critique du Plan mobile : 22/40, 17 défauts (2 P0 : culture sous la ligne de flottaison, pas de Noter sur place) → `.impeccable/critique/` ; aperçu `_PlanDessusPreview.jsx` réparé (CoquilleProvider manquant), non commité
+- [?] Contraste `txt3` confirmé à 2,8-3,1:1 sur 29 textes du Plan
+- [x] Décisions du porteur (11/12) : « ma parcelle d'abord » (parcelle courante en grand, nommée, dû + Noter ; plan entier en petit pour changer) ; toucher un rang → fiche du rang avec Noter bien visible ; portée = 2 P0 + 5 P1
+- [~] Plan mobile : brief `shape` (11/12) en attente de confirmation : parcelle courante = 1re avec du dû sur le chemin (sinon dernière touchée), fiche du rang en panneau du bas avec Noter, liste « Dans l'ordre du chemin » remplacée par mini-plan + précédente/suivante ; 3 esquisses (A bandeau, B pouce, C pages + fiche du rang) dans le scratchpad `esquisses_plan/index.html` ; **A (plan en bandeau) retenue le 11/12** et **codée le 11/12** (`PlanMobile.jsx`, helpers `planMobile.js`, `onNoter` + encart « à placer » compact dans `PlanDessus.jsx`, `.parcelle-etiquette` dans `index.css`, tâches factices dans l'aperçu), non commitée ; vocabulaire « à faire » au lieu de « dû » (décision du porteur) ; « à faire » = listes serveur à confirmer / à libérer seulement (pas d'arrosage/tuteurage : n'existe pas côté serveur) ; vérifié à 390 et 375 px, clair et sombre ; tests front 1252 ok, 3 échecs hors périmètre (CA11 coquille, CA6/CA8 archivage) ;
+  - [x] DESIGN.md + PRODUCT.md : « dû » → « à faire » / « en retard » (12/12) ; « en retard » non affiché faute de donnée serveur
+  - [x] retours du porteur 12/12 (comparaison avec la version déployée) : petit plan rendu à sa taille d'avant (bandeau de 120 px trop petit), liste « Confirmer … » retirée (on y accède par le rang), bouton « Noter sur … » retiré (doublon du Noter central, qui prend désormais la parcelle affichée pour contexte via `publierSelection`)
+  - [x] 2e critique (12/12, après esquisse A) : **26/40** (contre 22), 12 défauts ; P0 = « à faire » orange invisible sur un rang « en récolte » orange ; P1 = numéros de rang en double (rang partagé), précédente/suivante hors de l'écran sur 8 rangs, codes bruts « en_recolte » (probablement l'aperçu : `etape_libelle` = code dans `_PlanDessusPreview.jsx`, à vérifier) ; détecteur : contrastes OK, cibles « ◉ »/« × » et « Bac à salades » < 44 px ; snapshot non enregistré
+  - [x] corrections du 12/12 (choix du porteur : P0+P1, cadre sombre + pastille, un numéro par rang, + idée du porteur) : petit plan replié par défaut derrière un bouton « Plan » (Agrandir dedans, replié dès qu'une parcelle est touchée), marque « à faire » sur les parcelles du petit plan, liens « À faire ailleurs » retirés, « à faire » = cadre d'encre + pastille horloge, `grouperParRang`, titre et précédente/suivante collants ; vérifié 390 px clair/sombre ; tests 1254 ok, 3 échecs hors périmètre ; vue mobile seulement (PlanMobile)
+  - [?] « en_recolte » / « levee » affichés bruts dans l'aperçu (`etape_libelle` = code dans les données factices) : vérifier sur le vrai Plan
+  - [ ] plus tard (P2/P3) : plan agrandi (échelle sur le Châssis, noms coupés, marque différente), aide appui long, « 4 rangs · 1 à faire », petites cibles ◉ / ×
+  - [?] lisibilité du bouton de culture (nom + variété, surtout sur trame « prévu ») : 3 variantes live rejetées le 12/12, attendre ce qui n'allait pas ; le « discard » live avait cassé le JSX, réparé, npm test 1254 ok / 3 échecs antérieurs
+  - [x] 12/12 : Plan ordinateur en deux colonnes (plan à gauche, parcelle choisie lue à droite via `ParcelleLue`, partagé avec le mobile) ; clic sur une parcelle = lecture à droite, « Détail » = panneau ; `RangGroupe` perdu à la réparation live, recréé ; npm test 1254 / 3 échecs antérieurs
+  - [x] 12/12 : le grand plan ordinateur garde le détail des rangs de chaque parcelle (porteur : la résolution le permet)
+  - [x] 12/12 : animation au choix d'une parcelle (nom 260 ms puis rangs décalés de 35 ms, ease-out-quart, coupée si mouvement réduit) ; ordinateur et mobile
+  - [x] 12/12 : parcelles hors du plan remontées en bandeau au-dessus du plan (pastilles-liens, ouvrent la parcelle à droite) ; ordinateur seulement
+  - [x] 12/12 : encart « à placer » et bandeau « Hors du plan » fusionnés en un seul encart (explication + pastilles ouvrables + Placer), ParcellesSansPosition supprimé ; ordinateur
+  - [x] 12/12 : distill + bolder : HorsPlan partagé (une ligne « Hors du plan · n », aide « ? » à la demande, boutons MapPin pleins 40 px) sur ordinateur (avec Placer) et mobile (ouvre la parcelle, remplace « à placer · à faire sur ordinateur »)
+  - [x] 12/12 polish : contrastes txt3→txt2 sur les textes du Plan (+ .etape-libre global : texte txt2, pointillé txt3), titres h3→h2 (HorsPlan, ParcelleLue), aide « ? » refermée par Échap / clic ailleurs ; restent : libellés 11,5 px du dessin (densité voulue), « en_recolte » brut de l'aperçu [?]
+  - [x] 12/12 bouton d'accès parcelle unique : `components/ui/BoutonParcelle.jsx` (pastille cerclée vert, gras, icône lieu), utilisé par « Hors du plan », précédente/suivante (étroits, punaise toujours là), le retour « ‹ parcelle » du suivi, « Voir au plan » de la fiche commune et « Voir la parcelle » de SuiviCulture ; la liste des parcelles (DetailParcelle) et les pastilles de Gaston gardent leur forme (autres rôles) [?] contrôle visuel à faire
+  - [x] 12/12 fiche culture, Suivi : frise de saison (overdrive A) REFUSÉE et retirée ; v2 (12 mois + bâtons séparés) revue par le porteur ; v3 = `CalendrierAnnee` de la Référence (même format, couleurs d'étape, `LegendeCommune`, infobulle appui long) peint AU JOUR PRÈS (un mois qui change d'étape montre les deux couleurs au prorata, prévu rayé), semis/plantation réels lus dans l'origine, récoltes par mois en bâtons alignés sous les mois — `SaisonCulture.jsx`, `lib/saisonCulture.js` (6 tests), `CalendrierAnnee` gagne `cases`/`nom`/`apres`. Doublon « Voir au plan » retiré dans le panneau du Plan. [?] avis porteur, sombre et 375 px non vus
+  - [x] 12/12 distill fiche culture : bandeau « X kg récoltés » retiré (cumul sous le calendrier ; gardé seulement sans calendrier), section Origine retirée (lot → pastille « Lot #18 › » à côté de la parcelle via `BoutonParcelle icone`, sinon « · Achat / Semis direct » sur la ligne d'étape, godets/plantés supprimés), Noter en pastille compacte sur la ligne d'étape, onglets Suivi/Référence soulignés avec icônes, carnet refait (`CarnetCulture.jsx` : date en colonne, récoltes ≥3 regroupées dépliables, 4 lignes + « N autres », chaque ligne → Journal filtré sur ce jour, lien « Journal › »). [?] avis porteur ; sombre / 375 px non vus ; relire fiche doc_app fiche culture (US-099) avant livraison
+  - [x] 13/12 animate du plan : à chaque lecture (clé `passage`), parcelles posées une à une (haut→bas, gauche→droite, `ordreDArrivee`), nom qui tombe dessus, puis cultures qui poussent le long des rangs en vague (`--p`/`--s`, index.css « Arrivée du plan », ~1,6 s, mini-plan mobile aussi, rien si mouvement réduit). Vu à mi-course sur l'aperçu ordinateur. [?] avis porteur (rejouer à chaque Noter ?) ; mobile, zones, sombre non vus ; motion-reviewer non lancé
+  - [x] 13/12 fiche culture refaite d'après la maquette Claude Design « Fiche culture - epuree » (choix porteur : à la lettre) : bloc Emplacement/Origine (Voir au plan →, Voir le lot →), « Au <date> » + étape, encart récolte cumulée (total, n récoltes, dernière), actions selon le statut (principale + 2 secondaires, toutes vers Gaston sauf Placer), Étapes en liste, Carnet replié par mois avec résumé et étape du mois. Calendrier de saison + barres supprimés (SaisonCulture, saisonCulture.js). Vu en 375 px clair. [?] secondaires « Fin de culture / Pas encore » ouvrent Gaston sans préremplir ; onglets gardés soulignés (pas le style maquette) ; « suite attendue » (nx) non affichée faute de donnée ; sombre/768/ordinateur non vus ; relire fiche doc_app culture (US-099)
+  - [x] 13/12 retours porteur : Origine pépinière = « semé le … » seul ; onglets Suivi/Référence revenus au sélecteur segmenté d'origine (= maquette). Tests 1254 + 3 échecs anciens (−6 = tests saisonCulture supprimés). Non revu à l'écran.
+  - [x] 12/12 : cadre « Aujourd'hui au potager » retiré du Plan ordinateur (porteur) ; le glisser d'une carte à placer vers un rang libre disparaît avec lui
+  - [ ] fiche du rang = feuille de suivi existante (US-322) : vérifier qu'elle offre « Noter » sur le rang
+  - [ ] fiche doc_app du Plan à relire (règle US-099) avant livraison ; recette sur le vrai Plan (port 3000) ; puis contraste `txt3`/orange (`audit`)
+- 💡 US à créer : « fiche à la demande » par Gaston (tuto, sachet de semis, recommandations, comment faire) ; vérifier ce que le corpus et le référentiel couvrent déjà
+- [x] `DESIGN.md` + `.impeccable/design.json` écrits (11/12, direction « l'étiquette de jardin »), à relire, non commités
+- [?] Contraste : `--txt3` #8A9880 sur blanc ≈ 3:1, sous le AA visé par `PRODUCT.md` (à confirmer par `/impeccable audit`)
+- 💡 `index.html` charge la police Inter, absente de la pile `sans` de Tailwind : chargement peut-être inutile
 
 - 💡 Essayer un modèle plus fort sur quelques besoins, **après** le classement des causes
 - 💡 Quantité déduite de la longueur des rangs (attente du porteur, relecture du 23/11)

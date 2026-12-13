@@ -354,7 +354,7 @@ export default function Pepiniere({ refresh }) {
     try {
       const [liste, lotFrais] = await Promise.all([
         api.pepiniereLots(dateRef, potagerId),
-        fiche?.numero_lot != null ? api.pepiniereLot(fiche.numero_lot, potagerId) : Promise.resolve(null),
+        fiche?.numero_lot != null ? api.pepiniereLot(fiche.numero_lot, potagerId, dateRef) : Promise.resolve(null),
       ])
       setData(liste)
       if (lotFrais) setFiche(lotFrais)
@@ -407,7 +407,7 @@ export default function Pepiniere({ refresh }) {
   async function confirmerCloture(carte) {
     setEnvoi(true); setErreurCloture(null)
     try {
-      const { evenement_id: evenement } = await api.cloturerLot(carte.numero, potagerId)
+      const { evenement_id: evenement } = await api.cloturerLot(carte.numero, potagerId, dateRef)
       setACloturer(null)
       await relire()
       setToast({ numero: carte.numero, evenements: [evenement], texte: toastCloture(carte.numero) })
@@ -464,7 +464,7 @@ export default function Pepiniere({ refresh }) {
   /** [US-216 / CA2, CA13] Une seule lecture ; un numéro inconnu ouvre quand même la fiche, qui le dit. */
   async function ouvrirParNumero(numero) {
     try {
-      const lot = await api.pepiniereLot(numero, potagerId)
+      const lot = await api.pepiniereLot(numero, potagerId, dateRef)
       setNumeroInconnu(null)
       setFiche(lot)
       return true
@@ -565,7 +565,7 @@ export default function Pepiniere({ refresh }) {
             bandeau={cartesDormants.length > 0 && (
               <BandeauDormants
                 cartes={cartesDormants} definition={definitionDormant(tousLots)}
-                deplie={deplie} onBasculer={basculerBandeau} aConfirmer={aCloturer} enEvidence={enEvidence}
+                deplie={deplie} onBasculer={basculerBandeau} aConfirmer={aCloturer} enEvidence={enEvidence} dateGeste={dateRef}
                 bureau={bureau} ecriture={ecriture} occupe={envoi} erreur={erreurCloture}
                 onOuvrir={(carte) => carte.lot && ouvrirLot(carte.lot)}
                 onMettreEnTerre={mettreEnTerre} onCloturer={demanderCloture}

@@ -10,14 +10,15 @@ import { casesCalendrier, INITIALES_MOIS, NOM_CALENDRIER } from '../../lib/calen
  * `data-tip` : survol à la souris, appui long de 380 ms au doigt (CA4). Les couleurs sont celles
  * des étapes (tokens `etape-*`) et ne changent pas en mode sombre (CA1b).
  */
-export function CalendrierAnnee({ mois, moisCourant = null, frise = null, initiales = false, className = '' }) {
-  const cases = casesCalendrier(mois, { moisCourant, frise })
+export function CalendrierAnnee({ mois, moisCourant = null, frise = null, initiales = false, className = '', cases: casesFournies = null, nom = NOM_CALENDRIER, apres = null }) {
+  // `cases` : cases déjà peintes (calendrier d'une culture en place : `{ i, info, courant, style }`).
+  const cases = casesFournies || casesCalendrier(mois, { moisCourant, frise })
   return (
     <div className={className}>
-      <div className="cal-annee" role="img" aria-label={NOM_CALENDRIER}>
+      <div className="cal-annee" role="img" aria-label={nom}>
         {cases.map((c) => (
-          <i key={c.i} data-tip={c.info} data-geste={c.cle || undefined}
-            className={`${c.classe} ${c.courant ? 'maintenant' : ''}`} />
+          <i key={c.i} data-tip={c.info} data-geste={c.cle || (c.style ? 'saison' : undefined)} style={c.style || undefined}
+            className={`${c.classe || ''} ${c.courant ? 'maintenant' : ''}`} />
         ))}
       </div>
       {initiales && (
@@ -25,6 +26,7 @@ export function CalendrierAnnee({ mois, moisCourant = null, frise = null, initia
           {INITIALES_MOIS.map((m, i) => <span key={i} className={i === moisCourant ? 'maintenant' : ''}>{m}</span>)}
         </div>
       )}
+      {apres}
     </div>
   )
 }

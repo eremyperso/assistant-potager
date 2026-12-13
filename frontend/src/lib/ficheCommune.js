@@ -121,18 +121,19 @@ function ligneDeCarnet(e) {
   const date = jourEnLettres(e.date)
   const texte = String(e.commentaire ?? '').trim()
   const cle = `c-${e.id ?? `${e.date}-${e.type_action}`}`
+  const iso = String(e.date || '').slice(0, 10)
   if (e.type_action === ACTION_NOTE) {
-    return texte ? { cle, type: 'note', date, texte, lieu: lieuDe(e) } : null
+    return texte ? { cle, iso, type: 'note', date, texte, lieu: lieuDe(e) } : null
   }
   if (e.type_action === ACTION_RECOLTE) {
     const q = quantiteDeGeste(e)
-    return { cle, type: 'recolte', date, titre: q ? `Récolte · ${q}` : 'Récolte', texte, lieu: lieuDe(e) }
+    return { cle, iso, type: 'recolte', date, titre: q ? `Récolte · ${q}` : 'Récolte', texte, lieu: lieuDe(e) }
   }
   const q = quantiteDeGeste(e)
   const perte = ACTIONS_PERTE.includes(e.type_action)
   const titre = [libelleAction(e.type_action), perte && q ? q.replace(/ godets$/, '') : ''].filter(Boolean).join(' · ')
   return {
-    cle, type: 'geste', action: e.type_action, date, titre, perte,
+    cle, iso, type: 'geste', action: e.type_action, date, titre, perte,
     detail: texte || String(e.traitement ?? '').trim() || (!perte ? q : ''),
     lieu: lieuDe(e),
   }

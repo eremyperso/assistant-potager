@@ -119,6 +119,9 @@ def resoudre_references(db: Session, ctx: TenantContext, items: list[dict], text
             log.info("[US-209 / CA6] Lot n° %s contredit la culture dite (%s ≠ %s)", numero, culture_dite, lot["culture"])
             continue
 
+        if lot.get("cloture"):
+            item["_lot_clos"] = f"Le lot {numero} est déjà clôturé : il n'y a plus rien à noter dessus."
+
         item["_lot_numero"] = numero
         if not item.get("culture"):
             item["culture"] = lot["culture"]

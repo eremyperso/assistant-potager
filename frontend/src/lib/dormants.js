@@ -9,6 +9,7 @@
 import { pepiniereChoisie, resteDormant, gestesDormant } from './parcours.js'
 import { gestesDates } from './lotsJournal.js'
 import { dateEnClair } from './ficheLot.js'
+import { dateDuGeste } from './gestes.js'
 import { symboleDeCulture } from './pictosCultures.js'
 import { SUJET, normaliserSujet, parcellesAPreciser } from './contexteCompagnon.js'
 
@@ -89,8 +90,10 @@ export function carteDormant(dormant, lot, parcours, opts = {}) {
 }
 
 /** La confirmation sur la carte : elle dit ce qui sera noté perdu. */
-export function phraseCloture(carte) {
-  return `Clôturer le lot #${carte.numero} ? Ce qui reste (${carte.reste}) sera noté perdu. Le lot passe dans « Terminés ».`
+export function phraseCloture(carte, dateGeste = null) {
+  const { date, ramenee } = dateDuGeste(dateGeste)
+  const quand = dateGeste && !ramenee && date !== dateDuGeste(null).date ? ` à la date du ${dateEnClair(date)}` : ''
+  return `Clôturer le lot #${carte.numero}${quand} ? Ce qui reste (${carte.reste}) sera noté perdu. Le lot passe dans « Terminés ».`
 }
 
 export const toastCloture = (numero) => `Lot #${numero} clôturé : il passe dans « Terminés ».`

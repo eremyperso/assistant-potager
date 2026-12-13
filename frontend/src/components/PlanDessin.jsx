@@ -26,11 +26,12 @@ function infobulleDuSegment(segment) {
 }
 
 /** [P2, P3, P4] Un segment : une culture sur sa part du rang, ou un morceau libre. */
-function Segment({ forme, mesure, segment, filtre, choisi, onSegment, onRangLibre, onDeposer, accueillant, mini }) {
+function Segment({ forme, mesure, segment, filtre, choisi, onSegment, onRangLibre, onDeposer, accueillant, mini, rang = 0 }) {
   const { largeur, hauteur } = tailleSegment(mesure.forme, segment, mesure.u)
   const mode = modeLibelle(largeur, hauteur, forme.dir)
   const estompe = estEstompe(filtre, segment) ? ' estompe' : ''
-  const style = { flexGrow: segment.part, flexBasis: 0 }
+  // [Arrivée du plan] --s : rang de pousse de la culture dans sa parcelle (index.css, .plan-entre).
+  const style = { flexGrow: segment.part, flexBasis: 0, '--s': rang }
   const vertical = forme.dir === DIR_V
   const base = `segment-plan relative min-w-0 min-h-0 rounded-[4px] overflow-hidden whitespace-nowrap
     text-[11.5px] font-semibold flex items-center gap-1 ${vertical ? 'flex-col justify-center py-1' : 'px-[5px]'} ${FOCUS}`
@@ -39,7 +40,7 @@ function Segment({ forme, mesure, segment, filtre, choisi, onSegment, onRangLibr
   if (mini) {
     const fond = segment.libre ? 'etape-libre' : (segment.etape ? classesSegment(segment.etape, segment.variante || VARIANTE_PLEIN) : 'bg-card border border-border')
     // [US-360 / CA3] Appui long (380 ms) : l'étape du rang, sans ouvrir la fiche.
-    return <span aria-hidden="true" style={style} data-tip={infobulleDuSegment(segment)} className={`min-w-0 min-h-0 rounded-[2px] ${fond}`} />
+    return <span aria-hidden="true" style={style} data-tip={infobulleDuSegment(segment)} className={`segment-mini min-w-0 min-h-0 rounded-[2px] ${fond}`} />
   }
 
   if (segment.libre) {
@@ -110,13 +111,15 @@ function Lots({ forme, mesure, onLot }) {
  */
 export function ParcellePlan({
   forme, u, filtre, choix, parcelleChoisie, positionnee = true, largeurPx, hauteurPx,
-  onSegment, onParcelle, onRangLibre, onLot, onDeposer, accueillant = false, mini = false, estompee = false,
+  onSegment, onParcelle, onRangLibre, onLot, onDeposer, accueillant = false, mini = false, estompee = false, ordre = 0,
 }) {
   const w = largeurPx ?? forme.w * u
   const h = hauteurPx ?? forme.h * u
   const style = positionnee
     ? { position: 'absolute', left: forme.x * u, top: forme.y * u, width: w, height: h, transform: forme.rotation ? `rotate(${forme.rotation}deg)` : undefined }
     : { position: 'relative', width: w, height: h }
+  // [Arrivée du plan] --p : ordre d'apparition de la parcelle (de haut en bas, de gauche à droite).
+  style['--p'] = ordre
   // Un segment se mesure sur la taille DESSINÉE : en zones, la tuile n'est pas à
   // l'échelle, elle se mesure donc en pixels (u = 1).
   const mesure = positionnee ? { forme, u } : { forme: { ...forme, w, h }, u: 1 }
@@ -133,10 +136,10 @@ export function ParcellePlan({
         className={`${classes} mini ${FOCUS}`}>
         {forme.rangs.length > 0 && (
           <span aria-hidden="true" className={`absolute inset-[2px] flex ${vertical ? 'flex-row' : 'flex-col'}`} style={{ gap: 1 }}>
-            {forme.rangs.map((rang) => (
+            {forme.rangs.map((rang, ir) => (
               <span key={rang.numero} className={`flex flex-1 basis-0 min-w-0 min-h-0 ${vertical ? 'flex-col' : 'flex-row'}`} style={{ gap: 1 }}>
                 {rang.segments.map((segment) => (
-                  <Segment key={segment.cle} forme={forme} mesure={mesure} segment={segment} filtre={filtre} mini />
+                  <Segment key={segment.cle} forme={forme} mesure={mesure} segment={segment} filtre={filtre} mini rang={ir} />
                 ))}
               </span>
             ))}
@@ -150,20 +153,20 @@ export function ParcellePlan({
     <section aria-label={`Parcelle ${forme.nom}${nature}${etat}`} className={classes} style={style}>
       <button type="button" onClick={() => onParcelle?.(forme)}
         aria-label={`Parcelle ${forme.nom}${nature}${etat} : ouvrir son détail`}
-        className={`absolute left-2 -top-[11px] z-[3] max-w-[calc(100%-16px)] truncate rounded-full border border-border
+        className={`nom-parcelle absolute left-2 -top-[11px] z-[3] max-w-[calc(100%-16px)] truncate rounded-full border border-border
                     bg-card px-[9px] py-px text-[11.5px] font-bold text-txt shadow-sm hover:border-brand ${FOCUS}
                     ${forme.pepiniere ? 'text-[color:var(--parcelle-pep-t)]' : ''}`}>
-        {forme.nom}{nature}{etat} <span aria-hidden="true" className="text-txt3">→</span>
+        {forme.nom}{nature}{etat} <span aria-hidden="true" className="text-txt2">→</span>
       </button>
       {forme.pepiniere && forme.actif && <Lots forme={forme} mesure={mesure} onLot={onLot} />}
       {forme.rangs.length > 0 && (
         <div className={`absolute flex ${vertical ? 'flex-row' : 'flex-col'}`}
           style={{ inset: forme.forme === 'butte' ? `${MARGE_PARCELLE_PX}px 14px` : MARGE_PARCELLE_PX, gap: ECART_RANGS_PX }}>
-          {forme.rangs.map((rang) => (
+          {forme.rangs.map((rang, ir) => (
             <div key={rang.numero} className={`flex flex-1 basis-0 min-w-0 min-h-0 ${vertical ? 'flex-col' : 'flex-row'}`}
               style={{ gap: ECART_RANGS_PX }}>
               {rang.segments.map((segment) => (
-                <Segment key={segment.cle} forme={forme} mesure={mesure} segment={segment} filtre={filtre}
+                <Segment key={segment.cle} forme={forme} mesure={mesure} segment={segment} filtre={filtre} rang={ir}
                   choisi={!segment.libre && choix?.parcelleId === forme.id && choix?.cle === segment.cle}
                   onSegment={onSegment} onRangLibre={onRangLibre} onDeposer={onDeposer} accueillant={accueillant} />
               ))}
@@ -173,6 +176,15 @@ export function ParcellePlan({
       )}
     </section>
   )
+}
+
+/**
+ * [Arrivée du plan] L'ordre d'apparition des parcelles : de haut en bas, puis de gauche
+ * à droite, comme on lit le potager. Rend un Map id → rang (0, 1, 2…).
+ */
+export function ordreDArrivee(formes) {
+  const triees = [...formes].sort((a, b) => (a.y ?? 0) - (b.y ?? 0) || (a.x ?? 0) - (b.x ?? 0))
+  return new Map(triees.map((f, i) => [f.id, i]))
 }
 
 /** [P9] La rose des vents, tournée selon le nord du potager. */

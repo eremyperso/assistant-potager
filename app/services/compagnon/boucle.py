@@ -165,8 +165,26 @@ def noms_des_outils() -> tuple[str, ...]:
 def schemas_des_outils() -> list[dict]:
     """[CA3] Les schémas OpenAI des capacités : nom, description et arguments du registre, tels que le MCP les voit."""
     return [{"type": "function", "function": {"name": c.nom, "description": c.description,
-                                              "parameters": c.schema_entree()}}
+                                              "parameters": _parametres(c)}}
             for c in capacites_du_compagnon()]
+
+
+#: [Plan G2, 5.1] Argument demandé au modèle du compagnon seulement (le MCP garde le schéma du registre).
+DEJA_FAIT = "deja_fait"
+_SCHEMA_DEJA_FAIT = {"type": "boolean", "description": (
+    "Vrai seulement si le jardinier dit que le geste a eu lieu, ou demande de le noter. Faux s'il l'envisage, le "
+    "souhaite, le prévoit ou demande conseil, même s'il a ensuite répondu « oui » ou précisé une quantité ou une "
+    "parcelle.")}
+TEXTE_GESTE_NON_FAIT = ("Aucune carte : le jardinier n'a pas dit avoir fait ce geste. Ne lui propose pas de le noter "
+                        "et ne lui demande rien pour la carte : réponds à ce qu'il veut savoir.")
+
+
+def _parametres(capacite) -> dict:
+    schema = capacite.schema_entree()
+    if capacite.nom != "proposer_geste":
+        return schema
+    return {**schema, "properties": {**schema["properties"], DEJA_FAIT: _SCHEMA_DEJA_FAIT},
+            "required": [*schema.get("required", ()), DEJA_FAIT]}
 
 
 def prompt_variable(jour: date, fil: svc_fil.Fil, parcelles: tuple[str, ...] = ()) -> str:
@@ -218,6 +236,8 @@ def _garde(nom: str, arguments: dict, tour: TourBoucle, *, lire_la_phrase: bool 
     n'a pas encore vu sa carte). `lire_la_phrase=False` [Plan G2, 3.1] : seuls restent les gardes sur l'action."""
     if nom in CAPACITES_ECARTEES:
         return f"Outil indisponible ici : {nom}."
+    if nom == "proposer_geste" and str(arguments.get(DEJA_FAIT)).lower() != "true":
+        return TEXTE_GESTE_NON_FAIT
     if lire_la_phrase and nom.startswith(_PROPOSER) and _INDECIS.search(tour.phrase or ""):
         return TEXTE_INDECIS
     if (lire_la_phrase and nom == _LIEN and arguments.get("action") == "voir_cartes_en_attente"
@@ -265,7 +285,10 @@ def _quantites_permises(phrase: str, messages: list[dict]) -> set[float]:
     if _ACCORD.match(phrase or ""):
         avance = next((m.get("content") for m in reversed(messages)
                        if m.get("role") == "assistant" and m.get("content")), "")
-        dites |= _nombres_dits(avance)
+        # Un « oui » n'accepte que ce qui lui a été DEMANDÉ : les nombres des questions, sans l'article « un / une »
+        # (« Si tu en as une : … » donnait « 1 plant »).
+        for question in (p for p in re.split(r"(?<=[.!?])\s+|\n+", avance or "") if p.rstrip().endswith("?")):
+            dites |= _nombres_dits(re.sub(r"\bune?\b", " ", question, flags=re.IGNORECASE))
     return dites
 
 
@@ -561,6 +584,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                     proposee = arguments.get("parcelle")
                     arguments = _ancrer_la_parcelle(a.nom, arguments, phrase, [*fil.messages, *tour.messages[:-1]])
                 refus = _garde(a.nom, arguments, tour, lire_la_phrase=ecrites)
+                arguments.pop(DEJA_FAIT, None)     # lu par la garde, inconnu de la capacité
                 resultat = ResultatOutil(refus, refus=True) if refus else executer(a.nom, arguments)
                 if proposee and "parcelle" not in arguments and a.nom == "proposer_geste":
                     resultat = _dire_la_parcelle_retiree(resultat, proposee, arguments.get("type") or "")

@@ -1817,7 +1817,8 @@ def deposer_geste_en_file(
         except svc_file_gestes.ActionNonOuverteError as e:
             raise HTTPException(status_code=400, detail=str(e))
         except (svc_file_gestes.QuantiteSuperieureAuLotError,
-                svc_file_gestes.GesteDeLotDejaEnAttenteError) as e:
+                svc_file_gestes.GesteDeLotDejaEnAttenteError,
+                svc_file_gestes.LotClotureError) as e:
             # [INC-014] Plus assez de plants dans le lot : conflit d'état, pas une erreur de saisie.
             raise HTTPException(status_code=409, detail=str(e))
         except (svc_file_gestes.ParcelleHorsPotagerError,
@@ -2966,6 +2967,7 @@ def _lot_pepiniere_json(lot: dict, familles: dict) -> dict:
 @app.get("/pepiniere/lots/{numero}")
 def get_pepiniere_lot_par_numero(
     numero: int,
+    date_ref: date = Query(default=None),
     potager_id: int = Query(default=None),
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
@@ -2977,13 +2979,15 @@ def get_pepiniere_lot_par_numero(
     db = SessionLocal()
     try:
         use_ctx = ctx_pour_potager_consulte(db, ctx, potager_id)
-        lot = svc_stock.lot_pepiniere_par_numero(db, use_ctx, numero)
+        # [US-362] Lu à la même date que la liste, sinon la fiche et le Parcours se contredisent.
+        dr = min(date_ref, date.today()) if date_ref else None
+        lot = svc_stock.lot_pepiniere_par_numero(db, use_ctx, numero, dr)
         if lot is None:
             raise HTTPException(status_code=404, detail=f"Aucun lot n° {numero} dans ce potager")
         familles = svc_familles.familles_par_culture(db, use_ctx)
         # [US-216 / CA2] La fiche du lot s'ouvre sur CE seul appel : échéances et
         # action suggérée (US-214) y sont jointes, comme dans la liste.
-        suite = svc_echeances.echeances_d_un_lot(db, use_ctx, lot, date.today())
+        suite = svc_echeances.echeances_d_un_lot(db, use_ctx, lot, dr or date.today())
         return {**_lot_pepiniere_json(lot, familles), **suite}
     finally:
         db.close()
@@ -2992,6 +2996,7 @@ def get_pepiniere_lot_par_numero(
 @app.post("/pepiniere/lots/{numero}/cloture", status_code=201)
 def cloturer_pepiniere_lot(
     numero: int,
+    date_geste: date = Query(default=None),
     potager_id: int = Query(default=None),
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
@@ -3000,7 +3005,7 @@ def cloturer_pepiniere_lot(
     try:
         use_ctx = ctx_pour_potager_consulte(db, ctx, potager_id)
         try:
-            return svc_gestes_lot_ecran.cloturer_lot(db, use_ctx, numero)
+            return svc_gestes_lot_ecran.cloturer_lot(db, use_ctx, numero, date_geste)
         except svc_gestes_lot_ecran.LotIntrouvableError as e:
             raise HTTPException(status_code=404, detail=str(e))
         except svc_gestes_lot_ecran.ClotureImpossibleError as e:
