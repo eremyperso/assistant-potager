@@ -187,12 +187,18 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
           <X size={16} aria-hidden="true" />
         </button>
       )}
-      {/* En-tête : emoji 52 px, nom en Lora 21 px, « variété · quantité » */}
-      <div className="flex items-start gap-3 pr-11">
-        <span aria-hidden="true" className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] bg-card-alt text-[28px]">{t.emoji}</span>
+      {/* En-tête, l'étiquette de la culture : vignette ronde de 64 px cerclée de vert, nom en Lora 30 px, variété et quantité en puces */}
+      <div className="flex items-center gap-3.5 border-b-2 border-brand pb-3.5 pr-11">
+        <span aria-hidden="true" className="mx-[5px] grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--brand-deep)_10%,var(--brand-soft))] text-[36px] shadow-[0_0_0_3px_var(--card),0_0_0_4.5px_var(--brand),var(--shadow)]">{t.emoji}</span>
         <div className="min-w-0 flex-1">
-          <h2 ref={titre} tabIndex={-1} className="font-serif text-[21px] font-semibold leading-tight focus:outline-none">{t.titre}</h2>
-          {t.sousTitre && <p className="mt-0.5 text-[12.5px] text-txt2">{t.sousTitre}</p>}
+          <h2 ref={titre} tabIndex={-1} className="font-serif text-[30px] font-bold leading-[1.05] tracking-[-0.015em] [text-wrap:balance] focus:outline-none">{t.titre}</h2>
+          {t.sousTitre && (
+            <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {t.sousTitre.split(' · ').map((x) => (
+                <span key={x} className="rounded-full bg-card-alt px-2.5 py-0.5 text-[13px] font-semibold text-txt">{x}</span>
+              ))}
+            </p>
+          )}
         </div>
       </div>
 
