@@ -553,6 +553,26 @@ Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : 
 
 ---
 
+## ÉPIC 22 — Bilan de saison (13/12)
+
+Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.md` (lu dans le code, rien vu à l'écran).
+
+- [x] 13/12 branche de travail `epic-22-bilan-de-saison` créée depuis `origin/dev` (16b4226), locale, non poussée
+- [?] Clôture de `design/impeccable` (fusionnée, PR #208) : branches locale et distante encore là ; étiquette git ou suppression à préciser
+
+- [x] 13/12 audit du cycle de vie d'une culture : une culture terminée disparaît de toutes les vues sauf le Journal ; pas de saison (stock toutes années) ; fin de culture comptée en perte ; récoltes/fins rattachées par devinette
+- [x] 13/12 décisions D1-D8 : recommandations de l'audit retenues telles quelles (§ 7)
+- [x] 13/12 US-363 → US-375 rédigées dans `backlog/` (S1 → S13, 53 pts), commitées avec l'audit (non poussé) ; Opus 5.5 `high` pour US-364 et US-366, Haiku pour US-375, Sonnet 5.5 pour le reste
+- [ ] Tickets Jira des 13 US à créer (`tools/jira_tracker.py create-issue`) ; MCP Atlassian non authentifié le 13/12
+- [ ] Ordre : lot 0 (US-363, US-364, US-365) → US-366 → US-367 ; lot 2 (US-368 → US-371) et lot 3 (US-372 → US-374) en parallèle ; US-375 en dernier
+- [ ] **Jalon Claude Design** : après US-366 (contrat de données figé), en parallèle d'US-367, avant US-368 ; écrans : vue Saison, carte bilan + carnet, comparer, accès (carte du Tableau de bord, Cultures, fiche, parcelle), parcours de clôture, Mot de Gaston et encart des signaux ; à déposer dans `docs/EPIC 22 - BILAN DE SAISON/maquette/`
+- [?] US-366 CA9 : performance à mesurer sur le potager le plus chargé ; au-delà d'1 s, option C (table dédiée) soumise au porteur
+- [?] US-374 CA6 (D8) : mémoriser « clôture déjà proposée » sans migration, si un réglage existant le permet
+- [?] À vérifier sur la base de dev : reproducteurs plantés avant US-320 jamais clos, encore au Plan ?
+- [?] À vérifier par un test : lignes de semis en pleine terre jamais diminuées par récoltes/pertes (`utils/parcelles.py:1299`)
+- [ ] Défaut indépendant, corrigeable tout de suite (S1) : `fin_culture` compté dans `plants_perdus` (tuile « perdues » des Stocks, bot `/stats`, compagnon)
+- [ ] Défaut indépendant (S3) : depuis le Journal, un geste d'une culture terminée ouvre la même culture en place ailleurs, carnet filtré sur l'autre parcelle
+
 ## Pense-bêtes (plus tard)
 
 - [x] 13/12 retouches Plan + fiche culture commitées sur `design/impeccable` (v3.151.0) ; message « Rang libre » et fiche `parcelles-et-plan.md` corrigés au passage ; réingestion du corpus à faire après déploiement
