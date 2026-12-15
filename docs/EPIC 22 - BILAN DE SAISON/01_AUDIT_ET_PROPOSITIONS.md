@@ -440,24 +440,25 @@ ou en lot. Gaston peut le lancer à partir de novembre.
 
 ## 6. Découpage proposé
 
-Identifiants provisoires (S1…S13), à renuméroter en US à la création dans Jira.
+Les identifiants S1…S13, repris dans le reste de ce document, correspondent aux US-363 à US-375 de
+`backlog/` (tickets Jira pas encore créés).
 
-| Lot | Id | Titre | Points | Modèle | Effort |
-|---|---|---|---|---|---|
-| 0 · Vérité | S1 | Une fin de culture n'est plus une perte (`plants_termines`, libellés Stocks, bot, compagnon) | 3 | Sonnet | moyen |
-| 0 | S2 | Rattacher récoltes, pertes, fins et notes à leur culture à l'écriture, demander si ambigu (option B) | 5 | Opus | élevé |
-| 0 | S3 | Ouvrir la fiche d'une culture terminée (`/plan/suivi?serie_id`, Journal, fiche) | 3 | Sonnet | moyen |
-| 1 · Service | S4 | Définition de la saison + service `bilan_saison` (séries sur toute l'histoire, chiffres, statuts) | 5 | Opus | élevé |
-| 1 | S5 | Routes `/saisons`, `/saisons/{annee}`, `/saisons/{annee}/cultures/{id}` | 3 | Sonnet | bas |
-| 2 · Écrans | S6 | Vue Saison (remplace Stocks) : chiffres, filtre, groupements, sélecteur d'année | 8 | Sonnet | moyen |
-| 2 | S7 | Carte bilan d'une culture (niveau 2) et carnet complet (niveau 3) | 5 | Sonnet | moyen |
-| 2 | S8 | Comparer les saisons (pièces à part, par pied, présence) | 3 | Sonnet | bas |
-| 2 | S9 | Accès garantis : Tableau de bord, Cultures, Journal, fiche, parcelle, après une fin | 3 | Sonnet | bas |
-| 3 · Compagnon | S10 | Capacité `voir_bilan_saison`, guide MCP réécrit, `/bilan` au bot | 3 | Sonnet | moyen |
-| 3 | S11 | Signaux de bilan et conseils (veilleur, Mot de Gaston, corpus) | 5 | Sonnet | moyen |
-| 3 | S12 | Clôture de saison assistée (« À clore ») | 5 | Sonnet | moyen |
-| Transverse | S13 | Fiches `doc_app`, guide utilisateur, aide de la vue, questions de mesure | 2 | Haiku | bas |
-| | | **Total** | **53** | | |
+| Lot | Id | US | Titre | Points | Modèle | Effort |
+|---|---|---|---|---|---|---|
+| 0 · Vérité | S1 | [US-363](../../backlog/US-363_fin-culture-pas-une-perte.md) | Une fin de culture n'est plus une perte (`plants_termines`, libellés Stocks, bot, compagnon) | 3 | Sonnet | moyen |
+| 0 | S2 | [US-364](../../backlog/US-364_rattacher-gestes-a-leur-culture.md) | Rattacher récoltes, pertes, fins et notes à leur culture à l'écriture, demander si ambigu (option B) | 5 | Opus | élevé |
+| 0 | S3 | [US-365](../../backlog/US-365_fiche-culture-terminee.md) | Ouvrir la fiche d'une culture terminée (`/plan/suivi?serie_id`, Journal, fiche) | 3 | Sonnet | moyen |
+| 1 · Service | S4 | [US-366](../../backlog/US-366_service-bilan-saison.md) | Définition de la saison + service `bilan_saison` (séries sur toute l'histoire, chiffres, statuts) | 5 | Opus | élevé |
+| 1 | S5 | [US-367](../../backlog/US-367_routes-saisons.md) | Routes `/saisons`, `/saisons/{annee}`, `/saisons/{annee}/cultures/{id}` | 3 | Sonnet | bas |
+| 2 · Écrans | S6 | [US-368](../../backlog/US-368_vue-saison-remplace-stocks.md) | Vue Saison (remplace Stocks) : chiffres, filtre, groupements, sélecteur d'année | 8 | Sonnet | moyen |
+| 2 | S7 | [US-369](../../backlog/US-369_carte-bilan-culture.md) | Carte bilan d'une culture (niveau 2) et carnet complet (niveau 3) | 5 | Sonnet | moyen |
+| 2 | S8 | [US-370](../../backlog/US-370_comparer-les-saisons.md) | Comparer les saisons (pièces à part, par pied, présence) | 3 | Sonnet | bas |
+| 2 | S9 | [US-371](../../backlog/US-371_acces-garantis-bilan.md) | Accès garantis : Tableau de bord, Cultures, Journal, fiche, parcelle, après une fin | 3 | Sonnet | bas |
+| 3 · Compagnon | S10 | [US-372](../../backlog/US-372_capacite-bilan-saison-bot.md) | Capacité `voir_bilan_saison`, guide MCP réécrit, `/bilan` au bot | 3 | Sonnet | moyen |
+| 3 | S11 | [US-373](../../backlog/US-373_signaux-conseils-bilan.md) | Signaux de bilan et conseils (veilleur, Mot de Gaston, corpus) | 5 | Sonnet | moyen |
+| 3 | S12 | [US-374](../../backlog/US-374_cloture-saison-assistee.md) | Clôture de saison assistée (« À clore ») | 5 | Sonnet | moyen |
+| Transverse | S13 | [US-375](../../backlog/US-375_documentation-bilan-saison.md) | Fiches `doc_app`, guide utilisateur, aide de la vue, questions de mesure | 2 | Haiku | bas |
+| | | | **Total** | **53** | | |
 
 **Ordre** : lot 0 d'abord (il rend justes les écrans existants et ne dépend de rien), puis S4 avant
 toute interface. S6 à S9 peuvent avancer en parallèle de S10 à S12 une fois S5 livré.

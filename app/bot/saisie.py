@@ -685,7 +685,7 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
         try:
             varietes_stock = [
                 v for v in calcul_stock_par_variete(db_tmp, culture, potager_id=current_context().potager_id)
-                if (v["plants_plantes"] - v["plants_perdus"]) > 0
+                if (v["plants_plantes"] - v["plants_perdus"] - v.get("plants_termines", 0)) > 0
                 and v["variete"] != "Variété non précisée"
             ]
         finally:
@@ -696,7 +696,7 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
             _RECOLTE_PENDING[user_id] = {"item": item_r, "texte": texte, "ts": _time.time()}
             buttons = [
                 [InlineKeyboardButton(
-                    f"🌿 {v['variete']} ({int(v['plants_plantes'] - v['plants_perdus'])} plants)",
+                    f"🌿 {v['variete']} ({int(v['plants_plantes'] - v['plants_perdus'] - v.get('plants_termines', 0))} plants)",
                     callback_data=f"recolte_var:{v['variete']}"
                 )]
                 for v in varietes_stock

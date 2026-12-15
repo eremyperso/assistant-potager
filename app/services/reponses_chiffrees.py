@@ -888,6 +888,7 @@ def _agreger_stock_culture(db: Session, ctx: TenantContext, culture: str) -> dic
         "stock": fiche.stock_plants,
         "plantes": fiche.plants_plantes,
         "perdus": fiche.plants_perdus,
+        "termines": fiche.plants_termines,   # [US-363]
         "recoltes_pieces": fiche.recoltes_total,
         "unite_recolte": fiche.unite_recolte,
         "rendement": fiche.rendement_total,
@@ -1700,6 +1701,8 @@ def _details_stock(agregat: dict) -> str:
     details: list[str] = []
     if agregat["perdus"]:
         details.append(f"perdu {_stock.quantite_lisible(agregat['perdus'], unite):g}")
+    if agregat.get("termines"):
+        details.append(f"terminé {_stock.quantite_lisible(agregat['termines'], unite):g}")
     if agregat["recoltes_pieces"] and not agregat["reproducteur"]:
         # L'unité du pool « pièces » peut différer de celle du stock (5 m² semés,
         # 15 pieds récoltés — cas d'unités incompatibles tranché par US-037/CA2).
