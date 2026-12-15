@@ -227,21 +227,24 @@ export const api = {
   })}`),
   // [US-176 / CA11] Calendrier conseillé de toutes les cultures de l'écran Plan, en un appel
   // [US-070 / CA8] dateRef : les projections recalées se placent à la date de référence
-  calendriersPlan: (cultures, potagerId, dateRef) => {
+  // [US-376] `variete` : calendrier propre à une variété (fiche d'une seule culture)
+  calendriersPlan: (cultures, potagerId, dateRef, variete) => {
     const p = new URLSearchParams()
     for (const c of cultures) p.append('culture', c)
     if (potagerId) p.append('potager_id', potagerId)
     if (dateRef) p.append('date_ref', dateRef)
+    if (variete) p.append('variete', variete)
     return get(`/plan/calendriers?${p.toString()}`)
   },
   // [US-180 / CA6] Confiance de la semaine de toutes les cultures de l'écran Plan,
   // en un appel et une seule lecture météo : les actions en fenêtre ou à un mois
   // de la date de référence, de la mieux placée à la moins bonne.
-  confiancesPlan: (cultures, potagerId, dateRef) => {
+  confiancesPlan: (cultures, potagerId, dateRef, variete) => {
     const p = new URLSearchParams()
     for (const c of cultures) p.append('culture', c)
     if (potagerId) p.append('potager_id', potagerId)
     if (dateRef) p.append('date', dateRef)
+    if (variete) p.append('variete', variete)
     return get(`/plan/confiances/candidates?${p.toString()}`)
   },
   stats:      (dateRef, potagerId) => get(`/stats${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
@@ -255,8 +258,8 @@ export const api = {
     get(`/cultures/vue${qs({ ...(dateRef && { date: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-206/US-207] Fiche structurée d'une culture — référentiel, variétés
   // cultivées, voisinages, bioagresseurs. `dateRef`/`potagerId` optionnels.
-  ficheCulture: (culture, potagerId, dateRef) =>
-    get(`/cultures/${encodeURIComponent(culture)}/fiche${qs({ ...(potagerId && { potager_id: potagerId }), ...(dateRef && { date: dateRef }) })}`),
+  ficheCulture: (culture, potagerId, dateRef, variete) =>
+    get(`/cultures/${encodeURIComponent(culture)}/fiche${qs({ ...(potagerId && { potager_id: potagerId }), ...(dateRef && { date: dateRef }), ...(variete && { variete }) })}`),
   historique: (params = {}) => get(`/historique${qs(params)}`),
   meteoHistory: (days = 30) => get(`/meteo/history${qs({ days })}`),
   // [US-075/US-076] Météo du jour + prévision 5 jours sur la localisation du

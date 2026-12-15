@@ -265,7 +265,7 @@ def requalifier_mise_en_terre(db: Session, potager_id: int, item: dict) -> bool:
         culture = resoudre_culture(db, potager_id, item["culture"])
         if culture is None:
             return False
-        calendrier = svc_calendrier.calendrier_en_dict(svc_calendrier.lire_calendrier(db, culture, potager_id))
+        calendrier = svc_calendrier.calendrier_en_dict(svc_calendrier.lire_calendrier(db, culture, potager_id, item.get("variete")))
         phases = {f["phase"] for i in calendrier["itineraires"] for f in i["fenetres"]}
         if "plantation" in phases or "semis_pleine_terre" not in phases:
             return False

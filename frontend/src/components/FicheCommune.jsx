@@ -293,7 +293,8 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
       {referenceOuverte && (
         <div role="tabpanel" id={`fiche-corps-${ONGLET_REFERENCE}`} aria-labelledby={`fiche-onglet-${ONGLET_REFERENCE}`} hidden={onglet !== ONGLET_REFERENCE} className="mt-4">
           <ReferenceCulture
-            culture={sel.culture} dateRef={dateRef} potagerId={potagerId}
+            key={`${sel.culture}-${sel.variete || ''}`}
+            culture={sel.culture} varieteInitiale={sel.variete || ''} dateRef={dateRef} potagerId={potagerId}
             parcelleId={sel.parcelleId ?? null} ecran="cultures"
             onOuvrirLot={ouvrirLot}
           />

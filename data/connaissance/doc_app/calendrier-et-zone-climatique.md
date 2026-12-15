@@ -30,9 +30,9 @@ Une même culture peut se semer à l'abri, en godet, puis se repiquer, ou se sem
 ## Plusieurs façons de conduire une même culture
 
 **Intention :** comprendre
-**On parle aussi de :** culture précoce ; culture d'hiver ; culture d'été ; conduite de culture ; plusieurs calendriers ; variété
+**On parle aussi de :** culture précoce ; culture d'hiver ; culture d'été ; conduite de culture ; plusieurs calendriers
 
-Certaines cultures se conduisent de plusieurs façons au fil de l'année, un chou-fleur précoce ou un chou-fleur d'hiver par exemple, chacune avec ses propres périodes et ses propres délais. Le calendrier les présente séparément. Une variété, elle, n'a pas de calendrier à part : elle suit la façon dont elle est conduite. Une culture pour laquelle rien de tel n'est précisé suit une conduite unique, sans aucune saisie à faire.
+Certaines cultures se conduisent de plusieurs façons au fil de l'année, un chou-fleur précoce ou un chou-fleur d'hiver par exemple, chacune avec ses propres périodes et ses propres délais. Le calendrier les présente séparément. Une culture pour laquelle rien de tel n'est précisé suit une conduite unique, sans aucune saisie à faire.
 
 ## À quoi sert la zone climatique du potager
 
@@ -137,3 +137,10 @@ Pour un semis en pépinière, le niveau d'étoiles tient compte du type de la p�
 **On parle aussi de :** mise à jour du calendrier ; nouvelle version du calendrier ; calendrier périmé ; annuler mes corrections ; revenir au calendrier d'origine ; garder mon calendrier
 
 Dès qu'un jardinier corrige une période ou un délai d'une culture, son potager garde son propre calendrier pour cette culture, et les améliorations apportées ensuite au calendrier général ne l'atteignent plus. La commande « /calendrier maj » liste les cultures dont le calendrier général a changé depuis, avec le nombre de valeurs qui diffèrent pour la zone du potager ; « /calendrier maj courgette » montre, valeur par valeur, la version du potager et la nouvelle. Consulter le calendrier d'une telle culture le signale aussi d'une ligne, et l'assistant n'en parle jamais de lui-même. Le jardinier choisit alors : remplacer, et son calendrier redevient celui de l'application, toutes zones comprises, ses corrections pour cette culture étant perdues ; ou garder le sien, et la culture n'est plus proposée tant que le calendrier général ne change pas de nouveau. Il n'existe pas de mélange des deux. Quand d'autres cultures attendent aussi, toutes se remplacent d'un coup, après une seule confirmation qui les nomme. Un calendrier remplacé suit de nouveau les mises à jour, jusqu'à la prochaine correction. Seuls le propriétaire et les jardiniers qui peuvent modifier le potager font ce choix, et il ne touche jamais les autres potagers.
+
+## Avoir un calendrier propre à une variété
+
+**Intention :** comprendre
+**On parle aussi de :** variété ; cultivar ; variété précoce ; variété tardive ; variété d'hiver ; calendrier de ma variété ; dates différentes selon la variété
+
+Une variété peut avoir son propre calendrier : une laitue d'hiver ne se sème pas au même moment qu'une laitue de printemps. Quand l'application connaît le calendrier d'une variété, elle lit ses périodes de semis, de plantation et de récolte, sans les mélanger avec celles de la culture ; les délais qui ne sont pas précisés pour la variété restent ceux de la culture. Une variété sans calendrier propre suit simplement celui de sa culture, et l'application le dit. La fiche d'une culture propose de choisir la variété quand au moins une a son calendrier, et la conversation accepte le nom de la variété après celui de la culture, pour lire comme pour corriger une période. Une variété est reconnue dès qu'elle a un calendrier ou qu'elle a déjà été notée dans le potager. Le nom doit être celui sous lequel la variété est connue, sans tenir compte des majuscules, des accents ni de la ponctuation : un nom seulement approchant n'est pas rapproché.

@@ -1,3 +1,16 @@
+## [v3.152.0] — 2026-12-15
+
+### 🚀 Nouveautés
+- Ajoute le calendrier propre à une variété : une variété peut avoir ses périodes et ses délais, et reprend ceux de sa culture pour ce qu'elle ne précise pas (US-376).
+- Ajoute la liste « Variété » sur la fiche d'une culture, dès qu'une de ses variétés a son calendrier (US-376).
+- Ajoute la lecture et la correction d'une variété avec `/calendrier <culture> <variété>`, pour le potager seulement (US-376).
+- Améliore les dates recalées du plan, les lots de pépinière et les rappels, qui suivent le calendrier de la variété notée (US-376).
+
+### 🔧 Améliorations techniques
+- Ajoute le champ `variete` au référentiel des cultures et y découpe les noms qui contenaient une variété (courge, potiron, hubbard, pâtisson, potimarron, butternut…) (US-376).
+- **Migration v83 à jouer avant l'import du référentiel** : colonnes `variete` et `variete_normalisee` sur `itineraire_cultural` (US-376).
+- Met à jour `/help`, le guide utilisateur et la fiche d'aide `calendrier-et-zone-climatique.md` (US-099).
+
 ## [v3.151.0] — 2026-12-13
 
 ### 🚀 Nouveautés

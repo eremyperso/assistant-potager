@@ -753,6 +753,18 @@ Les tomates se mettent en godet 15 à 20 jours après le semis
 - Rien n'est deviné : tant que le délai n'est pas renseigné, `/calendrier` affiche **« non renseigné »**, et l'application n'annonce aucune échéance de repiquage — elle ne le déduit ni de la levée, ni du délai avant plantation.
 - Il n'existe que pour une culture qui se sème en pépinière : sur une culture semée en place, la commande est refusée.
 
+**Une variété peut avoir son propre calendrier.** Écrivez son nom juste après celui de la culture, pour lire comme pour corriger :
+
+```
+/calendrier courge pleine de Naples
+/calendrier duree tomate cœur de bœuf recolte 90
+/calendrier fenetre laitue merveille d'hiver recolte mars-avril
+```
+
+- Une variété sans calendrier propre suit celui de sa culture.
+- Les délais que vous ne précisez pas pour la variété restent ceux de la culture.
+- Le nom est reconnu si la variété a déjà un calendrier, ou si vous l'avez déjà notée dans votre potager. Majuscules et accents ne comptent pas.
+
 ---
 
 ## 9. Planter

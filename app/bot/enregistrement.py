@@ -194,7 +194,8 @@ def _preparer_contexte_semis(items: list[dict], texte: str) -> None:
                     if item.get("parcelle") else None
                 )
                 proposition = svc_contexte_semis.proposer_contexte(
-                    db, item.get("culture"), current_context().potager_id, parcelle
+                    db, item.get("culture"), current_context().potager_id, parcelle,
+                    variete=item.get("variete"),
                 )
             if proposition is None:
                 item.pop("_contexte_propose", None)

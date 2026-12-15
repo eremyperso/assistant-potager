@@ -31,7 +31,7 @@ Le modèle — `app/services/calendrier_cultural.py` (seul point de lecture/écr
 
 | Table | Rôle |
 |---|---|
-| `itineraire_cultural` | une CONDUITE (« standard », « culture d'hiver »), jamais une variété |
+| `itineraire_cultural` | une CONDUITE (« standard », « culture d'hiver ») de la culture, ou d'une de ses VARIÉTÉS (US-376) |
 | `fenetre_culturale` | une par (itinéraire, zone, phase), au mois ; absente = vide |
 | `duree_culturale` | une par (itinéraire, étape), en jours ou mention libre, COMMUNE à toutes les zones (physiologie, pas latitude) |
 
@@ -505,3 +505,23 @@ nombre inférieur au reste d'une ligne unique → reste une `perte`.
 `semis_pleine_terre_pour_levee` quand aucun lot de pépinière ne correspond (ou
 quand la parcelle dite est de pleine terre). Le nombre de levés y est
 facultatif ; en pépinière il reste obligatoire (US-212).
+
+## Calendrier propre à une variété [US-376]
+
+Abroge « une conduite, jamais une variété » (US-068). `itineraire_cultural.variete` / `variete_normalisee`
+(migration v83) ; chaîne vide = calendrier de la culture, comme tout l'existant.
+
+- `lire_calendrier(db, culture, potager_id, variete)` : variété sans calendrier → celui de la culture ;
+  variété avec calendrier → ses fenêtres EN BLOC pour la zone (aucune n'est empruntée à la culture tant qu'elle
+  en a une), et les durées de la culture pour les étapes qu'elle ne renseigne pas.
+- Rapprochement du nom : `normaliser_variete` (casse, accents, espaces, ponctuation), jamais de ressemblance.
+- Manifeste : champ facultatif `variete` sur une entrée de `cultures_calendriers`.
+- `/calendrier` (`separer_variete`) reconnaît les variétés ayant un calendrier PUIS celles cultivées dans le potager :
+  sans les secondes, la première correction créerait un itinéraire au nom de la variété. Un itinéraire existant prime.
+- Culture + variété AYANT un calendrier prime sur une culture du nom complet (`separer_culture_variete_itineraire`) :
+  « courge pleine de Naples » reste en `culture_config` depuis la migration v13.
+- Toute requête directe sur `ItineraireCultural` DOIT filtrer `variete_normalisee`, sinon une variété se
+  mêle au calendrier de sa culture.
+- Suivent la variété : recalage du plan, confiance de semis (API et fiche), proposition de contexte, lots de
+  pépinière, levée et rappels, fiche culture, `/calendrier`. Restent PAR CULTURE : bande « bon moment pour semer »,
+  veilleur, écran Cultures, frise conseillée des tuiles, `/semer`.

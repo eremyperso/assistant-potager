@@ -11,6 +11,8 @@ import { etatDeCatalogue, phraseAjouter } from '../lib/ficheCommune.js'
 import { espacementDe } from '../lib/ficheCommune.js'
 import { moisDeFrise } from '../lib/calendrierAnnee.js'
 import { CalendrierAnnee, LegendeCommune } from './ui'
+import ChoixVariete from './ChoixVariete.jsx'
+import { friseDeCulture } from '../lib/calendrier.js'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
 
@@ -28,11 +30,28 @@ export default function FicheCatalogue({ ligne, onOuvrirEnPlace = null }) {
   const { potagerId, potagerActif } = usePotager()
   const [espacement, setEspacement] = useState(undefined)   // undefined : en lecture ; null : non renseigné
   const etat = etatDeCatalogue({ au_potager: ligne.auPotager })
+  // [US-376] Variétés qui ont leur calendrier : en choisir une remplace la frise de l'espèce.
+  const [avecCalendrier, setAvecCalendrier] = useState([])
+  const [variete, setVariete] = useState('')
+  const [friseVariete, setFriseVariete] = useState(null)
+
+  useEffect(() => { setVariete('') }, [ligne.culture])
+  useEffect(() => {
+    let annule = false
+    setFriseVariete(null)
+    if (variete) {
+      api.calendriersPlan([ligne.culture], potagerId, dateRef, variete)
+        .then((c) => { if (!annule) setFriseVariete(friseDeCulture(c, ligne.culture)) })
+        .catch(() => {})
+    }
+    return () => { annule = true }
+  }, [variete, ligne.culture, potagerId, dateRef])
+  const frise = variete ? friseVariete : (ligne.brut?.a_calendrier ? ligne.frise : null)
 
   useEffect(() => {
     let annule = false
     api.ficheCulture(ligne.culture, potagerId, dateRef)
-      .then((f) => { if (!annule) setEspacement(espacementDe(f)) })
+      .then((f) => { if (!annule) { setEspacement(espacementDe(f)); setAvecCalendrier(f?.varietes_calendrier || []) } })
       .catch(() => { if (!annule) setEspacement(null) })
     return () => { annule = true }
   }, [ligne.culture, potagerId, dateRef])
@@ -86,9 +105,10 @@ export default function FicheCatalogue({ ligne, onOuvrirEnPlace = null }) {
         <div>
           <dt className="text-[11.5px] font-bold uppercase tracking-[.06em] text-txt2">Calendrier</dt>
           <dd className="mt-1.5">
-            {ligne.brut?.a_calendrier ? (
+            <ChoixVariete varietes={avecCalendrier} choix={variete} propre={Boolean(variete)} onChoisir={setVariete} />
+            {frise && !frise.degrade ? (
               <>
-                <CalendrierAnnee mois={moisDeFrise(ligne.frise)} frise={ligne.frise} moisCourant={new Date().getMonth()} initiales />
+                <CalendrierAnnee mois={moisDeFrise(frise)} frise={frise} moisCourant={new Date().getMonth()} initiales />
                 <LegendeCommune sujet="un mois" calendrier className="mt-2" />
               </>
             ) : <span className="text-txt3">Aucun calendrier connu pour votre zone.</span>}

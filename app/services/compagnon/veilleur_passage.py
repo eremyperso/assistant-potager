@@ -171,13 +171,15 @@ def cultures_en_place(db: Session, potager_id: int) -> tuple[veilleur.CultureEnP
     return tuple(cultures)
 
 
-def _duree_levee_max(db: Session, culture: str, potager_id: int, cache: dict) -> Optional[int]:
+def _duree_levee_max(
+    db: Session, culture: str, potager_id: int, cache: dict, variete: Optional[str] = None
+) -> Optional[int]:
     """Borne haute de la levée (`DureeCulturale`), lue une fois par culture ; None si inconnue."""
-    cle = _cle_culture(culture)
+    cle = (_cle_culture(culture), cal.normaliser_variete(variete))
     if cle not in cache:
         duree = None
         try:
-            calendrier = cal.lire_calendrier(db, culture, potager_id)
+            calendrier = cal.lire_calendrier(db, culture, potager_id, variete)
             itineraire = calendrier.itineraires[0] if calendrier.itineraires else None
             lue = itineraire.duree(cal.ETAPE_LEVEE) if itineraire else None
             if lue is not None and lue.jours_min is not None:
@@ -219,7 +221,7 @@ def lots_de_pepiniere(db: Session, ctx: TenantContext, ref: date) -> tuple[veill
             action=action, echeance_du=du, echeance_au=au,
             levee_notee=lot.get("nb_leves") is not None,
             graines_en_attente=int(graines_restantes(lot) or 0),
-            duree_levee_max_jours=_duree_levee_max(db, culture, ctx.potager_id, cache) if culture else None,
+            duree_levee_max_jours=_duree_levee_max(db, culture, ctx.potager_id, cache, lot.get("variete")) if culture else None,
         ))
     return tuple(sortie)
 
@@ -231,6 +233,7 @@ def fenetres_de_semis(db: Session, potager_id: int) -> tuple[veilleur.FenetreSem
         db.query(CultureConfig.nom, FenetreCulturale.phase, FenetreCulturale.mois_debut, FenetreCulturale.mois_fin)
         .join(ItineraireCultural, ItineraireCultural.culture_id == CultureConfig.id)
         .join(FenetreCulturale, FenetreCulturale.itineraire_id == ItineraireCultural.id)
+        .filter(ItineraireCultural.variete_normalisee == "")   # [US-376] fenêtres de la CULTURE
         .filter(FenetreCulturale.phase.in_(PHASES_SEMIS))
         .filter(FenetreCulturale.zone_climatique == zone)
         .filter(

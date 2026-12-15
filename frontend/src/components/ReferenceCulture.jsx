@@ -3,6 +3,7 @@ import { AlertTriangle, BookOpen } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { InfoBanner, Btn } from './ui'
 import FicheCalendrier from './FicheCalendrier.jsx'
+import ChoixVariete from './ChoixVariete.jsx'
 import {
   BlocTitre, NonLue, SectionMaintenant, SectionCalendrier, SectionReferentiel, SectionVarietes,
   SectionVoisinages, SectionBioagresseurs,
@@ -19,7 +20,8 @@ import { sourcesDeFiche } from '../lib/ficheCulture.js'
  * Trois lectures au plus, en parallèle, UNE fois à l'ouverture de l'onglet : la composition de la fiche, le
  * calendrier de zone et la confiance. Aucune règle n'est recalculée ici.
  */
-export default function ReferenceCulture({ culture, dateRef, potagerId, parcelleId = null, onOuvrirLot = null, ecran = null }) {
+export default function ReferenceCulture({ culture, varieteInitiale = '', dateRef, potagerId, parcelleId = null, onOuvrirLot = null, ecran = null }) {
+  const [variete, setVariete] = useState(varieteInitiale || '')   // [US-376]
   const [fiche, setFiche] = useState(null)
   const [ficheEchouee, setFicheEchouee] = useState(false)
   const [calendriers, setCalendriers] = useState(null)
@@ -32,9 +34,9 @@ export default function ReferenceCulture({ culture, dateRef, potagerId, parcelle
     let annule = false
     setChargement(true)
     Promise.allSettled([
-      api.ficheCulture(culture, potagerId, dateRef),
-      api.calendriersPlan([culture], potagerId, dateRef),
-      api.confiancesPlan([culture], potagerId, dateRef),
+      api.ficheCulture(culture, potagerId, dateRef, variete),
+      api.calendriersPlan([culture], potagerId, dateRef, variete),
+      api.confiancesPlan([culture], potagerId, dateRef, variete),
     ]).then(([f, cal, conf]) => {
       if (annule) return
       setFiche(f.status === 'fulfilled' ? f.value : null)
@@ -45,7 +47,7 @@ export default function ReferenceCulture({ culture, dateRef, potagerId, parcelle
       setChargement(false)
     })
     return () => { annule = true }
-  }, [essai, culture, dateRef, potagerId])
+  }, [essai, culture, dateRef, potagerId, variete])
 
   if (chargement) {
     return (
@@ -83,6 +85,7 @@ export default function ReferenceCulture({ culture, dateRef, potagerId, parcelle
       {!fiche?.fiche_absente && (
         <>
           <div>
+            <ChoixVariete varietes={fiche?.varietes_calendrier} choix={variete} propre={fiche?.variete_propre} onChoisir={setVariete} />
             <SectionCalendrier calendriers={calendriers} culture={culture} dateRef={dateRef} titre="Calendrier de l’espèce" />
             <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 text-[13px]">
               <dt className="text-[11.5px] font-bold uppercase tracking-[.05em] text-txt2">Espacement</dt>

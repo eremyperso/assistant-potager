@@ -170,11 +170,13 @@ class _Delais:
     mise_en_terre: Optional[cal.DureeLue]
 
 
-def _delais_de(db: Session, culture: str, potager_id: Optional[int], cache: dict) -> _Delais:
-    """Délais de l'itinéraire par défaut de la culture, mémorisés pour la lecture."""
-    cle = _cle_culture(culture)
+def _delais_de(
+    db: Session, culture: str, potager_id: Optional[int], cache: dict, variete: Optional[str] = None
+) -> _Delais:
+    """Délais de l'itinéraire par défaut de la culture (ou de sa variété, US-376), mémorisés."""
+    cle = (_cle_culture(culture), cal.normaliser_variete(variete))
     if cle not in cache:
-        calendrier = cal.lire_calendrier(db, culture, potager_id)
+        calendrier = cal.lire_calendrier(db, culture, potager_id, variete)
         it = calendrier.itineraires[0] if calendrier.itineraires else None
         cache[cle] = _Delais(
             godet=it.duree(cal.ETAPE_SEMIS_GODET) if it else None,
@@ -509,6 +511,7 @@ def fenetres_de_phase(
         db.query(CultureConfig.nom, FenetreCulturale.mois_debut, FenetreCulturale.mois_fin)
         .join(ItineraireCultural, ItineraireCultural.culture_id == CultureConfig.id)
         .join(FenetreCulturale, FenetreCulturale.itineraire_id == ItineraireCultural.id)
+        .filter(ItineraireCultural.variete_normalisee == "")   # [US-376] bande par CULTURE
         .filter(FenetreCulturale.phase == phase)
         .filter(FenetreCulturale.zone_climatique == zone)
     )
@@ -1261,7 +1264,7 @@ def lots_prets_pour_le_plan(
     for lot in svc_stock.calcul_lots_pepiniere(db, ctx, date_ref):
         if not _a_des_godets(lot):
             continue
-        delais = _delais_de(db, lot.get("culture") or "", ctx.potager_id, cache)
+        delais = _delais_de(db, lot.get("culture") or "", ctx.potager_id, cache, lot.get("variete"))
         if not _est_pret(lot, _echeances_du_lot(lot, delais, ref)["echeances"]):
             continue
         prets.append({
@@ -1311,7 +1314,7 @@ def lire_echeances(
     calculs: dict[str, dict] = {}
     delais_par_lot: dict[str, _Delais] = {}
     for lot in lots:
-        delais = _delais_de(db, lot.get("culture") or "", ctx.potager_id, cache)
+        delais = _delais_de(db, lot.get("culture") or "", ctx.potager_id, cache, lot.get("variete"))
         delais_par_lot[lot["lot_id"]] = delais
         calculs[lot["lot_id"]] = _echeances_du_lot(lot, delais, ref)
 
@@ -1394,7 +1397,7 @@ def echeances_et_actions(
     cache: dict = {}
     sortie: dict[str, dict] = {}
     for lot in lots:
-        delais = _delais_de(db, lot.get("culture") or "", ctx.potager_id, cache)
+        delais = _delais_de(db, lot.get("culture") or "", ctx.potager_id, cache, lot.get("variete"))
         calcul = _echeances_du_lot(lot, delais, ref)
         sortie[lot["lot_id"]] = {"echeances": calcul["echeances"], "action_suggeree": calcul["action_suggeree"]}
     return sortie
@@ -1411,7 +1414,7 @@ def echeances_d_un_lot(
     autres lots. Les délais du calendrier sont lus pour cette seule culture.
     """
     ref = date_ref or date.today()
-    delais = _delais_de(db, lot.get("culture") or "", ctx.potager_id, {})
+    delais = _delais_de(db, lot.get("culture") or "", ctx.potager_id, {}, lot.get("variete"))
     calcul = _echeances_du_lot(lot, delais, ref)
     lecture = _lire_le_plan(db, ctx, date_ref) if _a_des_godets(lot) else None
     return {

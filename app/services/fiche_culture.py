@@ -246,6 +246,12 @@ class FichePWA:
     #: [US-355 / CA3] L'espacement tel que la fiche de culture le porte (chaîne libre, lue sans
     #: la recalculer) : « 60 cm entre plants, 60 cm entre rangs ». `None` si non renseigné.
     espacement: Optional[str] = None
+    #: [US-376] Calendrier de la zone affiché par la fiche : variétés qui ont le leur, variété
+    #: demandée, et si ses périodes sont les siennes ou celles de la culture (repli).
+    varietes_calendrier: tuple[str, ...] = ()
+    variete: str = ""
+    variete_propre: bool = False
+    fenetres: tuple[tuple[str, str, str], ...] = ()
 
 
 def _lire_varietes_cultivees(
@@ -297,7 +303,8 @@ def _lire_varietes_cultivees(
 
 
 def composer_fiche_pwa(
-    db: Session, culture: str, potager_id: Optional[int], date_ref: _date
+    db: Session, culture: str, potager_id: Optional[int], date_ref: _date,
+    variete: Optional[str] = None,
 ) -> FichePWA:
     """
     [US-206] Fiche structurée d'une culture pour la PWA.
@@ -336,15 +343,23 @@ def composer_fiche_pwa(
     associations_connues = False
     bioagresseurs: tuple[BioagresseurLu, ...] = ()
     bioagresseurs_connus = False
+    varietes_calendrier: tuple[str, ...] = ()
+    variete_propre = False
+    fenetres: tuple[tuple[str, str, str], ...] = ()
 
     if not fiche_absente:
         fiches = svc_attributs.fiches_de_culture(db, culture)
         type_organe_recolte = fiches[0].type_organe_recolte if fiches else None
         espacement = next((f.espacement.strip() for f in fiches if (f.espacement or "").strip()), None)
 
-        calendrier = svc_calendrier.lire_calendrier(db, culture, potager_id)
+        calendrier = svc_calendrier.lire_calendrier(db, culture, potager_id, variete)
+        varietes_calendrier = tuple(calendrier.varietes)
+        variete_propre = calendrier.variete_propre
         itineraires_connus = tuple(it.nom for it in calendrier.itineraires)
         itineraire = calendrier.itineraires[0] if calendrier.itineraires else None
+        fenetres = tuple(
+            (f.phase, f.libelle, f.affichage) for f in (itineraire.fenetres if itineraire else ())
+        )
         durees = tuple(
             (itineraire.duree(etape) if itineraire else None) or DureeLue(
                 etape=etape,
@@ -407,6 +422,10 @@ def composer_fiche_pwa(
         bioagresseurs_connus=bioagresseurs_connus,
         attributions=tuple(attributions),
         espacement=espacement,
+        varietes_calendrier=varietes_calendrier,
+        variete=(variete or "").strip(),
+        variete_propre=variete_propre,
+        fenetres=fenetres,
     )
 
 
@@ -478,4 +497,8 @@ def fiche_pwa_en_dict(fiche: FichePWA) -> dict:
         "bioagresseurs_connus": fiche.bioagresseurs_connus,
         "attributions": list(fiche.attributions),
         "espacement": fiche.espacement,
+        "varietes_calendrier": list(fiche.varietes_calendrier),
+        "variete": fiche.variete,
+        "variete_propre": fiche.variete_propre,
+        "fenetres": [{"phase": p, "libelle": l, "affichage": a} for p, l, a in fiche.fenetres],
     }

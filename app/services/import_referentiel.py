@@ -1000,7 +1000,9 @@ def _importer_calendriers_cultures(
             continue
 
         nom_itineraire = (entree.get("itineraire") or svc_calendrier.ITINERAIRE_PAR_DEFAUT).strip()
-        prefixe = f"{culture} / {nom_itineraire}"
+        # [US-376] « variete » : calendrier propre à cette variété ; absent ou null = celui de la culture.
+        variete = (entree.get("variete") or "").strip()
+        prefixe = f"{culture} {variete} / {nom_itineraire}" if variete else f"{culture} / {nom_itineraire}"
 
         # Rien à écrire ? Alors aucun itinéraire vide n'est créé pour autant :
         # le gabarit livré vide doit rester strictement inoffensif.
@@ -1021,7 +1023,7 @@ def _importer_calendriers_cultures(
             _simuler_calendrier(prefixe, durees, fenetres, resultat)
             continue
 
-        itineraire, cree = svc_calendrier.itineraire_partage(db, fiche, nom_itineraire, source_id)
+        itineraire, cree = svc_calendrier.itineraire_partage(db, fiche, nom_itineraire, source_id, variete)
         if cree:
             resultat.calendriers_itineraires_crees.append(prefixe)
 

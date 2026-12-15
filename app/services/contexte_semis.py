@@ -239,6 +239,7 @@ def proposer_contexte(
     culture: Optional[str],
     potager_id: Optional[int],
     parcelle: Optional[Parcelle] = None,
+    variete: Optional[str] = None,
 ) -> Optional[Proposition]:
     """[CA3] Contexte le plus probable d'un semis NON précisé, ou None.
 
@@ -257,7 +258,7 @@ def proposer_contexte(
     try:
         from app.services import calendrier_cultural as svc_calendrier
 
-        calendrier = svc_calendrier.lire_calendrier(db, culture, potager_id)
+        calendrier = svc_calendrier.lire_calendrier(db, culture, potager_id, variete)
     except Exception as e:  # CA9 : une proposition absente ne bloque rien
         log.warning("[US-069] Proposition de contexte impossible (%s)", type(e).__name__)
         return None
@@ -303,7 +304,7 @@ def fenetre_conseillee(db: Session, evenement: Evenement):
         return None
     from app.services import calendrier_cultural as svc_calendrier
 
-    calendrier = svc_calendrier.lire_calendrier(db, evenement.culture, evenement.potager_id)
+    calendrier = svc_calendrier.lire_calendrier(db, evenement.culture, evenement.potager_id, evenement.variete)
     for it in calendrier.itineraires:
         fenetre = it.fenetre(phase)
         if fenetre is not None:

@@ -730,13 +730,15 @@ def lire_tuiles(
         if g.action in (ACTION_LEVEE, ACTION_PERTE, ACTION_FIN_CULTURE) and g.culture in demandees
     ]
 
-    calendriers: dict[str, object] = {}
+    calendriers: dict[tuple[str, str], object] = {}
     organes: dict[str, Optional[str]] = {}
     lues: list[TuileLue] = []
     for (parcelle_id, culture, variete), origines in tuiles.items():
-        if culture not in calendriers:
-            lu = svc_calendrier.lire_calendrier(db, culture, potager_id)
-            calendriers[culture] = lu.itineraires[0] if lu.itineraires else None
+        if (culture, variete) not in calendriers:
+            # [US-376] Chaque variété est recalée sur SON calendrier quand elle en a un.
+            lu = svc_calendrier.lire_calendrier(db, culture, potager_id, variete)
+            calendriers[(culture, variete)] = lu.itineraires[0] if lu.itineraires else None
+        if culture not in organes:
             fiches = svc_calendrier.fiches_visibles(db, culture, potager_id)
             organes[culture] = fiches[0].type_organe_recolte if fiches else None
         seules = parcelles_par_culture.get(culture, set()) == {parcelle_id}
@@ -762,7 +764,7 @@ def lire_tuiles(
             nom_culture=noms[(parcelle_id, culture, variete)][0],
             nom_variete=noms[(parcelle_id, culture, variete)][1],
             origines=origines, recoltes=recoltes_tuile,
-            itineraire=calendriers[culture], organe=organes[culture],
+            itineraire=calendriers[(culture, variete)], organe=organes[culture],
             suivis=suivis_tuile,
         ))
     return lues, index

@@ -5,7 +5,7 @@ Avancement, actions ouvertes et pense-bêtes, **par US**. La règle de tenue est
 
 Marques : `[ ]` à faire · `[~]` en cours · `[x]` fait · `[?]` à vérifier ou à décider · 💡 pense-bête, plus tard.
 
-Dernière mise à jour : **10/12/2026**.
+Dernière mise à jour : **15/12/2026**.
 
 ---
 
@@ -22,6 +22,13 @@ Dernière mise à jour : **10/12/2026**.
 - [?] Fiches `data/connaissance/` à relire si elles citent les anciens fichiers (US-099 : `test_us099` vert)
 
 ---
+- [?] 13/12 : 13 cultures semées en pépinière sans fenêtre `plantation` en océanique (tomate, poivron, aubergine, concombre, melon, pastèque…) : absentes de « à planter ce mois-ci » et plantation non notée en confiance. À compléter dans le JSON ? ; la tomate « mai » en base locale vient de l'ancien manifeste (un `null` n'efface rien)
+- [?] 13/12 : calendrier La Semence Bio 2022 extrait dans `data/brouillons/la_semence_bio_2022.json` (océanique + méditerranéen, non importé) ; durées reportées du référentiel le 13/12 (129 entrées sur 182, 53 de cultures absentes restées null) ; variétés gérées par l'import depuis l'US-376 ; à décider : périodes disjointes, licence de réutilisation ; relecture visuelle par sondage à faire
+- 14/12 : couverture référentiel / Semence Bio dans `data/brouillons/couverture_cultures_v2.csv` (régénéré après le découpage culture / variété)
+- [?] 14/12 : référentiel découpé (champ `variete` ; 28 entrées de variété, doublon « musqué de Provence » retiré), non commité. À livrer AVEC l'US-376 et v83 (importé au déploiement) ; à décider : reprise des cultures déjà en base sous l'ancien nom (culture_config, événements), rattachement potiron des 7 noms nus
+- 15/12 : v83 + import joués sur `potager_dev`, vérifié en base (21 couples culture/variété ; les 6 variétés sans aucune valeur ne créent rien). Reste : recette fiche « courge » et `/calendrier courge pleine de Naples`
+- [x] 16/12 : test 1 (fiche courge) validé par le porteur ; défaut `/calendrier` (première correction d'une variété prise pour un itinéraire) reproduit et corrigé, 6 tests
+- [~] US-376 calendrier par variété FINALISÉE le 16/12, non commitée : v3.152.0, PATCH_NOTES, aide + guides + corpus ; corrigé après essai Telegram du porteur (l'ancienne culture « courge pleine de Naples » masquait la variété) ; suite isolée 9447 verts, 23 rouges (même nombre qu'avant). Reste : commit sur accord, essai Telegram, Jira (MCP non autorisé) ; plus tard : bande « bon moment pour semer » / veilleur / écran Cultures / `/semer`
 
 ## Météo d'une autre ville dans `voir_meteo` (06/12)
 
@@ -557,13 +564,15 @@ Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : 
 
 Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.md` (lu dans le code, rien vu à l'écran).
 
-- [x] 13/12 branche de travail `epic-22-bilan-de-saison` créée depuis `origin/dev` (16b4226), locale, non poussée
-- [x] 13/12 étiquette `design/impeccable` avancée sur 8fbcde2 (au-dessus de l'audit ÉPIC 22) pour y commiter la retouche de `FicheCommune`, non poussée
+- [x] 13/12 branche de travail `epic-22-bilan-de-saison` créée depuis `origin/dev` (16b4226), présente sur origin
+- [x] 13/12 étiquette `design/impeccable` avancée sur 8fbcde2 (au-dessus de l'audit ÉPIC 22) pour y commiter la retouche de `FicheCommune` (7bdf502, présent sur origin)
 
 - [x] 13/12 audit du cycle de vie d'une culture : une culture terminée disparaît de toutes les vues sauf le Journal ; pas de saison (stock toutes années) ; fin de culture comptée en perte ; récoltes/fins rattachées par devinette
 - [x] 13/12 décisions D1-D8 : recommandations de l'audit retenues telles quelles (§ 7)
-- [x] 13/12 US-363 → US-375 rédigées dans `backlog/` (S1 → S13, 53 pts), commitées avec l'audit (non poussé) ; Opus 5.5 `high` pour US-364 et US-366, Haiku pour US-375, Sonnet 5.5 pour le reste
+- [x] 13/12 US-363 → US-375 rédigées dans `backlog/` (S1 → S13, 53 pts), commitées avec l'audit (8fbcde2, présent sur origin) ; Opus 5.5 `high` pour US-364 et US-366, Haiku pour US-375, Sonnet 5.5 pour le reste
 - [x] 13/12 tickets Jira des 13 US créés par le porteur (clés PIA non relevées ici : MCP Atlassian non authentifié)
+- [x] 13/12 US-363 développée (PIA-349 en Revue, non commitée, sans PATCH_NOTES) : `plants_termines` séparé de `plants_perdus` ; suite 9425 passés, échecs identiques à HEAD (sauf audit US-092 sur `rapports_evaluation/` local, non suivi)
+- [ ] US-363 : recette `/stats` et écran Stocks sur dev, réingérer le corpus (3 fiches)
 - [ ] Ordre : lot 0 (US-363, US-364, US-365) → US-366 → US-367 ; lot 2 (US-368 → US-371) et lot 3 (US-372 → US-374) en parallèle ; US-375 en dernier
 - [ ] **Jalon Claude Design** : après US-366 (contrat de données figé), en parallèle d'US-367, avant US-368 ; écrans : vue Saison, carte bilan + carnet, comparer, accès (carte du Tableau de bord, Cultures, fiche, parcelle), parcours de clôture, Mot de Gaston et encart des signaux ; à déposer dans `docs/EPIC 22 - BILAN DE SAISON/maquette/`
 - [?] US-366 CA9 : performance à mesurer sur le potager le plus chargé ; au-delà d'1 s, option C (table dédiée) soumise au porteur
@@ -629,3 +638,8 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
 - 10/12 PagerAimante, 2e passe : points suivis en direct pendant le défilement ; un toucher annule l attente d une colonne visée (piste figée à mi-chemin) ; aimantation finie à la main si le navigateur la laisse en route. Build + tests node OK, **non vérifié sur téléphone**, non commité.
 - 10/12 Point 2 (recette porteur KO) : c est <main> (App.jsx) qui défilait en largeur ; overflow-x-hidden posé. **Non vérifié sur téléphone**, non commité.
 - 10/12 iPhone (recette dev v3.149.2) : zoom Safari à la saisie (recherche Pépinière, compagnon) → champs forcés à 16 px sur iOS (index.css). Build OK, **à vérifier sur iPhone après déploiement**, non commité.
+
+## Potager « Découverte » pour les bêta-testeurs (13/12)
+
+- [?] Tableau récapitulatif du jeu de données proposé, validation du porteur attendue avant le JSON et le script d’import (demande : `docs/CAHIER DE TESTS/POTAGER DECOUVERTE.md`).
+- [?] À décider : saison close par fins de culture, rôle des testeurs, rattachement automatique à la première connexion (non vu dans le code), écarts aux fiches (courgette, cornichon, menthe).

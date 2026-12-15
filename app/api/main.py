@@ -78,7 +78,7 @@ import os
 import re
 from datetime import date
 from ipaddress import ip_address
-from typing import Optional
+from typing import Annotated, Optional
 from urllib.parse import urlencode
 from fastapi import FastAPI, HTTPException, Query, Depends, Request, UploadFile, File, Form
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -1608,7 +1608,11 @@ def get_cultures(ctx: TenantContext = Depends(get_current_user_ctx)):
 
 
 @app.get("/cultures/{culture}/calendrier")
-def get_calendrier_culture(culture: str, ctx: TenantContext = Depends(get_current_user_ctx)):
+def get_calendrier_culture(
+    culture: str,
+    variete: Annotated[Optional[str], Query()] = None,
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
     """[US-068 / CA1-CA4, CA8, CA11-CA13] Calendrier cultural d'une culture, tel que
     le lit le potager actif : itinéraires, fenêtres de SA zone, durées communes.
 
@@ -1619,7 +1623,7 @@ def get_calendrier_culture(culture: str, ctx: TenantContext = Depends(get_curren
     jamais une date calculée : des mois et des jours, rien d'autre."""
     db = SessionLocal()
     try:
-        calendrier = svc_calendrier.lire_calendrier(db, culture, ctx.potager_id)
+        calendrier = svc_calendrier.lire_calendrier(db, culture, ctx.potager_id, variete)
         return svc_calendrier.calendrier_en_dict(calendrier)
     finally:
         db.close()
@@ -1652,9 +1656,12 @@ def get_fiche_culture(
     culture: str,
     date_cible: date = Query(default=None, alias="date"),
     potager_id: int = Query(default=None),
+    variete: Annotated[Optional[str], Query()] = None,
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
-    """[US-206 / CA1-CA13] Fiche structurée d'une culture pour la PWA :
+    """[US-376] `variete` : calendrier propre à la variété, repli sur celui de la culture.
+
+    [US-206 / CA1-CA13] Fiche structurée d'une culture pour la PWA :
     identité, attributs de conduite, durées, variétés cultivées, voisinages et
     bioagresseurs — réutilise les mêmes fonctions de lecture que `/fiche` au
     bot (CA10), zéro jeton, zéro appel réseau (CA11).
@@ -1665,7 +1672,7 @@ def get_fiche_culture(
     try:
         use_ctx = ctx_pour_potager_consulte(db, ctx, potager_id)
         fiche = svc_fiche_culture.composer_fiche_pwa(
-            db, culture, use_ctx.potager_id, date_cible or date.today(),
+            db, culture, use_ctx.potager_id, date_cible or date.today(), variete,
         )
         return svc_fiche_culture.fiche_pwa_en_dict(fiche)
     finally:
@@ -1679,6 +1686,7 @@ def get_confiance_culture(
     date_cible: date = Query(default=None, alias="date"),
     parcelle_id: int = Query(default=None),
     itineraire: str = Query(default=None),
+    variete: Annotated[Optional[str], Query()] = None,
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
     """[US-178 / CA9] Confiance d'un semis ou d'une plantation : 1 à 3 étoiles, un
@@ -1693,7 +1701,7 @@ def get_confiance_culture(
     try:
         confiance = svc_confiance.evaluer(
             db, culture, action, date_cible or date.today(),
-            ctx.potager_id, parcelle_id, itineraire,
+            ctx.potager_id, parcelle_id, itineraire, variete=variete,
         )
         return svc_confiance.confiance_en_dict(confiance)
     except svc_confiance.ActionInvalideError as e:
@@ -1987,6 +1995,7 @@ def get_confiances_candidates_plan(
     culture: list[str] = Query(default=[]),
     date_cible: date = Query(default=None, alias="date"),
     potager_id: int = Query(default=None),
+    variete: Annotated[Optional[str], Query()] = None,
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
     """[US-180 / CA1, CA3, CA6] Ce que chaque tuile de l'écran Plan peut proposer à
@@ -2002,7 +2011,7 @@ def get_confiances_candidates_plan(
     try:
         use_ctx = ctx_pour_potager_consulte(db, ctx, potager_id)
         confiances = svc_confiance.confiances_du_plan(
-            db, culture, date_cible or date.today(), use_ctx.potager_id,
+            db, culture, date_cible or date.today(), use_ctx.potager_id, variete,
         )
         return {
             "date": (date_cible or date.today()).isoformat(),
@@ -2020,6 +2029,7 @@ def get_calendriers_plan(
     culture: list[str] = Query(default=[]),
     potager_id: int = Query(default=None),
     date_ref: date = Query(default=None),
+    variete: Annotated[Optional[str], Query()] = None,
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
     """[US-176 / CA1, CA2, CA11] Calendrier conseillé de toutes les cultures de
@@ -2035,7 +2045,7 @@ def get_calendriers_plan(
     db = SessionLocal()
     try:
         use_ctx = ctx_pour_potager_consulte(db, ctx, potager_id)
-        corps = svc_calendrier.calendriers_du_plan(db, culture, use_ctx.potager_id)
+        corps = svc_calendrier.calendriers_du_plan(db, culture, use_ctx.potager_id, variete)
         corps["date_ref_effective"] = date_ref_effective.isoformat()
         corps["projections"] = svc_recalage.projections_du_plan(
             db, culture, use_ctx.potager_id, date_ref_effective
