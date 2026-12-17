@@ -5,7 +5,23 @@ Avancement, actions ouvertes et pense-bêtes, **par US**. La règle de tenue est
 
 Marques : `[ ]` à faire · `[~]` en cours · `[x]` fait · `[?]` à vérifier ou à décider · 💡 pense-bête, plus tard.
 
-Dernière mise à jour : **16/12/2026**.
+Dernière mise à jour : **17/12/2026**.
+
+---
+
+## `/corriger` ne trouvait pas une fin de culture (17/12)
+
+- [x] Constat porteur sur Telegram : « fin de culture aubergine » → « Aucun événement trouvé ». Cause : `fin_culture` absent de la consigne de recherche et de la table de normalisation (`app/bot/correction.py`, oubli US-320)
+- [x] Correctif commité le 17/12, sans US ni PATCH_NOTES ; non-régression dans `tests/test_bug_variete_recherche_affichage.py` (20 verts, modèle simulé ; suite complète non lancée)
+- [ ] Rejouer sur Telegram après redémarrage du bot : `/corriger` puis « fin de culture aubergine »
+- [x] **Décision porteur (17/12)** : correction et annulation attendent US-345, après les tests G2. Pas de regex ni de correctif intermédiaire d'ici là
+- [x] Deux rustines essayées sur `corrections.py` puis **retirées sur décision du porteur (17/12)** : elles ne tenaient que pour les phrases testées. Restent donc ouverts, à traiter par US-345 (section « Cadrage du 17/12 »), sans règle sur la phrase :
+- [ ] « annule la dernière fin de culture » peut proposer de supprimer la dernière récolte (échange 609) : **lire la carte avant de confirmer une annulation**
+- [ ] « annule la fin de culture du poivron » peut répondre « je te propose de l'annuler » sans carte (échanges 607, 614)
+- [ ] `annuler_action` n'est offert au modèle que si la phrase contient annul / supprim / effac / retir / enlev (7 reformulations sur 8 ne l'ont pas)
+- [ ] Porteur : écrire 20 à 30 façons de corriger ou d'annuler, sans les montrer à Claude (jeu de juge)
+- [?] Bouton « Annuler » sur les lignes du Journal et sous un geste confirmé : proposé, non décidé
+- [?] Même consigne : `levee`, `deplacement`, `vendu`, `perte_godet` n'y figurent pas non plus, non essayés
 
 ---
 
@@ -16,8 +32,9 @@ Dernière mise à jour : **16/12/2026**.
 - [x] Essai à la main (16/12) : cycle complet sur le potager 33 (évts 694-697 : 4 plantés, 1 perdu, 2 kg, fin de culture des 3) ; questions récolte avec et sans accent et pertes servies par l'étage donnée (`routage_logs` 949, 950, 953)
 - [ ] Non essayé en réel : une culture jamais récoltée (message « Je n'ai aucune récolte enregistrée »)
 - [x] **Récolte acceptée après une fin de culture** (16/12, évt 698) : corrigé sur accord du porteur, v3.152.1 non commitée. US-320 E10 / CA13, `tests/test_us320_recolte_apres_fin_culture.py` (41 verts) ; en plus, Gaston demande la parcelle d'une récolte sur plusieurs parcelles (il ne le faisait pas). Suite isolée : 9513 verts, 24 rouges dont 1 doublure US-342 corrigée ensuite
-- [ ] Recette par le porteur : `docs/CAHIER DE TESTS/RECOLTE ET FIN DE CULTURE.md`, M1 à M22 (phrases non jouées sur Telegram)
-- [ ] Après accord : commit v3.152.1 ; puis réingérer le corpus (fiche `recoltes-et-pertes.md` modifiée) et reporter CA13 dans Jira PIA-304 (Jira non connecté ici)
+- [x] 17/12 : v3.152.1 et recette `docs/CAHIER DE TESTS/RECOLTE ET FIN DE CULTURE.md` (M1 à M22) déclarées OK par le porteur
+- [x] v3.152.1 commitée le 17/12 sur accord du porteur (9f18a92, non poussée)
+- [ ] Puis réingérer le corpus (fiche `recoltes-et-pertes.md` modifiée) et reporter CA13 dans Jira PIA-304 (Jira non connecté ici)
 - 💡 Même trou, hors règle E10 : une perte datée après une fin de culture ; une récolte pesée sur une culture « à libérer » sans fin de culture dite
 - 💡 Moins urgent (porteur, 16/12). Bug vu en essai PWA (16/12, échanges 576-577) : l'étage savoir sert une fiche hors sujet telle quelle. « qui es tu ? d'ou viens tu ? » → mémoire des cinq dernières actions ; « comment te nommes tu ? » → changer le rôle d'un membre
 - [x] Recherche vide (accord porteur 16/12, non commité) : « Je n'ai aucune récolte enregistrée pour X sur les 12 derniers mois », sans appel modèle (`AbsenceDeDonnee`) ; « pas compris » garde la remontée ; un geste noté sans quantité n'est pas une absence. Révise US-093 CA6-CA7 ; suite : seul rouge en plus = test de performance US-310, vert seul
@@ -28,10 +45,10 @@ Dernière mise à jour : **16/12/2026**.
 
 ## « terminé la culture du concombre le 10/12 » : bot bloqué, Gaston « déjà noté » (17/12)
 
-- [x] Telegram : une correction refusée (ou une suppression en erreur) ne quittait pas le mode `/corriger`. Corrigé le 17/12, non commité (v3.152.1), `tests/test_correction_sortie_de_mode.py` ; suite complète non relancée
-- [ ] À rejouer sur Telegram après relance du bot : M11, puis une phrase de geste
-- [ ] Gaston, défaut établi (échange 588, dev) : fin de culture en base sur principal seulement (évt 707), concombre encore en place sur planche test (évt 706) ; l'agent a répondu « déjà noté » depuis sa mémoire, sans aucun appel d'outil ni carte
-- [?] Correctif à lancer (porteur) : fin de culture sans parcelle → parcelles encore en place, comme la récolte (E10), à lier à la décision « qui lit la phrase en premier ? »
+- [x] Telegram : une correction refusée (ou une suppression en erreur) ne quittait pas le mode `/corriger`. Corrigé le 17/12, non commité (v3.152.1), `tests/test_correction_sortie_de_mode.py` ; OK porteur le 17/12, sans relance de la suite complète
+- [x] 17/12 : M11 déclaré OK par le porteur
+- [x] **Abandonné par le porteur (17/12).** Gaston, défaut établi (échange 588, dev) : fin de culture en base sur principal seulement (évt 707), concombre encore en place sur planche test (évt 706) ; l'agent a répondu « déjà noté » depuis sa mémoire, sans aucun appel d'outil ni carte
+- [x] **Abandonné par le porteur (17/12).** Correctif envisagé : fin de culture sans parcelle → parcelles encore en place, comme la récolte (E10), à lier à la décision « qui lit la phrase en premier ? »
 
 ---
 
@@ -552,7 +569,19 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
 - [x] 13/12 tickets Jira des 13 US créés par le porteur (clés PIA non relevées ici : MCP Atlassian non authentifié)
 - [x] 13/12 US-363 développée (PIA-349 en Revue, commitée 52da215 le 16/12, poussée, sans PATCH_NOTES) : `plants_termines` séparé de `plants_perdus` ; suite 9425 passés, échecs identiques à HEAD (sauf audit US-092 sur `rapports_evaluation/` local, non suivi)
 - [x] 16/12 US-363 : recette en local validée par le porteur (pâtisson 4 plantés, 1 perdu, 2 kg, fin sur 3 : tuile perdues à 1, 4 gestes au Journal) ; étape 7 Gaston (facultative) non jouée
-- [ ] US-365, vu en recette le 16/12 : fiche du pâtisson terminé affiche « Aucune étape notée », aucune étape cochée (fin de culture comprise) et garde le bouton « Noter »
+- [~] 17/12 US-364 livrée, v3.153.0 (PIA-350 en Revue), commitée le 17/12 avec US-365 (non poussée), sans migration : service `app/services/rattachement_culture.py` (lien = id d'origine de la série dans `source_evenement_ids` + parcelle et variété de la culture ; fin = « 12;15 ») ; `creer_evenement_confirme`, `creer_evenement_perte`, `creer_evenement_observation` ; question « Quels … ? » au bot (`action_rattacher:`, `perte_rattacher:`), sur la carte de Gaston (`choix`, `POST …/confirmer {choix}`), sur la carte Telegram (`cmp:ok:<code>:<n>`), au MCP (`choix` de `confirmer_proposition`) ; `lire_tuiles` suit le lien et marque `TuileLue.rattachements` (pour US-366) ; occupation : perte/récolte liée retirée de SA ligne ; fiche `recoltes-et-pertes.md` § 07 + 2 questions de mesure ; 53 tests, couverture service 93 % ; suite 17/12 : 9571 passés, 24 échecs tous antérieurs (identiques à HEAD, ou us310/us337 qui passent isolés, ou us092 sur `rapports_evaluation/` local)
+  - [?] US-364 : la question « Dans quelle parcelle ? » (US-021, bot) et « Sur quelle parcelle ? » (US-320 Gaston, US-342 MCP) est REMPLACÉE par « Quels … ? » dès qu'une culture de saison est en place ; tests US-320 (C30-C41) et US-292/342 réécrits en conséquence : choix à valider par le porteur
+  - [x] US-364 : option « Sans parcelle » ajoutée quand la culture est aussi en place hors parcelle (défaut vu par US-342)
+  - [?] 17/12 porteur : la question à boutons existait déjà au bot (« Quelle variété récoltez-vous ? », « Dans quelle parcelle ? ») ; l'apport réel d'US-364 est le lien écrit, invisible. Choix proposé : garder le lien et l'alimenter par les questions existantes, retirer « Quels … ? » ; risque de double question (variété puis « Quels … ? ») à vérifier
+  - [x] US-364 : commitée le 17/12 (`correction.py` et son test dans un commit à part)
+  - [ ] US-364 : recette Telegram + PWA (pâtissons sur deux parcelles) non faite ; contrôle visuel de la carte à boutons non fait (pas de maquette, US : non requise)
+  - [?] US-364 CA8 : aucune remesure du compagnon lancée (aucune règle sur une phrase ajoutée) ; à décider par le porteur si utile
+- [~] 17/12 US-365 livrée, v3.154.0 (PIA-351 en Revue), commitée le 17/12 avec US-364 (non poussée), sans migration : service `app/services/culture_de_saison.py`, `GET /plan/suivi?serie_id=`, `GET /historique?series=true`, état « Terminée le … » sur la fiche, repli « même culture ailleurs » supprimé (test US-355 inversé) ; 24 tests Python (couverture service 98 %) + 7 frontend ; suite 17/12 : 9598 passés, 23 échecs antérieurs ou locaux ; frontend : 3 échecs antérieurs ; vérifié à l'écran 375/768/1280 sur base jetable
+  - [x] défaut de recette du 16/12 corrigé (étapes cochées, plus de bouton « Noter » sur une culture terminée par une fin)
+  - [ ] US-365 : recette par le porteur sur ses données (commitée le 17/12)
+  - 💡 US-365 : une note du Journal (groupe « 3 notes ») n'est pas cliquable, elle n'ouvre donc pas la fiche de sa culture
+  - [?] 17/12 retour porteur, fiche d'une culture en récolte : « Fin de culture », « Autre geste » et « Noter une récolte » ouvrent Gaston à l'identique (même `noter`, `FicheCommune.jsx:282`), il faut redire le geste ; piste : phrase pré-écrite dans le champ (`champ`, déjà en place depuis US-358), à envoyer par le jardinier ; « Libérer le rang » aussi concerné ; correction à décider
+  - [?] US-365 : coût de `/historique?series=true` non mesuré sur un potager chargé (à regarder avec US-366 CA9)
 - [?] 16/12, vu en recette : au Journal, les 4 gestes du même jour ne sortent pas dans l'ordre de saisie (perte, récolte, fin, plantation) ; libellés « 1 plants » et « Fin culture »
 - [ ] Ordre : lot 0 (US-363, US-364, US-365) → US-366 → US-367 ; lot 2 (US-368 → US-371) et lot 3 (US-372 → US-374) en parallèle ; US-375 en dernier
 - [ ] **Jalon Claude Design** : après US-366 (contrat de données figé), en parallèle d'US-367, avant US-368 ; écrans : vue Saison, carte bilan + carnet, comparer, accès (carte du Tableau de bord, Cultures, fiche, parcelle), parcours de clôture, Mot de Gaston et encart des signaux ; à déposer dans `docs/EPIC 22 - BILAN DE SAISON/maquette/`
