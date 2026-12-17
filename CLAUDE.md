@@ -34,6 +34,46 @@ actions ouverts, vérifications en cours, arbitrages attendus, pense-bêtes.
    **plus tard** (proposer une US, sinon un pense-bête 💡). Ne rien laisser seulement dans la conversation.
 4. **Terminer toute synthèse d'étape** par ce qu'il reste à faire avant de passer à la suite.
 5. Rester court : une ligne par point, le détail dans les documents liés. Marquer ce qui n'est pas vérifié.
+6. Archivage automatique du carnet de travail
+
+Le suivi actif est conservé dans **`docs/CARNET_DE_TRAVAIL.md`** et les archives dans **`docs/CARNET_HISTORIQUE.md`**.
+
+**Conditions d'archivage**
+
+Une section du carnet de travail est automatiquement archivée lorsque les deux conditions suivantes sont réunies :
+
+- **Ancienneté :** la date de référence de la section, c'est-à-dire la date la plus récente qui y est mentionnée (sous-sections comprises), remonte à strictement plus de 7 jours.
+- **Clôture complète :** toutes les sous-actions, questions, vérifications et décisions associées sont traitées et clôturées. Aucun élément ouvert (`[ ]`, `[~]`, `[?]`) ne doit subsister. Un reste à faire écrit en texte libre, sans case à cocher, compte comme un élément ouvert. Un 💡 encore valable est déplacé dans « Pense-bêtes » avant archivage.
+
+**Traitement automatique**
+
+Dès que ces conditions sont réunies :
+
+    1. Copier l'intégralité de la section dans `docs/CARNET_HISTORIQUE.md`, sans perte ni modification des informations.
+    2. Conserver les références de l'US, les dates, décisions, résultats et éventuels liens documentaires.
+    3. Ajouter la date d'archivage et un identifiant unique permettant de retrouver la section.
+    4. Remplacer la section d'origine dans `docs/CARNET_DE_TRAVAIL.md` par **une seule ligne de synthèse**, indiquant :
+      - La référence de l'US.
+      - La date de clôture.
+      - Un résumé du résultat obtenu.
+      - Un lien direct vers la section correspondante du carnet historique.
+
+**Exemple de ligne conservée**
+
+`US-012 | Clôturée le 08/12/2026 | Implémentation et vérifications terminées | [détail](CARNET_HISTORIQUE.md#us-012)`
+
+**Règles de sécurité**
+
+- Ne jamais archiver une section contenant des actions, questions ou arbitrages non résolus.
+- Ne supprimer les détails du carnet actif qu'après confirmation de leur recopie complète dans l'historique.
+- Ne jamais créer de doublon lors des archivages successifs.
+- Conserver les archives de manière permanente, sans suppression automatique.
+- Ne jamais lire `docs/CARNET_HISTORIQUE.md` en entier : recherche ciblée uniquement.
+- Vérifier les conditions d'archivage à chaque mise à jour du carnet et à chaque reprise de chantier.
+- Une section archivée nécessitant de nouveaux travaux doit donner lieu à une nouvelle entrée active, avec un lien vers son historique.
+- En cas de date absente ou de statut ambigu, ne pas archiver et signaler le point à vérifier (`[?]`).
+
+**Principe :** le carnet de travail présente l'état actuel et les prochaines actions, tandis que le carnet historique conserve la traçabilité exhaustive des travaux terminés.
 
 ## Règles d'exécution des agents (NON NÉGOCIABLES)
 
