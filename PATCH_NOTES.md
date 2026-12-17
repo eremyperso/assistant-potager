@@ -1,3 +1,11 @@
+## [v3.154.1] — 2026-12-17
+
+### 🐛 Corrections
+- La question posée quand une récolte, une perte ou une fin de culture peut viser plusieurs parcelles s'écrit « Quelle parcelle ? » au lieu de « Quels pâtissons ? ». Quand les choix sont sur la même parcelle (deux variétés, deux semis), elle garde le nom de la culture (US-364).
+
+### 🔧 Améliorations techniques
+- Met à jour la fiche d'aide `recoltes-et-pertes.md` et ses questions de mesure (US-099).
+
 ## [v3.154.0] — 2026-12-17
 
 ### 🚀 Nouveautés

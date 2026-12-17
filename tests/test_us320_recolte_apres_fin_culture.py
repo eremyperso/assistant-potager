@@ -313,8 +313,8 @@ class TestTelegram:
         _plante(db)
         _plante(db, parcelle=B)
         texte, boutons, attente = await self._dire(db, date=FIN.isoformat())
-        # [US-364 / CA3] « Dans quelle parcelle ? » est devenu « Quelles courges ? », un bouton par culture.
-        assert "Quelles courges ?" in texte and len([b for b in boutons if b.startswith("action_rattacher:")]) == 2
+        # [US-364 / CA3] « Dans quelle parcelle ? » est devenu « Quelle parcelle ? », un bouton par culture.
+        assert "Quelle parcelle ?" in texte and len([b for b in boutons if b.startswith("action_rattacher:")]) == 2
         assert self._cultures_proposees(attente) == {NOMS[A], NOMS[B]}
 
     async def test_c31_trois_parcelles_dont_une_terminee(self, db):

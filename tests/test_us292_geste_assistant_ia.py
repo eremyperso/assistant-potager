@@ -300,8 +300,8 @@ class TestParcelleRecoltePerte:
         for sans in (False, True):  # « Sans parcelle » ne désigne rien ici : la question revient
             donnees = _donnees(_proposer(client, ecrivain, type="perte", culture="fève", quantite=1, unite="plants",
                                          sans_parcelle=sans))
-            # [US-364 / CA3] La question est portée par la carte : « Quelles fèves ? », un choix par culture.
-            assert donnees["question"] == "Quelles fèves ?"
+            # [US-364 / CA3] La question est portée par la carte : « Quelle parcelle ? », un choix par culture.
+            assert donnees["question"] == "Quelle parcelle ?"
             assert [c["libelle"].split(" · ")[0] for c in donnees["choix"]] == ["Planche Est", "Planche Nord"]
         _donnees(_appeler(client, ecrivain, "confirmer_proposition",
                           {"proposition": donnees["proposition"], "choix": 2}))
@@ -317,7 +317,7 @@ class TestParcelleRecoltePerte:
         recolte = dict(type="recolte", culture="fève", quantite=1, unite="kg")
         donnees = _donnees(_proposer(client, ecrivain, **recolte))
         # [US-364 / CA3] « Sans parcelle » reste un choix de la question, désormais sur la carte.
-        assert donnees["question"] == "Quelles fèves ?"
+        assert donnees["question"] == "Quelle parcelle ?"
         assert [c["libelle"].split(" · ")[0] for c in donnees["choix"]] == ["Planche Est", "Sans parcelle"]
         choisi = _donnees(_proposer(client, ecrivain, sans_parcelle=True, **recolte))
         assert choisi["proposition"] and choisi["recapitulatif"][0]["parcelle"] is None

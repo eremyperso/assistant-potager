@@ -5,7 +5,7 @@ tests/test_us364_rattachement_culture.py — Rattacher un geste à SA culture de
 À l'écriture d'une récolte, d'une perte, d'une fin de culture, d'un soin ou d'une note,
 le service des gestes écrit dans `source_evenement_ids` l'id de l'origine de la série
 (la même valeur que `serie_id`, US-320). Une seule culture en place : sans question ;
-plusieurs : « Quels pâtissons ? » par boutons. La lecture se fie d'abord au lien.
+plusieurs : « Quelle parcelle ? » par boutons. La lecture se fie d'abord au lien.
 
 Phrases et données de ce fichier : de son cru (règle G2), aucune n'est tirée du jeu
 d'évaluation du compagnon.
@@ -86,7 +86,7 @@ def test_ca3_deux_parcelles_question_quels_patissons(db):
     _patissons(db)
     item = _item("recolte", "pâtisson", quantite=2, unite="kg")
     question = svc_rat.question(db, CTX, item)
-    assert question["question"] == "Quels pâtissons ?"
+    assert question["question"] == "Quelle parcelle ?"
     assert [o["libelle"] for o in question["options"]] == ["Parcelle 17 · 3 pieds", "Planche centrale · 4 pieds"]
     assert item[svc_rat.CLE_QUESTION] is question
     assert "parcelle" not in item   # rien n'est choisi à la place du jardinier
@@ -463,7 +463,7 @@ class TestGaston:
     def test_la_carte_porte_la_question_et_ses_choix(self, potager_compagnon):
         geste = _geste_propose(potager_compagnon)
         carte = svc_echange.carte_de_geste(geste)
-        assert carte["choix"]["question"] == "Quels pâtissons ?"
+        assert carte["choix"]["question"] == "Quelle parcelle ?"
         assert [o["libelle"] for o in carte["choix"]["options"]] == ["Parcelle 17 · 3 pieds", "Planche centrale · 4 pieds"]
 
     def test_sans_reponse_rien_n_est_ecrit(self, potager_compagnon):
@@ -502,7 +502,7 @@ class TestGaston:
         rendus = [b for rang in boutons for b in rang]
         assert rendus[:2] == [("Parcelle 17 · 3 pieds", f"cmp:ok:{geste.code}:1"),
                               ("Planche centrale · 4 pieds", f"cmp:ok:{geste.code}:2")]
-        assert rendus[-1][1] == f"cmp:non:{geste.code}" and texte.endswith("Quels pâtissons ?")
+        assert rendus[-1][1] == f"cmp:non:{geste.code}" and texte.endswith("Quelle parcelle ?")
 
     def test_bouton_telegram_decode(self):
         from app.bot.cartes_compagnon import _choix, _decoder
@@ -553,7 +553,7 @@ class TestBot:
         _patissons(db)
         texte, boutons = await self._dire(db, {"action": "recolte", "culture": "pâtisson", "quantite": 2,
                                                "unite": "kg", "date": JOUR.isoformat()})
-        assert "Quels pâtissons ?" in texte
+        assert "Quelle parcelle ?" in texte
         assert boutons[:2] == [("Parcelle 17 · 3 pieds", "action_rattacher:1"),
                                ("Planche centrale · 4 pieds", "action_rattacher:2")]
         from app import bot as bot_module
@@ -589,3 +589,14 @@ class TestBot:
             "perte_rattacher:1", "perte_rattacher:2"]
         assert db.query(Evenement).filter_by(type_action="perte").count() == 0
         bot_module._PERTE_PENDING.pop(1, None)
+
+
+def test_titre_question_parcelle_ou_culture(db):
+    """Des parcelles différentes : « Quelle parcelle ? » ; une même parcelle : le nom de la culture."""
+    _patissons(db)
+    assert svc_rat.question(db, CTX, {"action": "recolte", "culture": "pâtisson", "date": JOUR.isoformat()})["question"] \
+        == "Quelle parcelle ?"
+    _planter(db, "laitue", SUD, 10, jour=date(2026, 6, 1))
+    _planter(db, "laitue", SUD, 12, jour=date(2026, 7, 1))
+    assert svc_rat.question(db, CTX, {"action": "recolte", "culture": "laitue", "date": JOUR.isoformat()})["question"] \
+        == "Quelles laitues ?"

@@ -21,8 +21,8 @@ n'y est touché, et aucun lien existant n'est réécrit (CA7).
 Les règles
 ----------
 * **Récolte, perte, fin de culture** : une seule culture en place correspond →
-  rattachement sans question (CA2) ; plusieurs → une question par boutons, « Quels
-  pâtissons ? » (CA3), posée par le canal AVANT la confirmation. Le service ne fait
+  rattachement sans question (CA2) ; plusieurs → une question par boutons, « Quelle
+  parcelle ? » ou, sur une même parcelle, « Quels pâtissons ? » (CA3), posée par le canal AVANT la confirmation. Le service ne fait
   que la formuler (`question`) ; la réponse est portée par le geste (`appliquer_choix`).
 * **Soins et observations** : rattachés quand ils nomment une culture sans ambiguïté,
   **jamais de question** (CA4) ; ambigus, ils restent sans lien.
@@ -306,6 +306,15 @@ def intitule(culture: str) -> str:
     return f"{'Quelles' if feminin else 'Quels'} {_pluriel(culture.strip().lower())} ?"
 
 
+def titre_question(candidats: list[CultureEnPlace], culture: str) -> str:
+    """[CA3] « Quelle parcelle ? » quand chaque choix est une parcelle différente (le cas courant) ;
+    sinon — deux variétés ou deux semis sur la même parcelle — « Quelles tomates ? »."""
+    parcelles = [c.parcelle_id for c in candidats]
+    if len(parcelles) > 1 and len(set(parcelles)) == len(parcelles):
+        return "Quelle parcelle ?"
+    return intitule(culture)
+
+
 def _pieds(candidat: CultureEnPlace) -> Optional[str]:
     if candidat.pieds is None:
         return None
@@ -380,7 +389,7 @@ def question(db: Session, ctx: TenantContext, item: dict) -> Optional[dict]:
 
     Une seule culture en place correspond : `item` est complété (parcelle, variété, séries)
     et rien n'est demandé. Plusieurs : la question, à poser par boutons —
-    `{"question": "Quels pâtissons ?", "options": [{"numero", "libelle", "parcelle",
+    `{"question": "Quelle parcelle ?", "options": [{"numero", "libelle", "parcelle",
     "variete", "series"}]}` — aussi rangée dans `item[CLE_QUESTION]` pour la carte.
     Soins et observations ne posent jamais de question (CA4). Lecture seule.
     """
@@ -402,7 +411,7 @@ def question(db: Session, ctx: TenantContext, item: dict) -> Optional[dict]:
          "variete": c.variete or None, "series": c.series}
         for n, (c, libelle) in enumerate(zip(candidats, libelles(candidats)), start=1)
     ]
-    posee = {"question": intitule(candidats[0].culture or item["culture"]), "options": options}
+    posee = {"question": titre_question(candidats, candidats[0].culture or item["culture"]), "options": options}
     item[CLE_QUESTION] = posee
     log.info("[US-364 / CA3] %s de %s : %d cultures en place → « %s »",
              action, item.get("culture"), len(options), posee["question"])
