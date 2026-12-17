@@ -69,6 +69,9 @@ def _normalize_action_search(action: str) -> str:
         "mise_en_godet": "mise_en_godet", "godet": "mise_en_godet",
         "mis en godet": "mise_en_godet", "mise en godet": "mise_en_godet",
         "perte": "perte",
+        # [US-320] la fin de culture se retrouve comme les autres gestes
+        "fin_culture": "fin_culture", "fin de culture": "fin_culture", "fin culture": "fin_culture",
+        "culture terminee": "fin_culture", "arrachage": "fin_culture",
     }
     key = unidecode(action.lower().strip())
     return mapping.get(action.lower().strip(), mapping.get(key, action.lower().strip()))
@@ -94,7 +97,8 @@ Retourne UNIQUEMENT ce JSON (null si non mentionné) :
 {{"action": string|null, "culture": string|null, "variete": string|null, "date_debut": "YYYY-MM-DD"|null, "date_fin": "YYYY-MM-DD"|null, "parcelle": string|null}}
 
 RÈGLES :
-- action SANS accent : recolte, plantation, semis, mise_en_godet, arrosage, paillage, traitement, desherbage, taille, observation, tuteurage, fertilisation, perte, repiquage
+- action SANS accent : recolte, plantation, semis, mise_en_godet, arrosage, paillage, traitement, desherbage, taille, observation, tuteurage, fertilisation, perte, repiquage, fin_culture
+- "fin de culture", "culture terminée", "culture finie", "arrachage" → action="fin_culture"
 - "godet", "mis en godet", "mise en godet", "repiquer en godet" → action="mise_en_godet"
 - culture au singulier minuscule (conserver les accents si applicable, ex: "échalote", "courgette")
 - variete : mot ou groupe de mots décrivant la variété (ex: "ronde", "cerise", "noire de crimée"), null si non mentionné
