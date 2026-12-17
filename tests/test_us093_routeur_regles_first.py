@@ -304,9 +304,10 @@ def test_us093_edge_modele_indisponible_replie_hybride_sans_lever():
 # ─────────────────────────────────────────────────────────────────────────────
 
 def test_us093_ca6_ca7_remontee_sur_donnee_absente():
-    """Scénario Gherkin : "combien de physalis ai-je récolté ?" sans aucun
-    événement de récolte de physalis → re-routée vers le raisonnement, une
-    seule fois, sans exception."""
+    """L'étage des données n'a pas compris la question → re-routée vers le
+    raisonnement, une seule fois, sans exception. [Révision du 16/12] Une recherche
+    comprise qui ne trouve rien ne remonte plus : voir
+    `test_sql_agent_absence_de_donnee.py`."""
     question = "combien de physalis ai-je récolté ?"
     reponse_raisonnement = _reponse_modele(
         "Aucune récolte de physalis n'est enregistrée cette saison ; c'est une "
@@ -316,7 +317,7 @@ def test_us093_ca6_ca7_remontee_sur_donnee_absente():
     with (
         patch(
             "app.services.questions.repondre_question_detaille",
-            return_value=("Aucune donnée enregistrée pour physalis / recolte.", False, None),
+            return_value=("Je n'ai pas compris la question. Formulez autrement.", False, None),
         ) as mock_data,
         patch("llm.passerelle.appeler_chat", return_value=reponse_raisonnement) as mock_llm,
     ):

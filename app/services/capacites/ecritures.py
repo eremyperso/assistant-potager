@@ -22,6 +22,8 @@ from datetime import date
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
+
+from utils.date_utils import parse_date
 from unidecode import unidecode
 
 from app.config import FRONTEND_URL
@@ -322,10 +324,12 @@ def _parcelle_de_la_culture(db: Session, ctx, item: dict, arguments: dict) -> Op
         return None
     if item.get("variete") and _est_la_culture_mal_ecrite(item["culture"], item["variete"]):
         item["variete"] = None
-    nom, parcelles, sans = svc_parcelles.lieux_de_la_culture(db, ctx, item["culture"], item.get("variete"))
+    # [US-320 / E10] Une récolte ne se propose pas sur une parcelle où la culture est terminée.
+    filtre = {"recoltable_le": parse_date(item.get("date")).date()} if item["action"] == "recolte" else {}
+    nom, parcelles, sans = svc_parcelles.lieux_de_la_culture(db, ctx, item["culture"], item.get("variete"), **filtre)
     if not parcelles and not sans and item.get("variete"):
         # Variété absente du carnet : la culture, elle, y est.
-        nom, parcelles, sans = svc_parcelles.lieux_de_la_culture(db, ctx, item["culture"])
+        nom, parcelles, sans = svc_parcelles.lieux_de_la_culture(db, ctx, item["culture"], **filtre)
     if not parcelles:
         return None
     item["culture"] = nom

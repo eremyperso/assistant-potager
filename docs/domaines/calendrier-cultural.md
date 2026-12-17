@@ -501,6 +501,14 @@ fin), jamais par la répartition au prorata. Plusieurs parcelles sans parcelle
 dite → `FinCultureAmbigueError` ; rien en place → `FinCultureRefuseeError` ; un
 nombre inférieur au reste d'une ligne unique → reste une `perte`.
 
+**Récolte après une fin de culture** (US-320 / E10) :
+`evenements.fins_de_culture_opposables` dit, par parcelle et à la date de la récolte,
+si la culture y est encore récoltable. Une fin vaut à partir du lendemain ; une
+plantation ou un semis en pleine terre postérieur rouvre le cycle. Le refus
+(`CultureTermineeError`) vit dans `valider_evenement`, **seulement si l'appelant
+passe `date_geste`** : tout nouveau chemin d'écriture d'une récolte doit la passer.
+Les listes de parcelles d'une récolte passent `recoltable_le`.
+
 **Levée en pleine terre** : `resoudre_lot_levee` retombe sur
 `semis_pleine_terre_pour_levee` quand aucun lot de pépinière ne correspond (ou
 quand la parcelle dite est de pleine terre). Le nombre de levés y est

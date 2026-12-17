@@ -403,6 +403,9 @@ async def _corr_confirm_delete(update: Update, ctx: ContextTypes.DEFAULT_TYPE, t
         except Exception as e:
             db.rollback()
             log.error(f"Erreur suppression : {e}")
+            # Sortir du mode : sinon le message suivant est lu comme une réponse à la confirmation.
+            ctx.user_data['mode'] = None
+            ctx.user_data.pop('corr_event_id', None)
             await update.message.reply_text(f"❌ Erreur : {e}", reply_markup=MENU_KEYBOARD)
             return
         finally:
@@ -690,6 +693,11 @@ async def _corr_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE, texte: s
         except Exception as e:
             db.rollback()
             log.error(f"Erreur UPDATE : {e}")
+            # Sortir du mode, refus métier compris : sinon tout message suivant reçoit
+            # « Tapez Confirmer ou Annuler ».
+            ctx.user_data['mode'] = None
+            for cle in ('corr_pending', 'corr_event_id', 'corr_event_actuel'):
+                ctx.user_data.pop(cle, None)
             await update.message.reply_text(f"❌ Erreur : {e}", reply_markup=MENU_KEYBOARD)
             return
         finally:

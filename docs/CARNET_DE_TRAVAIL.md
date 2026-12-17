@@ -5,9 +5,47 @@ Avancement, actions ouvertes et pense-bêtes, **par US**. La règle de tenue est
 
 Marques : `[ ]` à faire · `[~]` en cours · `[x]` fait · `[?]` à vérifier ou à décider · 💡 pense-bête, plus tard.
 
-Dernière mise à jour : **15/12/2026**.
+Dernière mise à jour : **16/12/2026**.
 
 ---
+
+## « donne moi la récolte de la culture patisson » : faux ou rien, Telegram et PWA (16/12)
+
+- [x] Diagnostic (échanges 571-572, `routage_logs` 948, dev) : la récolte est en base (évt 696, 2 kg) ; l'agent SQL comparait `Evenement.culture == culture`, donc « patisson » ≠ « pâtisson » → « aucune donnée »
+- [x] Correctif (non commité, sans US ni PATCH_NOTES) : `llm/sql_agent.py`, comparaison sans accents, casse ni pluriel, jamais approximative ; `tests/test_sql_agent_culture_accents.py` ; vérifié sur la base de dev sans appel modèle ; suite isolée 9466 verts, 22 rouges
+- [x] Essai à la main (16/12) : cycle complet sur le potager 33 (évts 694-697 : 4 plantés, 1 perdu, 2 kg, fin de culture des 3) ; questions récolte avec et sans accent et pertes servies par l'étage donnée (`routage_logs` 949, 950, 953)
+- [ ] Non essayé en réel : une culture jamais récoltée (message « Je n'ai aucune récolte enregistrée »)
+- [x] **Récolte acceptée après une fin de culture** (16/12, évt 698) : corrigé sur accord du porteur, v3.152.1 non commitée. US-320 E10 / CA13, `tests/test_us320_recolte_apres_fin_culture.py` (41 verts) ; en plus, Gaston demande la parcelle d'une récolte sur plusieurs parcelles (il ne le faisait pas). Suite isolée : 9513 verts, 24 rouges dont 1 doublure US-342 corrigée ensuite
+- [ ] Recette par le porteur : `docs/CAHIER DE TESTS/RECOLTE ET FIN DE CULTURE.md`, M1 à M22 (phrases non jouées sur Telegram)
+- [ ] Après accord : commit v3.152.1 ; puis réingérer le corpus (fiche `recoltes-et-pertes.md` modifiée) et reporter CA13 dans Jira PIA-304 (Jira non connecté ici)
+- 💡 Même trou, hors règle E10 : une perte datée après une fin de culture ; une récolte pesée sur une culture « à libérer » sans fin de culture dite
+- 💡 Moins urgent (porteur, 16/12). Bug vu en essai PWA (16/12, échanges 576-577) : l'étage savoir sert une fiche hors sujet telle quelle. « qui es tu ? d'ou viens tu ? » → mémoire des cinq dernières actions ; « comment te nommes tu ? » → changer le rôle d'un membre
+- [x] Recherche vide (accord porteur 16/12, non commité) : « Je n'ai aucune récolte enregistrée pour X sur les 12 derniers mois », sans appel modèle (`AbsenceDeDonnee`) ; « pas compris » garde la remontée ; un geste noté sans quantité n'est pas une absence. Révise US-093 CA6-CA7 ; suite : seul rouge en plus = test de performance US-310, vert seul
+- [?] L'agent SQL ne lit que les 12 derniers mois (US-042 CA3) : « combien ai-je récolté » ne voit pas les saisons plus anciennes
+- 💡 Sans « ? », « récolte » est lu comme un geste → « Aucune action détectée ». Envoyer aux questions tout ce que le parseur ne lit pas : **non retenu le 16/12** (porteur : élargit trop les cas possibles)
+
+---
+
+## « terminé la culture du concombre le 10/12 » : bot bloqué, Gaston « déjà noté » (17/12)
+
+- [x] Telegram : une correction refusée (ou une suppression en erreur) ne quittait pas le mode `/corriger`. Corrigé le 17/12, non commité (v3.152.1), `tests/test_correction_sortie_de_mode.py` ; suite complète non relancée
+- [ ] À rejouer sur Telegram après relance du bot : M11, puis une phrase de geste
+- [ ] Gaston, défaut établi (échange 588, dev) : fin de culture en base sur principal seulement (évt 707), concombre encore en place sur planche test (évt 706) ; l'agent a répondu « déjà noté » depuis sa mémoire, sans aucun appel d'outil ni carte
+- [?] Correctif à lancer (porteur) : fin de culture sans parcelle → parcelles encore en place, comme la récolte (E10), à lier à la décision « qui lit la phrase en premier ? »
+
+---
+
+## « j'ai perdu 1 patisson » : aucune carte sur Telegram (16/12)
+
+- [x] Diagnostic (échanges 567-569, dev) : en `AGENT_MODE=prioritaire` (US-287) l'agent passe avant le parseur et a pris la perte pour une question (`chercher_connaissance`) ; le parseur déterministe seul rend `perte · pâtisson · 1`. Même défaut vu en PWA le 26/11 (échange 482)
+- [x] Le succès PWA 33 s plus tard n'est pas un contrôle : phrase recollée à la question en attente laissée par Telegram + contexte d'écran pâtisson / planche culture
+- 💡 Moins urgent (porteur, 16/12). Bug : `choix_nommes` (`app/services/agent/contexte_court.py:356`) lit la parcelle « Est » dans « c'est » et l'ajoute à la phrase suivante (`interpreteur_agent.py:962`) : risque de geste proposé sur la mauvaise parcelle
+- [?] **Réflexion, détermine le réglage du compagnon (16/12, à décider par le porteur) : qui lit la phrase en premier ?**
+  - `actif` : raccourcis, règles, parseur d'abord, agent pour le reste. Gestes simples fiables et moins chers ; pas de rebond conseil sur un geste, retour des mots-clés qui attrapent de travers
+  - `prioritaire` (actuel en dev) : agent d'abord, règles seulement s'il est en panne. Conversationnel ; même « j'ai perdu 1 patisson » dépend du modèle
+  - `prioritaire` + filet : si l'agent ne propose rien et que le parseur lit un geste complet → carte. Garde la conversation sans perdre les gestes ; à développer, cas « j'ai perdu 3 tomates, pourquoi ? » à cadrer ; pas de règle sur la phrase
+  - Écartée en premier choix : retoucher la consigne de l'agent (probabiliste, remesure payante)
+  - Repli immédiat sans code : `AGENT_MODE=actif` + redémarrage bot et API. Le bug « Est » ci-dessus est à corriger quel que soit le choix
 
 ## Référentiel des cultures : un seul fichier (04/12)
 
@@ -28,7 +66,7 @@ Dernière mise à jour : **15/12/2026**.
 - [?] 14/12 : référentiel découpé (champ `variete` ; 28 entrées de variété, doublon « musqué de Provence » retiré), non commité. À livrer AVEC l'US-376 et v83 (importé au déploiement) ; à décider : reprise des cultures déjà en base sous l'ancien nom (culture_config, événements), rattachement potiron des 7 noms nus
 - 15/12 : v83 + import joués sur `potager_dev`, vérifié en base (21 couples culture/variété ; les 6 variétés sans aucune valeur ne créent rien). Reste : recette fiche « courge » et `/calendrier courge pleine de Naples`
 - [x] 16/12 : test 1 (fiche courge) validé par le porteur ; défaut `/calendrier` (première correction d'une variété prise pour un itinéraire) reproduit et corrigé, 6 tests
-- [~] US-376 calendrier par variété FINALISÉE le 16/12, non commitée : v3.152.0, PATCH_NOTES, aide + guides + corpus ; corrigé après essai Telegram du porteur (l'ancienne culture « courge pleine de Naples » masquait la variété) ; suite isolée 9447 verts, 23 rouges (même nombre qu'avant). Reste : commit sur accord, essai Telegram, Jira (MCP non autorisé) ; plus tard : bande « bon moment pour semer » / veilleur / écran Cultures / `/semer`
+- [~] US-376 calendrier par variété FINALISÉE le 16/12, commitée 0de7c9e, poussée (vérifié le 17/12) : v3.152.0, PATCH_NOTES, aide + guides + corpus ; corrigé après essai Telegram du porteur (l'ancienne culture « courge pleine de Naples » masquait la variété) ; suite isolée 9447 verts, 23 rouges (même nombre qu'avant). Reste : essai Telegram après relance du bot, Jira (MCP non autorisé) ; plus tard : bande « bon moment pour semer » / veilleur / écran Cultures / `/semer`
 
 ## Météo d'une autre ville dans `voir_meteo` (06/12)
 
@@ -501,65 +539,6 @@ Inventaire : `docs/EPIC 20 - COMPAGNON CLIENT DES CAPACITES/ECARTS_GESTES_TELEGR
 - [?] « il apprend de toi » (banni au 60 s), critères d'alerte (E), prochaine saison (G) : à vérifier dans l'app avant la matrice
 - [ ] Puis matrice des messages, scénario, jeu de données, dialogues, voix, storyboard, planches, film
 
-## Vidéo promo 1 min — `videos/promo-30s/`
-
-Chaîne et conventions : `videos/promo-30s/README.md`. La voix donne le tempo : pas d'animation avant les voix mesurées.
-
-- [x] Espace de travail créé (28/11), non commité
-- [x] Arbitrages du 28/11 : 16:9, Gaston seul, **60 s**, mi-mai Bretagne, réseaux sociaux ; cible **particuliers débutants et expérimentés** (la cible pépiniéristes est abandonnée)
-- [x] 8 preuves vérifiées dans les fiches `doc_app` : dire « à plusieurs » (pas « communauté »), « il se souvient » (pas « il apprend »), pas de « catalogue MCP » ; réponse vocale sur Telegram confirmée
-- [x] Scénario v1 (9 séquences, Léa débutante + Yann expérimenté), jeu de données v1, dialogues v1
-- [x] Relecture du porteur (28/11) : pas de Gaston sur Telegram (bot « compagnon de terrain »), alerte de gel sur les **tomates** seules en S04, pas d'adresse affichée, fournisseurs de modèles par leurs logos et jamais à la voix → v1.1 des dialogues (139 mots)
-- [x] Dialogues v1.1 validés par le porteur (28/11)
-- [x] Voix générées (28/11) : 9 WAV dans `03_voix/wav/`, 751 caractères (≈ 0,012 $), voix `voice_592` de l'app, **45,4 s** de parole ; script `03_voix/generer_voix.py`
-- [x] S04 reprise (28/11) sur un ton d'alerte demandé par le porteur : « Attention ! … Vite, n'attends pas : je te propose de sortir un voile de protection. », 8,40 s ; total 47,2 s
-- [x] Voix écoutées et validées par le porteur (28/11)
-- [?] `COMPAGNON_PROACTIF` actif en prod ? (défaut `non`) : à vérifier avant diffusion, le film montre une alerte de gel
-- [?] Seuil du veilleur pour une prévision à 1 °C ; texte réel du message de gel et du récapitulatif (à capturer en base de recette)
-- [?] Logos Claude / ChatGPT / Le Chat à l'écran (décidé) : relire les règles d'usage de chaque marque avant diffusion
-- [ ] Sous-titres incrustés obligatoires (lecture sans le son sur les réseaux)
-- [x] Storyboard v1 (28/11) : 13 plans, 60,0 s, repères tirés des silences des WAV (±0,1 s) ; feuille de montage CapCut pré-remplie (plans, voix, musique coupée de 24,0 à 33,2 pour l'alerte)
-- [x] Vérifié : bouton **Voile posé** sous les alertes (prépare le geste, à confirmer) → utilisé en S04_P02
-- [x] Storyboard validé par le porteur (28/11)
-- [x] Projet Claude Design « potager 2026 » lu (28/11) : le socle (7 vues), « Compagnon - Voix » et « Plan - Pistes » couvrent les planches A à E ; Telegram (F), Claude Desktop (G) et les illustrations (H) manquent
-- [x] Feu vert du porteur (28/11) : planches A à G dans le dépôt, H en maquette Design
-- [x] Planches H v1 publiées (28/11) dans la maquette « Film promo — illustrations » (https://claude.ai/artifact/Nk8VZhtTmKt6navZvxsCDq) : S01, S03_P01, S08_P01, S09, calques nommés, design system installé
-- [x] Relecture des planches H (28/11) : **v1 refusée**, style « livre pour enfant » ; un style de dessin plus professionnel est à définir
-- [x] Direction choisie (28/11) : **gravure botanique**, sans personnages ; charte dans `videos/promo-30s/05_planches/STYLE_GRAVURE.md`
-- [x] Image de référence S01 v2 (gravure) publiée dans la même maquette, à droite de la v1
-- [x] S01 v2 validée (28/11) ; S03_P01, S08_P01 et S09 redessinées en gravure et publiées ; sources dans `videos/promo-30s/05_planches/H_gravure/`
-- [x] Planches H v2 relues, v1 retirée de la maquette (28/11)
-- [x] Planches A1 (S02_P01), A2 (S02_P02) et G (S08_P02) construites (`videos/promo-30s/05_planches/ecrans/`), publiées dans la maquette, rendu vérifié en headless
-- [x] A1, A2 et G relues par le porteur (28/11)
-- [x] Planches C1 (S04_P01, gel) et C2 (S05_P01, gourmands) construites et publiées ; message de gel = gabarit du code
-- [x] Heure du message de gel corrigée 7 h 40 → 8 h 00 (plage de silence 21 h - 8 h), jeu de données et storyboard ; heures du journal fixées
-- [x] C1 et C2 relues par le porteur (28/11)
-- [x] Planches B, D, E, F construites et publiées (28/11) : toutes les planches A à H existent
-- [x] B, E, F validées par le porteur (28/11)
-- [x] D refaite (28/11) : pas de parcelle depuis Gaston ; tout dans le panneau + vignette gravée PL. V du voile ; storyboard S04_P02 réécrit
-- [x] D v2 relue par le porteur (28/11)
-- [?] F (Telegram) et G (assistant IA) : reconstitutions à remplacer par des captures réelles (bot de recette, Claude Desktop + connecteur)
-- [x] Animation (29/11) : projet HyperFrames `08_film/` (BRIEF, SPEC, REVIEW), film complet 60 s généré par `outils/construire.py` depuis les planches ; voix transcrites (parakeet) pour caler mots et sous-titres ; 11 bruitages (Openverse/bibliothèque, 1 crédit CC BY) ; `check` sans erreur ; aperçu Studio ouvert
-- [x] Décision porteur (29/11) : livrable = film complet HyperFrames (voix, sous-titres incrustés, musique) ; CapCut abandonné ; pas d'esquisses, conduite automatique
-- [x] Musique (29/11) : « A Quiet Night in the Realm of Magic » fournie par le porteur (Téléchargements, WAV 3 min) → `assets/audio/musique.wav` 0-60 s, -25 dB (~16 dB sous la voix), coupure 24,0-33,2 cuite, reprise 1,5 s, fondu final 1 s ; gitignoré (11 Mo) ; check vert ; **non écoutée**
-- [?] Licence de la musique : publication réseaux sociaux autorisée ? crédit à afficher ?
-- [x] Rendu 16:9 (29/11) : `08_film/renders/les-bons-gestes_promo_16x9.mp4`, 60,0 s, H.264 1080p30, AAC 48 kHz, -14,0 LUFS, crête -1,4 dBFS (gain linéaire) ; **non relu à l'écran par le porteur**
-- [ ] Version verticale 9:16 (choix porteur : recomposition complète) : plan `videos/promo-30s/10_vertical/PLAN_9x16.md` à valider, puis planches 9:16, animation, rendu
-- [ ] Relecture de l'aperçu Studio par le porteur, puis rendu MP4
-- [?] Texte de l'app trop petit sur téléphone : refaire les gros plans à 1,6-2× ? (REVIEW.md, P1)
-- 💡 Le dossier `09_kit_capcut/` et la feuille de montage ne servent plus : à archiver ou supprimer
-- [?] Valeurs des fiches de cultures de C2 à vérifier contre le référentiel
-- [?] G : remplacer la maquette générique par une capture réelle de Claude Desktop + connecteur (potager de recette, règles des marques)
-- [x] Décidé (28/11) : papier ivoire `#F3EEE2` ; Gaston en cachet sur S01, en entier sur S09
-- 💡 Les planches A à G (écrans de l'app) restent sur le fond de l'app : prévoir un passe-partout ivoire pour les raccords dans le montage
-- [ ] Planches A à G (session suivante, en commençant par A et C) : lire le socle (vues Plan et Journal, mobile), « Compagnon - Voix » et « Plan - Pistes » du projet « potager 2026 »
-- [ ] Affiner les repères au mot près (transcription horodatée) avant l'animation
-- [?] Capturer en base de recette les libellés réels : récapitulatif Telegram, alerte de gel + geste voile, réponse Claude Desktop via le connecteur
-- [ ] Brief Claude Design → planches → mouvements → `hyperframes init` dans `08_film/` → kit CapCut
-- [?] SRT et transparence CapCut : à tester au premier rendu (fond vert en repli)
-
----
-
 ## ÉPIC 22 — Bilan de saison (13/12)
 
 Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.md` (lu dans le code, rien vu à l'écran).
@@ -571,15 +550,17 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
 - [x] 13/12 décisions D1-D8 : recommandations de l'audit retenues telles quelles (§ 7)
 - [x] 13/12 US-363 → US-375 rédigées dans `backlog/` (S1 → S13, 53 pts), commitées avec l'audit (8fbcde2, présent sur origin) ; Opus 5.5 `high` pour US-364 et US-366, Haiku pour US-375, Sonnet 5.5 pour le reste
 - [x] 13/12 tickets Jira des 13 US créés par le porteur (clés PIA non relevées ici : MCP Atlassian non authentifié)
-- [x] 13/12 US-363 développée (PIA-349 en Revue, non commitée, sans PATCH_NOTES) : `plants_termines` séparé de `plants_perdus` ; suite 9425 passés, échecs identiques à HEAD (sauf audit US-092 sur `rapports_evaluation/` local, non suivi)
-- [ ] US-363 : recette `/stats` et écran Stocks sur dev, réingérer le corpus (3 fiches)
+- [x] 13/12 US-363 développée (PIA-349 en Revue, commitée 52da215 le 16/12, poussée, sans PATCH_NOTES) : `plants_termines` séparé de `plants_perdus` ; suite 9425 passés, échecs identiques à HEAD (sauf audit US-092 sur `rapports_evaluation/` local, non suivi)
+- [x] 16/12 US-363 : recette en local validée par le porteur (pâtisson 4 plantés, 1 perdu, 2 kg, fin sur 3 : tuile perdues à 1, 4 gestes au Journal) ; étape 7 Gaston (facultative) non jouée
+- [ ] US-365, vu en recette le 16/12 : fiche du pâtisson terminé affiche « Aucune étape notée », aucune étape cochée (fin de culture comprise) et garde le bouton « Noter »
+- [?] 16/12, vu en recette : au Journal, les 4 gestes du même jour ne sortent pas dans l'ordre de saisie (perte, récolte, fin, plantation) ; libellés « 1 plants » et « Fin culture »
 - [ ] Ordre : lot 0 (US-363, US-364, US-365) → US-366 → US-367 ; lot 2 (US-368 → US-371) et lot 3 (US-372 → US-374) en parallèle ; US-375 en dernier
 - [ ] **Jalon Claude Design** : après US-366 (contrat de données figé), en parallèle d'US-367, avant US-368 ; écrans : vue Saison, carte bilan + carnet, comparer, accès (carte du Tableau de bord, Cultures, fiche, parcelle), parcours de clôture, Mot de Gaston et encart des signaux ; à déposer dans `docs/EPIC 22 - BILAN DE SAISON/maquette/`
 - [?] US-366 CA9 : performance à mesurer sur le potager le plus chargé ; au-delà d'1 s, option C (table dédiée) soumise au porteur
 - [?] US-374 CA6 (D8) : mémoriser « clôture déjà proposée » sans migration, si un réglage existant le permet
 - [?] À vérifier sur la base de dev : reproducteurs plantés avant US-320 jamais clos, encore au Plan ?
 - [?] À vérifier par un test : lignes de semis en pleine terre jamais diminuées par récoltes/pertes (`utils/parcelles.py:1299`)
-- [ ] Défaut indépendant, corrigeable tout de suite (S1) : `fin_culture` compté dans `plants_perdus` (tuile « perdues » des Stocks, bot `/stats`, compagnon)
+- [x] Défaut indépendant (S1), corrigé par US-363 (52da215) : `fin_culture` compté dans `plants_perdus` (tuile « perdues » des Stocks, bot `/stats`, compagnon)
 - [ ] Défaut indépendant (S3) : depuis le Journal, un geste d'une culture terminée ouvre la même culture en place ailleurs, carnet filtré sur l'autre parcelle
 
 ## Pense-bêtes (plus tard)
@@ -627,17 +608,6 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
 - 💡 « Que faire ? » : ajouter semis, levées, récoltes prévues, données manquantes
 - 💡 Au déploiement : réingérer le corpus (fiche « enregistrer un geste » modifiée)
 - 💡 Avant livraison : `VERSION` et `PATCH_NOTES.md` pour les correctifs US-342
-
-## 💡 Vélocité de production (mesure du 09/12/2026, lecture Jira)
-
-- 250 US/bugs passés en « Revue en cours » (19/08 → 25/11) : points ↔ durée unitaire faible (Spearman 0,45) ; débit 08/10 → 29/11 : médiane 77 pts/semaine (P20 45, P80 107).
-- Le 12/09, 50 tickets passés en lot sans « En cours » : à exclure des mesures.
-- [?] Porteur : faut-il en faire un outil dans `tools/` ou un tableau de bord ? (scripts encore en dossier temporaire)
-
-- 09/12 Correctif mobile Pépinière (Parcours/Lots) : PagerAimante — colonnes min-w-0, défilement programmé ignoré en route, recalage au redimensionnement. Tests node + build OK ; **non vérifié sur téléphone**, non commité.
-- 10/12 PagerAimante, 2e passe : points suivis en direct pendant le défilement ; un toucher annule l attente d une colonne visée (piste figée à mi-chemin) ; aimantation finie à la main si le navigateur la laisse en route. Build + tests node OK, **non vérifié sur téléphone**, non commité.
-- 10/12 Point 2 (recette porteur KO) : c est <main> (App.jsx) qui défilait en largeur ; overflow-x-hidden posé. **Non vérifié sur téléphone**, non commité.
-- 10/12 iPhone (recette dev v3.149.2) : zoom Safari à la saisie (recherche Pépinière, compagnon) → champs forcés à 16 px sur iOS (index.css). Build OK, **à vérifier sur iPhone après déploiement**, non commité.
 
 ## Potager « Découverte » pour les bêta-testeurs (13/12)
 

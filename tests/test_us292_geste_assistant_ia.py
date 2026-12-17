@@ -620,7 +620,7 @@ def test_us342_une_variete_inconnue_ne_prive_pas_de_la_question_de_parcelle(monk
     from app.services import parcelles as svc_parcelles
     from app.services.capacites import ecritures
 
-    monkeypatch.setattr(svc_parcelles, "lieux_de_la_culture", lambda db, ctx, culture, variete=None:
+    monkeypatch.setattr(svc_parcelles, "lieux_de_la_culture", lambda db, ctx, culture, variete=None, recoltable_le=None:
                         (None, [], False) if variete else ("haricot", ["nord", "planche légumes"], False))
     for variete in ("aricot", "inconnue au carnet"):
         item = {"action": "recolte", "culture": "haricot", "variete": variete}

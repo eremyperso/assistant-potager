@@ -34,6 +34,7 @@ from app.services.permissions import require_role
 from database.models import Proposition
 from llm.parseur_deterministe import ORIGINE_LLM
 from utils.actions import normalize_action
+from utils.date_utils import parse_date
 from utils.culture_resolve import fusionner_culture_variete, resolve_culture, resolve_variete
 
 log = logging.getLogger("potager")
@@ -155,7 +156,32 @@ def preparer(db, ctx: TenantContext, texte: str, contexte=None) -> Preparation:
         from app.services.compagnon import contexte_ecran as svc_contexte_ecran
 
         items = svc_contexte_ecran.appliquer(items, contexte, texte)
-    return controler(db, ctx, items, texte)
+    preparation = controler(db, ctx, items, texte)
+    return _situer_la_recolte(db, ctx, preparation)
+
+
+def _situer_la_recolte(db, ctx: TenantContext, preparation: Preparation) -> Preparation:
+    """[US-320 / E10] Une récolte dite sans parcelle : la seule parcelle où la culture est
+    encore récoltable est prise d'office, plusieurs font l'objet d'une question — ce que le
+    bot fait par boutons (US-021 / CA8). Le canal MCP a sa propre question, en amont."""
+    if len(preparation.items) != 1:
+        return preparation
+    item = preparation.items[0]
+    if normalize_action(item.get("action")) != "recolte" or item.get("parcelle") or not item.get("culture"):
+        return preparation
+    from app.services import parcelles as svc_parcelles
+
+    _, parcelles, sans = svc_parcelles.lieux_de_la_culture(
+        db, ctx, item["culture"], item.get("variete"), recoltable_le=parse_date(item.get("date")).date(),
+    )
+    if len(parcelles) == 1 and not sans:
+        item["parcelle"] = parcelles[0]
+    elif len(parcelles) > 1:
+        return Preparation(precision=(
+            f"Sur quelle parcelle as-tu récolté ? {item['culture'].capitalize()} est en place sur : "
+            f"{', '.join(parcelles)}. Redis ta phrase avec la parcelle."
+        ))
+    return preparation
 
 
 def controler(db, ctx: TenantContext, items: list[dict], texte: str) -> Preparation:
@@ -261,6 +287,7 @@ def _refus_de_validation(db, ctx: TenantContext, items: list[dict], texte: str) 
                 quantite=_nombre(item.get("quantite")), unite=item.get("unite"), texte=texte,
                 contexte_semis=item.get("contexte_semis"),
                 origine_graines_id=item.get("origine_graines_id"),
+                date_geste=parse_date(item.get("date")),
             )
         except svc_evenements.EvenementInvalideError as e:
             return str(e)

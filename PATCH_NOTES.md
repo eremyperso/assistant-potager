@@ -1,3 +1,16 @@
+## [v3.152.1] — 2026-12-16
+
+### 🐛 Corrections
+- Refuse une récolte datée après la fin de culture sur la parcelle, tant que la culture n'y a pas été replantée. Une récolte du jour de la fin, ou notée en retard avec sa date, reste possible (US-320).
+- Ne propose plus une parcelle où la culture est terminée quand l'application demande « dans quelle parcelle ? » (US-320).
+- Gaston demande sur quelle parcelle quand une récolte est dite sans parcelle et que la culture est en place sur plusieurs (US-320).
+- Corrige les questions sur une culture écrite sans accent (« patisson » pour pâtisson), qui ne trouvaient rien.
+- Quand rien n'est enregistré pour la culture demandée, l'application le dit au lieu de laisser le modèle composer une réponse.
+- Corrige le bot qui restait bloqué sur « Tapez Confirmer ou Annuler » après une correction refusée ou une suppression en erreur.
+
+### 🔧 Améliorations techniques
+- Ajoute le cahier de tests « Récolte et fin de culture » et met à jour la fiche d'aide `recoltes-et-pertes.md` (US-099).
+
 ## [v3.152.0] — 2026-12-15
 
 ### 🚀 Nouveautés

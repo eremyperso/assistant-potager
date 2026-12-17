@@ -34,6 +34,7 @@ Aujourd'hui une culture n'a qu'une **phase** à trois valeurs (`semee`, `en_plac
 | E7 | « **Pas encore** » sur une étape à confirmer repousse le rappel de trois jours, sans rien valider |
 | E8 | Une culture « Terminée » dont le rang n'est pas libéré est listée **« à libérer »** ; libérer le rang archive la culture et rend le rang libre |
 | E9 | Aucune étape ne se calcule côté écran : `GET /plan` et la lecture du suivi de culture les fournissent toutes, à la date de référence (US-030) |
+| E10 | *(ajoutée le 16/12/2026)* Une **récolte** datée **après** une fin de culture est refusée sur la parcelle terminée, tant que la culture n'y a pas été replantée ou ressemée en pleine terre. C'est la date de la récolte qui compte, pas celle de la saisie ; le jour même de la fin reste permis. Suivi par variété. Une parcelle terminée n'est plus proposée dans la question « dans quelle parcelle ? » |
 
 **Critères d'acceptance :**
 - [ ] CA1 : Chaque culture en place expose, dans `GET /plan` et dans la lecture du suivi, son étape courante, son statut, sa date et la liste ordonnée de ses étapes (passées, courante, à venir avec leur date prévue si connue)
@@ -48,6 +49,7 @@ Aujourd'hui une culture n'a qu'une **phase** à trois valeurs (`semee`, `en_plac
 - [ ] CA10 : La phase à trois valeurs d'US-194 reste fournie, dérivée des étapes, tant qu'un écran la lit encore ; aucun calcul existant (stock, rendement, confiance) ne change — test de comparaison avant / après
 - [ ] CA11 : `docs/domaines/` gagne la description des étapes ; la fiche `data/connaissance/doc_app/parcelles-et-plan.md` (et celle du cycle de vie) explique au jardinier « prévue », « à confirmer » et « à libérer » ; `pytest tests/test_us099_corpus_fonctionnement.py` reste vert
 - [ ] CA12 : Le bot Telegram accepte les nouvelles phrases d'étape (« les fèves sont en fleur », « culture terminée ») avec confirmation, comme les gestes existants
+- [ ] CA13 *(ajouté le 16/12/2026, règle E10, défaut constaté en recette : récolte #698 acceptée sur un pâtisson terminé)* : une récolte après fin de culture est refusée avec la date de la fin et, s'il y en a, les parcelles où la culture est encore en place ; le contrôle vaut pour le bot, Gaston, les propositions MCP et la correction d'un événement ; la question de parcelle ne propose que les parcelles récoltables à la date du geste, au bot comme dans Gaston. Tests : `tests/test_us320_recolte_apres_fin_culture.py` (41 cas) ; recette manuelle : `docs/CAHIER DE TESTS/RECOLTE ET FIN DE CULTURE.md`
 
 **Notes fonctionnelles :**
 - Zone fonctionnelle concernée : enregistrement et analyse

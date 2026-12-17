@@ -48,6 +48,7 @@ async def _parse_multi(update, lignes: list, msg=None):
     log.info(f"📋 MULTI-LIGNES    : {len(lignes)} phrases à traiter séparément")
     total_saved = []
     avertissements: list[str] = []  # [US-167]
+    refus: list[str] = []  # [US-320 / E10] dits au jardinier, jamais avalés
 
     for i, ligne in enumerate(lignes, 1):
         log.info(f"  [{i}/{len(lignes)}] Traitement : {ligne}")
@@ -93,6 +94,10 @@ async def _parse_multi(update, lignes: list, msg=None):
                 event = svc_evenements.creer_evenement_ligne(db, current_context(), parsed, ligne)
                 log.info(f"  💾 DB SAVE : id={event.id} | action={event.type_action} | culture={event.culture} | parcelle_id={event.parcelle_id} | date={event.date}")
                 total_saved.append((parsed, event.id))
+        except svc_evenements.CultureTermineeError as e:
+            db.rollback()
+            log.warning(f"  [{i}] Récolte après fin de culture : {e}")
+            refus.append(f"❌ {e}")
         except Exception as e:
             db.rollback()
             log.error(f"  [{i}] Erreur DB : {e}")
@@ -101,7 +106,9 @@ async def _parse_multi(update, lignes: list, msg=None):
 
     # Récapitulatif global
     if not total_saved:
-        if msg: await msg.edit_text("❌ Aucune action reconnue.")
+        txt = "\n\n".join(refus) or "❌ Aucune action reconnue."
+        if msg: await msg.edit_text(txt)
+        elif refus: await update.message.reply_text(txt)
         return
 
     lines_out = [f"✅ *{len(total_saved)} action(s) enregistrée(s)*\n"]
@@ -114,6 +121,9 @@ async def _parse_multi(update, lignes: list, msg=None):
     recap = "\n".join(lines_out)
     if msg:   await msg.edit_text(recap, parse_mode="Markdown")
     else:     await update.message.reply_text(recap, parse_mode="Markdown")
+
+    if refus:
+        await update.message.reply_text("\n\n".join(refus))
 
     # [US-167 / CA1-CA3] Avertissement de rotation/association (calculé plus
     # haut, avant l'écriture) — après la confirmation d'enregistrement
@@ -140,9 +150,10 @@ async def _parse_multi(update, lignes: list, msg=None):
     # des requêtes sur Evenement/Parcelle pour cette logique.
 
 
-def _get_parcelles_avec_culture(db, culture: str, variete: str | None) -> list:
-    """Retourne les parcelles distinctes où cette culture a été plantée ou semée en pleine terre."""
-    return svc_parcelles.parcelles_avec_culture(db, current_context(), culture, variete)
+def _get_parcelles_avec_culture(db, culture: str, variete: str | None, recoltable_le=None) -> list:
+    """Retourne les parcelles distinctes où cette culture a été plantée ou semée en pleine terre.
+    [US-320 / E10] `recoltable_le` : sans celles où la culture est terminée ce jour-là."""
+    return svc_parcelles.parcelles_avec_culture(db, current_context(), culture, variete, recoltable_le)
 
 
 def _ligne_contexte_semis(p: dict) -> "str | None":

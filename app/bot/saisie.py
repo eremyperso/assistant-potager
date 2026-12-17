@@ -8,6 +8,7 @@ from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton
 from telegram.ext import ContextTypes
 from database.db import SessionLocal
 from utils.actions import normalize_action
+from utils.date_utils import parse_date
 from utils.parcelles import create_parcelle, get_all_parcelles, resolve_parcelle
 from llm.parseur_deterministe import ORIGINE_LLM
 from llm.passerelle import LLMIndisponibleError, MESSAGE_REPLI_IA
@@ -989,6 +990,15 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
                          len(jardin_actif), culture, update.effective_user.id)
                 return
 
+    # [US-320 / E10] Une récolte sur une culture terminée est refusée ICI, avant de demander
+    # la quantité ou la parcelle. La validation centrale reste l'autorité à l'écriture.
+    refus_fin = _refus_recolte_apres_fin(items)
+    if refus_fin:
+        log.warning(f"❌ RÉCOLTE APRÈS FIN DE CULTURE : {refus_fin} | texte={texte!r}")
+        if msg: await msg.edit_text(f"❌ {refus_fin}")
+        else:   await message.reply_text(f"❌ {refus_fin}", reply_markup=MENU_KEYBOARD)
+        return
+
     # [US-224] CA9 AVANT la question de parcelle (CA8) : CA8 fait `return` quand la
     # parcelle manque, et le callback `action_parcelle:` réaffiche le récapitulatif
     # sans repasser par ici — un semis ou une plantation sans quantité s'écrivait
@@ -1098,7 +1108,13 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
             try:
                 if action_type not in _ACTIONS_SOURCE and culture:
                     # Actions sur culture déjà en place → chercher les parcelles où elle a été plantée
-                    parcelles_culture = _get_parcelles_avec_culture(db_tmp, culture, variete)
+                    # [US-320 / E10] Une récolte ne se propose que là où la culture n'est
+                    # pas terminée à sa date.
+                    jour_recolte = (
+                        parse_date(items[0].get("date")).date()
+                        if normalize_action(action_type) == "recolte" else None
+                    )
+                    parcelles_culture = _get_parcelles_avec_culture(db_tmp, culture, variete, jour_recolte)
                 else:
                     parcelles_culture = []
 
@@ -1202,3 +1218,33 @@ async def cmd_vendre(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         "unite":    "plants",
     }
     await _parse_and_save(update, texte_synth, pre_parsed_items=[item])
+
+
+def _refus_recolte_apres_fin(items: list[dict]) -> "str | None":
+    """[US-320 / E10] Le motif pour lequel une récolte de `items` tombe après une fin de
+    culture, ou None. Les autres refus gardent leur traitement habituel, plus loin."""
+    from app.services.evenements import (
+        CultureTermineeError, EvenementInvalideError, valider_evenement,
+    )
+
+    recoltes = [i for i in items if normalize_action(i.get("action")) == "recolte" and i.get("culture")]
+    if not recoltes:
+        return None
+    db = SessionLocal()
+    try:
+        ctx = current_context()
+        for item in recoltes:
+            nom = item.get("parcelle")
+            parcelle = resolve_parcelle(db, nom, potager_id=ctx.potager_id) if nom else None
+            try:
+                valider_evenement(
+                    db, ctx, action="recolte", culture=item["culture"], variete=item.get("variete"),
+                    parcelle=parcelle, date_geste=parse_date(item.get("date")),
+                )
+            except CultureTermineeError as e:
+                return str(e)
+            except EvenementInvalideError:
+                continue
+    finally:
+        db.close()
+    return None
