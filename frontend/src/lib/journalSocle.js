@@ -35,6 +35,17 @@ function noteDe(e) {
   }
 }
 
+/**
+ * [US-365 / CA2] Ce qu'un geste ouvre : SA culture de saison quand le serveur la connaît, sinon sa culture et
+ * sa parcelle, que la fiche cherche dans le plan.
+ */
+function selectionDe(e) {
+  if (!e.culture) return null
+  const base = { culture: e.culture, variete: e.variete || null, parcelle: e.parcelle || null }
+  if (e.serie_id == null) return base
+  return { culture: e.culture, variete: e.variete || null, serieId: e.serie_id, parcelleId: e.serie_parcelle_id }
+}
+
 /** Une ligne de geste : récolte, paillage, perte (en rouge)… avec son lieu et la culture qu'elle ouvre. */
 function gesteDe(e) {
   return {
@@ -46,7 +57,7 @@ function gesteDe(e) {
     recolte: e.type_action === ACTION_RECOLTE,
     culture: e.culture || null,
     // [US-355 / CA1] La fiche commune s'ouvre sur cette culture ; sa place est retrouvée dans le plan.
-    selection: e.culture ? { culture: e.culture, variete: e.variete || null, parcelle: e.parcelle || null } : null,
+    selection: selectionDe(e),
   }
 }
 

@@ -196,7 +196,8 @@ export default function Journal({ refresh }) {
   async function charger(pg = page) {
     setLoading(true); setError(null)
     try {
-      const params = { limit: PAGE_SIZE, offset: pg * PAGE_SIZE }
+      // [US-365 / CA2] `series` : chaque geste arrive avec sa culture de saison, celle que sa ligne ouvre.
+      const params = { limit: PAGE_SIZE, offset: pg * PAGE_SIZE, series: true }
       const categorie = CATEGORIE_PAR_LABEL[etat.action]
       // [US-232 / CA8] Les gestes reçus du lien priment sur la catégorie du menu : ils SONT le filtre.
       if (etat.gestes) params.action = etat.gestes

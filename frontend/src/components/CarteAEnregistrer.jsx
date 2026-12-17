@@ -9,12 +9,14 @@
 import { Check, Pencil } from 'lucide-react'
 import CarteProposition from './CarteProposition.jsx'
 import { etatCarte } from '../lib/compagnon.js'
-import { cartesAConfirmer, carteACorriger, carteEnAttente, TITRE_CARTE } from '../lib/carteAEnregistrer.js'
+import { cartesAConfirmer, carteACorriger, carteEnAttente, questionDeCarte, TITRE_CARTE } from '../lib/carteAEnregistrer.js'
 
 export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, onConfirmer, onAbandonner }) {
   const enAttente = carteEnAttente(cartes)
   const aConfirmer = cartesAConfirmer(cartes)
   const aCorriger = carteACorriger(cartes)
+  // [US-364 / CA3] « Quels pâtissons ? » : un bouton par culture remplace « Confirmer ».
+  const question = questionDeCarte(cartes)
 
   return (
     <section
@@ -30,6 +32,22 @@ export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, 
 
       {enAttente && (
         <div className="flex flex-col gap-2 px-3 pb-3">
+          {question && (
+            <div className="flex flex-col gap-1.5" role="group" aria-label={question.question} data-question="rattachement">
+              <p className="text-[13px] font-semibold text-txt">{question.question}</p>
+              {question.options.map((option) => (
+                <button
+                  key={option.numero}
+                  type="button"
+                  disabled={occupe}
+                  onClick={() => onConfirmer?.([{ ...question.carte, choixRetenu: option.numero }])}
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-full border-[1.5px] border-brand bg-card px-3.5 text-[13px] font-semibold text-brand-text hover:bg-brand-soft disabled:opacity-40"
+                >
+                  {option.libelle}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex gap-2">
             <button
               type="button"
@@ -40,7 +58,7 @@ export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, 
               <Pencil size={14} aria-hidden="true" />
               Corriger
             </button>
-            <button
+            {!question && <button
               type="button"
               disabled={occupe || aConfirmer.length === 0}
               onClick={() => onConfirmer?.(aConfirmer)}
@@ -48,7 +66,7 @@ export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, 
             >
               <Check size={14} aria-hidden="true" />
               Confirmer
-            </button>
+            </button>}
           </div>
           <button
             type="button"

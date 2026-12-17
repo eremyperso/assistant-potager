@@ -166,6 +166,8 @@ def carte_de_geste(geste: svc_gestes_dits.GesteDit, avertissements: Optional[lis
         "items": geste.items, "phrase": geste.texte, "etat": geste.etat, "cree_le": _iso(geste.cree_le),
         "expire_le": _iso(geste.expire_le), "confirmable": geste.en_attente,
         "motif_non_confirmable": None, "avertissements": avertissements or [],
+        # [US-364 / CA3] « Quels pâtissons ? » : un bouton par culture, qui confirme avec elle.
+        "choix": svc_gestes_dits.question_de(geste),
     }
 
 
@@ -705,7 +707,9 @@ def _est_un_geste_dit(ctx: TenantContext, proposition_id: int) -> bool:
         return False
 
 
-def confirmer(ctx: TenantContext, proposition_id: int, canal: str = CANAL) -> ResultatConfirmation:
+def confirmer(
+    ctx: TenantContext, proposition_id: int, canal: str = CANAL, choix: Optional[int] = None,
+) -> ResultatConfirmation:
     """[US-270 / CA2] Confirme une carte : sortie atomique de l'attente, puis écriture (règles d'US-259).
 
     [US-289] Une commande ou un plan qui a un exécuteur de service s'exécute ici de la même façon ;
@@ -718,7 +722,7 @@ def confirmer(ctx: TenantContext, proposition_id: int, canal: str = CANAL) -> Re
     """
     if not _est_un_geste_dit(ctx, proposition_id):
         return _confirmer_commande(ctx, _commande_par_id(ctx, proposition_id), canal)
-    geste, resultat = svc_gestes_dits.confirmer(ctx, proposition_id, canal=canal)
+    geste, resultat = svc_gestes_dits.confirmer(ctx, proposition_id, canal=canal, choix=choix)   # [US-364]
     svc_deux_canaux.reecrire(geste.id)  # [US-272 / CA3] sans effet si le geste est revenu en attente
     enregistres = [{"event_id": eid, "resume": svc_gestes_dits.resume(item)} for item, eid in resultat.enregistres]
     if resultat.complet:

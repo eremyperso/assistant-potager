@@ -221,8 +221,9 @@ export const api = {
   // [US-083 / CA7] potagerId optionnel : consulte un potager archivé (non-actif)
   plan:       (dateRef, potagerId) => get(`/plan${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-322 / CA4] Le suivi d'une culture en place : une seule lecture.
-  suiviCulture: ({ parcelleId, culture, variete, dateRef, potagerId }) => get(`/plan/suivi${qs({
-    parcelle_id: parcelleId, culture,
+  // [US-365 / CA1] Avec `serieId` : cette culture de saison, en place ou terminée, avec son carnet.
+  suiviCulture: ({ parcelleId, culture, variete, serieId, dateRef, potagerId }) => get(`/plan/suivi${qs({
+    ...(serieId != null ? { serie_id: serieId, ...(parcelleId != null && { parcelle_id: parcelleId }) } : { parcelle_id: parcelleId, culture }),
     ...(variete && { variete }), ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }),
   })}`),
   // [US-176 / CA11] Calendrier conseillé de toutes les cultures de l'écran Plan, en un appel
@@ -337,7 +338,8 @@ export const api = {
   enregistrerPlan:       (corps) => post('/plan/edition', corps),
   // [US-320 / E7, US-324 / CA2] « Pas encore » : l'étape n'est pas écrite, son rappel est repoussé de 3 jours.
   pasEncoreEtape:        (serieId, etape) => post('/plan/etapes/pas-encore', { serie_id: serieId, etape }),
-  confirmerProposition:  (id) => post(`/compagnon/propositions/${id}/confirmer`),
+  // [US-364 / CA3] `choix` : le numéro de la culture touchée quand la carte demande « Quels … ? ».
+  confirmerProposition:  (id, choix) => post(`/compagnon/propositions/${id}/confirmer`, choix != null ? { choix } : undefined),
   abandonnerProposition: (id) => post(`/compagnon/propositions/${id}/abandonner`),
   historiqueCompagnon:   () => get('/compagnon/historique'),
   // [US-272 / CA5] L'état réel des cartes et les messages spontanés, relus à intervalle court.

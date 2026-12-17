@@ -300,9 +300,14 @@ class TestParcelleRecoltePerte:
         for sans in (False, True):  # « Sans parcelle » ne désigne rien ici : la question revient
             donnees = _donnees(_proposer(client, ecrivain, type="perte", culture="fève", quantite=1, unite="plants",
                                          sans_parcelle=sans))
-            assert donnees["proposition"] is None
-            assert donnees["question"] == "Sur quelle parcelle ? Planche Est, Planche Nord."
-        assert _nb(fabrique, Proposition) == 0
+            # [US-364 / CA3] La question est portée par la carte : « Quelles fèves ? », un choix par culture.
+            assert donnees["question"] == "Quelles fèves ?"
+            assert [c["libelle"].split(" · ")[0] for c in donnees["choix"]] == ["Planche Est", "Planche Nord"]
+        _donnees(_appeler(client, ecrivain, "confirmer_proposition",
+                          {"proposition": donnees["proposition"], "choix": 2}))
+        with fabrique() as db:
+            perte = db.query(Evenement).filter_by(type_action="perte").one()
+            assert perte.parcelle_rel.nom == "Planche Nord" and perte.source_evenement_ids
         dite = _donnees(_proposer(client, ecrivain, type="perte", culture="fève", quantite=1, unite="plants",
                                   parcelle="Planche Nord"))
         assert dite["recapitulatif"][0]["parcelle"] == "Planche Nord"
@@ -310,8 +315,10 @@ class TestParcelleRecoltePerte:
     def test_us342_parcelle_et_sans_parcelle_le_choix_est_offert(self, client, fabrique, ecrivain, mesanges):
         self._ajouter(fabrique, None)
         recolte = dict(type="recolte", culture="fève", quantite=1, unite="kg")
-        question = _donnees(_proposer(client, ecrivain, **recolte))["question"]
-        assert question == "Sur quelle parcelle ? Planche Est, Sans parcelle."
+        donnees = _donnees(_proposer(client, ecrivain, **recolte))
+        # [US-364 / CA3] « Sans parcelle » reste un choix de la question, désormais sur la carte.
+        assert donnees["question"] == "Quelles fèves ?"
+        assert [c["libelle"].split(" · ")[0] for c in donnees["choix"]] == ["Planche Est", "Sans parcelle"]
         choisi = _donnees(_proposer(client, ecrivain, sans_parcelle=True, **recolte))
         assert choisi["proposition"] and choisi["recapitulatif"][0]["parcelle"] is None
 
@@ -620,8 +627,12 @@ def test_us342_une_variete_inconnue_ne_prive_pas_de_la_question_de_parcelle(monk
     from app.services import parcelles as svc_parcelles
     from app.services.capacites import ecritures
 
+    from app.services import rattachement_culture as svc_rattachement
+
     monkeypatch.setattr(svc_parcelles, "lieux_de_la_culture", lambda db, ctx, culture, variete=None, recoltable_le=None:
                         (None, [], False) if variete else ("haricot", ["nord", "planche légumes"], False))
+    # [US-364] Aucune culture de saison lue (pas de base ici) : la question de parcelle d'avant reste la règle.
+    monkeypatch.setattr(svc_rattachement, "question", lambda db, ctx, item: None)
     for variete in ("aricot", "inconnue au carnet"):
         item = {"action": "recolte", "culture": "haricot", "variete": variete}
         assert ecritures._parcelle_de_la_culture(None, None, item, {}) == "Sur quelle parcelle ? nord, planche légumes."
@@ -637,7 +648,8 @@ def test_us342_un_arrosage_se_propose_et_se_confirme(client, fabrique, ecrivain,
     with fabrique() as db:
         (ecrit,) = db.query(Evenement).filter_by(type_action="arrosage").all()
         assert ecrit.culture == precision.get("culture")
-        assert ecrit.parcelle_id == (mesanges["planche"] if "parcelle" in precision else None)
+        # [US-364 / CA4] Un arrosage des fèves, en place sur la seule planche Est, s'y rattache.
+        assert ecrit.parcelle_id == (mesanges["planche"] if precision else None)
 
 
 def test_us342_les_autres_gestes_exigent_toujours_la_culture(client, ecrivain, mesanges):

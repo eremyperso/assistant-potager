@@ -144,7 +144,8 @@ test('[CA1] la place d’une culture se retrouve dans le plan ; ailleurs vaut mi
     ],
   }
   assert.deepEqual(resoudreSelection(plan, { culture: 'Fève' }), { parcelleId: 1, parcelle: 'Planche centrale', variete: 'Aguadulce', rang: 5 })
-  assert.equal(resoudreSelection(plan, { culture: 'fève', parcelle: 'Planche est' }).parcelleId, 1)
+  // [US-365 / CA2] une parcelle connue ne se remplace jamais par une autre
+  assert.equal(resoudreSelection(plan, { culture: 'fève', parcelle: 'Planche est' }), null)
   assert.equal(resoudreSelection(plan, { culture: 'tomate' }), null)
 })
 

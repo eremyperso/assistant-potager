@@ -1,3 +1,27 @@
+## [v3.154.0] — 2026-12-17
+
+### 🚀 Nouveautés
+- Garde la fiche d'une culture terminée, avec « Terminée le 13 décembre », la parcelle où elle était, ses étapes datées et tout son carnet (US-365).
+
+### 🐛 Corrections
+- Corrige le Journal, où toucher un geste d'une culture terminée ouvrait la même culture encore en place sur une autre parcelle (US-365).
+
+### 🔧 Améliorations techniques
+- Ajoute `GET /plan/suivi?serie_id=` (suivi et carnet d'une culture de saison) et `GET /historique?series=true` (culture de saison de chaque geste), sans migration (US-365).
+- Met à jour les fiches d'aide `parcelles-et-plan.md` et `journal-et-corrections.md` (US-099).
+
+## [v3.153.0] — 2026-12-17
+
+### 🚀 Nouveautés
+- Relie chaque récolte, perte et fin de culture à la plantation (ou au semis) qu'elle concerne. Si une seule culture correspond, aucune question n'est posée (US-364).
+- Demande « Quels pâtissons ? » avec un bouton par culture en place (parcelle, variété, date, nombre de pieds) quand plusieurs correspondent. La question est la même dans le bot, dans Gaston, sur la carte Telegram et dans l'assistant MCP (US-364).
+- Relie aussi à leur culture les soins (arrosage, paillage, traitement…) et les notes, sans jamais poser de question (US-364).
+
+### 🔧 Améliorations techniques
+- Le suivi des cultures et la fiche se fient d'abord à ce lien, puis aux règles d'avant. Chaque rattachement garde sa provenance (lien écrit, parcelle, seule parcelle, date), qui servira au bilan de saison (US-364).
+- Une perte ou une récolte reliée est retirée de sa propre ligne du Plan, sans répartition au prorata (US-364).
+- Met à jour la fiche d'aide `recoltes-et-pertes.md` (US-099). Pas de migration.
+
 ## [v3.152.1] — 2026-12-16
 
 ### 🐛 Corrections

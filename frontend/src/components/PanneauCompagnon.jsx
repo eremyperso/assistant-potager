@@ -511,7 +511,7 @@ export default function PanneauCompagnon({
     let aEcrit = false
     const confirmees = []
     try {
-      const { echec } = await confirmerEnSerie(cartes, (carte) => api.confirmerProposition(carte.id), (carte, issue, erreur) => {
+      const { echec } = await confirmerEnSerie(cartes, (carte) => api.confirmerProposition(carte.id, carte.choixRetenu), (carte, issue, erreur) => {
         if (erreur) {
           // Déjà traitée ou disparue : la ligne se ferme avec la raison. Sinon, on peut réessayer.
           setFil((f) => remplacerCarte(

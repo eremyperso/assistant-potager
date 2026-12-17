@@ -13,7 +13,7 @@ import { sujetCulture } from '../lib/ouvertureGaston.js'  // [US-358]
 import { origine, contexteNoter, nomEvenement, dateLisible, ETAT_A_VENIR } from '../lib/suiviCulture.js'
 import {
   ONGLETS, ONGLET_SUIVI, ONGLET_REFERENCE, enteteDeFiche, emplacementDeFiche, etapeDeFiche, libelleDuBoutonNoter,
-  friseDeFiche, carnetDeCulture, phraseOrigine, resoudreSelection,
+  friseDeFiche, carnetDeCulture, phraseOrigine, resoudreSelection, finDeFiche,
 } from '../lib/ficheCommune.js'
 import CarnetCulture, { kilosDe, kilosLisibles } from './CarnetCulture.jsx'
 import { MOIS_COURTS } from '../lib/calendrierAnnee.js'
@@ -100,6 +100,19 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
     setChargement(true)
     setErreur(null)
     setCarnetEchoue(false)
+    // [US-365 / CA2, CA4] Une culture de saison : UNE lecture rend son suivi et son carnet, sans rien chercher au plan.
+    if (selection.serieId != null) {
+      try {
+        const s = await api.suiviCulture({ serieId: selection.serieId, parcelleId: selection.parcelleId, dateRef, potagerId })
+        setSel({ ...selection, culture: s.culture, variete: s.variete, parcelleId: s.parcelle_id, parcelle: s.parcelle })
+        setSuivi(s)
+        setEvenements(s.carnet || [])
+      } catch (e) {
+        setErreur(e?.message || 'Lecture impossible')
+      }
+      setChargement(false)
+      return
+    }
     let cible = selection
     if (selection.parcelleId === undefined) {
       try {
@@ -113,7 +126,7 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
     const place = cible.parcelleId != null
     const params = {
       culture: cible.culture, limit: 100,
-      ...(cible.parcelle && place && { parcelle: cible.parcelle }),
+      ...(cible.parcelle && { parcelle: cible.parcelle }),   // [US-365 / CA4] jamais les gestes d'une autre parcelle
       ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }),
     }
     const [s, h] = await Promise.allSettled([
@@ -128,7 +141,7 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
     setCarnetEchoue(h.status === 'rejected')
     setChargement(false)
   }
-  useEffect(() => { charger() }, [selection.parcelleId, selection.culture, selection.variete, dateRef, potagerId])   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { charger() }, [selection.serieId, selection.parcelleId, selection.culture, selection.variete, dateRef, potagerId])   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!chargement) titre.current?.focus() }, [chargement])
 
   // [US-325 / CA3] Le plan relaie la culture lue à la barre basse « Noter ».
@@ -143,9 +156,11 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
 
   const t = enteteDeFiche(suivi, sel)
   const place = emplacementDeFiche(suivi, sel)
+  const fin = finDeFiche(suivi)   // [US-365 / CA3]
   const courante = etapeDeFiche(suivi)
   const etapes = suivi ? friseDeFiche(suivi) : friseGrisee()
-  const carnet = carnetDeCulture(evenements || [], { variete: sel.variete })
+  // Le carnet d'une culture de saison est déjà le sien : aucun filtre de variété ne s'y ajoute.
+  const carnet = carnetDeCulture(evenements || [], { variete: selection.serieId != null ? null : sel.variete })
   // Récolte cumulée : le total du serveur, le nombre et la dernière date lus dans le carnet ; masquée à zéro.
   const recoltes = carnet.filter((l) => l.type === 'recolte').sort((x, y) => String(y.iso).localeCompare(String(x.iso)))
   const totalServeur = suivi?.recolte?.quantite ? `${String(suivi.recolte.quantite).replace('.', ',')} ${suivi.recolte.unite}` : null
@@ -204,7 +219,9 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
 
       {/* Où et d'où : l'emplacement (→ Plan) et l'origine (→ fiche du lot s'il y en a un). */}
       <div className="mt-3.5 overflow-hidden rounded-[14px] border border-border bg-card">
-        {place.place
+        {fin
+          ? <LigneIdentite Icone={MapPin} intitule="Emplacement" valeur={fin.texte} precision={fin.parcelle} lien={place.place ? place.lien : null} onClick={place.place ? voirAuPlan : null} />
+          : place.place
           ? <LigneIdentite Icone={MapPin} intitule="Emplacement" valeur={place.texte} lien={place.lien} onClick={voirAuPlan} />
           : <LigneIdentite Icone={MapPin} intitule="Emplacement" valeur="Pas encore placé" lien="Placer →" onClick={voirAuPlan} pointille />}
         {(orig || texteOrigine) && (
@@ -247,7 +264,7 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
       </div>
 
       {/* Actions : une principale selon le statut, deux au plus à côté ; toutes ouvrent Gaston, sauf « Placer ». */}
-      {ecrire && (() => {
+      {ecrire && (!fin || fin.aLiberer) && (() => {
         const placer = !place.place
         const termine = courante.cle === 'terminee'
         const enRecolte = courante.cle === 'en_recolte'

@@ -143,8 +143,22 @@ def lignes_de(ligne: Proposition) -> list[str]:
 def boutons_de(ligne: Proposition) -> list[list[telegram_notify.Bouton]]:
     """[CA1] Les boutons de la carte : un geste a les siens, une commande ou un plan ceux de la conversation."""
     prefixe = PREFIXE_GESTE if ligne.nature == svc_propositions.NATURE_GESTE else "interp"
+    posee = _question_du_geste(ligne)
+    if posee is not None:
+        # [US-364 / CA3] « Quels pâtissons ? » : un bouton par culture, qui confirme avec elle.
+        return [[(o["libelle"], f"{prefixe}:ok:{ligne.code}:{o['numero']}")] for o in posee["options"]] + [
+            [("❌ Annuler", f"{prefixe}:non:{ligne.code}")]]
     confirmer = "✅ Tout confirmer" if ligne.nature == svc_propositions.NATURE_PLAN else "✅ Confirmer"
     return [[(confirmer, f"{prefixe}:ok:{ligne.code}"), ("❌ Annuler", f"{prefixe}:non:{ligne.code}")]]
+
+
+def _question_du_geste(ligne: Proposition) -> Optional[dict]:
+    """[US-364 / CA3] La question « Quels … ? » qu'un geste attend encore, ou None."""
+    if ligne.nature != svc_propositions.NATURE_GESTE:
+        return None
+    from app.services import rattachement_culture as svc_rattachement
+
+    return svc_rattachement.question_en_attente(list((ligne.contenu or {}).get("items") or []))
 
 
 def _corps(ligne: Proposition, lignes: list[str]) -> str:
@@ -158,8 +172,11 @@ def _corps(ligne: Proposition, lignes: list[str]) -> str:
 
 
 def texte_de_la_carte(ligne: Proposition) -> str:
-    """La carte telle qu'on la poste : potager (s'il y en a plusieurs), origine, lignes."""
-    return _corps(ligne, lignes_de(ligne))
+    """La carte telle qu'on la poste : potager (s'il y en a plusieurs), origine, lignes.
+    [US-364 / CA3] Puis la question « Quels pâtissons ? », quand le geste l'attend."""
+    posee = _question_du_geste(ligne)
+    corps = _corps(ligne, lignes_de(ligne))
+    return f"{corps}\n\n{posee['question']}" if posee is not None else corps
 
 
 def texte_reecrit(ligne: Proposition) -> str:

@@ -34,6 +34,12 @@ def _decoder(data: str) -> tuple[str, Optional[str]]:
     return (morceaux[1] if len(morceaux) > 1 else ""), (morceaux[2] if len(morceaux) > 2 else None) or None
 
 
+def _choix(data: str) -> Optional[str]:
+    """[US-364 / CA3] `cmp:ok:<code>:<n>` → n, le bouton de la culture touché (None sans)."""
+    morceaux = (data or "").split(":")
+    return morceaux[3] if len(morceaux) > 3 and morceaux[3] else None
+
+
 def _lignes(geste: svc_gestes_dits.GesteDit) -> str:
     return "\n".join(f"• {svc_gestes_dits.resume(item)}" for item in geste.items)
 
@@ -81,7 +87,14 @@ async def carte_compagnon_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> 
             svc_gestes_dits.abandonner(contexte, geste.id, canal=svc_propositions.CANAL_TELEGRAM)
             await query.edit_message_text(f"❌ Laissé tomber — rien n'a été fait.\n{_lignes(geste)}", reply_markup=None)
             return
-        confirme, resultat = svc_gestes_dits.confirmer(contexte, geste.id, canal=svc_propositions.CANAL_TELEGRAM)
+        confirme, resultat = svc_gestes_dits.confirmer(
+            contexte, geste.id, canal=svc_propositions.CANAL_TELEGRAM, choix=_choix(query.data),
+        )
+    except (svc_gestes_dits.ChoixManquantError, svc_gestes_dits.ChoixInconnuError) as e:
+        # [US-364 / CA3] Un bouton d'une ancienne carte : la question reste posée, rien n'est écrit.
+        log.info("[US-364] Geste %s : %s", geste.code, e)
+        await query.message.reply_text(f"❌ {e}")
+        return
     except svc_gestes_dits.GesteDejaTraiteError as e:
         # [CA2 / F1] Le portail a répondu entre la lecture et le clic : la première réponse l'emporte.
         await query.edit_message_text(svc_deux_canaux.texte_deja_traitee(e.etat, e.canal, e.traite_le), reply_markup=None)

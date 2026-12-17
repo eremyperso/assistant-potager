@@ -19,6 +19,7 @@ from app.services import parcelles as svc_parcelles
 from app.services import avertissements_plantation as svc_avertissements  # noqa: F401 — exposé par la façade (tests US-167)
 from app.services import gestes as svc_gestes
 from app.services import contexte_semis as svc_contexte_semis
+from app.services import rattachement_culture as svc_rattachement  # [US-364]
 from app.services.permissions import require_role, PermissionInsuffisanteError
 from datetime import date
 from .noyau import (
@@ -654,6 +655,16 @@ async def _action_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> 
             reply_markup=_boutons_confirmation(pending["items"], pending.get("geste_file")),
         )
         return
+
+    # [US-364 / CA3] « Quels pâtissons ? » : le bouton touché désigne la culture et ENREGISTRE
+    # (la question portait déjà le récapitulatif) — on continue vers la sauvegarde.
+    if data.startswith("action_rattacher:"):
+        numero = data[len("action_rattacher:"):]
+        if not pending["items"] or not svc_rattachement.appliquer_choix(pending["items"][0], numero):
+            _ACTION_PENDING.pop(user_id, None)
+            await query.edit_message_text("⏱ Ce choix n'est plus valable. Redites le geste.", reply_markup=None)
+            return
+        log.info("[US-364 / CA3] Culture choisie (%s) — user_id=%s", numero, user_id)
 
     # [US-224 / CA25] La date du dépôt corrigée d'un bouton — et le récapitulatif
     # se réaffiche plutôt que d'enregistrer : corriger n'est pas confirmer.

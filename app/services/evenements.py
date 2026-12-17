@@ -2172,6 +2172,23 @@ def creer_evenement_confirme(db: Session, ctx: TenantContext, parsed: dict, text
             parsed["quantite"] = fins[0]["quantite"]
             parsed["unite"] = fins[0]["unite"]
 
+    # [US-364 / CA1, CA2, CA4] Récolte, perte, soin : la culture de saison du geste, écrite
+    # dans `source_evenement_ids` (la plantation garde ses godets, CA7). Une fin de culture
+    # cite les séries qu'elle termine, une ligne par variété. Jamais de refus ici.
+    from app.services import rattachement_culture as svc_rattachement
+
+    action_lien = normalize_action(parsed.get("action"))
+    if action_lien in svc_rattachement.ACTIONS_RATTACHEES:
+        if action_lien == "fin_culture":
+            jour_fin = parse_date(parsed.get("date")).date()
+            for fin in fins:
+                fin["series"] = svc_rattachement.series_de_fin(
+                    db, ctx, parsed.get("culture") or "", fin["variete"], parcelle_obj, jour_fin,
+                )
+            source_evenement_ids = fins[0]["series"] if fins else None
+        else:
+            parcelle_obj, source_evenement_ids = svc_rattachement.rattacher(db, ctx, parsed, parcelle_obj)
+
     valider_evenement(
         db, ctx,
         action=parsed.get("action"), culture=parsed.get("culture"),
@@ -2233,6 +2250,7 @@ def creer_evenement_confirme(db: Session, ctx: TenantContext, parsed: dict, text
             parcelle_id=event.parcelle_id, commentaire=event.commentaire,
             texte_original=texte, date=event.date, origine_parsing=event.origine_parsing,
             date_source=event.date_source, potager_id=ctx.potager_id,
+            source_evenement_ids=fin.get("series"),   # [US-364] les séries de SA variété
         )
         db.add(autre)
         autres.append(autre)
@@ -2426,17 +2444,25 @@ def creer_evenement_observation(db: Session, ctx: TenantContext, fields: dict, t
         if parcelle_obj is None:
             log.warning(f"⚠️ [US-038] PARCELLE INCONNUE : {nom_parcelle!r} — note enregistrée sans parcelle")
 
+    # [US-364 / CA4] Une note qui nomme une culture sans ambiguïté lui est rattachée ; jamais de question.
+    from app.services import rattachement_culture as svc_rattachement
+
+    note = {"action": "observation", "culture": fields.get("culture"), "variete": fields.get("variete"),
+            "date": fields.get("date"), "parcelle": nom_parcelle if parcelle_obj is not None else None}
+    parcelle_obj, lien_culture = svc_rattachement.rattacher(db, ctx, note, parcelle_obj)
+
     valider_evenement(
         db, ctx,
         action="observation", culture=fields.get("culture"),
-        variete=fields.get("variete"), parcelle=parcelle_obj,
+        variete=note.get("variete"), parcelle=parcelle_obj,
     )
 
     event = Evenement(
         type_action=normalize_action("observation"),
         culture=fields.get("culture"),
-        variete=fields.get("variete"),
+        variete=note.get("variete"),
         parcelle_id=parcelle_obj.id if parcelle_obj else None,
+        source_evenement_ids=lien_culture,   # [US-364 / CA4]
         duree=_to_int(fields.get("duree_minutes")),
         traitement=fields.get("traitement"),
         commentaire=f"[{label}] {fields['constat']}",
@@ -2464,10 +2490,24 @@ def creer_evenement_perte(db: Session, ctx: TenantContext, item: dict, texte: st
     """[perte / perte_godet] Sauvegarde directe depuis un callback inline (ex-_save_perte_item)."""
     require_role(ctx, "editor", "enregistrer d'action")
     require_potager_non_archive(db, ctx, "enregistrer d'action")
+    # [US-364 / CA1] Une perte au potager se rattache à sa culture (choisie au bouton, ou
+    # seule en place) : elle prend alors SA parcelle. Sinon, comme avant, ni lien ni parcelle.
+    parcelle_obj, lien_culture = None, None
+    if normalize_action(item.get("action")) == "perte":
+        from app.services import rattachement_culture as svc_rattachement
+
+        dite = resolve_parcelle(db, item["parcelle"], potager_id=ctx.potager_id) if item.get("parcelle") else None
+        copie = {k: v for k, v in item.items() if k != "parcelle" or dite is not None}
+        parcelle_obj, lien_culture = svc_rattachement.rattacher(db, ctx, copie, dite)
+        if lien_culture is not None:
+            item["variete"] = copie.get("variete")
+            item["parcelle"] = copie.get("parcelle")
+        else:
+            parcelle_obj = None
     valider_evenement(
         db, ctx,
         action=item.get("action"), culture=item.get("culture"),
-        variete=item.get("variete"), parcelle=None,   # cette fonction ne localise jamais (parcelle_id toujours None)
+        variete=item.get("variete"), parcelle=parcelle_obj,   # [US-364] la parcelle de la culture rattachée, sinon aucune
         quantite=_to_float(item.get("quantite")),
         unite=item.get("unite"), texte=texte,   # [US-224] règle US-199 rejouée comme ailleurs
         a_la_creation=True,
@@ -2479,7 +2519,8 @@ def creer_evenement_perte(db: Session, ctx: TenantContext, item: dict, texte: st
         variete=item.get("variete"),
         quantite=_to_float(item.get("quantite")),
         unite=_normalize_unite_denombrement(item.get("unite"), item.get("action")) or "plants",
-        parcelle_id=None,
+        parcelle_id=parcelle_obj.id if parcelle_obj is not None else None,
+        source_evenement_ids=lien_culture,   # [US-364]
         commentaire=item.get("commentaire"),
         texte_original=texte,
         # [US-224] La perte citant son lot lui est imputée — comme `creer_evenement_confirme`.

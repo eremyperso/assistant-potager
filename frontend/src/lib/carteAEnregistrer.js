@@ -111,6 +111,15 @@ export const carteACorriger = (cartes) => (cartes ?? []).find((c) => !etatCarte(
 /** La carte est-elle encore à régler (au moins une proposition en attente) ? */
 export const carteEnAttente = (cartes) => (cartes ?? []).some((c) => !etatCarte(c).finale)
 
+// [US-364 / CA3] « Quels pâtissons ? » : la question que pose l'unique ligne en attente de la carte,
+// avec ses choix (un bouton chacun, qui confirme avec cette culture). null sans question.
+export function questionDeCarte(cartes) {
+  const enAttente = (cartes ?? []).filter((c) => !etatCarte(c).finale)
+  const carte = enAttente.length === 1 ? enAttente[0] : null
+  if (!carte?.choix?.options?.length) return null
+  return { carte, question: carte.choix.question, options: carte.choix.options }
+}
+
 /** Une issue qui n'a rien écrit : le service a refusé, ou la proposition ne s'est pas confirmée. */
 export const issueEnEchec = (issue) => Boolean(!issue || issue.erreur || (issue.carte && issue.carte.etat !== 'confirmee'))
 

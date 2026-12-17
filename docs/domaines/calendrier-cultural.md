@@ -197,7 +197,7 @@ Un seul module — `app/services/recalage_calendrier.py` :
 |---|---|
 | `construire_series` / `semis_chaine` | séries : semis de la parcelle, ou chaînage plantation → godet → semis |
 | `ancrer_serie` | [US-177] D'OÙ part la projection — règle à UN seul endroit : le SEMIS (durée `recolte`) prime toujours ; à défaut seulement, la PLANTATION (durée `plantation_recolte`) |
-| `rattacher_recoltes` | plus ancienne série ouverte ; en végétatif la récolte CLÔT la série (CA6, CA10) |
+| `rattacher_recoltes` | [US-364] la série du lien écrit d'abord ; sans lien, plus ancienne série ouverte ; en végétatif la récolte CLÔT la série (CA6, CA10) |
 | `projeter_serie` | fourchettes, état, mois de la frise (CA7) |
 
 ⚠️ Rien n'est deviné (CA11) : semis sans filière connue, durée `recolte` non
@@ -490,6 +490,26 @@ servie à côté, inchangée (CA10).
   (`JOURS_A_LIBERER_MAX`).
 - `lire_tuiles` lit en plus `levee`, `perte`, `fin_culture` dans `TuileLue.suivis`
   — ni la projection ni la phase ne les lisent.
+- **[US-364] Rattachement écrit au geste** (`app/services/rattachement_culture.py`) : à
+  l'écriture d'une récolte, perte, fin de culture, d'un soin ou d'une note,
+  `source_evenement_ids` reçoit l'id de l'origine de la série (= `serie_id`), et le geste
+  la parcelle et la variété de sa culture ; une fin cite toutes les séries qu'elle termine
+  (« 12;15 »). Plusieurs cultures en place pour une récolte/perte/fin → question
+  « Quels … ? » par boutons, posée par le canal (bot `action_rattacher:`/`perte_rattacher:`,
+  carte `choix` de la PWA et `cmp:ok:<code>:<n>`, `choix` de `confirmer_proposition`) ;
+  soins et notes : jamais de question. À l'écriture, jamais de refus : ambigu sans réponse
+  = sans lien. `lire_tuiles` suit le lien d'abord (tuile = parcelle du geste + série),
+  sinon les règles d'avant, et marque chaque geste dans `TuileLue.rattachements`
+  (`RATTACHE_ECRIT` / `_PARCELLE` / `_SEULE_PARCELLE` / `_DATE`, libellés pour US-366).
+  L'occupation retire une perte ou une récolte rattachée de SA ligne, sans prorata.
+  Plantation : la colonne garde ses godets (US-029) ; aucun lien ancien n'est réécrit.
+
+**Culture de saison, fiche d'une culture terminée** (US-365,
+`app/services/culture_de_saison.py`) : une culture de saison = (`serie_id`, `parcelle_id`).
+`GET /historique?series=true` étiquette chaque geste de la sienne ;
+`GET /plan/suivi?serie_id=&parcelle_id=` rend son suivi, en place ou non (`en_place`,
+`terminee_le`) et son `carnet`. Attribution : lien US-364 d'abord, sinon les tuiles de
+`lire_tuiles` découpées aux fins de culture ; même horizon de 365 jours (US-366 l'étendra).
 
 **Geste `fin_culture`** (`utils/actions.py` ; « arraché » y a quitté la perte,
 arbitrage du 12/11/2026). `evenements.preparer_fin_culture` relit à la

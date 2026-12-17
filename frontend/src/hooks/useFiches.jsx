@@ -19,7 +19,7 @@ export function useFiches() {
 
   const ouvrirCulture = useCallback((selection, options = {}) => {
     if (!selection?.culture) return
-    const cle = `${selection.parcelleId ?? ''}|${selection.culture}|${selection.variete || ''}`
+    const cle = `${selection.serieId ?? ''}|${selection.parcelleId ?? ''}|${selection.culture}|${selection.variete || ''}`
     ouvrirPanneau({
       cle: 'fiche',
       commune: true,   // se referme au changement de vue (App.jsx)

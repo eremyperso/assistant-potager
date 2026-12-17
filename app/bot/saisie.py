@@ -16,6 +16,7 @@ from utils.culture_resolve import fusionner_culture_variete, resolve_culture, re
 from app.services.context import current_context
 from app.services import parcelles as svc_parcelles
 from app.services import lots_pepiniere as svc_lots  # [US-209]
+from app.services import rattachement_culture as svc_rattachement  # [US-364]
 from app.services.permissions import require_role, PermissionInsuffisanteError
 from .noyau import MENU_KEYBOARD, _md, log
 from .etat import (
@@ -1096,6 +1097,29 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
                 del _item_coh["parcelle"]
     finally:
         db_tmp.close()
+
+    # [US-364 / CA2, CA3] Récolte, perte ou fin de culture : rattachée à SA culture de saison.
+    # Une seule en place → le geste est complété (parcelle, variété) et la question de parcelle
+    # ne se pose plus ; plusieurs → « Quels pâtissons ? », un bouton par culture, qui enregistre.
+    if len(items) == 1 and normalize_action(items[0].get("action")) in svc_rattachement.ACTIONS_AVEC_QUESTION:
+        db_tmp = SessionLocal()
+        try:
+            posee = svc_rattachement.question(db_tmp, current_context(), items[0])
+        finally:
+            db_tmp.close()
+        if posee is not None:
+            buttons = [
+                [InlineKeyboardButton(o["libelle"], callback_data=f"action_rattacher:{o['numero']}")]
+                for o in posee["options"]
+            ]
+            buttons.append([InlineKeyboardButton("❌ Annuler", callback_data="action_cancel")])
+            log.info("[US-364 / CA3] « %s » (%d choix) — user_id=%s", posee["question"], len(posee["options"]), user_id)
+            await message.reply_text(
+                _build_action_summary(items) + f"\n\n*{_md(posee['question'])}*",
+                parse_mode="Markdown",
+                reply_markup=InlineKeyboardMarkup(buttons),
+            )
+            return
 
     # [CA8/CA11] Parcelle absente sur action simple → sélection intelligente
     if len(items) == 1 and not items[0].get("parcelle"):

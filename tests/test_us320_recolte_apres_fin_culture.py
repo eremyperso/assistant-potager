@@ -16,6 +16,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.services import evenements as svc
+from app.services import rattachement_culture as svc_rat   # [US-364]
 from app.services.capacites import ecritures as svc_ecritures
 from app.services.compagnon import gestes_conversation as svc_dits
 from app.services.context import TenantContext
@@ -302,19 +303,26 @@ class TestTelegram:
         prefixe = "action_parcelle:"
         return {b[len(prefixe):] for b in boutons if b.startswith(prefixe)}
 
+    @staticmethod
+    def _cultures_proposees(attente):
+        """[US-364 / CA3] « Quels … ? » : la parcelle de chaque culture proposée par bouton."""
+        posee = (attente or {"items": [{}]})["items"][0].get(svc_rat.CLE_QUESTION) or {}
+        return {o["parcelle"] for o in posee.get("options", [])}
+
     async def test_c30_deux_parcelles_en_place_la_question_est_posee(self, db):
         _plante(db)
         _plante(db, parcelle=B)
-        texte, boutons, _ = await self._dire(db, date=FIN.isoformat())
-        assert "Dans quelle parcelle" in texte
-        assert self._parcelles_proposees(boutons) == {NOMS[A], NOMS[B]}
+        texte, boutons, attente = await self._dire(db, date=FIN.isoformat())
+        # [US-364 / CA3] « Dans quelle parcelle ? » est devenu « Quelles courges ? », un bouton par culture.
+        assert "Quelles courges ?" in texte and len([b for b in boutons if b.startswith("action_rattacher:")]) == 2
+        assert self._cultures_proposees(attente) == {NOMS[A], NOMS[B]}
 
     async def test_c31_trois_parcelles_dont_une_terminee(self, db):
         for p in (A, B, C):
             _plante(db, parcelle=p)
         _fin(db)
-        _, boutons, _ = await self._dire(db, date=(FIN + timedelta(days=1)).isoformat())
-        assert self._parcelles_proposees(boutons) == {NOMS[B], NOMS[C]}
+        _, _, attente = await self._dire(db, date=(FIN + timedelta(days=1)).isoformat())
+        assert self._cultures_proposees(attente) == {NOMS[B], NOMS[C]}
 
     async def test_c32_une_seule_parcelle_encore_en_place_est_prise_d_office(self, db):
         _plante(db)
@@ -328,8 +336,8 @@ class TestTelegram:
         _plante(db)
         _plante(db, parcelle=B)
         _fin(db)
-        _, boutons, _ = await self._dire(db, date=(FIN - timedelta(days=3)).isoformat())
-        assert self._parcelles_proposees(boutons) == {NOMS[A], NOMS[B]}
+        _, _, attente = await self._dire(db, date=(FIN - timedelta(days=3)).isoformat())
+        assert self._cultures_proposees(attente) == {NOMS[A], NOMS[B]}
 
     async def test_c34_parcelle_terminee_citee_refus_sans_bascule_sur_l_autre(self, db):
         _plante(db)
@@ -368,8 +376,9 @@ class TestGastonEtMcp:
         _plante(db)
         _plante(db, parcelle=B)
         preparation = self._gaston(db, monkeypatch, FIN)
-        assert not preparation.items
-        assert NOMS[A] in preparation.precision and NOMS[B] in preparation.precision
+        # [US-364 / CA3] La question n'est plus un texte à redire : elle est portée par la carte.
+        [item] = preparation.items
+        assert {o["parcelle"] for o in item[svc_rat.CLE_QUESTION]["options"]} == {NOMS[A], NOMS[B]}
 
     def test_c38_gaston_une_seule_parcelle_encore_en_place(self, db, monkeypatch):
         _plante(db)
@@ -390,13 +399,16 @@ class TestGastonEtMcp:
             _plante(db, parcelle=p)
         _fin(db)
         item = {"action": "recolte", "culture": "courge", "date": (FIN + timedelta(days=1)).isoformat()}
-        question = svc_ecritures._parcelle_de_la_culture(db, CTX, item, {})
-        assert NOMS[B] in question and NOMS[C] in question and NOMS[A] not in question
+        # [US-364 / CA3] Plus de question de parcelle en texte : la carte demande « Quelles courges ? ».
+        assert svc_ecritures._parcelle_de_la_culture(db, CTX, dict(item), {}) is None
+        question = svc_rat.question(db, CTX, item)
+        assert {o["parcelle"] for o in question["options"]} == {NOMS[B], NOMS[C]}
 
     def test_c41_mcp_date_d_avant_la_fin_la_parcelle_reste_proposee(self, db):
         _plante(db)
         _plante(db, parcelle=B)
         _fin(db)
         item = {"action": "recolte", "culture": "courge", "date": (FIN - timedelta(days=3)).isoformat()}
-        question = svc_ecritures._parcelle_de_la_culture(db, CTX, item, {})
-        assert NOMS[A] in question and NOMS[B] in question
+        assert svc_ecritures._parcelle_de_la_culture(db, CTX, dict(item), {}) is None
+        question = svc_rat.question(db, CTX, item)
+        assert {o["parcelle"] for o in question["options"]} == {NOMS[A], NOMS[B]}

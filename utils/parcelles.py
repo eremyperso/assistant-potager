@@ -1163,6 +1163,7 @@ def calcul_occupation_parcelles(
             Evenement.culture, Evenement.variete, Evenement.quantite,
             Parcelle.nom.label("parcelle_nom"),
             Evenement.date,
+            Evenement.source_evenement_ids,
         )
         .outerjoin(Parcelle, Evenement.parcelle_id == Parcelle.id)
         .filter(Evenement.type_action == "perte")
@@ -1174,10 +1175,22 @@ def calcul_occupation_parcelles(
         _q_pertes = _q_pertes.filter(Evenement.date <= cutoff)
     # [US-320] Une perte notée sur une ligne terminée depuis appartient à cette ligne :
     # elle ne se répartit pas sur les parcelles encore en place.
-    pertes_raw = [
-        (c, v, q) for c, v, q, p_nom, d in _q_pertes.all()
-        if not _terminee(c, v or "", p_nom, d)
-    ]
+    # [US-364 / CA6] Une perte ou une récolte rattachée à sa culture (lien écrit, avec sa
+    # parcelle) se retire de SA ligne : ni répartition par variété, ni prorata.
+    retraits_ligne: Dict[tuple, float] = {}
+
+    def _cle_ligne(c, v, p_nom) -> tuple:
+        return ((c or "").strip().lower(), (v or "").strip().lower(), p_nom)
+
+    pertes_raw = []
+    for c, v, q, p_nom, d, lien in _q_pertes.all():
+        if _terminee(c, v or "", p_nom, d):
+            continue
+        if lien and p_nom is not None:
+            cle = _cle_ligne(c, v, p_nom)
+            retraits_ligne[cle] = retraits_ligne.get(cle, 0) + (q or 0)
+            continue
+        pertes_raw.append((c, v, q))
     pertes_var: Dict[tuple, float] = {}
     pertes_sans_variete: Dict[str, float] = {}
     for c, v, q in pertes_raw:
@@ -1201,6 +1214,7 @@ def calcul_occupation_parcelles(
             Evenement.culture, Evenement.variete, Evenement.quantite,
             Parcelle.nom.label("parcelle_nom"),
             Evenement.date,
+            Evenement.source_evenement_ids,
         )
         .outerjoin(Parcelle, Evenement.parcelle_id == Parcelle.id)
         .filter(Evenement.type_action == "recolte")
@@ -1211,10 +1225,15 @@ def calcul_occupation_parcelles(
         _q_recoltes = _q_recoltes.filter(Evenement.potager_id == potager_id)
     if cutoff is not None:
         _q_recoltes = _q_recoltes.filter(Evenement.date <= cutoff)
-    recoltes_raw = [   # [US-320] même règle que les pertes
-        (c, v, q) for c, v, q, p_nom, d in _q_recoltes.all()
-        if not _terminee(c, v or "", p_nom, d)
-    ]
+    recoltes_raw = []   # [US-320] même règle que les pertes ; [US-364] même lien
+    for c, v, q, p_nom, d, lien in _q_recoltes.all():
+        if _terminee(c, v or "", p_nom, d):
+            continue
+        if lien and p_nom is not None:
+            cle = _cle_ligne(c, v, p_nom)
+            retraits_ligne[cle] = retraits_ligne.get(cle, 0) + (q or 0)
+            continue
+        recoltes_raw.append((c, v, q))
     recoltes_var: Dict[tuple, float] = {}
     recoltes_sans_variete: Dict[str, float] = {}
     for c, v, q in recoltes_raw:
@@ -1269,7 +1288,8 @@ def calcul_occupation_parcelles(
             continue
 
         nb_plantes_brut = data["nb_plants"]
-        nb_plants = round(max(0.0, nb_plantes_brut - _perte_pour_groupe(culture, variete, nb_plantes_brut)))
+        nb_plants = round(max(0.0, nb_plantes_brut - _perte_pour_groupe(culture, variete, nb_plantes_brut)
+                                   - retraits_ligne.get(_cle_ligne(culture, variete, parcelle), 0)))
         if nb_plants <= 0:
             continue
 
