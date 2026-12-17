@@ -128,7 +128,7 @@ def test_ca2_soin_lie_va_a_sa_seule_serie(db):
     seconde = _geste(db, potager, "plantation", date(2026, 6, 1), "salade", p, quantite=6)
     soin = _geste(db, potager, "paillage", date(2026, 7, 1), "salade", p,
                   source_evenement_ids=str(seconde.id))
-    lecture = svc_saison._lire(db, ctx, ["salade"], LU_LE)
+    lecture = svc_saison.lire_saisons(db, ctx, ["salade"], LU_LE)
     assert lecture.appartenance[soin.id] == [(seconde.id, p.id)]
 
 

@@ -1,3 +1,13 @@
+## [v3.155.0] — 2026-12-17
+
+### 🚀 Nouveautés
+- Ajoute le calcul du bilan de saison : chaque culture, de son origine à sa fin, avec son statut (en cours, à clore, terminée), ses chiffres (pépinière, pieds, kg, pièces et bottes à part, rendement, durées) et ce qui manque, nommé (US-366).
+
+### 🔧 Améliorations techniques
+- Ajoute le service `app/services/bilan_saison.py` (`saisons_disponibles`, `cultures_de_saison`, `synthese_de_saison`, `culture_de_saison`), en lecture seule et sans appel de modèle, socle des routes d'US-367 et des écrans de l'ÉPIC 22 (US-366).
+- Ajoute l'option `toute_histoire` à `lire_tuiles` et `culture_de_saison.lire_saisons` pour lire toutes les séries du potager ; Plan, fiche et statistiques ne changent pas (US-366).
+- Mesure le bilan à environ 0,4 s sur le potager de dev le plus chargé : la table dédiée n'est pas nécessaire (US-366). Pas de migration.
+
 ## [v3.154.1] — 2026-12-17
 
 ### 🐛 Corrections

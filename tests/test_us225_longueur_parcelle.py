@@ -507,6 +507,9 @@ def test_us225_ca8_aucun_moteur_de_calcul_ne_lit_la_longueur() -> None:
         Path("app/services/compagnon/placement.py"),
         # [US-332] La demande de création posée sur le plan TRANSMET la longueur : aucun calcul ici.
         Path("app/services/plan_gaston.py"),
+        # [US-366 / CA3] Le bilan de saison divise les kg par les mètres de rang occupés
+        # (rangs entiers × longueur de la planche) : un rendement, jamais une place.
+        Path("app/services/bilan_saison.py"),
     }
     fautifs = []
     for chemin in RACINE.glob("**/*.py"):

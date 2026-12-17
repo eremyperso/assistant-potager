@@ -509,7 +509,23 @@ servie à côté, inchangée (CA10).
 `GET /historique?series=true` étiquette chaque geste de la sienne ;
 `GET /plan/suivi?serie_id=&parcelle_id=` rend son suivi, en place ou non (`en_place`,
 `terminee_le`) et son `carnet`. Attribution : lien US-364 d'abord, sinon les tuiles de
-`lire_tuiles` découpées aux fins de culture ; même horizon de 365 jours (US-366 l'étendra).
+`lire_tuiles` découpées aux fins de culture ; même horizon de 365 jours par défaut.
+
+**Bilan de saison** (US-366, `app/services/bilan_saison.py`, seul endroit où il est calculé,
+lecture seule) : `lire_bilan` lit TOUTE l'histoire du potager (`lire_tuiles(…, toute_histoire=True)`,
+`culture_de_saison.lire_saisons(…, toute_histoire=True)` ; par défaut, plancher et horizon
+inchangés) et rend chaque culture de saison (id `"<serie_id>-<parcelle_id>"`) avec origine, statut,
+étapes, chiffres (pépinière du lot via `calcul_lots_pepiniere`, pieds, récolte en kg et pièces à
+part, rendement si le dénominateur est connu, durées, écart au calendrier recalé), gestes et
+manière dont chacun est rattaché, données manquantes nommées. Saison = année civile ; une culture
+appartient aux années où elle est en terre ; les kg comptent à la date des gestes.
+Statut : **terminée** (fin notée, ou ligne soldée par pertes et, en végétatif, récoltes en
+pièces), **à clore** (sans fin : 30 j après la dernière récolte d'une végétative, 60 j sans geste
+sinon, sauf récolte attendue encore à venir — seuils `SEUIL_A_CLORE_*` à mesurer), **en cours**.
+En mode `toute_histoire`, une récolte qu'une série végétative close par sa 1re récolte (règle de
+projection US-070) laisserait orpheline va à la série en terre la plus récente.
+Coût (CA9, 17/12/2026) : ~0,4 s sur le potager de dev le plus chargé ; 80 % en `lire_calendrier`,
+une fois par couple (culture, variété).
 
 **Geste `fin_culture`** (`utils/actions.py` ; « arraché » y a quitté la perte,
 arbitrage du 12/11/2026). `evenements.preparer_fin_culture` relit à la

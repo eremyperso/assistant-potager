@@ -62,13 +62,16 @@ class _Lecture:
 
 def _saisons_de_tuile(
     tuile: svc_recalage.TuileLue, index: dict[int, svc_recalage.Geste], jour: _date,
+    toute_histoire: bool = False,
 ) -> list[_Saison]:
-    """Les séries d'une tuile, chacune avec sa fin, ses récoltes et ses suivis."""
+    """Les séries d'une tuile, chacune avec sa fin, ses récoltes et ses suivis.
+
+    [US-366] `toute_histoire` garde aussi les séries ouvertes il y a plus de 365 jours."""
     horizon = jour - timedelta(days=svc_recalage.HORIZON_SERIE_JOURS)
     saisons = [
         _Saison(serie=s, tuile=tuile)
         for s in svc_recalage.construire_series(tuile.origines, index)
-        if s.origine.jour >= horizon
+        if toute_histoire or s.origine.jour >= horizon
     ]
     par_origine = {s.serie.origine.id: s for s in saisons}
 
@@ -112,13 +115,28 @@ def _saisons_de_tuile(
         reparties, _ = svc_recalage.rattacher_recoltes([s.serie for s in cycle], recoltes, tuile.organe)
         for saison, siennes in zip(cycle, reparties):
             saison.recoltes.extend(siennes)
+        if toute_histoire:
+            # [US-366] Une végétative close par sa 1re récolte (règle de projection, US-070) garde
+            # les suivantes — la pesée du même jour, la 2e cueillette : la série en terre la plus récente.
+            prises = {g.id for siennes in reparties for g in siennes}
+            for recolte in recoltes:
+                if recolte.id in prises:
+                    continue
+                avant = [s for s in cycle if s.serie.origine.jour <= recolte.jour]
+                if avant:
+                    max(avant, key=lambda s: (s.serie.origine.jour, s.serie.origine.id)).recoltes.append(recolte)
     return saisons
 
 
-def _lire(db: Session, ctx: TenantContext, cultures: Iterable[str], jour: _date) -> _Lecture:
-    """Les cultures de saison de `cultures` à `jour`, et l'appartenance de chaque événement."""
+def lire_saisons(
+    db: Session, ctx: TenantContext, cultures: Iterable[str], jour: _date, *, toute_histoire: bool = False,
+) -> _Lecture:
+    """Les cultures de saison de `cultures` à `jour`, et l'appartenance de chaque événement.
+
+    [US-366] `toute_histoire` : toutes les séries du potager, sans l'horizon de 365 jours
+    ni le plancher de deux ans des gestes lus (le bilan de saison). Par défaut, inchangé."""
     cultures = [c for c in cultures if c and c.strip()]
-    tuiles, index = svc_recalage.lire_tuiles(db, cultures, ctx.potager_id, jour)
+    tuiles, index = svc_recalage.lire_tuiles(db, cultures, ctx.potager_id, jour, toute_histoire=toute_histoire)
     pepinieres = {
         pid for (pid,) in db.query(Parcelle.id)
         .filter(Parcelle.potager_id == ctx.potager_id, Parcelle.est_pepiniere.is_(True)).all()
@@ -132,7 +150,7 @@ def _lire(db: Session, ctx: TenantContext, cultures: Iterable[str], jour: _date)
             cles.append(cle)
 
     for tuile in tuiles:
-        for saison in _saisons_de_tuile(tuile, index, jour):
+        for saison in _saisons_de_tuile(tuile, index, jour, toute_histoire):
             # [US-194 / CA4] Un semis de pépinière pas encore planté n'est pas une culture de saison.
             if tuile.parcelle_id in pepinieres and saison.serie.plantation is None:
                 continue
@@ -142,17 +160,16 @@ def _lire(db: Session, ctx: TenantContext, cultures: Iterable[str], jour: _date)
                 ajouter(geste.id, cle)
 
     demandees = {normaliser_culture(c) for c in cultures}
-    plancher = datetime.combine(jour - timedelta(days=2 * svc_recalage.HORIZON_SERIE_JOURS), time.min)
-    evenements = {
-        e.id: e for e in (
-            db.query(Evenement)
-            .options(joinedload(Evenement.parcelle_rel))
-            .filter(Evenement.potager_id == ctx.potager_id, Evenement.culture.isnot(None))
-            .filter(Evenement.date >= plancher, Evenement.date <= datetime.combine(jour, time.max))
-            .all()
-        )
-        if normaliser_culture(e.culture) in demandees
-    }
+    requete = (
+        db.query(Evenement)
+        .options(joinedload(Evenement.parcelle_rel))
+        .filter(Evenement.potager_id == ctx.potager_id, Evenement.culture.isnot(None))
+        .filter(Evenement.date <= datetime.combine(jour, time.max))
+    )
+    if not toute_histoire:
+        plancher = datetime.combine(jour - timedelta(days=2 * svc_recalage.HORIZON_SERIE_JOURS), time.min)
+        requete = requete.filter(Evenement.date >= plancher)
+    evenements = {e.id: e for e in requete.all() if normaliser_culture(e.culture) in demandees}
 
     par_semis: dict[int, list[Cle]] = {}
     for cle, saison in saisons.items():
@@ -199,7 +216,7 @@ def series_des_evenements(
     if not cultures:
         return {}
     today = _date.today()
-    lecture = _lire(db, ctx, cultures, min(date_ref, today) if date_ref else today)
+    lecture = lire_saisons(db, ctx, cultures, min(date_ref, today) if date_ref else today)
     resultat: dict[int, Cle] = {}
     for e in evenements:
         cles = lecture.appartenance.get(e.id)
@@ -229,7 +246,7 @@ def suivi_serie(
     if origine is None or not origine.culture:
         raise LookupError(f"série {serie_id}")
 
-    lecture = _lire(db, ctx, [origine.culture], jour)
+    lecture = lire_saisons(db, ctx, [origine.culture], jour)
     cles = sorted(
         c for c in lecture.saisons if c[0] == serie_id and (parcelle_id is None or c[1] == parcelle_id)
     )

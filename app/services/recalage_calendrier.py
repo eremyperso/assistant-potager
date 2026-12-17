@@ -695,7 +695,8 @@ class TuileLue:
 
 
 def lire_tuiles(
-    db: Session, cultures: Iterable[str], potager_id: Optional[int], date_ref: _date
+    db: Session, cultures: Iterable[str], potager_id: Optional[int], date_ref: _date,
+    *, toute_histoire: bool = False,
 ) -> tuple[list[TuileLue], dict[int, Geste]]:
     """
     [CA1, CA5, CA8 ; US-194 / CA1, CA7] Les tuiles des cultures demandées et
@@ -707,12 +708,14 @@ def lire_tuiles(
 
     Les événements postérieurs à `date_ref` sont ignorés (US-030) : reculer la
     date de référence replace toute la lecture à cette date (CA8).
+
+    [US-366] `toute_histoire` lève le plancher de deux ans : le bilan de saison lit
+    toutes les séries du potager, en place ou non. Par défaut, rien ne change.
     """
     demandees = {normaliser_culture(c) for c in cultures if c and c.strip()}
     if not demandees:
         return [], {}
 
-    plancher = datetime.combine(date_ref - timedelta(days=2 * HORIZON_SERIE_JOURS), datetime.min.time())
     plafond = datetime.combine(date_ref, datetime.max.time())
     requete = (
         db.query(Evenement)
@@ -720,8 +723,11 @@ def lire_tuiles(
             ACTION_SEMIS, ACTION_GODET, ACTION_PLANTATION, ACTION_RECOLTE,
             ACTION_LEVEE, ACTION_PERTE, ACTION_FIN_CULTURE,   # [US-320] étapes
         ]))
-        .filter(Evenement.date.isnot(None), Evenement.date >= plancher, Evenement.date <= plafond)
+        .filter(Evenement.date.isnot(None), Evenement.date <= plafond)
     )
+    if not toute_histoire:
+        plancher = datetime.combine(date_ref - timedelta(days=2 * HORIZON_SERIE_JOURS), datetime.min.time())
+        requete = requete.filter(Evenement.date >= plancher)
     if potager_id is not None:
         requete = requete.filter(Evenement.potager_id == potager_id)
     bruts = {e.id: e for e in requete.all()}
