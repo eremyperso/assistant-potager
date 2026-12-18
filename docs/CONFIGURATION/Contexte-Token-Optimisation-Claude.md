@@ -16,7 +16,7 @@ CLAUDE.md	20,4 k	oui, dès le 1er appel → environ 2,3 M sur le total
 Définitions des outils	18,7 k	oui → environ 2,1 M
 calendrier_cultural.py lu en entier (1 100 lignes)	environ 15 k	à partir du moment où je l'ai lu
 recalage_calendrier.py, extraits de bot.py, de l'adaptateur, de l'interpréteur	environ 25 k	idem
-Les 4 fichiers .agent.md de l'orchestration	environ 5 k	idem
+Les 4 fichiers d'agents (`.claude/agents/`) de l'orchestration	environ 5 k	idem
 Sorties pytest, grep, diff	quelques k	idem
 Rien que la partie fixe (CLAUDE.md et les outils) représente environ 25 % des 19 M, avant même d'avoir lu une ligne de code.
 
@@ -46,7 +46,7 @@ Sur 113 appels, passer de 20 k à 4 k économise environ 1,8 M de tokens par ses
 
 « Chercher d'abord (grep), lire ensuite uniquement les plages utiles. »
 « Lancer seulement les tests ciblés ; la suite complète une seule fois en fin de QA, avec une sortie filtrée. »
-Garder les fichiers .agent.md courts, puisqu'ils sont lus à chaque orchestration.
+Garder les fichiers d'agents courts, puisqu'ils sont lus à chaque orchestration.
 6. Ne pas laisser la session en pause trop longtemps. Le cache expire après un délai d'inactivité. Après une longue pause, tout le contexte est réécrit en cache, ce qui coûte plus cher qu'une simple relecture.
 
 Si tu veux, je peux commencer par le point 1 : proposer un découpage de ton CLAUDE.md actuel, avec ce qui reste à la racine et ce qui part dans docs/ ou dans des CLAUDE.md de sous-dossiers.

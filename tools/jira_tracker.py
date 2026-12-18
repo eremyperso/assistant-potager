@@ -23,13 +23,13 @@ commence par une recherche JQL qui résout ce préfixe vers la clé Jira réelle
 Création d'issue depuis le backlog
 -----------------------------------
 `create_issue_from_backlog()` lit un fichier `backlog/US-NNN_*.md` rédigé par
-Persona PO (format documenté dans `.github/agents/Personna PO.agent.md`) et crée
+Persona PO (format documenté dans `.claude/agents/personna-po.md`) et crée
 l'issue Jira correspondante — résumé préfixé `US-NNN : Titre`, description en
 bloc de code (le markdown brut, tel quel). Idempotent : si une issue portant déjà
 ce préfixe existe, elle n'est pas recréée, sa clé est simplement retournée.
 
 Même fonction pour `backlog/INC-NNN_*.md` (format documenté dans
-`.github/agents/Analyste-Incident.agent.md`) : seul le préfixe `INC-` change,
+`.claude/agents/analyste-incident.md`) : seul le préfixe `INC-` change,
 ce qui bascule le type d'issue créé sur `JIRA_ISSUE_TYPE_INCIDENT` (Bug) au
 lieu de `JIRA_ISSUE_TYPE` (Story), et joint les captures d'écran listées dans
 un éventuel champ `**Captures :**` après création.
@@ -197,7 +197,7 @@ def normaliser_us(identifiant: int | str) -> str:
     Le préfixe reconnu dans la valeur (`US` ou `INC`) est préservé — un numéro
     seul reste implicitement `US`, comportement inchangé pour tout appelant qui
     ne connaît que les US (transitions de statut en ligne de commande, tests).
-    `INC` désigne un incident/anomalie déclaré par `Analyste-Incident.agent.md`,
+    `INC` désigne un incident/anomalie déclaré par `analyste-incident.md`,
     jamais une US planifiée par le PO.
     """
     brut = str(identifiant).strip().upper()
@@ -387,7 +387,7 @@ def update_issue_status(issue_key: str, status: str) -> bool:
 
 # ── Création d'issue depuis un fichier backlog (Persona PO) ─────────────────
 
-# Gravité d'une fiche INC (`**Priorité :**`, voir Analyste-Incident.agent.md) →
+# Gravité d'une fiche INC (`**Priorité :**`, voir analyste-incident.md) →
 # priorité Jira du projet PIA (Highest/High/Medium/Low/Lowest).
 _PRIORITE_JIRA_PAR_GRAVITE = {
     "bloquant": "Highest",
@@ -417,9 +417,9 @@ def _parse_backlog_md(content: str) -> dict:
     """Extrait ID, titre, épic et captures d'un fichier `backlog/US-NNN_*.md`
     ou `backlog/INC-NNN_*.md`.
 
-    Format US documenté dans `.github/agents/Personna PO.agent.md` :
+    Format US documenté dans `.claude/agents/personna-po.md` :
     `**ID :** US-XXX`, `**Titre :** ...`, `**Épic :** ...` (optionnel).
-    Format incident documenté dans `.github/agents/Analyste-Incident.agent.md` :
+    Format incident documenté dans `.claude/agents/analyste-incident.md` :
     même `**ID :**`/`**Titre :**`, préfixe `INC-XXX`, plus `**Captures :**`
     (optionnel) — chemins locaux, séparés par des virgules, de captures
     d'écran à joindre à l'issue Jira après création.
@@ -517,7 +517,7 @@ def _joindre_pieces_jointes(issue_key: str, chemins: list[str], cfg: dict) -> li
     Best-effort, à l'image du reste du module : un chemin introuvable ou un
     échec réseau est journalisé en WARNING et ignoré, jamais levé — une pièce
     jointe manquante ne doit pas remettre en cause un ticket déjà créé, dont la
-    description textuelle reste la source de vérité (voir Analyste-Incident.agent.md).
+    description textuelle reste la source de vérité (voir analyste-incident.md).
     """
     url = f"{cfg['host']}/rest/api/3/issue/{issue_key}/attachments"
     reussies: list[str] = []
@@ -596,7 +596,7 @@ def create_issue_from_backlog(md_path: "str | Path") -> Optional[str]:
     if not champs["id"] or not champs["titre"]:
         raise JiraTrackerError(
             f"{chemin} : champs « ID » et/ou « Titre » introuvables "
-            "(format attendu : voir Personna PO.agent.md)"
+            "(format attendu : voir personna-po.md)"
         )
 
     identifiant = normaliser_us(champs["id"])
@@ -616,7 +616,7 @@ def create_issue_from_backlog(md_path: "str | Path") -> Optional[str]:
         log.info("[jira_tracker] %s déjà présente sous %s — création ignorée", identifiant, existante)
         return existante
 
-    # Un identifiant INC- (Analyste-Incident.agent.md) crée un Bug, jamais une
+    # Un identifiant INC- (analyste-incident.md) crée un Bug, jamais une
     # Story — c'est le seul signal qui distingue un incident d'une US, le
     # fichier backlog/ suit sinon exactement le même chemin de création.
     type_issue = cfg["issue_type_incident"] if identifiant.startswith("INC-") else cfg["issue_type"]
@@ -725,7 +725,7 @@ def update_issue_from_backlog(md_path: "str | Path") -> Optional[str]:
     if not champs["id"] or not champs["titre"]:
         raise JiraTrackerError(
             f"{chemin} : champs « ID » et/ou « Titre » introuvables "
-            "(format attendu : voir Personna PO.agent.md)"
+            "(format attendu : voir personna-po.md)"
         )
 
     identifiant = normaliser_us(champs["id"])

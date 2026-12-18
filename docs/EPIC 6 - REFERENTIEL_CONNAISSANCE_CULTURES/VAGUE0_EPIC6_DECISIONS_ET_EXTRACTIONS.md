@@ -291,7 +291,7 @@ levé par le même livrable. À répercuter dans ce document lorsqu'US-068 sera 
 | 🔶 Lire les conditions d'utilisation de `data.eppo.int` avant tout import de masse | US-162 | ⬜ à faire |
 | Créer les 7 US de l'Épic 6 renumérotées (US-160 → US-167, US-160 et US-166 supprimées dans leur forme initiale) | Piste B de la vague 2 | ⬜ à faire |
 | Marquer US-067 « amendée » et US-140 « recadrée » dans `BACKLOG_US_MULTITENANT.md` | Cohérence backlog | ⬜ à faire |
-| Ajouter `ÉPIC 6 — Référentiel de connaissance des cultures` aux épics de `.github/agents/Personna PO.agent.md` | Rédaction des 7 US | ✅ fait sur cette branche |
+| Ajouter `ÉPIC 6 — Référentiel de connaissance des cultures` aux épics de `.claude/agents/personna-po.md` | Rédaction des 7 US | ✅ fait sur cette branche |
 | **Corriger `analyse_corpus_echecs.sql`** — la requête [SOURCE 2] échouait en l'état (§6.2) | US-092 (vague 1) | ✅ **fait** — `tools/analyse_corpus_echecs.sql`, corrigé et **exécuté avec succès sur `potager_dev`** (RC 0) |
 | Établir un **référentiel d'unités canonique** — il n'en existe aucun dans le code, la liste de [SOURCE 6] est inventée (§6.2) | US-092 / qualité de parsing | ⬜ à faire |
 | Rejouer `tools/analyse_corpus_echecs.sql` sur `potager_prod` | US-092 (calibrage de la cascade) | ✅ **fait le 25/08/2026** — résultats et enseignements au §8 |

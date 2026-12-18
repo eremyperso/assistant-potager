@@ -34,7 +34,17 @@ actions ouverts, vérifications en cours, arbitrages attendus, pense-bêtes.
    **plus tard** (proposer une US, sinon un pense-bête 💡). Ne rien laisser seulement dans la conversation.
 4. **Terminer toute synthèse d'étape** par ce qu'il reste à faire avant de passer à la suite.
 5. Rester court : une ligne par point, le détail dans les documents liés. Marquer ce qui n'est pas vérifié.
-6. Archivage automatique du carnet de travail
+6. **Mise en page en deux parties (porteur d'abord)** :
+   - En tête, **« L'ESSENTIEL »** : 60 lignes au plus, lisible sans rien ouvrir d'autre. Un tableau « Où on en est »
+     (sujet, état, prochain pas), puis 🔴 bloquants, 🟠 à décider par le porteur, 🟡 à vérifier à l'écran ou sur
+     Telegram, ⚪ plus tard, et l'état du dépôt (non poussé, non commité).
+   - En dessous, **« VUE AGENT IA »** : le détail par US, classé, pour la reprise de contexte.
+   - À **chaque mise à jour du carnet**, mettre à jour L'ESSENTIEL dans la même foulée : un point résolu en sort, un
+     point nouveau y entre dans sa catégorie. Une ligne par point, en français courant (pas de numéros d'échanges ni de
+     chemins de fichiers : ils restent dans la vue agent). Ne jamais écrire dans L'ESSENTIEL ce qui n'est pas vérifié
+     comme un fait : le marquer « à vérifier ».
+   - L'ESSENTIEL n'est jamais archivé ; seule la vue agent l'est.
+7. Archivage automatique du carnet de travail
 
 Le suivi actif est conservé dans **`docs/CARNET_DE_TRAVAIL.md`** et les archives dans **`docs/CARNET_HISTORIQUE.md`**.
 
@@ -77,10 +87,10 @@ Dès que ces conditions sont réunies :
 
 ## Règles d'exécution des agents (NON NÉGOCIABLES)
 
-Ces règles s'appliquent à chaque invocation d'un agent défini dans `.github/agents/`.
+Ces règles s'appliquent à chaque invocation d'un agent défini dans `.claude/agents/` (appel : `@agent-<nom>`, ex. `@agent-orchestrateur-us-jira US-066` ; liste via `/agents`).
 
 1. **Lire le fichier agent avant toute action** : avant d'exécuter le rôle d'un
-   sous-agent, lire intégralement son fichier `.github/agents/*.agent.md`.
+   sous-agent, lire intégralement son fichier `.claude/agents/<nom>.md`.
 2. **Patch Notes Writer — checklist obligatoire** : à l'étape Documentation, les
    deux fichiers suivants DOIVENT être modifiés sans exception :
    - `PATCH_NOTES.md` — nouvelle entrée insérée EN HAUT

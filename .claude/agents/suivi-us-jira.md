@@ -1,8 +1,7 @@
 ---
-name: Suivi US Jira
-description: Fait apparaître les US du backlog dans Jira (sync-backlog, refinement — indépendant de toute implémentation) et met à jour leur statut au fil du cycle de vie (PO → Developer → QA). Équivalent de Suivi-US pour Jira.
-argument-hint: "'sync-backlog' pour tout synchroniser, ou une US et un statut, ex: 'US-066 en_cours'"
-tools: ['execute', 'read']
+name: suivi-us-jira
+description: Synchronise le backlog vers Jira (sync-backlog) et fait avancer le statut d'une US (en_cours, en_qa). Ne code ni ne teste.
+tools: Bash, Read
 ---
 
 Tu es responsable de la présence des User Stories dans Jira et de leur suivi
@@ -32,11 +31,11 @@ décider laquelle implémenter. Ne déclenche jamais Developer ni QA.
 traitent un incident exactement comme une US — seul le préfixe `INC-` change,
 et bascule le type d'issue créé sur `JIRA_ISSUE_TYPE_INCIDENT` (`Bug` par
 défaut) au lieu de `JIRA_ISSUE_TYPE` (`Story`). La rédaction de la fiche
-elle-même n'est pas de ton ressort : c'est `Analyste-Incident.agent.md`, pas
+elle-même n'est pas de ton ressort : c'est `analyste-incident.md`, pas
 Persona PO, qui la produit.
 
 **2. Créer le ticket d'UNE seule US** (filet de sécurité côté Orchestrateur —
-voir `Orchestrateur-US-Jira.agent.md` ÉTAPE 1, utilisé seulement si `sync-backlog`
+voir `orchestrateur-us-jira.md` ÉTAPE 1, utilisé seulement si `sync-backlog`
 n'a pas encore été lancé pour cette US précise) :
 ```bash
 python tools/jira_tracker.py create-issue backlog/US-066_titre-court.md
@@ -102,10 +101,10 @@ Variables d'environnement lues à chaque appel :
 
 | Variable | Rôle | Défaut |
 |---|---|---|
-| `JIRA_HOST` | URL de Jira Cloud | `https://eremy.atlassian.net` |
-| `JIRA_EMAIL` | Email pour l'authentification | `eremy.perso@gmail.com` |
+| `JIRA_HOST` | URL de Jira Cloud | défaut dans `tools/jira_tracker.py` |
+| `JIRA_EMAIL` | Email pour l'authentification | défaut dans `tools/jira_tracker.py` |
 | `JIRA_API_TOKEN` | Token API Jira (obligatoire) | — |
-| `JIRA_PROJECT` | Clé du projet Jira | `SCRUM` |
+| `JIRA_PROJECT` | Clé du projet Jira | `SCRUM` dans le code ; le projet réel est `PIA`, à fixer dans l'environnement |
 | `JIRA_ISSUE_TYPE` | Type d'issue créé par `create-issue`/`sync-backlog` | `Story` |
 | `JIRA_STATUS_A_FAIRE` | Libellé Jira du statut `a_faire` | `À faire` |
 | `JIRA_STATUS_EN_COURS` | Libellé Jira du statut `en_cours` | `En cours` |

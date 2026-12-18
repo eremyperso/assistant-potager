@@ -122,7 +122,7 @@ def test_us079_create_issue_from_backlog_fichier_mal_forme(tmp_path):
         jt.create_issue_from_backlog(md)
 
 
-# ── Extension incidents (Analyste-Incident.agent.md) ─────────────────────────
+# ── Extension incidents (analyste-incident.md) ─────────────────────────
 # Un incident réutilise exactement le pipeline US-079 : seul le préfixe INC-
 # change le type d'issue créé (Bug au lieu de Story) et déclenche la pose de
 # pièces jointes best-effort si le fichier référence des captures locales.

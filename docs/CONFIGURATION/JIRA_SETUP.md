@@ -236,12 +236,12 @@ create_issue_from_backlog("backlog/US-066_titre-court.md")
 tools/
 └── jira_tracker.py                   # Client Jira REST + CLI (seul point d'accès à l'API)
 
-.github/agents/
-├── Orchestrateur-US-Jira.agent.md    # Pilote l'implémentation d'une US via Jira
-├── Suivi-US-Jira.agent.md            # Refinement (sync-backlog) + transitions de statut
-├── Personna PO.agent.md              # Rédige les US dans backlog/ (jamais Jira)
-├── Developer.agent.md                # Implémente ; passe l'US en en_cours avant de coder
-└── Qa-tester.agent.md                # Teste ; passe l'US en en_qa si validation OK
+.claude/agents/
+├── orchestrateur-us-jira.md    # Pilote l'implémentation d'une US via Jira
+├── suivi-us-jira.md            # Refinement (sync-backlog) + transitions de statut
+├── personna-po.md              # Rédige les US dans backlog/ (jamais Jira)
+├── developer.md                # Implémente ; passe l'US en en_cours avant de coder
+└── qa-tester.md                # Teste ; passe l'US en en_qa si validation OK
 
 test_jira_setup.py                    # Smoke-test config (racine du dépôt, pas de réseau)
 test_jira_api.py                      # Test de connexion réel (racine du dépôt)
