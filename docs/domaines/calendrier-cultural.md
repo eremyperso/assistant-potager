@@ -521,7 +521,12 @@ manière dont chacun est rattaché, données manquantes nommées. Saison = anné
 appartient aux années où elle est en terre ; les kg comptent à la date des gestes.
 Statut : **terminée** (fin notée, ou ligne soldée par pertes et, en végétatif, récoltes en
 pièces), **à clore** (sans fin : 30 j après la dernière récolte d'une végétative, 60 j sans geste
-sinon, sauf récolte attendue encore à venir — seuils `SEUIL_A_CLORE_*` à mesurer), **en cours**.
+sinon, sauf récolte attendue encore à venir — seuils `SEUIL_A_CLORE_*` à mesurer), **vivace**
+(US-377 : le référentiel porte la mention « vivace » en `durees.recolte` ; l'entrée sans variété vaut pour
+toutes les variétés ; jamais « à clore » sans fin notée, « terminée » dès qu'une fin l'est ; la récolte ne
+solde pas les pieds ; `plantee_en` donne l'année de plantation en information ; la synthèse expose
+`par_statut.vivace` et la liste `vivaces`, distincts de `a_clore` ; référentiel : ciboulette, thym, menthe,
+rhubarbe, estragon, fraise), **en cours**.
 En mode `toute_histoire`, une récolte qu'une série végétative close par sa 1re récolte (règle de
 projection US-070) laisserait orpheline va à la série en terre la plus récente.
 Coût (CA9, 17/12/2026) : ~0,4 s sur le potager de dev le plus chargé ; 80 % en `lire_calendrier`,

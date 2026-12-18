@@ -21,6 +21,10 @@ Le **statut** (D7), à la date lue :
   végétative pieds récoltés en pièces, autant que de pieds en terre) ;
 * **à clore** : sans fin, 30 jours après la dernière récolte d'une culture végétative, 60 jours
   sans geste sinon, et jamais tant que la récolte attendue par le calendrier recalé est à venir ;
+* **vivace** [US-377] : le référentiel porte la mention « vivace » pour la culture (durée de
+  récolte, entrée sans variété = toutes les variétés) et aucune fin n'est notée ; jamais « à
+  clore », quelle que soit l'ancienneté de son dernier geste. Une fin notée la rend « terminée » ;
+  l'année de plantation est une information (`plantee_en`), pas un statut ;
 * **en cours** : le reste.
 
 Dans une saison passée, une culture qui a continué au-delà (geste ou fin plus tard) est « en
@@ -40,6 +44,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from unidecode import unidecode
 
+from app.services import calendrier_cultural as svc_calendrier
 from app.services import culture_de_saison as svc_saison
 from app.services import etapes_culture as svc_etapes
 from app.services import familles as svc_familles
@@ -55,7 +60,11 @@ log = logging.getLogger("potager")
 STATUT_EN_COURS = "en_cours"
 STATUT_A_CLORE = "a_clore"
 STATUT_TERMINEE = "terminee"
-STATUTS: tuple[str, ...] = (STATUT_EN_COURS, STATUT_A_CLORE, STATUT_TERMINEE)
+#: [US-377] Culture que le référentiel dit vivace : jamais « à clore » tant qu'aucune fin n'est notée.
+STATUT_VIVACE = "vivace"
+STATUTS: tuple[str, ...] = (STATUT_EN_COURS, STATUT_A_CLORE, STATUT_TERMINEE, STATUT_VIVACE)
+#: [US-377] Mention libre du référentiel (`durees.recolte`) qui désigne une vivace.
+MENTION_VIVACE = "vivace"
 
 #: [D7] Seuils « à clore », à mesurer sur les potagers réels.
 SEUIL_A_CLORE_VEGETATIF_JOURS = 30
@@ -88,6 +97,16 @@ _LIBELLES_REGLE = {
     svc_recalage.RATTACHE_DATE: "rattachée par la date",
 }
 RATTACHE_LIGNE = "ligne"   # soin ou note sans lien : la ligne et la date
+
+
+def _est_vivace(itineraire) -> bool:
+    """[US-377 / CA1, CA5] Le référentiel porte la mention « vivace » pour la durée de récolte.
+
+    L'itinéraire lu d'une variété hérite des durées de la culture : la mention posée sur l'entrée
+    sans variété vaut pour toutes les variétés. Sans itinéraire (culture inconnue), rien n'est déduit."""
+    duree = itineraire.duree(svc_calendrier.ETAPE_RECOLTE) if itineraire is not None else None
+    mention = (duree.mention or "") if duree is not None else ""
+    return unidecode(mention).strip().lower() == MENTION_VIVACE
 
 
 def _unite(valeur: Optional[str]) -> str:
@@ -141,6 +160,8 @@ class CultureDeSaison:
     fin: Optional[_date]
     fin_notee: bool
     statut: str
+    #: [US-377 / CA4] Le référentiel dit la culture vivace (même une fois terminée).
+    vivace: bool
     dernier_geste: _date
     etapes: dict
     pepiniere: Optional[dict]
@@ -170,6 +191,8 @@ class CultureDeSaison:
 
     def statut_en(self, annee: int, jour: _date) -> str:
         """[CA6] Le statut dans une saison : une culture qui a continué au-delà y est « en cours »."""
+        if self.statut == STATUT_VIVACE:
+            return STATUT_VIVACE    # [US-377 / CA4] elle le reste d'une saison à l'autre
         fin_saison = _date(annee, 12, 31)
         if self.fin is not None:
             return STATUT_TERMINEE if self.fin <= fin_saison else STATUT_EN_COURS
@@ -205,6 +228,8 @@ class CultureDeSaison:
             "fin": _iso(self.fin),
             "fin_notee": self.fin_notee,
             "statut": self.statut,
+            "vivace": self.vivace,
+            "plantee_en": self.en_terre_le.year,
             "dernier_geste": _iso(self.dernier_geste),
             "etapes": self.etapes,
             "pepiniere": self.pepiniere,
@@ -367,9 +392,15 @@ def _culture(cle: svc_saison.Cle, saison: svc_saison._Saison, ctx: _Contexte) ->
         (_jour(e) for e in gestes if e.parcelle_id == cle[1] or e.id in suivis_ids), default=en_terre_le,
     )
     fin_notee = saison.fin is not None
-    fin: Optional[_date] = saison.fin.jour if fin_notee else _soldee_le(solde_sur, pertes, recoltes_pieces)
+    vivace = _est_vivace(tuile.itineraire)
+    # [US-377 / CA3] La récolte d'une vivace ne consomme pas les pieds : seules les pertes la soldent.
+    fin: Optional[_date] = (
+        saison.fin.jour if fin_notee else _soldee_le(solde_sur, pertes, [] if vivace else recoltes_pieces)
+    )
     if fin is not None:
         statut = STATUT_TERMINEE
+    elif vivace:
+        statut = STATUT_VIVACE
     else:
         if organe_vegetatif and derniere is not None:
             depuis, seuil = derniere, SEUIL_A_CLORE_VEGETATIF_JOURS
@@ -457,7 +488,7 @@ def _culture(cle: svc_saison.Cle, saison: svc_saison._Saison, ctx: _Contexte) ->
         serie_id=cle[0], parcelle_id=cle[1], parcelle=parcelle.nom if parcelle is not None else None,
         culture=tuile.nom_culture, cle_culture=tuile.culture, variete=tuile.nom_variete or None,
         famille=ctx.familles.get(tuile.culture), origine=origine,
-        debut=debut, en_terre_le=en_terre_le, fin=fin, fin_notee=fin_notee, statut=statut,
+        debut=debut, en_terre_le=en_terre_le, fin=fin, fin_notee=fin_notee, statut=statut, vivace=vivace,
         dernier_geste=dernier_geste, etapes=etapes, pepiniere=pepiniere,
         en_terre={
             "pieds_plantes": int(pieds) if pieds is not None and serie.plantation is not None else None,
@@ -542,6 +573,11 @@ class Bilan:
              "dernier_geste": _iso(c.dernier_geste)}
             for c in cultures if c.statut_en(annee, self.jour) == STATUT_A_CLORE
         ]
+        vivaces = [
+            {"id": c.id, "culture": c.culture, "variete": c.variete, "parcelle": c.parcelle,
+             "plantee_en": c.en_terre_le.year, "dernier_geste": _iso(c.dernier_geste)}
+            for c in cultures if c.statut_en(annee, self.jour) == STATUT_VIVACE
+        ]
         return {
             "saison": annee,
             "date_ref": self.jour.isoformat(),
@@ -556,6 +592,7 @@ class Bilan:
             "pertes": {"pepiniere": pertes_pepiniere, "en_terre": int(pertes_en_terre)},
             "saison_precedente": precedente,
             "a_clore": a_clore,
+            "vivaces": vivaces,
             "manquants": (
                 [{"code": "recolte_sans_culture", "libelle": "récolte rattachée à aucune culture",
                   "nombre": sans_culture, "kg": round(kg_sans_culture, 2)}]

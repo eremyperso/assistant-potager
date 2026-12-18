@@ -2422,7 +2422,7 @@
       "itineraire": "standard",
       "durees": {
         "levee": "28-42",
-        "recolte": null,
+        "recolte": "vivace",
         "repiquage": null,
         "plantation_recolte": null,
         "semis_godet": null
@@ -3524,7 +3524,7 @@
       "itineraire": "standard",
       "durees": {
         "levee": "10-15",
-        "recolte": "60-90",
+        "recolte": "vivace",
         "repiquage": null,
         "plantation_recolte": null,
         "semis_godet": null
@@ -4094,7 +4094,7 @@
       "itineraire": "standard",
       "durees": {
         "levee": "18-24",
-        "recolte": "365",
+        "recolte": "vivace",
         "repiquage": "60",
         "plantation_recolte": null,
         "semis_godet": null
@@ -4246,7 +4246,7 @@
       "itineraire": "standard",
       "durees": {
         "levee": "14-21",
-        "recolte": "150",
+        "recolte": "vivace",
         "repiquage": null,
         "plantation_recolte": null,
         "semis_godet": null
@@ -4284,7 +4284,7 @@
       "itineraire": "standard",
       "durees": {
         "levee": "15",
-        "recolte": null,
+        "recolte": "vivace",
         "repiquage": null,
         "plantation_recolte": null,
         "semis_godet": null
@@ -4626,7 +4626,7 @@
       "itineraire": "standard",
       "durees": {
         "levee": "10-25",
-        "recolte": "540",
+        "recolte": "vivace",
         "repiquage": null,
         "plantation_recolte": null,
         "semis_godet": null

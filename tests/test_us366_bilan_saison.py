@@ -188,7 +188,7 @@ def test_ca1_lien_ecrit_dit_ecrit(db, patisson):
 def test_ca5_synthese_patisson(db, patisson):
     s = svc_bilan.synthese_de_saison(db, patisson.ctx, 2026, LU_LE)
     assert s["nb_cultures"] == 2
-    assert s["par_statut"] == {"en_cours": 0, "a_clore": 1, "terminee": 1}
+    assert s["par_statut"] == {"en_cours": 0, "a_clore": 1, "terminee": 1, "vivace": 0}
     assert s["kg_recoltes"] == 2.0
     assert s["classement"] == [{"culture": "pâtisson", "kg": 2.0, "nb_cultures": 2}]
     assert s["pertes"] == {"pepiniere": 9, "en_terre": 0}
@@ -489,7 +489,7 @@ def test_ca5_annee_sans_geste_synthese_vide(db):
     ctx = _potager(db)
     s = svc_bilan.synthese_de_saison(db, ctx, 2026, LU_LE)
     assert s["nb_cultures"] == 0 and s["kg_recoltes"] == 0.0
-    assert s["par_statut"] == {"en_cours": 0, "a_clore": 0, "terminee": 0}
+    assert s["par_statut"] == {"en_cours": 0, "a_clore": 0, "terminee": 0, "vivace": 0}
     assert s["classement"] == [] and s["a_clore"] == [] and s["saison_precedente"] is None
     assert svc_bilan.saisons_disponibles(db, ctx, LU_LE) == []
 

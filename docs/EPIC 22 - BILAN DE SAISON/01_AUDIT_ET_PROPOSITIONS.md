@@ -449,6 +449,7 @@ Les identifiants S1…S13, repris dans le reste de ce document, correspondent au
 | 0 | S2 | [US-364](../../backlog/US-364_rattacher-gestes-a-leur-culture.md) | Rattacher récoltes, pertes, fins et notes à leur culture à l'écriture, demander si ambigu (option B) | 5 | Opus | élevé |
 | 0 | S3 | [US-365](../../backlog/US-365_fiche-culture-terminee.md) | Ouvrir la fiche d'une culture terminée (`/plan/suivi?serie_id`, Journal, fiche) | 3 | Sonnet | moyen |
 | 1 · Service | S4 | [US-366](../../backlog/US-366_service-bilan-saison.md) | Définition de la saison + service `bilan_saison` (séries sur toute l'histoire, chiffres, statuts) | 5 | Opus | élevé |
+| 1 | S4b | [US-377](../../backlog/US-377_statut-vivace-bilan.md) | Statut `vivace` dans le bilan : jamais « à clore » sans fin notée, mention du référentiel complétée (ajout du 18/12, option B) | 2 | Sonnet | moyen |
 | 1 | S5 | [US-367](../../backlog/US-367_routes-saisons.md) | Routes `/saisons`, `/saisons/{annee}`, `/saisons/{annee}/cultures/{id}` | 3 | Sonnet | bas |
 | 2 · Écrans | S6 | [US-368](../../backlog/US-368_vue-saison-remplace-stocks.md) | Vue Saison (remplace Stocks) : chiffres, filtre, groupements, sélecteur d'année | 8 | Sonnet | moyen |
 | 2 | S7 | [US-369](../../backlog/US-369_carte-bilan-culture.md) | Carte bilan d'une culture (niveau 2) et carnet complet (niveau 3) | 5 | Sonnet | moyen |
@@ -458,10 +459,11 @@ Les identifiants S1…S13, repris dans le reste de ce document, correspondent au
 | 3 | S11 | [US-373](../../backlog/US-373_signaux-conseils-bilan.md) | Signaux de bilan et conseils (veilleur, Mot de Gaston, corpus) | 5 | Sonnet | moyen |
 | 3 | S12 | [US-374](../../backlog/US-374_cloture-saison-assistee.md) | Clôture de saison assistée (« À clore ») | 5 | Sonnet | moyen |
 | Transverse | S13 | [US-375](../../backlog/US-375_documentation-bilan-saison.md) | Fiches `doc_app`, guide utilisateur, aide de la vue, questions de mesure | 2 | Haiku | bas |
-| | | | **Total** | **53** | | |
+| | | | **Total** | **55** | | |
 
 **Ordre** : lot 0 d'abord (il rend justes les écrans existants et ne dépend de rien), puis S4 avant
-toute interface. S6 à S9 peuvent avancer en parallèle de S10 à S12 une fois S5 livré.
+toute interface. S4b (US-377, ajoutée le 18/12) se livre après S4 et avant S5, pour que les routes
+exposent le statut `vivace` dès leur première version. S6 à S9 peuvent avancer en parallèle de S10 à S12 une fois S5 livré.
 
 **Synthèse de production** : Opus n'est requis que pour S2 et S4, où se jouent les règles de
 rattachement et de série ; le reste relève de Sonnet. Fable n'est pas requis.
