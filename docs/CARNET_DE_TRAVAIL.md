@@ -9,6 +9,81 @@ Dernière mise à jour : **17/12/2026**.
 
 ---
 
+# L'ESSENTIEL
+
+> Se lit sans rien ouvrir d'autre. Le détail est plus bas, dans la « Vue agent IA ».
+> Classement : **🔴 bloquant** = une suite ou une livraison attend · **🟠 à décider** = seul le porteur peut trancher ·
+> **🟡 à vérifier** = un essai à l'écran ou sur Telegram · **⚪ plus tard**.
+
+## Où on en est
+
+| Sujet | État | Prochain pas |
+|---|---|---|
+| **Bilan de saison** (US-363→375, US-377) | US-364, 365, 366, 377 livrées, en Revue Jira ; US-366 commitée, non poussée ; US-377 non commitée | Vivaces tranchées (statut propre, US-377 à livrer avant les routes US-367) ; maquette Claude Design débloquée |
+| **Compagnon, porte G2** (EPIC 20) | Pas franchie : utile ≈ 80 %, aboutit ≈ 77 % (bornes basses, mesure incomplète) | 40 phrases prêtes chez le porteur (ne pas les déposer avant la mesure finale) ; accord de coût pour finir la notation puis mesurer |
+| **Corriger / annuler** (US-345) | Rustines retirées ; défauts connus, rien ne sera corrigé avant US-345 | Plus tard : écrire 20 à 30 façons de corriger (ne bloque pas G2) |
+| **Calendrier par variété** (US-376) | Livré et poussé (v3.152.0) | Rien |
+| **Potager Découverte** (bêta-testeurs) | Cadré | Valider le tableau du jeu de données |
+| **Vidéo promo** | Film 16:9 rendu, à relire | Écoute, crédits, droits des logos |
+| **Agents Claude (`@agent-…`)** | Sept agents déplacés dans `.claude/agents/`, références mises à jour | Recharger VS Code et vérifier que `@` les liste ; trancher les pistes d'amélioration |
+
+## 🔴 Bloquants
+
+- **Porte G2** : la mesure finale attend votre accord de coût (volume annoncé avant). Les 40 phrases sont prêtes, chez vous.
+
+## 🟠 À décider par vous
+
+1. Seuils « à clore » de 30/60 jours à confirmer (les vivaces sont tranchées : US-377 validée le 18/12).
+2. Compagnon : qui lit la phrase en premier (modèle ou règles) ? Détermine un réglage.
+3. Bouton « Annuler » sur les lignes du Journal : oui ou non ?
+4. Accord de coût : finir la notation (32 dialogues, ≈ 0,07 $) et rejuger les 48 appels refusés.
+5. Référentiel : tomate océanique « mai » (garder ?) ; 13 cultures sans fenêtre de plantation ; supprimer les fichiers Wind River inutilisés.
+6. Potager Découverte : valider le tableau, le rôle des testeurs, le rattachement à la première connexion.
+7. Agents : faire jouer la QA par un vrai sous-agent (contexte vierge, jugement indépendant du développeur) ? Et VERSION : le hook la bumpe sur `main` après commit, l'agent Patch Notes aussi (double incrément possible).
+
+## 🟡 À vérifier à l'écran
+
+- Telegram : rejouer `/corriger` puis « fin de culture aubergine » (après redémarrage du bot).
+- Plan / Parcours : revalider US-362 (lots dormants, clôture du lot 9).
+- Dev : « Noter » n'ouvre plus le micro tout seul (v3.148.1).
+- PWA : carte à boutons d'US-364 (cas avec question).
+- VS Code : après rechargement de la fenêtre, taper `@agent-` doit lister `orchestrateur-us-jira`, `developer`, `qa-tester`, `personna-po`, `patch-notes`, `suivi-us-jira`, `analyste-incident` (à vérifier).
+
+## ⚪ Plus tard
+
+Recette à la main d'US-367 (attend la vue Saison) · retouche des écrans avec Impeccable · plan mobile · supprimer le cadre « Aujourd'hui au potager » devenu inutile.
+
+> **État du dépôt** : US-366 (4539dc9) non poussée ; déplacement des agents (`.github/agents/` → `.claude/agents/`) non commité ; ce carnet, `data/brouillons/` et `COMPAGNON_CONFIGURATION.md` non commités.
+
+---
+
+# 🤖 VUE AGENT IA — détail par US (ma mémoire de travail)
+
+> Chaque section : US, étapes, points ouverts `[ ]` `[~]` `[?]`, décisions. Mise à jour d'initiative à chaque avancée.
+
+## Agents Claude : passage en agents natifs (18/12)
+
+- [x] 7 fichiers déplacés (`git mv`) de `.github/agents/*.agent.md` vers `.claude/agents/<nom-kebab>.md` : orchestrateur-us-jira, suivi-us-jira, analyste-incident, developer, personna-po, qa-tester, patch-notes. Les 5 `impeccable-*` n'ont pas bougé.
+- [x] Frontmatter Claude (name, description courte, tools). `personna-po` n'avait pas son `---` d'ouverture : il n'aurait jamais été lu comme agent. Outils Copilot (`vscode`, `createFiles`…) remplacés ; PO sans `Bash`, ce qui applique sa règle « jamais de terminal ».
+- [x] Chaîne d'appel : références réécrites dans les agents, `CLAUDE.md` (règle d'exécution des agents), `tools/jira_tracker.py`, `tests/test_us079`, hook `bump-version.sh`, `JIRA_SETUP.md`, docs d'épics. Tous les chemins `.claude/agents/…` cités existent (contrôlé). `test_us079` : 22 passés. PATCH_NOTES et rapports figés non touchés.
+- [x] Retouches de pertinence : tableau « chaîne d'appel » en tête de l'orchestrateur ; QA jugée sur les critères (tableau CA → test) et limitée à `tests/` ; Patch Notes ne suppose plus de fichiers indexés ; mode « sans notes » ; règles pytest isolé, appels payants, fiche doc_app, carnet, pas de commit ; exemples d'invocation et bloc de configuration en double retirés (~-25 lignes) ; e-mail Jira retiré des agents ; liste d'épics périmée remplacée par un renvoi aux dossiers.
+- [?] QA par sous-agent à contexte vierge : non appliqué (change l'architecture, voir « À décider » n°7).
+- [x] Sous-agent sans question en direct : section « Questions au porteur » ajoutée à `personna-po`, `analyste-incident`, `orchestrateur-us-jira` (s'arrêter et rendre `## Questions en attente` plutôt que trancher seul), 18/12.
+- [?] À éprouver sur une vraie demande contenant une incohérence ; alternative : `claude --agent <nom>` en session principale.
+- [ ] 💡 Les descriptions d'agents sont chargées à chaque session : les garder courtes.
+
+## État des environnements et configuration du compagnon (17/12)
+
+- [x] Versions déclarées par le porteur le 17/12 : **3.151 en dev distant, 3.155 en local**. Il en déduit que les migrations sont à jour
+  (v66, v81 comprises) : déclaration du porteur, non revérifiée sur les bases.
+- [x] Référence des réglages du compagnon écrite : [COMPAGNON_CONFIGURATION.md](CONFIGURATION/COMPAGNON_CONFIGURATION.md).
+- [x] `.env.dev` : `AGENT_MODE=actif`, `COMPAGNON_PROACTIF=oui`, `COMPAGNON_MOTEUR` non défini (= `ancien`) ; `.env.test` : `AGENT_MODE=prioritaire`,
+  `COMPAGNON_PROACTIF=non`. Modèles agent et signaux : `mistral/mistral-small-2603`.
+- 💡 Boucle à capacités (`COMPAGNON_MOTEUR=capacites`, PWA seulement) volontairement éteinte : porte G2 non franchie, mesures du 23/11 en partie KO.
+- 💡 `GROQ_MODEL_TRANSCRIPTION=mistral/ministral-8b-latest` (modèle texte) dans `.env.dev` et `.env.test` : usage réel par les vocaux Telegram non vérifié.
+
+---
+
 ## `/corriger` ne trouvait pas une fin de culture (17/12)
 
 - [x] Constat porteur sur Telegram : « fin de culture aubergine » → « Aucun événement trouvé ». Cause : `fin_culture` absent de la consigne de recherche et de la table de normalisation (`app/bot/correction.py`, oubli US-320)
@@ -593,7 +668,7 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
   - [x] Règles retenues (à relire par le porteur) : terminée = fin notée ou ligne soldée (pertes + pièces récoltées d'une végétative ≥ pieds) ; à clore = D7, **sauf récolte attendue du calendrier recalé encore à venir** (sinon l'ail est « à clore » tout l'hiver) ; saison passée où la culture a continué = « en cours » ; kg à la date des gestes, `kg_recoltes` = toutes les récoltes de l'année (les non rattachées nommées à part)
   - [x] Défaut découvert et contourné dans le bilan seulement : une végétative close par sa 1re récolte (règle de projection US-070) perdait les suivantes (pesée du même jour, 2e cueillette) ; en `toute_histoire`, elles vont à la série en terre la plus récente
   - [?] La fiche d'US-365 (lecture par défaut) garde ce défaut : 2e récolte d'une végétative absente de son cumul et de son carnet ; corriger aussi la fiche ? (changerait une lecture existante)
-  - [?] **Vivaces** (ciboulette, thym, estragon, menthe, rhubarbe, fraisiers) sortent « à clore » sur la base de dev (D7 ne les distingue pas) : les exclure, ou un statut propre ? À trancher avant US-368/US-374
+  - [x] **Vivaces** tranché le 18/12 par le porteur : option B, statut propre `vivace` → US-377 (rédigée par l'agent PO). Constat : `bilan_saison.py` ne lit pas la mention ; le référentiel ne la porte que pour asperge et framboise (`durees.recolte`)
   - [?] D7 sur la base de dev : 27 « à clore » / 12 en cours / 14 terminées (potager 1, 2026) ; seuils 30/60 j à confirmer
   - [?] CA8 (a) : corriger l'occupation des semis en pleine terre (pertes, récoltes) ? Proposer une US si oui (change le Plan)
   - [?] Le cas CA6 de l'ail est joué un an plus tôt (oct. 2025 → juil. 2026) : la date de référence ne dépasse jamais aujourd'hui
@@ -612,7 +687,12 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
   - R9 carotte, planche test : semé 1,5 m² 25/03, 3 bottes 25/06, 2,4 kg 15/07, fin 15/07 → terminée, 2 récoltes, 2,4 kg + 3 bottes, 1,6 kg/m²
   - Synthèse 2026 : « à clore » = courge Est, courgette, laitue (aucune terminée) ; saison précédente 2025 = 7,5 kg, 3 cultures ; pertes pépinière ≥ 4, en terre ≥ 6 ; 3 bottes de carottes ; au 30/06/2026 : ail et courges en cours, chou terminé, laitue absente
 - [?] 16/12, vu en recette : au Journal, les 4 gestes du même jour ne sortent pas dans l'ordre de saisie (perte, récolte, fin, plantation) ; libellés « 1 plants » et « Fin culture »
-- [ ] Ordre : lot 0 (US-363, US-364, US-365) → US-366 → US-367 ; lot 2 (US-368 → US-371) et lot 3 (US-372 → US-374) en parallèle ; US-375 en dernier
+- [~] US-377 — statut `vivace` dans le bilan (18/12, 2 pts, Sonnet) : livrée le 18/12, PIA-363 en Revue, non commitée, sans PATCH_NOTES ni migration ; `bilan_saison.py` (statut `vivace`, `plantee_en`, `par_statut.vivace`, liste `vivaces`) + 6 entrées du référentiel (ciboulette, thym, menthe, rhubarbe, estragon, fraise) ; 7 tests (`test_us377_vivace_bilan.py`), couverture 99 % ; à livrer avant US-367
+  - [?] 18/12 « fraisier » absent du référentiel : la culture s'y appelle « fraise » (mention posée dessus, aucun alias fraisier→fraise) ; durées chiffrées écrasées par la mention : ciboulette 60-90, thym 365, menthe 150, rhubarbe 540 ; à confirmer
+  - [ ] import du référentiel (`tools/importer_referentiel.py`) à rejouer en dev pour que la base voie la mention
+  - [x] 18/12 porteur : CA6 liste limitée pour l'instant à ciboulette, thym, menthe, rhubarbe, fraisier, estragon ; CA4 oui (reste `vivace`, « plantée en <année> » en information) ; CA5 oui (mention sans variété = toute la culture) ; US validée, Jira et suite à la main du porteur
+  - [ ] effets à reporter : US-367 (filtre et résumé acceptent `vivace`), US-368 (pastille, brief Claude Design), US-374 (clôture ignore les vivaces)
+- [ ] Ordre : lot 0 (US-363, US-364, US-365) → US-366 → US-377 → US-367 ; lot 2 (US-368 → US-371) et lot 3 (US-372 → US-374) en parallèle ; US-375 en dernier
 - [ ] **Jalon Claude Design** : débloqué le 17/12, contrat figé dans `bilan_saison.CultureDeSaison.en_dict` et `Bilan.synthese` (sous réserve des arbitrages vivaces et D7) ; après US-366 (contrat de données figé), en parallèle d'US-367, avant US-368 ; écrans : vue Saison, carte bilan + carnet, comparer, accès (carte du Tableau de bord, Cultures, fiche, parcelle), parcours de clôture, Mot de Gaston et encart des signaux ; à déposer dans `docs/EPIC 22 - BILAN DE SAISON/maquette/`
 - [x] US-366 CA9 : mesuré le 17/12, 0,43 s, option C non requise (détail sous US-366)
 - [?] US-374 CA6 (D8) : mémoriser « clôture déjà proposée » sans migration, si un réglage existant le permet

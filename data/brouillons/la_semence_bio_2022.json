@@ -1,0 +1,4751 @@
+{
+  "_lisez_moi": [
+    "BROUILLON extrait de La Semence Bio, Calendrier des semis 2022 (barres lues dans le PDF). NON destiné à l'import en l'état.",
+    "Zones : oceanique et mediterraneen. 'Semis pour régions à hivers doux' ajouté au semis pleine terre en mediterraneen seulement.",
+    "La source n'a ni plantation (laissée à null) ni durées : les durées sont REPORTÉES de cultures_redaction_interne.json (itinéraire standard de la culture, mêmes valeurs pour toutes ses variétés et périodes) ; null si la culture n'y est pas. Exposition et arrosage non repris.",
+    "Une fenêtre = un seul intervalle : les périodes disjointes passent dans les itinéraires 'période 2', 'période 3' (l'appariement semis/récolte entre eux n'a pas de sens agronomique).",
+    "'variete' est lu par l'import depuis l'US-376 (migration v83)."
+  ],
+  "source": {
+    "code": "la_semence_bio_2022",
+    "libelle": "La Semence Bio — Calendrier des semis 2022",
+    "licence": "à vérifier",
+    "attribution": "La Semence Bio (Agrosemens)",
+    "url": "https://www.lasemencebio.com",
+    "partageable": false
+  },
+  "cultures_calendriers": [
+    {
+      "culture": "artichaut",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-15",
+        "recolte": "180",
+        "repiquage": null,
+        "plantation_recolte": "90-120",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "avril-août"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "avril-août"
+        }
+      }
+    },
+    {
+      "culture": "artichaut",
+      "variete": null,
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "7-15",
+        "recolte": "180",
+        "repiquage": null,
+        "plantation_recolte": "90-120",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-novembre",
+          "plantation": null,
+          "recolte": "octobre"
+        }
+      }
+    },
+    {
+      "culture": "aubergine",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8",
+        "recolte": "150",
+        "repiquage": "42-49",
+        "plantation_recolte": null,
+        "semis_godet": "10-15"
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "betterave",
+      "variete": "chioggia",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10",
+        "recolte": "120-160",
+        "repiquage": "28-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "betterave",
+      "variete": "Crapaudine",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10",
+        "recolte": "120-160",
+        "repiquage": "28-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "août-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "août-novembre"
+        }
+      }
+    },
+    {
+      "culture": "betterave",
+      "variete": "de Détroit 2",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10",
+        "recolte": "120-160",
+        "repiquage": "28-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        }
+      }
+    },
+    {
+      "culture": "betterave",
+      "variete": "Golden",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10",
+        "recolte": "120-160",
+        "repiquage": "28-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        }
+      }
+    },
+    {
+      "culture": "betterave",
+      "variete": "noire plate d'Égypte",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10",
+        "recolte": "120-160",
+        "repiquage": "28-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "blette",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "12-20",
+        "recolte": "60-90",
+        "repiquage": "28-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": null,
+          "recolte": "mai-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": null,
+          "recolte": "mai-décembre"
+        }
+      }
+    },
+    {
+      "culture": "blette",
+      "variete": "Compacta verde",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "12-20",
+        "recolte": "60-90",
+        "repiquage": "28-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "septembre-novembre",
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "janvier-mars"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "septembre-novembre",
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "janvier-mars"
+        }
+      }
+    },
+    {
+      "culture": "blette",
+      "variete": "Compacta verde",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "12-20",
+        "recolte": "60-90",
+        "repiquage": "28-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-août",
+          "plantation": null,
+          "recolte": "mai-juin"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-août",
+          "plantation": null,
+          "recolte": "mai-juin"
+        }
+      }
+    },
+    {
+      "culture": "blette",
+      "variete": "Compacta verde",
+      "itineraire": "période 3",
+      "durees": {
+        "levee": "12-20",
+        "recolte": "60-90",
+        "repiquage": "28-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "août-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "août-novembre"
+        }
+      }
+    },
+    {
+      "culture": "brocoli",
+      "variete": "calabrais hâtif",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-10",
+        "recolte": null,
+        "repiquage": "28-49",
+        "plantation_recolte": "50",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "brocoli",
+      "variete": "Violet du Cap",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-10",
+        "recolte": null,
+        "repiquage": "28-49",
+        "plantation_recolte": "50",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet",
+          "plantation": null,
+          "recolte": "janvier-février"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet",
+          "plantation": null,
+          "recolte": "janvier-février"
+        }
+      }
+    },
+    {
+      "culture": "cardon",
+      "variete": "Blanco inerme",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": "de Colmar à cœur rouge 2",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juillet-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juillet-décembre"
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": "De Luc",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": "longue jaune du Doubs",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": "Nantaise améliorée 5",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juillet-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juillet-décembre"
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": "ronde Marché de Paris 3",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "mai-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "mai-septembre"
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": "ronde Marché de Paris 3",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-novembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-novembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": "Rothild",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "avril-mai"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "avril-mai"
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": "Rothild",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-novembre",
+          "plantation": null,
+          "recolte": "octobre-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-novembre",
+          "plantation": null,
+          "recolte": "octobre-novembre"
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": "Rouge Sang",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": "Touchon",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-mai",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-mai",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": "en mélange",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-juin",
+          "plantation": null,
+          "recolte": "juillet-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-juin",
+          "plantation": null,
+          "recolte": "juillet-décembre"
+        }
+      }
+    },
+    {
+      "culture": "céleri",
+      "variete": "branche Tall Utah",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": "120-150",
+        "repiquage": "60",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-juin",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-juin",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        }
+      }
+    },
+    {
+      "culture": "céleri",
+      "variete": "branche vert d'Elne",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": "120-150",
+        "repiquage": "60",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juin-août"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juin-août"
+        }
+      }
+    },
+    {
+      "culture": "céleri-rave",
+      "variete": "Prinz",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15-20",
+        "recolte": "120-150",
+        "repiquage": "60",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "chicorée",
+      "variete": "Pain de sucre",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-5",
+        "recolte": null,
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-août",
+          "plantation": null,
+          "recolte": "août-avril"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-août",
+          "plantation": null,
+          "recolte": "août-avril"
+        }
+      }
+    },
+    {
+      "culture": "chicorée",
+      "variete": "rouge de Vérone",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-5",
+        "recolte": null,
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-septembre",
+          "plantation": null,
+          "recolte": "octobre-mars"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-septembre",
+          "plantation": null,
+          "recolte": "octobre-mars"
+        }
+      }
+    },
+    {
+      "culture": "chicorée",
+      "variete": "scarole Bubikopf 3",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-5",
+        "recolte": null,
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-octobre",
+          "plantation": null,
+          "recolte": "octobre-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-octobre",
+          "plantation": null,
+          "recolte": "octobre-décembre"
+        }
+      }
+    },
+    {
+      "culture": "chou",
+      "variete": "cabus blanc Cœur de bœuf des Vertus",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5",
+        "recolte": null,
+        "repiquage": "28-49",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "chou",
+      "variete": "cabus blanc Pointu de Châteaurenard",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5",
+        "recolte": null,
+        "repiquage": "28-49",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": null,
+          "recolte": "mars-juillet"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": null,
+          "recolte": "mars-juillet"
+        }
+      }
+    },
+    {
+      "culture": "chou",
+      "variete": "cabus blanc Pointu de Châteaurenard",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "5",
+        "recolte": null,
+        "repiquage": "28-49",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "chou",
+      "variete": "cabus rond Marché de Copenhague",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5",
+        "recolte": null,
+        "repiquage": "28-49",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "septembre-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "septembre-novembre"
+        }
+      }
+    },
+    {
+      "culture": "chou rouge",
+      "variete": "Tête noire 3",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-9",
+        "recolte": "90",
+        "repiquage": "28-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "chou de Bruxelles",
+      "variete": "Groninger",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5",
+        "recolte": "150",
+        "repiquage": "42-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "septembre-février"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "septembre-février"
+        }
+      }
+    },
+    {
+      "culture": "chou de Chine",
+      "variete": "Pak-choï Taisaï",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "chou de Chine",
+      "variete": "Pé-tsaï Granaat",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-août",
+          "plantation": null,
+          "recolte": "août-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-août",
+          "plantation": null,
+          "recolte": "août-novembre"
+        }
+      }
+    },
+    {
+      "culture": "chou",
+      "variete": "de Milan de Port-Neuf",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5",
+        "recolte": null,
+        "repiquage": "28-49",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "février-mars"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "février-mars"
+        }
+      }
+    },
+    {
+      "culture": "chou",
+      "variete": "de Milan Gros des Vertus",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5",
+        "recolte": null,
+        "repiquage": "28-49",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "août-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "août-novembre"
+        }
+      }
+    },
+    {
+      "culture": "chou frisé",
+      "variete": "kale",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-10",
+        "recolte": null,
+        "repiquage": "28-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "octobre-février"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "octobre-février"
+        }
+      }
+    },
+    {
+      "culture": "chou-fleur",
+      "variete": "Boule de neige",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": null,
+        "repiquage": "21",
+        "plantation_recolte": "110-120",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "octobre-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "octobre-novembre"
+        }
+      }
+    },
+    {
+      "culture": "chou-fleur",
+      "variete": "Odysseus",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": null,
+        "repiquage": "21",
+        "plantation_recolte": "110-120",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": null,
+          "recolte": "mai-juin"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": null,
+          "recolte": "mai-juin"
+        }
+      }
+    },
+    {
+      "culture": "chou-fleur",
+      "variete": "Odysseus",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "6-8",
+        "recolte": null,
+        "repiquage": "21",
+        "plantation_recolte": "110-120",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "chou-fleur",
+      "variete": "Romanesco",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": null,
+        "repiquage": "21",
+        "plantation_recolte": "110-120",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "août-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "août-décembre"
+        }
+      }
+    },
+    {
+      "culture": "chou-fleur",
+      "variete": "Romanesco",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "6-8",
+        "recolte": null,
+        "repiquage": "21",
+        "plantation_recolte": "110-120",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "août-septembre",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "août-septembre",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "chou-fleur",
+      "variete": "Violet de Sicile",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": null,
+        "repiquage": "21",
+        "plantation_recolte": "110-120",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juin-août",
+          "plantation": null,
+          "recolte": "décembre-janvier"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juin-août",
+          "plantation": null,
+          "recolte": "décembre-janvier"
+        }
+      }
+    },
+    {
+      "culture": "chou-rave",
+      "variete": "Delikatess Witte",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8",
+        "recolte": null,
+        "repiquage": "28-42",
+        "plantation_recolte": "60",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        }
+      }
+    },
+    {
+      "culture": "concombre",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-7",
+        "recolte": "90-120",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "cornichon",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "90-120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "courge",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-13",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-novembre"
+        }
+      }
+    },
+    {
+      "culture": "courgette",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "60",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "cresson",
+      "variete": "alénois",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10-20",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-septembre",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-septembre",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        }
+      }
+    },
+    {
+      "culture": "endive",
+      "variete": "demi-hâtive de Hollande",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-12",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "octobre-mars"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "octobre-mars"
+        }
+      }
+    },
+    {
+      "culture": "épinard",
+      "variete": "América",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "60",
+        "repiquage": "21-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "mai-juin"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "mai-juin"
+        }
+      }
+    },
+    {
+      "culture": "épinard",
+      "variete": "América",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "15",
+        "recolte": "60",
+        "repiquage": "21-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "épinard",
+      "variete": "Butterflay",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "60",
+        "repiquage": "21-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février",
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "mai-juin"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février",
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "mai-juin"
+        }
+      }
+    },
+    {
+      "culture": "épinard",
+      "variete": "Butterflay",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "15",
+        "recolte": "60",
+        "repiquage": "21-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": "octobre-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": "octobre-décembre"
+        }
+      }
+    },
+    {
+      "culture": "épinard",
+      "variete": "Géant d'hiver",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "60",
+        "repiquage": "21-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": "octobre-avril"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": "octobre-avril"
+        }
+      }
+    },
+    {
+      "culture": "fenouil",
+      "variete": "Perfection",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-10",
+        "recolte": "120",
+        "repiquage": "35-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-avril",
+          "semis_pleine_terre": "mai-août",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-avril",
+          "semis_pleine_terre": "mai-août",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "fenouil",
+      "variete": "romanesco",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-10",
+        "recolte": "120",
+        "repiquage": "35-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "fenouil",
+      "variete": "Zéfa fino",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-10",
+        "recolte": "120",
+        "repiquage": "35-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-juin",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-juin",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "fève",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-avril",
+          "plantation": null,
+          "recolte": "avril-juin"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-avril",
+          "plantation": null,
+          "recolte": "avril-juin"
+        }
+      }
+    },
+    {
+      "culture": "fève",
+      "variete": null,
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "10",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-novembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "fraise",
+      "variete": "Reine des Vallées",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "28-42",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "haricot",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-9",
+        "recolte": "65-80",
+        "repiquage": "21",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        }
+      }
+    },
+    {
+      "culture": "haricot",
+      "variete": "coco",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-9",
+        "recolte": "65-80",
+        "repiquage": "21",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "jeunes pousses",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "octobre-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "octobre-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        }
+      }
+    },
+    {
+      "culture": "kiwano",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": "batavia Reine des Glaces",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": "batavia rouge Grenobloise",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": "Gloire du Dauphiné",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": "Merveille des quatre saisons",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": "pommée Kagraner Sommer 2",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "mai-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "mai-septembre"
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": "pommée Merveille d'hiver",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": "octobre-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": "octobre-décembre"
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": "Reine de Mai de pleine terre",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mai-juillet"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mai-juillet"
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": "romaine Grasse de Morges",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "mars-juin"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "mars-juin"
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": "romaine Grasse de Morges",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-novembre"
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": "romaine Parris Island",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-août",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-août",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        }
+      }
+    },
+    {
+      "culture": "mâche",
+      "variete": "de Hollande à grosses graines",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "60",
+        "repiquage": "49",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-septembre",
+          "plantation": null,
+          "recolte": "septembre-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-septembre",
+          "plantation": null,
+          "recolte": "septembre-décembre"
+        }
+      }
+    },
+    {
+      "culture": "mâche",
+      "variete": "verte à cœur plein 2",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "60",
+        "repiquage": "49",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-septembre",
+          "plantation": null,
+          "recolte": "septembre-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-septembre",
+          "plantation": null,
+          "recolte": "septembre-décembre"
+        }
+      }
+    },
+    {
+      "culture": "mâche",
+      "variete": "Vit",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "60",
+        "repiquage": "49",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "octobre-février",
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "octobre-février",
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        }
+      }
+    },
+    {
+      "culture": "maïs",
+      "variete": "doux Golden Bantam",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "maïs",
+      "variete": "popcorn noir",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "melon",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "110-120",
+        "repiquage": "21-35",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        }
+      }
+    },
+    {
+      "culture": "mesclun",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "30-45",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "octobre-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "octobre-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        }
+      }
+    },
+    {
+      "culture": "navet",
+      "variete": "blanc Globe à collet violet",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-6",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juin-octobre",
+          "plantation": null,
+          "recolte": "août-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juin-octobre",
+          "plantation": null,
+          "recolte": "août-décembre"
+        }
+      }
+    },
+    {
+      "culture": "navet",
+      "variete": "jaune Boule d'or",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-6",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "novembre-février",
+          "semis_pleine_terre": "juillet-octobre",
+          "plantation": null,
+          "recolte": "septembre-avril"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "novembre-février",
+          "semis_pleine_terre": "juillet-octobre",
+          "plantation": null,
+          "recolte": "septembre-avril"
+        }
+      }
+    },
+    {
+      "culture": "navet",
+      "variete": "Petrowski",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-6",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        }
+      }
+    },
+    {
+      "culture": "navet",
+      "variete": "Petrowski",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "5-6",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "novembre-décembre",
+          "semis_pleine_terre": "septembre-octobre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "novembre-décembre",
+          "semis_pleine_terre": "septembre-octobre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "navet",
+      "variete": "plat blanc",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-6",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "octobre"
+        }
+      }
+    },
+    {
+      "culture": "navet",
+      "variete": "plat de Milan",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-6",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        }
+      }
+    },
+    {
+      "culture": "oignon",
+      "variete": "jaune et blanc",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15-20",
+        "recolte": null,
+        "repiquage": "28-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        }
+      }
+    },
+    {
+      "culture": "oignon",
+      "variete": "Rossa lunga di Firenze",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15-20",
+        "recolte": null,
+        "repiquage": "28-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "mars-avril"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "mars-avril"
+        }
+      }
+    },
+    {
+      "culture": "oignon",
+      "variete": "Rossa lunga di Firenze",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "15-20",
+        "recolte": null,
+        "repiquage": "28-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-octobre",
+          "plantation": null,
+          "recolte": "juin-août"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-octobre",
+          "plantation": null,
+          "recolte": "juin-août"
+        }
+      }
+    },
+    {
+      "culture": "ciboule",
+      "variete": "Ishikura long white",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-avril",
+          "plantation": null,
+          "recolte": "juin"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-avril",
+          "plantation": null,
+          "recolte": "juin"
+        }
+      }
+    },
+    {
+      "culture": "ciboule",
+      "variete": "Ishikura long white",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "oseille",
+      "variete": "commune",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "mai-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "mai-septembre"
+        }
+      }
+    },
+    {
+      "culture": "panais",
+      "variete": "demi-long de Guernesey",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "13",
+        "recolte": "150",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        }
+      }
+    },
+    {
+      "culture": "pastèque",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "120-150",
+        "repiquage": "28-35",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        }
+      }
+    },
+    {
+      "culture": "pâtisson",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8",
+        "recolte": "90-150",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-novembre"
+        }
+      }
+    },
+    {
+      "culture": "physalis",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "août-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "piment",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "poireau",
+      "variete": "Armor",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "9-12",
+        "recolte": "180-210",
+        "repiquage": "84-98",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars",
+          "plantation": null,
+          "recolte": "novembre-janvier"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars",
+          "plantation": null,
+          "recolte": "novembre-janvier"
+        }
+      }
+    },
+    {
+      "culture": "poireau",
+      "variete": "de Carentan",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "9-12",
+        "recolte": "180-210",
+        "repiquage": "84-98",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "septembre-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "septembre-décembre"
+        }
+      }
+    },
+    {
+      "culture": "poireau",
+      "variete": "Géant d'hiver",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "9-12",
+        "recolte": "180-210",
+        "repiquage": "84-98",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "novembre-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "novembre-décembre"
+        }
+      }
+    },
+    {
+      "culture": "petit pois",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-9",
+        "recolte": "90-120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "mai-juillet"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-juin",
+          "plantation": null,
+          "recolte": "mai-juillet"
+        }
+      }
+    },
+    {
+      "culture": "petit pois",
+      "variete": null,
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "6-9",
+        "recolte": "90-120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-novembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "pois gourmand",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-9",
+        "recolte": "90-120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "mai-juillet"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-juin",
+          "plantation": null,
+          "recolte": "mai-juillet"
+        }
+      }
+    },
+    {
+      "culture": "pois gourmand",
+      "variete": null,
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "6-9",
+        "recolte": "90-120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-novembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "poivron",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-10",
+        "recolte": "150-180",
+        "repiquage": "25-30",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "janvier-mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "potimarron",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-novembre"
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": "blanc Daïkon",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "3-7",
+        "recolte": "21-35",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-août",
+          "plantation": null,
+          "recolte": "août-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-août",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": "de 18 jours",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "3-7",
+        "recolte": "21-35",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": "Flamboyant 2",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "3-7",
+        "recolte": "21-35",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "octobre-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "octobre-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": "Flamboyant 2",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "3-7",
+        "recolte": "21-35",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": "National",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "3-7",
+        "recolte": "21-35",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": "noir gros rond d'hiver",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "3-7",
+        "recolte": "21-35",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juin-août",
+          "plantation": null,
+          "recolte": "octobre-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juin-août",
+          "plantation": null,
+          "recolte": "octobre-novembre"
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": "rond Raxe",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "3-7",
+        "recolte": "21-35",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "octobre-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "octobre-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": "rond Raxe",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "3-7",
+        "recolte": "21-35",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": "rose de Pâques",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "3-7",
+        "recolte": "21-35",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février",
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février",
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        }
+      }
+    },
+    {
+      "culture": "rhubarbe",
+      "variete": "Victoria",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10-25",
+        "recolte": "540",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "roquette",
+      "variete": "cultivée",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-10",
+        "recolte": "50",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        }
+      }
+    },
+    {
+      "culture": "rutabaga",
+      "variete": "Friese Gele",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6",
+        "recolte": "70-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "août-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "août-novembre"
+        }
+      }
+    },
+    {
+      "culture": "tomate",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-11",
+        "recolte": "150",
+        "repiquage": "35-49",
+        "plantation_recolte": "60",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "aneth",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        }
+      }
+    },
+    {
+      "culture": "basilic",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "cerfeuil",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-15",
+        "recolte": "28-56",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        }
+      }
+    },
+    {
+      "culture": "ciboule",
+      "variete": "de Chine",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "mars-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "mars-novembre"
+        }
+      }
+    },
+    {
+      "culture": "ciboule",
+      "variete": "de Chine",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-novembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-novembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "ciboulette",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10-15",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        }
+      }
+    },
+    {
+      "culture": "coriandre",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "coriandre",
+      "variete": null,
+      "itineraire": "période 2",
+      "durees": {
+        "levee": "15",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "menthe",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "14-21",
+        "recolte": "150",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "origan",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "persil",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "100",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-septembre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        }
+      }
+    },
+    {
+      "culture": "romarin",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "18-24",
+        "recolte": "730",
+        "repiquage": "60",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        }
+      }
+    },
+    {
+      "culture": "sarriette",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "14-21",
+        "recolte": "120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        }
+      }
+    },
+    {
+      "culture": "sauge",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-juillet",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "thym",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "18-24",
+        "recolte": "365",
+        "repiquage": "60",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        }
+      }
+    },
+    {
+      "culture": "consoude",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-août",
+          "plantation": null,
+          "recolte": "mai-juillet"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-août",
+          "plantation": null,
+          "recolte": "mai-juillet"
+        }
+      }
+    },
+    {
+      "culture": "grande ortie",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "jachère fleurie",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        }
+      }
+    },
+    {
+      "culture": "jachère fleurie",
+      "variete": null,
+      "itineraire": "période 2",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-octobre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-octobre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "lin",
+      "variete": "bleu",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        }
+      }
+    },
+    {
+      "culture": "mélange de fleurs abeilles",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        }
+      }
+    },
+    {
+      "culture": "mélange maraîchage plein champs",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "juin-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "juin-décembre"
+        }
+      }
+    },
+    {
+      "culture": "mélange maraîchage plein champs",
+      "variete": null,
+      "itineraire": "période 2",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "moutarde",
+      "variete": "blanche",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "juin-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "juin-décembre"
+        }
+      }
+    },
+    {
+      "culture": "moutarde",
+      "variete": "blanche",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "phacélie",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-août",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        }
+      }
+    },
+    {
+      "culture": "seigle",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-octobre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-octobre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        }
+      }
+    },
+    {
+      "culture": "tanaisie",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        }
+      }
+    },
+    {
+      "culture": "tanaisie",
+      "variete": null,
+      "itineraire": "période 2",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-octobre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-octobre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "trèfle",
+      "variete": "violet",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "juin-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "juin-décembre"
+        }
+      }
+    },
+    {
+      "culture": "trèfle",
+      "variete": "violet",
+      "itineraire": "période 2",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-octobre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-octobre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "vesce",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-décembre"
+        }
+      }
+    },
+    {
+      "culture": "vesce",
+      "variete": null,
+      "itineraire": "période 2",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "achillée",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "avril-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "avril-septembre"
+        }
+      }
+    },
+    {
+      "culture": "bleuet",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        }
+      }
+    },
+    {
+      "culture": "bleuet",
+      "variete": null,
+      "itineraire": "période 2",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-novembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-novembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "bourrache",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        }
+      }
+    },
+    {
+      "culture": "camomille",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-septembre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-septembre",
+          "plantation": null,
+          "recolte": "avril-novembre"
+        }
+      }
+    },
+    {
+      "culture": "capucine",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-12",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "mai-août"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "mai-août"
+        }
+      }
+    },
+    {
+      "culture": "chrysanthème",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        }
+      }
+    },
+    {
+      "culture": "coquelicot",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "juin-août"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "juin-août"
+        }
+      }
+    },
+    {
+      "culture": "cosmos",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "delphinium",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        }
+      }
+    },
+    {
+      "culture": "ipomée",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "lavande",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "janvier-février",
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "juin-juillet"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "janvier-février",
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "juin-juillet"
+        }
+      }
+    },
+    {
+      "culture": "nigelle",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "mai-juillet"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "mai-juillet"
+        }
+      }
+    },
+    {
+      "culture": "œillet d'Inde",
+      "variete": "tagète",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "pavot",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "avril-octobre"
+        }
+      }
+    },
+    {
+      "culture": "pavot",
+      "variete": null,
+      "itineraire": "période 2",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-décembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-décembre",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "pensée",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        }
+      }
+    },
+    {
+      "culture": "pois de senteur",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "rudbeckia",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "souci",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "9-13",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        }
+      }
+    },
+    {
+      "culture": "tournesol",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "zinnia",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-juillet",
+          "plantation": null,
+          "recolte": "juin-septembre"
+        }
+      }
+    }
+  ]
+}
