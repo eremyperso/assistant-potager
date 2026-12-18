@@ -193,17 +193,19 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
   }
 
   return (
-    <article aria-label={`Fiche : ${t.titre}${sel.variete ? ` ${sel.variete}` : ''}`} className="relative p-4 pb-6 text-txt">
+    <article aria-label={`Fiche : ${t.titre}${sel.variete ? ` ${sel.variete}` : ''}`} className="relative px-4 pb-6 pt-0 text-txt">
       {onFermer && (
-        <button
-          type="button" onClick={onFermer} aria-label="Fermer la fiche"
-          className={`absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-card-alt text-txt2 ${FOCUS}`}
-        >
-          <X size={16} aria-hidden="true" />
-        </button>
+        <div className="sticky top-0 z-30 h-0">
+          <button
+            type="button" onClick={onFermer} aria-label="Fermer la fiche"
+            className={`absolute -right-1 top-3 grid h-9 w-9 place-items-center rounded-full bg-card-alt text-txt2 ${FOCUS}`}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
       )}
       {/* En-tête, l'étiquette de la culture : vignette ronde de 64 px cerclée de vert, nom en Lora 30 px, variété et quantité en puces */}
-      <div className="flex items-center gap-3.5 border-b-2 border-brand pb-3.5 pr-11">
+      <div className="sticky top-0 z-20 -mx-4 flex items-center gap-3.5 border-b-2 border-brand bg-card px-4 pb-3.5 pr-11 pt-4 shadow-[0_6px_8px_-8px_rgba(22,33,12,.28)]">
         <span aria-hidden="true" className="mx-[5px] grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--brand-deep)_10%,var(--brand-soft))] text-[36px] shadow-[0_0_0_3px_var(--card),0_0_0_4.5px_var(--brand),var(--shadow)]">{t.emoji}</span>
         <div className="min-w-0 flex-1">
           <h2 ref={titre} tabIndex={-1} className="font-serif text-[30px] font-bold leading-[1.05] tracking-[-0.015em] [text-wrap:balance] focus:outline-none">{t.titre}</h2>

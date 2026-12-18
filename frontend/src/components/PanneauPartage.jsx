@@ -28,12 +28,14 @@ export default function PanneauPartage({ occupant, bureau, titre = 'Panneau', on
   if (!forme) return null
 
   const fermer = !gaston && (
-    <button
-      type="button" onClick={onFermer} aria-label="Fermer"
-      className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-card-alt text-txt2"
-    >
-      <X size={16} aria-hidden="true" />
-    </button>
+    <div className="sticky top-0 z-30 h-0">
+      <button
+        type="button" onClick={onFermer} aria-label="Fermer"
+        className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-card-alt text-txt2"
+      >
+        <X size={16} aria-hidden="true" />
+      </button>
+    </div>
   )
 
   if (forme === 'lateral') {

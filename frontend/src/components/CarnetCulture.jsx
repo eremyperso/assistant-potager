@@ -92,11 +92,12 @@ function Mois({ g, etapes, onOuvrir }) {
   const [ouvert, setOuvert] = useState(false)
   return (
     <section className="mt-2 overflow-hidden rounded-[14px] border border-border bg-card">
+      {/* Une seule ligne, hauteur fixe : le résumé s'abrège (nom complet au survol) */}
       <button type="button" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)}
-        className={`flex min-h-[46px] w-full items-center gap-2 px-3 py-2 text-left ${ouvert ? 'bg-card-alt' : 'hover:bg-card-alt'} ${FOCUS}`}>
-        <span className="font-serif text-[15px] font-semibold capitalize">{g.nom}</span>
-        {(etapes || []).map((cle) => <PuceEtape key={cle} etape={cle} />)}
-        <span className="flex-1 text-right text-[12px] text-txt2">{g.resume}</span>
+        className={`flex h-[46px] w-full items-center gap-2 px-3 text-left ${ouvert ? 'bg-card-alt' : 'hover:bg-card-alt'} ${FOCUS}`}>
+        <span className="shrink-0 font-serif text-[15px] font-semibold capitalize">{g.nom}</span>
+        {(etapes || []).map((cle) => <PuceEtape key={cle} etape={cle} petite className="shrink-0" />)}
+        <span title={g.resume} className="min-w-0 flex-1 truncate text-right text-[12px] text-txt2">{g.resume}</span>
         <ChevronDown size={16} aria-hidden="true" className={`shrink-0 text-txt2 transition-transform ${ouvert ? 'rotate-180' : ''}`} />
       </button>
       {ouvert && (
