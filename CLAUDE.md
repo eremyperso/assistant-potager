@@ -23,67 +23,45 @@ Toujours répondre en français, quelle que soit la langue utilisée dans les me
 
 ## Carnet de travail (NON NÉGOCIABLE, toute session)
 
-Le suivi vit dans **`docs/CARNET_DE_TRAVAIL.md`**, par US : étapes avant la suite de l'implémentation, points et
-actions ouverts, vérifications en cours, arbitrages attendus, pense-bêtes.
+Deux fichiers, deux usages :
 
-1. **Le lire** à la reprise d'un chantier, et dès que le porteur demande où l'on en est, quoi faire ensuite ou ce qui
-   reste : répondre d'après lui, vérifié contre le dépôt.
-2. **Le mettre à jour de sa propre initiative**, sans attendre qu'on le demande, à chaque avancée : étape franchie,
-   mesure faite (chiffres, volume), verdict de relecture, défaut ou piste découverts, décision du porteur, commit.
+- **`docs/CARNET_DE_TRAVAIL.md`** = **L'ESSENTIEL** seul, 60 lignes au plus, pour le porteur. **C'est le seul fichier
+  lu systématiquement.**
+- **`docs/CARNET_AGENT.md`** = détail par US (ma mémoire de travail). **Jamais lu en entier** : `grep -n "^## \|^### "`
+  puis lecture de la seule section de l'US en cours.
+- **`docs/CARNET_HISTORIQUE.md`** = archives. Recherche ciblée uniquement, jamais lu en entier.
+
+1. **Lire** L'ESSENTIEL à la reprise d'un chantier, et dès que le porteur demande où l'on en est, quoi faire ensuite ou
+   ce qui reste : répondre d'après lui, vérifié contre le dépôt. Ouvrir `CARNET_AGENT.md` seulement pour l'US travaillée.
+2. **Mettre à jour de sa propre initiative**, sans attendre qu'on le demande, à chaque avancée : étape franchie,
+   décision du porteur, défaut ou piste découverts, commit.
 3. Chaque élément nouveau est classé : **à traiter maintenant** (sous son US), **à décider ou vérifier** (`[?]`),
    **plus tard** (proposer une US, sinon un pense-bête 💡). Ne rien laisser seulement dans la conversation.
 4. **Terminer toute synthèse d'étape** par ce qu'il reste à faire avant de passer à la suite.
-5. Rester court : une ligne par point, le détail dans les documents liés. Marquer ce qui n'est pas vérifié.
-6. **Mise en page en deux parties (porteur d'abord)** :
-   - En tête, **« L'ESSENTIEL »** : 60 lignes au plus, lisible sans rien ouvrir d'autre. Un tableau « Où on en est »
-     (sujet, état, prochain pas), puis 🔴 bloquants, 🟠 à décider par le porteur, 🟡 à vérifier à l'écran ou sur
-     Telegram, ⚪ plus tard, et l'état du dépôt (non poussé, non commité).
-   - En dessous, **« VUE AGENT IA »** : le détail par US, classé, pour la reprise de contexte.
-   - À **chaque mise à jour du carnet**, mettre à jour L'ESSENTIEL dans la même foulée : un point résolu en sort, un
-     point nouveau y entre dans sa catégorie. Une ligne par point, en français courant (pas de numéros d'échanges ni de
-     chemins de fichiers : ils restent dans la vue agent). Ne jamais écrire dans L'ESSENTIEL ce qui n'est pas vérifié
-     comme un fait : le marquer « à vérifier ».
-   - L'ESSENTIEL n'est jamais archivé ; seule la vue agent l'est.
-7. Archivage automatique du carnet de travail
+5. **Ce qui entre dans `CARNET_AGENT.md`** : seulement ce qui n'est ni dans git, ni dans `PATCH_NOTES.md`, ni dans le
+   code, ni dans la mémoire : un arbitrage en attente, un piège, la prochaine étape. **15 lignes au plus par US.**
+   Les journaux de mesures, listes de résultats et chronologies vont dans le dossier de l'US ou de l'épic ; le carnet
+   n'en garde que le lien. Marquer ce qui n'est pas vérifié.
+6. **L'ESSENTIEL** (en tête de `CARNET_DE_TRAVAIL.md`) : un tableau « Où on en est » (sujet, état, prochain pas), puis
+   🔴 bloquants, 🟠 à décider par le porteur, 🟡 à vérifier à l'écran ou sur Telegram, ⚪ plus tard, et l'état du dépôt
+   (non poussé, non commité). À **chaque mise à jour du carnet**, le mettre à jour dans la même foulée : un point résolu
+   en sort, un point nouveau y entre. Une ligne par point, en français courant (pas de numéros d'échanges ni de chemins
+   de fichiers). Ne jamais y écrire comme un fait ce qui n'est pas vérifié : « à vérifier ». Jamais archivé.
+7. **Archivage (automatique, sans attendre que tout soit clos)**. Se vérifie à chaque mise à jour et à chaque reprise.
+   - **Clôture d'une US** (livrée, vérifiée) : sa section de `CARNET_AGENT.md` est archivée **tout de suite**.
+   - **Section sans mise à jour depuis plus de 7 jours** (date la plus récente qu'elle mentionne) : archivée, même si
+     des points restent ouverts. Avant : chaque point encore ouvert est **remonté dans L'ESSENTIEL** (🟠 🟡 ⚪) ou dans
+     « Pense-bêtes » ; ce qui n'a plus d'intérêt est abandonné et dit comme tel dans l'archive.
+   - **Procédure** : copier la section telle quelle dans `docs/CARNET_HISTORIQUE.md` (date d'archivage + identifiant
+     `us-NNN`), puis la remplacer dans `CARNET_AGENT.md` par une ligne :
+     `US-012 | Clôturée le 08/12/2026 | résumé du résultat | [détail](CARNET_HISTORIQUE.md#us-012)`.
+     Ne supprimer l'original qu'après avoir vérifié la copie ; pas de doublon.
+   - Date absente ou statut ambigu : ne pas archiver, signaler `[?]`.
+   - Une section archivée qui reprend du travail devient une nouvelle entrée active, avec lien vers l'historique.
+   - Un 💡 encore valable est déplacé dans « Pense-bêtes » avant archivage.
 
-Le suivi actif est conservé dans **`docs/CARNET_DE_TRAVAIL.md`** et les archives dans **`docs/CARNET_HISTORIQUE.md`**.
-
-**Conditions d'archivage**
-
-Une section du carnet de travail est automatiquement archivée lorsque les deux conditions suivantes sont réunies :
-
-- **Ancienneté :** la date de référence de la section, c'est-à-dire la date la plus récente qui y est mentionnée (sous-sections comprises), remonte à strictement plus de 7 jours.
-- **Clôture complète :** toutes les sous-actions, questions, vérifications et décisions associées sont traitées et clôturées. Aucun élément ouvert (`[ ]`, `[~]`, `[?]`) ne doit subsister. Un reste à faire écrit en texte libre, sans case à cocher, compte comme un élément ouvert. Un 💡 encore valable est déplacé dans « Pense-bêtes » avant archivage.
-
-**Traitement automatique**
-
-Dès que ces conditions sont réunies :
-
-    1. Copier l'intégralité de la section dans `docs/CARNET_HISTORIQUE.md`, sans perte ni modification des informations.
-    2. Conserver les références de l'US, les dates, décisions, résultats et éventuels liens documentaires.
-    3. Ajouter la date d'archivage et un identifiant unique permettant de retrouver la section.
-    4. Remplacer la section d'origine dans `docs/CARNET_DE_TRAVAIL.md` par **une seule ligne de synthèse**, indiquant :
-      - La référence de l'US.
-      - La date de clôture.
-      - Un résumé du résultat obtenu.
-      - Un lien direct vers la section correspondante du carnet historique.
-
-**Exemple de ligne conservée**
-
-`US-012 | Clôturée le 08/12/2026 | Implémentation et vérifications terminées | [détail](CARNET_HISTORIQUE.md#us-012)`
-
-**Règles de sécurité**
-
-- Ne jamais archiver une section contenant des actions, questions ou arbitrages non résolus.
-- Ne supprimer les détails du carnet actif qu'après confirmation de leur recopie complète dans l'historique.
-- Ne jamais créer de doublon lors des archivages successifs.
-- Conserver les archives de manière permanente, sans suppression automatique.
-- Ne jamais lire `docs/CARNET_HISTORIQUE.md` en entier : recherche ciblée uniquement.
-- Vérifier les conditions d'archivage à chaque mise à jour du carnet et à chaque reprise de chantier.
-- Une section archivée nécessitant de nouveaux travaux doit donner lieu à une nouvelle entrée active, avec un lien vers son historique.
-- En cas de date absente ou de statut ambigu, ne pas archiver et signaler le point à vérifier (`[?]`).
-
-**Principe :** le carnet de travail présente l'état actuel et les prochaines actions, tandis que le carnet historique conserve la traçabilité exhaustive des travaux terminés.
+**Principe :** l'ESSENTIEL dit où l'on en est ; `CARNET_AGENT.md` ne garde que ce qu'il faut pour reprendre ; tout le
+reste vit dans git, PATCH_NOTES, les dossiers d'US et l'historique.
 
 ## Règles d'exécution des agents (NON NÉGOCIABLES)
 

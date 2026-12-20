@@ -5,6 +5,8 @@
 > ni sur la base de dev. Les points à vérifier sont marqués **[à vérifier]**.
 > Déclencheur : une fin de culture de pâtisson notée le 13/12 a fait disparaître la culture de tous
 > les écrans, sauf le Journal (annexe A).
+> **Maquettes Claude Design de l'ÉPIC 22** (vue Saison, carte bilan et carnet, etc.) :
+> <https://claude.ai/artifact/FEdKe9v7XeZTVyy5QHLWWL#artboard-fa22f18b7f45>
 
 ---
 

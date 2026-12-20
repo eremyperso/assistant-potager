@@ -204,7 +204,7 @@ des appels suivants, pour toutes les étapes.
 - Les fichiers générés doivent respecter les chemins réels du projet
 - En cas d'ambiguïté sur un critère d'acceptance, demander à l'utilisateur avant de coder
 - Après chaque étape, confirmer explicitement : "Étape X terminée — résultat : [résumé]"
-- Chaque avancée (étape franchie, verdict QA, défaut trouvé) met à jour `docs/CARNET_DE_TRAVAIL.md` (règle CLAUDE.md)
+- Chaque avancée (étape franchie, verdict QA, défaut trouvé) met à jour `docs/CARNET_AGENT.md` et L'ESSENTIEL de `docs/CARNET_DE_TRAVAIL.md` (règle CLAUDE.md)
 - Aucun appel payant au modèle (mesure, juge, compagnon réel) sans accord écrit du porteur
 
 Résultat attendu :

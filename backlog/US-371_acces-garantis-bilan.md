@@ -19,6 +19,7 @@ Lot 2 de l'ÉPIC 22. Audit § 5.6 (« Les accès garantis au bilan »), principe
 - [ ] CA5 : **Plan, détail de parcelle** : « Cette saison sur cette parcelle › » vers la vue Saison filtrée sur la parcelle
 - [ ] CA6 : **Après une fin de culture**, la confirmation propose « Voir le bilan » : dans la PWA (Noter, Gaston) par un bouton, au bot par un bouton qui ouvre la PWA sur la carte
 - [ ] CA7 : Corpus `doc_app` : les fiches qui décrivent le Tableau de bord et la fin de culture mentionnent ces accès ; test US-099 vert
+- [ ] CA7bis *(reporté d'US-368 le 20/12)* : Quand la vue Saison arrive filtrée sur une parcelle (CA5), une pastille « Parcelle : … » retirable le dit, et la retirer rend la saison entière
 - [ ] CA type : Le rendu correspond visuellement à la **maquette Claude Design de l'ÉPIC 22** (accès) à 375px/768px/desktop
 
 **Notes fonctionnelles :**
