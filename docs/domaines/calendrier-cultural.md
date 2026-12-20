@@ -511,6 +511,12 @@ servie à côté, inchangée (CA10).
 `terminee_le`) et son `carnet`. Attribution : lien US-364 d'abord, sinon les tuiles de
 `lire_tuiles` découpées aux fins de culture ; même horizon de 365 jours par défaut.
 
+**Routes du bilan** (US-367, `app/api/main.py`, adaptateurs sans logique ; filtres et résumés dans
+`bilan_saison.resume_des_saisons` / `lire_saison`) : `GET /saisons` (années avec gestes : kg, cultures par statut),
+`GET /saisons/{annee}` (synthèse + cultures ; filtres `statut`, `parcelle_id`, `famille`, `culture` ; synthèse non
+filtrée), `GET /saisons/{annee}/cultures/{id}` (404 si inconnue ou d'une autre saison). Toutes : `date_ref`,
+`potager_id` (potager d'un autre jardinier → 404, pas 403). Année sans geste : synthèse vide, 200.
+
 **Bilan de saison** (US-366, `app/services/bilan_saison.py`, seul endroit où il est calculé,
 lecture seule) : `lire_bilan` lit TOUTE l'histoire du potager (`lire_tuiles(…, toute_histoire=True)`,
 `culture_de_saison.lire_saisons(…, toute_histoire=True)` ; par défaut, plancher et horizon

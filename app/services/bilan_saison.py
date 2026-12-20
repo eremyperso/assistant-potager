@@ -316,6 +316,22 @@ class _Contexte:
     par_semis: set[int]
 
 
+def _plantes_ailleurs(cle: svc_saison.Cle, ctx: "_Contexte") -> list[dict]:
+    """[US-369 / CA3] Où le même lot a été planté ailleurs : parcelle et nombre de pieds, quand ils sont notés."""
+    lecture = ctx.lecture
+    resultat = []
+    for autre in sorted(c for c in lecture.saisons if c[0] == cle[0] and c[1] != cle[1]):
+        pieds = sum(
+            float(e.quantite or 0) for i, e in lecture.evenements.items()
+            if autre in lecture.appartenance.get(i, ()) and e.type_action == svc_recalage.ACTION_PLANTATION
+            and e.parcelle_id == autre[1]
+        )
+        parcelle = ctx.parcelles.get(autre[1])
+        resultat.append({"parcelle_id": autre[1], "parcelle": parcelle.nom if parcelle is not None else None,
+                         "pieds": int(pieds) if pieds else None})
+    return resultat
+
+
 def _culture(cle: svc_saison.Cle, saison: svc_saison._Saison, ctx: _Contexte) -> CultureDeSaison:
     lecture, jour = ctx.lecture, ctx.jour
     tuile, serie = saison.tuile, saison.serie
@@ -446,6 +462,7 @@ def _culture(cle: svc_saison.Cle, saison: svc_saison._Saison, ctx: _Contexte) ->
                 "perdus": lot.get("nb_pertes_godet"),
                 "plantes_ici": ici,
                 "plantes_ailleurs": max(0, int(lot.get("nb_plantes") or 0) - ici),
+                "ailleurs": _plantes_ailleurs(cle, ctx),
             }
     elif serie.plantation is not None:
         origine = {"type": ORIGINE_PLANT_ACHETE, "date_plantation": _iso(serie.plantation.jour),
@@ -714,3 +731,50 @@ def culture_de_saison(
         for e in culture._gestes
     ]
     return resultat
+
+
+# ── Lectures des routes (US-367) ─────────────────────────────────────────────
+def resume_des_saisons(db: Session, ctx: TenantContext, date_ref: Optional[_date] = None) -> list[dict]:
+    """[US-367 / CA1] Chaque année qui a des gestes, avec son résumé (kg, cultures par statut)."""
+    annees = saisons_disponibles(db, ctx, date_ref)
+    bilan = lire_bilan(db, ctx, date_ref)
+    resumes = []
+    for annee in annees:
+        synthese = bilan.synthese(annee)
+        resumes.append({
+            "saison": annee,
+            "nb_cultures": synthese["nb_cultures"],
+            "par_statut": synthese["par_statut"],
+            "kg_recoltes": synthese["kg_recoltes"],
+        })
+    return resumes
+
+
+def _meme(a: Optional[str], b: Optional[str]) -> bool:
+    return normaliser_culture(a or "") == normaliser_culture(b or "")
+
+
+def lire_saison(
+    db: Session, ctx: TenantContext, annee: int, date_ref: Optional[_date] = None,
+    statut: Optional[str] = None, parcelle_id: Optional[int] = None,
+    famille: Optional[str] = None, culture: Optional[str] = None,
+) -> dict:
+    """[US-367 / CA2] La synthèse d'une saison et ses cultures, filtrables.
+
+    La synthèse porte sur toute la saison ; seules les cultures listées sont filtrées.
+    Lève ValueError pour un statut inconnu."""
+    if statut is not None and statut not in STATUTS:
+        raise ValueError(f"statut inconnu : {statut!r}")
+    bilan = lire_bilan(db, ctx, date_ref)
+    cultures = []
+    for c in bilan.cultures_de(annee):
+        if statut is not None and c.statut_en(annee, bilan.jour) != statut:
+            continue
+        if parcelle_id is not None and c.parcelle_id != parcelle_id:
+            continue
+        if famille is not None and not _meme(c.famille, famille):
+            continue
+        if culture is not None and not _meme(c.cle_culture, culture):
+            continue
+        cultures.append(c.en_dict(annee, bilan.jour))
+    return {"synthese": bilan.synthese(annee), "cultures": cultures}

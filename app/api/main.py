@@ -78,7 +78,7 @@ import os
 import re
 from datetime import date
 from ipaddress import ip_address
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 from urllib.parse import urlencode
 from fastapi import FastAPI, HTTPException, Query, Depends, Request, UploadFile, File, Form
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -116,6 +116,7 @@ from database.models import User, Potager
 from app.services.context import default_context, TenantContext, DEFAULT_POTAGER_ID
 from app.services.compagnon.actions_menees import CANAL_PWA, canal_courant  # [US-261]
 from app.services import auth as svc_auth
+from app.services import bilan_saison as svc_bilan_saison  # [US-367]
 from app.services import email as svc_email
 from app.services import previsions_meteo as svc_previsions_meteo  # [US-182]
 from app.services import liaison_telegram as svc_liaison_telegram
@@ -1648,6 +1649,75 @@ def get_vue_cultures(
             db, use_ctx, date_cible or date.today(),
         )
         return svc_vue_cultures.vue_cultures_en_dict(vue)
+    finally:
+        db.close()
+
+
+def _ctx_saisons(db, ctx: TenantContext, potager_id: Optional[int]) -> TenantContext:
+    """[US-367 / CA4] Comme les autres lectures, mais un potager d'un autre jardinier répond 404."""
+    try:
+        return ctx_pour_potager_consulte(db, ctx, potager_id)
+    except HTTPException:
+        raise HTTPException(status_code=404, detail="Potager introuvable")
+
+
+@app.get("/saisons")
+def get_saisons(
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-367 / CA1] Les années qui ont des gestes, chacune avec son résumé
+    (kg, cultures par statut) : sélecteur d'année et comparaison."""
+    db = SessionLocal()
+    try:
+        use_ctx = _ctx_saisons(db, ctx, potager_id)
+        return {"saisons": svc_bilan_saison.resume_des_saisons(db, use_ctx, date_ref)}
+    finally:
+        db.close()
+
+
+@app.get("/saisons/{annee}")
+def get_saison(
+    annee: int,
+    statut: Optional[Literal["en_cours", "a_clore", "terminee", "vivace"]] = Query(default=None),
+    parcelle_id: int = Query(default=None),
+    famille: str = Query(default=None),
+    culture: str = Query(default=None),
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-367 / CA2, CA5] Synthèse et cultures de saison d'une année, filtrables ;
+    une année sans geste rend une synthèse vide, pas une erreur."""
+    db = SessionLocal()
+    try:
+        use_ctx = _ctx_saisons(db, ctx, potager_id)
+        return svc_bilan_saison.lire_saison(
+            db, use_ctx, annee, date_ref, statut=statut, parcelle_id=parcelle_id,
+            famille=famille, culture=culture,
+        )
+    finally:
+        db.close()
+
+
+@app.get("/saisons/{annee}/cultures/{culture_id}")
+def get_culture_de_saison(
+    annee: int,
+    culture_id: str,
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-367 / CA3, CA5] Une culture de saison : chiffres, étapes, gestes, lot
+    et manière dont chaque geste a été rattaché. 404 si inconnue ou d'une autre saison."""
+    db = SessionLocal()
+    try:
+        use_ctx = _ctx_saisons(db, ctx, potager_id)
+        try:
+            return svc_bilan_saison.culture_de_saison(db, use_ctx, culture_id, date_ref, saison=annee)
+        except LookupError:
+            raise HTTPException(status_code=404, detail="Culture de saison introuvable")
     finally:
         db.close()
 
