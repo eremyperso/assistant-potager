@@ -255,8 +255,9 @@ test('[CA5] « Saison 2026 : du 1er janvier au 23 novembre » ; une saison close
 })
 
 test('[CA5] aucune route nouvelle : la comparaison lit GET /stats/rendement, une lecture par année', () => {
-  const src = source('../views/Stocks.jsx')
-  assert.match(src, /anneesAChercher\(annee\)\.map\(\(a\) => api\.rendement\(a, dateRef, potagerId\)/)
+  // [US-368] La comparaison est ouverte depuis le cadre des kilos de la vue Saison (US-370 la refera sur /saisons).
+  const src = source('../views/Saison.jsx')
+  assert.match(src, /anneesAChercher\(anneeEnCours\)\.map\(\(a\) => api\.rendement\(a, dateRef, potagerId\)/)
   assert.match(src, /cle: 'recoltes'/)
   assert.match(source('./stocksSocle.js'), /Tableau de bord › Statistiques/)
   assert.match(source('../components/RecoltesParSaison.jsx'), /MENTION_STATISTIQUES/)
@@ -280,18 +281,14 @@ test('[CA6] le mot : des godets attendent depuis plus de 3 semaines et un rang e
   assert.equal(motDesStocks({ lots: [lots[1]], plan: avecRang, aujourdhui: '2026-11-23' }), null)
 })
 
-test('[CA4] la tuile des kg est un bouton orangé « Comparer les saisons › » ; Filtrer porte famille et ordre alphabétique', () => {
-  const src = source('../views/Stocks.jsx')
-  assert.match(src, /Comparer les saisons ›/)
-  assert.match(src, /<TuileKg /)
-  assert.match(src, /font-serif text-\[20px\]/)
-  assert.match(src, /Famille botanique/)
-  assert.match(src, /Ordre alphabétique/)
-  assert.match(src, /groupesParParcelle/)
+test('[CA4, US-368 / CA3] le cadre des kilos de la vue Saison est un bouton « Comparer les saisons » qui ouvre le panneau partagé', () => {
+  // [US-368] Les quatre chiffres de Stocks sont remplacés par un seul cadre des kilos (maquette « Saison - Bilan EPIC 22 »).
+  const src = source('../views/Saison.jsx')
+  assert.match(src, /<CadreDesKilos /)
+  assert.match(src, /Comparer les saisons/)
+  assert.match(src, /font-serif text-\[22px\]/)
+  assert.match(src, /cle: 'recoltes'/)
   assert.doesNotMatch(src, /godets à replanter/)
-  assert.match(src, /ouvrirCulture\(l\.selection\)/)
-  assert.match(src, /exporterCsv/)
-  assert.match(src, /exporterJson/)
 })
 
 // ── Journal ────────────────────────────────────────────────────────────────────────────────────
@@ -371,6 +368,6 @@ test('[CA7] l’API du Journal rend le texte des notes et le rang (lecture seule
 
 test('[CA9] les trois vues suivent la date de la règle des temps', () => {
   assert.match(source('../views/Dashboard.jsx'), /api\.plan\(dateRef, potagerId\)/)
-  assert.match(source('../views/Stocks.jsx'), /api\.statsVarietes\(dateRef, potagerId\)/)
+  assert.match(source('../views/Saison.jsx'), /api\.saison\(annee, dateRef, potagerId\)/)
   assert.match(source('../views/Journal.jsx'), /params\.date_ref = dateRef/)
 })

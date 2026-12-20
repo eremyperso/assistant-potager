@@ -307,9 +307,9 @@ L'icône apparaît sur votre écran d'accueil. Vous pouvez maintenant l'ouvrir d
 Le tableau de bord est conçu **pour le pouce** sur téléphone, et s'étale en largeur sur grand écran.
 
 - **L'anatomie d'une page** : toutes les pages se lisent de la même façon, de haut en bas. Un **en-tête** (le nom de la page et son sous-titre), le **Mot de Gaston** (une ou deux phrases sur ce que Gaston sait de CET écran, avec une à trois actions ; la croix le masque pour la session), puis la **barre d'outils** — la date, la recherche, **Filtrer** (réduit à son icône sur un écran étroit) et le menu **⋯** —, et enfin le contenu. Les trois premières bandes restent en place ; seul le contenu défile. Le Tableau de bord n'a pas de barre d'outils.
-- **Les écrans de consultation** : Tableau de bord (vue d'ensemble et statistiques), Plan, Cultures (Au potager et Catalogue), Pépinière (Parcours, Semer et Lots), Stocks (avec les Récoltes par saison) et Journal. En bandeau haut sur ordinateur. Sur téléphone, la barre d'onglets basse porte **Accueil**, **Plan**, **Pépinière** et **Plus**, qui ouvre Cultures, Stocks et Journal.
+- **Les écrans de consultation** : Tableau de bord (vue d'ensemble et statistiques), Plan, Cultures (Au potager et Catalogue), Pépinière (Parcours, Semer et Lots), Saison (la saison d'un coup d'œil, avec la comparaison des saisons) et Journal. En bandeau haut sur ordinateur. Sur téléphone, la barre d'onglets basse porte **Accueil**, **Plan**, **Pépinière** et **Plus**, qui ouvre Cultures, Saison et Journal.
 - **Noter, seule porte vers Gaston** : un seul bouton rond, **Noter**, ouvre Gaston, déjà renseigné (section 17.6 quater). Tout passe par lui, ou par l'action d'un Mot de Gaston.
-- **Le menu ⋯ de la barre d'outils** : **Exporter en CSV** et **Exporter en JSON** (sur les écrans qui exportent : Stocks, Journal), puis **Aide de la vue**, qui ouvre l'aide de l'écran où vous êtes. Les exports ne sont plus en ligne dans la page : ils reprennent exactement ce qui est à l'écran, filtres appliqués.
+- **Le menu ⋯ de la barre d'outils** : **Exporter en CSV** et **Exporter en JSON** (sur l'écran qui exporte : Journal), puis **Aide de la vue**, qui ouvre l'aide de l'écran où vous êtes. Les exports ne sont plus en ligne dans la page : ils reprennent exactement ce qui est à l'écran, filtres appliqués.
 - **Le plan vu du dessus** : la Vue plan dessine chaque parcelle à sa place, à l'échelle, et chaque rang en segments colorés selon l'étape de la culture (hachuré : prévu ; pastille orange : à confirmer). Toucher une culture ouvre sa **fiche commune** — la même depuis le Plan, Cultures, les Stocks, le Journal et le Tableau de bord — et un bouton « Noter » ; une parcelle sans position est listée « à placer ». Toucher le nom d'une parcelle ouvre son détail dans le Plan — en place, caractéristiques (modifiables), rotation, entretien — et la bascule « Plan | Liste » montre les mêmes parcelles en liste : l'ancien onglet « Parcelles » n'existe plus.
 - **Un écran annoncé mais pas encore disponible** : Rotation. Il reste visible, grisé, plutôt qu'un lien mort — en attendant, `/rotation` répond depuis Telegram.
 - **La règle des temps**, ouverte par le bouton date « Aujourd'hui » de la barre d'outils, pour remonter dans le temps (section 4.4).
@@ -323,7 +323,7 @@ C'est la fonction la plus puissante du tableau de bord, et la plus facile à man
 Dans la barre d'outils, un bouton affiche **« Aujourd'hui »**. Touchez-le : la **règle des temps** s'ouvre sous la barre, et vous choisissez n'importe quelle date passée. Les écrans se recalculent alors comme si vous étiez ce jour-là.
 
 - Le bouton **change de couleur (ambre)** pour vous rappeler en permanence que vous n'êtes plus « en direct ».
-- La date **vous suit d'un écran à l'autre** : réglée sur le Plan, elle reste active sur Stocks et Pépinière.
+- La date **vous suit d'un écran à l'autre** : réglée sur le Plan, elle reste active sur Saison et Pépinière.
 - Elle **survit à un rechargement** de page.
 - Les dates futures ne sont pas sélectionnables.
 - Pour revenir au présent, rouvrez la règle des temps et touchez **« Aujourd'hui »**.
@@ -356,7 +356,7 @@ Chaque écran a sa section ici, et son **Aide de la vue** (menu ⋯) l'ouvre. To
 
 **Pépinière.** Trois onglets : **Parcours** (la carte du parcours de vos lots : semis, godets, endurcissement, mise en terre), **Semer** (le bon moment pour semer : une tuile par culture dont la fenêtre est ouverte ; son bouton **Semer** ouvre Gaston avec « Semer l'oignon blanc de Paris en pépinière froide » prêt à envoyer) et **Lots** (le registre des lots : En cours, À régler, Terminés). Toucher un lot ouvre sa fiche, avec son bouton **Noter**.
 
-**Stocks.** Les stocks par variété, avec les **Récoltes par saison**. Le menu ⋯ exporte en CSV ou en JSON ce qui est à l'écran.
+**Saison.** « Ma saison » remplace l'ancien écran Stocks. Un cadre donne les **kilos récoltés** dans l'année (les pièces et les bottes sont comptées à part, jamais converties en kg) et mène à la comparaison des saisons (« Récoltes par saison »). Dessous, les cultures sont rangées par statut : **À clore** (sans fin notée, en tête quand il y en a), **En cours**, **Vivaces** et **Terminées** ; sur une saison passée, une culture non finie au 31 décembre est dans « Continuent en… ». On groupe par culture, par parcelle ou par famille botanique, et on choisit l'année en haut. **Toucher une carte** ouvre le bilan de la culture : ses étapes datées, l'entonnoir de pépinière (graines, godets, plantés, perdus) quand elle vient d'un lot, ce qu'elle a donné (kilos, pièces et bottes à part, rendement quand il est connu) et ce qui manque à son histoire. Le carnet de la culture suit dans la même carte, mois par mois.
 
 **Journal.** Tous vos gestes et notes, filtrables par type, culture et date. Il a son propre filtre de date. Le menu ⋯ exporte exactement ce qui est affiché.
 
@@ -1185,7 +1185,7 @@ Tout y est recalculé à la demande depuis les gestes enregistrés : aucune vale
 
 Les **10 derniers événements** enregistrés, du plus récent au plus ancien. Pratique pour vérifier ce que vous venez de saisir.
 
-Pour aller plus loin — filtrer par type de geste, par culture ou par date, remonter page par page, exporter en tableur — passez par l'écran **Journal** du tableau de bord. L'export se trouve dans le menu **⋯** de la barre d'outils (Exporter en CSV, Exporter en JSON) ; il reprend exactement ce qui est à l'écran, filtres appliqués : ce qui est exporté est donc ce qui a été relu. Les Stocks s'exportent au même endroit.
+Pour aller plus loin — filtrer par type de geste, par culture ou par date, remonter page par page, exporter en tableur — passez par l'écran **Journal** du tableau de bord. L'export se trouve dans le menu **⋯** de la barre d'outils (Exporter en CSV, Exporter en JSON) ; il reprend exactement ce qui est à l'écran, filtres appliqués : ce qui est exporté est donc ce qui a été relu.
 
 ## 15.4 Poser une question libre
 

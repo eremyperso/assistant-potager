@@ -233,11 +233,12 @@ test('[CA13, CA2] la fiche reçoit ce que l’écran a déjà chargé — aucune
   assert.doesNotMatch(plan, /api\.calendriersPlan|api\.confiancesPlan/)
 })
 
-test('[CA1] depuis Stocks, chaque ligne ouvre la fiche commune de sa culture (et, de là, la fiche calendrier)', () => {
-  // [US-354 / CA4] La ligne du socle remplace la puce : c'est la ligne entière qui ouvre la fiche.
+test('[CA1] depuis la vue Saison, chaque carte ouvre la fiche commune de sa culture (et, de là, la fiche calendrier)', () => {
+  // [US-369 / CA6] La carte de la vue Saison ouvre la carte bilan ; sa « Fiche de la culture » ouvre la fiche commune.
   // [US-355 / CA1] La fiche calendrier s'atteint par l'onglet Référence de la fiche commune.
-  const stocks = source('../views/Stocks.jsx')
-  assert.match(stocks, /<LigneSocle[\s\S]*?onOuvrir=\{\(\) => ouvrirCulture\(l\.selection\)/)
+  const saison = source('../views/Saison.jsx')
+  assert.match(saison, /<CarteCulture[\s\S]*?onOuvrir=\{\(\) => onOuvrir\(c\)\}/)
+  assert.match(saison, /ouvrirBilan\(\{/)
   assert.match(source('../components/ReferenceCulture.jsx'), /<FicheCalendrier/)
 })
 
@@ -249,10 +250,10 @@ test('[CA15] la fiche se ferme au clavier (Échap, dans le Modal partagé)', () 
   assert.match(source('../components/ui/Modal.jsx'), /e\.key === 'Escape'/)
 })
 
-test('[CA2, retour terrain 18/09] chaque ligne de Stocks garde une entrée VISIBLE vers la fiche', () => {
-  // [US-354 / CA4] La ligne du socle est un bouton (chevron à droite) : jamais une ligne sans porte d'entrée.
-  assert.match(source('../components/SectionSocle.jsx'), /<button\s+type="button" onClick=\{onOuvrir\}/)
-  assert.match(source('../views/Stocks.jsx'), /onOuvrir=\{\(\) => ouvrirCulture\(/)
+test('[CA2, retour terrain 18/09] chaque carte de la vue Saison garde une entrée VISIBLE vers la fiche', () => {
+  // [US-368] La carte de culture est un bouton : jamais une carte sans porte d'entrée.
+  assert.match(source('../views/Saison.jsx'), /<button\s+type="button" onClick=\{onOuvrir\}/)
+  assert.match(source('../views/Saison.jsx'), /ouvrirBilan\(\{/)
 })
 
 test('[retour terrain 18/09] « Pourquoi ce niveau ? » mène explicitement à la fiche calendrier', () => {

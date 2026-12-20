@@ -22,6 +22,7 @@ import ApiError from './ApiError.jsx'
 import ReferenceCulture from './ReferenceCulture.jsx'
 import { Frise } from './SuiviCulture.jsx'
 import { PuceEtape, IconeLot } from './ui'
+import EnTeteDeFiche from './ui/EnTeteDeFiche.jsx'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
 const TITRE_BLOC = 'mb-2 mt-5 text-[11.5px] font-bold uppercase tracking-[.06em] text-txt2'
@@ -205,19 +206,7 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
         </div>
       )}
       {/* En-tête, l'étiquette de la culture : vignette ronde de 64 px cerclée de vert, nom en Lora 30 px, variété et quantité en puces */}
-      <div className="sticky top-0 z-20 -mx-4 flex items-center gap-3.5 border-b-2 border-brand bg-card px-4 pb-3.5 pr-11 pt-4 shadow-[0_6px_8px_-8px_rgba(22,33,12,.28)]">
-        <span aria-hidden="true" className="mx-[5px] grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--brand-deep)_10%,var(--brand-soft))] text-[36px] shadow-[0_0_0_3px_var(--card),0_0_0_4.5px_var(--brand),var(--shadow)]">{t.emoji}</span>
-        <div className="min-w-0 flex-1">
-          <h2 ref={titre} tabIndex={-1} className="font-serif text-[30px] font-bold leading-[1.05] tracking-[-0.015em] [text-wrap:balance] focus:outline-none">{t.titre}</h2>
-          {t.sousTitre && (
-            <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              {t.sousTitre.split(' · ').map((x) => (
-                <span key={x} className="rounded-full bg-card-alt px-2.5 py-0.5 text-[13px] font-semibold text-txt">{x}</span>
-              ))}
-            </p>
-          )}
-        </div>
-      </div>
+      <EnTeteDeFiche symbole={t.emoji} titre={t.titre} titreRef={titre} puces={t.sousTitre ? t.sousTitre.split(' · ') : []} fermable={!!onFermer} />
 
       {/* Où et d'où : l'emplacement (→ Plan) et l'origine (→ fiche du lot s'il y en a un). */}
       <div className="mt-3.5 overflow-hidden rounded-[14px] border border-border bg-card">

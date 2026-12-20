@@ -267,6 +267,12 @@ export const api = {
   // potager actif — `{ localisation_manquante: true }` si non renseignée (CA4).
   meteo: () => get('/meteo'),
   activite:     (annee, dateRef, potagerId) => get(`/stats/activite${qs({ annee, ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
+  // [US-368 / CA2, CA8] La vue Saison lit les routes d'US-367 et ne déduit aucun chiffre : les années qui
+  // ont des gestes (sélecteur d'année), puis la synthèse et les cultures d'une année.
+  saisons:      (dateRef, potagerId) => get(`/saisons${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
+  // [US-369] La carte bilan d'une culture de saison : chiffres, étapes, gestes et rattachements.
+  cultureDeSaison: (annee, id, dateRef, potagerId) => get(`/saisons/${annee}/cultures/${encodeURIComponent(id)}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
+  saison:       (annee, dateRef, potagerId) => get(`/saisons/${annee}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   rendement:    (annee, dateRef, potagerId) => get(`/stats/rendement${qs({ annee, ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-065/US-061] Pépinière lot de semis par lot de semis — lecture distincte de
   // `/godets`, qui reste agrégée par culture + variété pour Stocks, Stats et le bot.

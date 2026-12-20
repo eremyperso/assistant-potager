@@ -55,7 +55,7 @@ test('[CA5] chaque vue qui a une barre d’outils a son aide, avec sa section du
     assert.ok(a.titre && a.section && a.question, vue)
     assert.ok(a.points.length >= 2, vue)
   }
-  for (const vue of ['stats', 'plan-vue', 'cultures', 'pepiniere', 'stocks', 'journal']) {
+  for (const vue of ['stats', 'plan-vue', 'cultures', 'pepiniere', 'saison', 'journal']) {
     assert.ok(aideDeLaVue(vue), vue)
   }
   assert.equal(aideDeLaVue('inconnue'), null)
@@ -63,7 +63,7 @@ test('[CA5] chaque vue qui a une barre d’outils a son aide, avec sa section du
 
 test('[CA5] « Aide de la vue » est la dernière entrée du menu ⋯, après les exports', () => {
   const ouvrir = () => {}
-  const barre = barreAvecAide(barreEffective('stocks', { menu: { exporterCsv: () => {}, exporterJson: () => {} } }), 'stocks', ouvrir)
+  const barre = barreAvecAide(barreEffective('saison', { menu: { exporterCsv: () => {}, exporterJson: () => {} } }), 'saison', ouvrir)
   assert.deepEqual(entreesMenu(barre.menu).map((e) => e.id), ['csv', 'json', 'separateur', 'aide'])
   // Une vue sans export a quand même son aide : le menu ne contient qu'elle, sans séparateur.
   const seule = barreAvecAide(barreEffective('plan-vue', {}), 'plan-vue', ouvrir)

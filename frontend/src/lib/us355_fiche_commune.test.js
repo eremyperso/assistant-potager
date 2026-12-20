@@ -297,8 +297,8 @@ test('[CA8] une action de mot qui porte une phrase la transmet à Gaston ; rien 
 
 // ── Câblage (par la source) ─────────────────────────────────────────────────────────────────────
 
-test('[CA1] les cinq vues ouvrent la même fiche : Tableau de bord, Plan, Cultures, Stocks, Journal', () => {
-  for (const f of ['../views/Dashboard.jsx', '../views/Stocks.jsx', '../views/Journal.jsx', '../views/Cultures.jsx']) {
+test('[CA1] les cinq vues ouvrent la même fiche : Tableau de bord, Plan, Cultures, Saison, Journal', () => {
+  for (const f of ['../views/Dashboard.jsx', '../views/Saison.jsx', '../views/Journal.jsx', '../views/Cultures.jsx']) {
     const src = source(f)
     assert.match(src, /useFiches\(\)/, f)
     assert.doesNotMatch(src, /aller\('cultures', \{ culture/, f)

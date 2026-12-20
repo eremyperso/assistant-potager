@@ -1,3 +1,39 @@
+## [v3.158.0] — 2026-12-20
+
+### 🚀 Nouveautés
+- Ajoute la carte bilan d'une culture : toucher une carte de la vue Saison ouvre, dans le panneau partagé, ses étapes datées, l'entonnoir de pépinière (graines, godets, plantés, perdus), sa récolte (kilos, pièces et bottes à part, rendement, durées) et ce qui manque ou a été deviné, dit en clair (US-369).
+- Met la carte bilan à la maquette « Saison - Bilan EPIC 22 » : en-tête de la fiche (vignette, culture, variété et pieds), parcelle et origine sur deux lignes (le lot en une ligne avec « Voir le lot › »), statut à la date, cadre de récolte, « Son parcours » avec les pastilles des étapes (une étape non notée est dite), encadré « À vérifier », puis le carnet dans la carte, mois repliés à l'ouverture, chaque geste menant au Journal sur son jour (US-369).
+- La parcelle s'ouvre au Plan, à la date de la culture seulement pour une saison passée (US-369).
+- Met la vue Saison à la maquette : les années en pastilles dans le bandeau du haut, le total « 38 kg récoltés en 2026 » avec l'icône panier, « Grouper » (trois icônes) sous le total, la colonne « À clore » cerclée d'orange sur ordinateur, tablette et mobile, les titres de colonnes figés au défilement sur ordinateur et la barre des points figée sur mobile ; le titre de colonne n'est plus doublé à côté des points (US-368).
+- Harmonise l'en-tête des fiches de culture (carte bilan, fiche du Plan et des Cultures, fiche d'un lot de la Pépinière) : vignette ronde cerclée de vert, nom en grand, variété et quantité en puces ; le cerclage n'était jamais dessiné (US-369).
+- Retire de la carte bilan le lien « Ouvrir la fiche de la culture », qui revenait sur elle-même (US-369).
+
+### 🔧 Améliorations techniques
+- Ajoute `ailleurs` (parcelle et pieds) à `pepiniere` dans `GET /saisons/{annee}/cultures/{id}` pour écrire « 4 ici, 3 parcelle 17 » (US-369).
+- Ajoute `CarteBilan.jsx`, `lib/carteBilan.js` (22 tests) et `ouvrirBilan` dans `useFiches`  (US-369).
+- Met à jour la fiche `statistiques-et-bilans.md`, les deux guides et une question de mesure (US-099).
+
+## [v3.157.0] — 2026-12-20
+
+### 🚀 Nouveautés
+- Ajoute la vue « Saison » (« Ma saison »), qui remplace l'écran Stocks : un cadre des kilos récoltés (pièces et bottes à part, jamais converties) et les cultures de l'année rangées en colonnes À clore, En cours, Vivaces et Terminées (US-368).
+- Permet de choisir l'année, de grouper par culture, par parcelle ou par famille botanique, et de chercher une culture, une variété ou une parcelle ; une saison passée montre « Continuent en… » pour les cultures non finies au 31 décembre (US-368).
+- Renomme l'entrée « Stocks » en « Saison » (nouvelle icône, même place) ; l'ancienne adresse `?vue=stocks` y mène (US-368).
+
+### 🔧 Améliorations techniques
+- Lit uniquement `GET /saisons` et `GET /saisons/{annee}` (US-367) ; supprime `views/Stocks.jsx` et adapte les tests qui le lisaient (US-368).
+- Met à jour l'aide de la vue, les deux guides, les fiches `statistiques-et-bilans.md` et `stock-plants-calcul.md` et leurs questions de mesure (US-099).
+
+## [v3.156.0] — 2026-12-18
+
+### 🚀 Nouveautés
+- Ajoute trois lectures du bilan de saison pour la PWA : les années qui ont des gestes avec leur résumé (kg, cultures par statut), la synthèse d'une année avec ses cultures filtrables par statut, parcelle, famille et culture, et le détail d'une culture de saison avec ses gestes et la manière dont chacun a été rattaché (US-367).
+
+### 🔧 Améliorations techniques
+- Ajoute `GET /saisons`, `GET /saisons/{annee}` et `GET /saisons/{annee}/cultures/{id}`, avec `date_ref` et `potager_id` ; un potager d'un autre jardinier répond 404, une culture inconnue ou d'une autre saison aussi, une année sans geste rend une synthèse vide (US-367).
+- Ajoute `resume_des_saisons` et `lire_saison` à `app/services/bilan_saison.py` ; les routes restent des adaptateurs sans logique (US-367).
+- Régénère `docs/openapi.json` (en retard depuis la v3.130.0) et met à jour la fiche `calendrier-cultural.md` (US-367).
+
 ## [v3.155.0] — 2026-12-17
 
 ### 🚀 Nouveautés

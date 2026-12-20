@@ -18,7 +18,7 @@ import {
 
 test('[CA2] les vues du tableau, avec exactement leurs clés', () => {
   // [US-330] L'ancienne vue `plan` (onglet Parcelles) est redirigée vers `plan-vue`.
-  assert.deepEqual(vuesAvecIntention().sort(), ['cultures', 'journal', 'pepiniere', 'plan-vue'])
+  assert.deepEqual(vuesAvecIntention().sort(), ['cultures', 'journal', 'pepiniere', 'plan-vue', 'saison'])
   assert.deepEqual(clesDe('plan-vue'), ['parcelle', 'editeur'])
   assert.deepEqual(clesDe('cultures'), ['culture'])
   // [US-362] `dormant` : « Voir le lot » du Mot de Gaston.
@@ -29,8 +29,8 @@ test('[CA2] les vues du tableau, avec exactement leurs clés', () => {
 })
 
 test('[CA2] une vue hors du tableau n’a pas d’intention', () => {
-  assert.deepEqual(clesDe('stocks'), [])
-  assert.equal(validerIntention('stocks', { culture: 'tomate' }), null)
+  assert.deepEqual(clesDe('saison'), [])
+  assert.equal(validerIntention('saison', { culture: 'tomate' }), null)
   assert.equal(validerIntention('bord', { parcelle: 3 }), null)
 })
 
@@ -221,7 +221,8 @@ test('[CA10] aucun routeur, et le bouton Retour reste intact', () => {
 // ── [US-330 / CA5] Les anciens liens vers l'onglet Parcelles arrivent au Plan ──
 
 test('[US-330 / CA5] la vue `plan` est redirigée vers `plan-vue`, les autres ne bougent pas', () => {
-  assert.deepEqual({ ...VUES_REDIRIGEES }, { plan: 'plan-vue' })
+  assert.deepEqual({ ...VUES_REDIRIGEES }, { plan: 'plan-vue', stocks: 'saison' })
+  assert.equal(vueRedirigee('stocks'), 'saison')   // [US-368 / CA1] l'ancienne adresse arrive à la vue Saison
   assert.equal(vueRedirigee('plan'), 'plan-vue')
   assert.equal(vueRedirigee('plan-vue'), 'plan-vue')
   assert.equal(vueRedirigee('pepiniere'), 'pepiniere')

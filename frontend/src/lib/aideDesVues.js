@@ -59,14 +59,16 @@ export const AIDE_PAR_VUE = Object.freeze({
     ],
     question: 'Comment suivre mes lots de pépinière ?',
   },
-  stocks: {
-    titre: 'Stocks',
-    section: 'Stocks',
+  // [US-368 / CA10] La vue Saison remplace Stocks (D6).
+  saison: {
+    titre: 'Ma saison',
+    section: 'Saison',
     points: [
-      'Les stocks par variété, avec les Récoltes par saison.',
-      'Le menu ⋯ exporte en CSV ou en JSON ce qui est à l’écran, filtres appliqués.',
+      'Le cadre des kilos : ce que vous avez récolté dans l’année ; les pièces et les bottes sont comptées à part, jamais converties en kg. « Comparer les saisons » le met en regard des années passées.',
+      'Les cultures sont rangées par statut : À clore (sans fin notée), En cours, Vivaces et Terminées. Sur une saison passée, une culture non finie au 31 décembre est dans « Continuent en… ».',
+      'Grouper par culture, par parcelle ou par famille botanique ; la recherche trouve une culture, une variété ou une parcelle.',
     ],
-    question: 'Comment lire mes stocks ?',
+    question: 'Comment lire ma saison ?',
   },
   journal: {
     titre: 'Journal',

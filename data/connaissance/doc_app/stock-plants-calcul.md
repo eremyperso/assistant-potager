@@ -53,3 +53,10 @@ Une date de référence peut être donnée pour arrêter le calcul à ce jour-l�
 **On parle aussi de :** réglette ; règle des temps ; curseur de date ; faire défiler les semaines ; voir mon potager d'avant ; parcourir l'historique du potager ; la règle à côté de la date
 
 Dans l'application web, le bouton de date de la barre d'outils (il affiche « Aujourd'hui ») ouvre la réglette juste en dessous, dans toutes les vues sauf le tableau de bord ; quand on regarde un autre jour, il passe en ambre avec la date courte, par exemple « 12 nov. ». On la glisse au doigt ou à la souris (elle continue sur son élan), on touche un jour ou un mois pour y sauter, ou on avance d'un jour avec les flèches du clavier, d'une semaine avec Maj. L'écran ne se recalcule que lorsque la réglette s'arrête, jamais pendant le glissé. Elle couvre les vingt-quatre derniers mois et ne va pas au-delà du jour même : un jour à venir ne se consulte pas. Le bouton « Aujourd'hui » de la réglette ramène au présent, et la réglette se retrouve sur tous les écrans qui portent le bouton de date.
+
+## Où est passé l'écran Stocks
+
+**Intention :** comprendre
+**On parle aussi de :** écran Stocks ; où est passé Stocks ; vue Saison ; ce qui est en terre ; cultures en place
+
+L'écran Stocks n'existe plus : la vue « Saison » le remplace, à la même place de la navigation. Ses lignes « en terre » par parcelle sont devenues la colonne « En cours » de la vue Saison, où chaque culture de la saison a sa carte avec sa quantité en terre, sa parcelle, ses kilos et son statut. Le calcul du stock décrit dans cette fiche ne change pas : il se déduit toujours des gestes enregistrés et nourrit le Plan, la Pépinière et les réponses de l'assistant.

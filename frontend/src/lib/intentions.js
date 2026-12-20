@@ -38,10 +38,11 @@ const DATE_ISO = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '').trim()) ? St
 
 /**
  * [US-330 / CA1, CA5] Les anciennes vues qui n'existent plus et la vue qui les remplace : l'onglet
- * « Parcelles » (`plan`) est fondu dans le Plan (`plan-vue`). Un lien, une intention ou une adresse
+ * « Parcelles » (`plan`) est fondu dans le Plan (`plan-vue`) ; [US-368 / CA1] l'écran « Stocks » devient la vue
+ * « Saison » (`saison`). Un lien, une intention ou une adresse
  * qui visent l'ancien nom arrivent au Plan, avec la même parcelle.
  */
-export const VUES_REDIRIGEES = Object.freeze({ plan: 'plan-vue' })
+export const VUES_REDIRIGEES = Object.freeze({ plan: 'plan-vue', stocks: 'saison' })
 
 /** La vue réellement ouverte pour un nom de vue donné (l'identité hors redirection). */
 export const vueRedirigee = (vue) => VUES_REDIRIGEES[vue] ?? vue
@@ -50,6 +51,9 @@ export const INTENTIONS = Object.freeze({
   // [US-334] `editeur=oui` : le plan s'ouvre sur l'éditeur (sortie de l'assistant « Premier potager »). Lecture seule : l'éditeur n'écrit qu'à « Enregistrer ».
   'plan-vue': Object.freeze({ parcelle: ENTIER, editeur: OUI }),
   cultures: Object.freeze({ culture: TEXTE }),
+  // [US-368 / CA1] La vue Saison n'a pas encore de clé : elle est déclarée pour que l'ancienne adresse `?vue=stocks`
+  // (redirigée) y arrive, et pour que les liens d'US-371 (parcelle, année) s'y ajoutent.
+  saison: Object.freeze({}),
   // [US-362] `dormant` : le lot dormant à montrer dans le Parcours (« Voir le lot » du Mot de Gaston).
   pepiniere: Object.freeze({ onglet: TEXTE, emplacement: TEXTE, lot: TEXTE, dormant: TEXTE }),
   // [US-232 / CA8] « Tout voir » ouvre le Journal filtré sur UNE parcelle et sur

@@ -19,7 +19,7 @@ const ECRANS_LOT_B = [
   'views/PlanDessus.jsx',
   'components/DetailParcelle.jsx',
   'views/Pepiniere.jsx',
-  'views/Stocks.jsx',
+  'views/Saison.jsx',
   'views/Journal.jsx',
 ]
 

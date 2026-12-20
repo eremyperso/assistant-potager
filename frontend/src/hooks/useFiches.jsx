@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { useCoquille } from '../context/CoquilleContext.jsx'
 import FicheCommune from '../components/FicheCommune.jsx'
 import FicheCatalogue from '../components/FicheCatalogue.jsx'
+import CarteBilan from '../components/CarteBilan.jsx'
 import { nomCulture } from '../lib/planDessus.js'
 
 /**
@@ -12,6 +13,8 @@ import { nomCulture } from '../lib/planDessus.js'
  *  - `ouvrirCulture(selection)` : la fiche commune d'une culture (`{ culture, variete?, parcelleId?, parcelle?, rang? }`) ;
  *  - `ouvrirCatalogue(ligne, { enPlace })` : la fiche catalogue d'une espèce ; `enPlace` est la sélection de la
  *    culture déjà au potager, que « Ouvrir la culture en place » ouvre.
+ *  - `ouvrirBilan({ annee, id, culture, variete?, parcelleId?, parcelle? })` : [US-369] la carte bilan d'une culture de
+ *    saison (`id` = « série-parcelle ») ; sa « Fiche de la culture » ouvre la fiche commune ;
  *  - `fermer()`.
  */
 export function useFiches() {
@@ -43,7 +46,21 @@ export function useFiches() {
     })
   }, [ouvrirPanneau, ouvrirCulture])
 
-  return useMemo(() => ({ ouvrirCulture, ouvrirCatalogue, fermer: fermerPanneau }), [ouvrirCulture, ouvrirCatalogue, fermerPanneau])
+  const ouvrirBilan = useCallback(({ annee, id, culture, variete = null, parcelleId = null, parcelle = null, serieId = null }) => {
+    if (!id || annee == null) return
+    ouvrirPanneau({
+      cle: 'bilan',
+      commune: true,
+      titre: `Bilan · ${nomCulture(culture, variete)}`,
+      contenu: (
+        <CarteBilan
+          key={`${annee}|${id}`} annee={annee} id={id}
+        />
+      ),
+    })
+  }, [ouvrirPanneau])
+
+  return useMemo(() => ({ ouvrirCulture, ouvrirCatalogue, ouvrirBilan, fermer: fermerPanneau }), [ouvrirCulture, ouvrirCatalogue, ouvrirBilan, fermerPanneau])
 }
 
 export default useFiches

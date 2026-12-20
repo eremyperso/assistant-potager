@@ -32,7 +32,7 @@ import PlanDessus from './views/PlanDessus.jsx'  // [US-327] remplace la Vue pla
 import { EVENEMENT_OUVRIR_COMPAGNON, EVENEMENT_SELECTION_PLAN, ouvertureDuPanneau } from './lib/contexteCompagnon.js'  // [US-322, US-323, US-325]
 import { VUE_PLAN } from './lib/noter.js'  // [US-324]
 import Cultures  from './views/Cultures.jsx'  // [US-205]
-import Stocks    from './views/Stocks.jsx'
+import Saison    from './views/Saison.jsx'
 import Pepiniere from './views/Pepiniere.jsx'
 import Journal    from './views/Journal.jsx'
 import Stats     from './views/Stats.jsx'
@@ -115,7 +115,7 @@ const VIEWS = {
   // carte par culture, au potager ou dans tout le référentiel.
   cultures: (props) => <Cultures {...props} />,
   pepiniere: (props) => <Pepiniere {...props} />,
-  stocks: (props) => <Stocks {...props} />,
+  saison: (props) => <Saison {...props} />,
   journal: (props) => <Journal {...props} />,
 }
 
