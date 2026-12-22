@@ -115,7 +115,8 @@ PROMPTS: dict[str, dict] = {
             "saison que je précise, sinon l'année en cours) : il donne les chiffres, les statuts, les manques et le "
             "lien vers la carte bilan. Recopie ses chiffres tels quels, n'en calcule aucun. Dis ce qui a bien marché, "
             "ce qui a moins bien marché, et ce que je pourrais changer l'an prochain, en t'appuyant sur "
-            "chercher_connaissance pour les conseils. Cite les sources. N'enregistre rien."
+            "chercher_connaissance pour les conseils. Cite les sources. Quand aucune fiche ne couvre un point, dis que "
+            "tu n'as pas de fiche et ne donne pas de conseil. N'enregistre rien."
         ),
     },
 }

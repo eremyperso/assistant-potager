@@ -380,6 +380,16 @@ def _entier_strictement_positif(nom: str, defaut: int) -> int:
 
 AGENT_MAX_TOURS = _entier_strictement_positif("AGENT_MAX_TOURS", 6)
 
+# [US-373 / CA2] Les seuils des signaux du bilan de saison. Valeurs de départ, « à mesurer ».
+# Écart (jours) entre la dernière récolte et la fin notée au-delà duquel la date est questionnée.
+SIGNAL_ECART_FIN_JOURS = _entier_strictement_positif("SIGNAL_ECART_FIN_JOURS", 60)
+# Part (%) des godets d'un lot perdus en pépinière à partir de laquelle le signal est donné.
+SIGNAL_PART_PERTES_PCT = _entier_strictement_positif("SIGNAL_PART_PERTES_PCT", 30)
+# Écart (jours) de la 1re récolte à la fourchette attendue au-delà duquel il est dit.
+SIGNAL_ECART_CALENDRIER_JOURS = _entier_strictement_positif("SIGNAL_ECART_CALENDRIER_JOURS", 14)
+# Variation (%) du rendement par pied d'une saison à l'autre à partir de laquelle elle est dite.
+SIGNAL_ECART_RENDEMENT_PCT = _entier_strictement_positif("SIGNAL_ECART_RENDEMENT_PCT", 20)
+
 # [US-273 / CA3] Les bornes de l'analyse approfondie, réglables sans redéploiement de code.
 # ANALYSE_MAX_TOURS : au plus ce nombre de tours de LECTURE (un tour = un appel du modèle).
 # ANALYSE_MAX_JETONS : au-delà de ce cumul de jetons (entrée + sortie), plus aucune lecture ;

@@ -49,6 +49,7 @@ from app.services import culture_de_saison as svc_saison
 from app.services import etapes_culture as svc_etapes
 from app.services import familles as svc_familles
 from app.services import recalage_calendrier as svc_recalage
+from app.services import rotation as svc_rotation
 from app.services import suivi_culture as svc_suivi
 from app.services.context import TenantContext
 from database.models import Evenement, Parcelle
@@ -180,6 +181,8 @@ class CultureDeSaison:
     _gestes: list[Evenement] = field(default_factory=list, repr=False)
     numero_lot: Optional[int] = None
     semis_lot_id: Optional[int] = None
+    #: [US-373] Ce qui cloche ou ressort, calculé sans modèle (`bilan_signaux`)
+    signaux: list[dict] = field(default_factory=list)
 
     @property
     def id(self) -> str:
@@ -239,11 +242,15 @@ class CultureDeSaison:
             "rendement": self.rendement,
             "durees": self.durees,
             "manquants": self.manquants,
+            "signaux": self.signaux,
         }
         if annee is not None and jour is not None:
             resultat["saison"] = annee
             resultat["statut"] = self.statut_en(annee, jour)
             resultat["recolte_saison"] = self.recolte_de(annee)
+            # [US-373] « à clore » est un signal de la saison affichée : une culture qui a continué n'y est pas.
+            if resultat["statut"] != STATUT_A_CLORE:
+                resultat["signaux"] = [s for s in self.signaux if s["code"] != STATUT_A_CLORE]
         return resultat
 
 
@@ -702,6 +709,9 @@ def lire_bilan(db: Session, ctx: TenantContext, date_ref: Optional[_date] = None
         par_semis={s.serie.semis.id for s in lecture.saisons.values() if s.serie.semis is not None},
     )
     cultures = [_culture(cle, saison, contexte) for cle, saison in sorted(lecture.saisons.items())]
+    from app.services import bilan_signaux   # [US-373] il importe ce module
+    bilan_signaux.calculer(
+        cultures, jour, svc_rotation.antecedents_par_parcelle(db, ctx), svc_rotation.familles_id_par_culture(db, ctx))
 
     rattachees = {g.id for s in lecture.saisons.values() for g in s.recoltes}
     variete_de = {g.id: s.tuile.nom_variete for s in lecture.saisons.values() for g in s.recoltes}

@@ -27,6 +27,7 @@ from typing import Callable, Iterable, Optional, TypeVar
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from app.services import bilan_saison as svc_bilan
 from app.services import calendrier_cultural as cal
 from app.services import echeances_lots as svc_echeances
 from app.services import previsions_meteo as svc_previsions
@@ -271,6 +272,21 @@ def journal_recent(db: Session, potager_id: int, depuis: date) -> tuple[veilleur
     )
 
 
+def cultures_sans_fin(db: Session, ctx: TenantContext, ref: date) -> tuple[veilleur.CultureSansFin, ...]:
+    """[US-373 / CA5] Les cultures de saison sans fin notée qui peuvent faire un message."""
+    sortie = []
+    for c in svc_bilan.lire_bilan(db, ctx, ref).cultures:
+        a_clore = c.statut == svc_bilan.STATUT_A_CLORE
+        derniere = c.recolte.get("derniere")
+        soldee = c.fin if (not c.fin_notee and c.fin is not None and derniere == c.fin.isoformat()) else None
+        if a_clore or soldee is not None:
+            sortie.append(veilleur.CultureSansFin(
+                id=c.id, culture=c.culture, parcelle=c.parcelle, variete=c.variete,
+                a_clore=a_clore, soldee_le=soldee,
+            ))
+    return tuple(sortie)
+
+
 def _sans_casser(db: Session, quoi: str, potager_id: int, lire: Callable[[], T], defaut: T) -> T:
     """Une lecture en échec prive les détecteurs de ses données, pas des autres."""
     try:
@@ -289,6 +305,11 @@ def lire_etat(
     pid = potager.id
     ctx = TenantContext(user_id=None, potager_id=pid)
     ref = maintenant.date()
+    journal = _sans_casser(
+        db, "journal", pid, lambda: journal_recent(db, pid, ref - timedelta(days=JOURS_DE_JOURNAL)), (),
+    )
+    # [US-373] Le bilan de saison relit toute l'histoire : seulement quand un message peut en sortir.
+    bilan_utile = ref.month >= veilleur.MOIS_DE_CLOTURE or any(g.type_action == "recolte" for g in journal)
     return veilleur.EtatPotager(
         potager_id=pid,
         maintenant=maintenant,
@@ -296,9 +317,8 @@ def lire_etat(
         previsions=jours_prevus(lecture_meteo),
         lots=_sans_casser(db, "lots", pid, lambda: lots_de_pepiniere(db, ctx, ref), ()),
         fenetres_semis=_sans_casser(db, "fenêtres", pid, lambda: fenetres_de_semis(db, pid), ()),
-        journal=_sans_casser(
-            db, "journal", pid, lambda: journal_recent(db, pid, ref - timedelta(days=JOURS_DE_JOURNAL)), (),
-        ),
+        journal=journal,
+        sans_fin=_sans_casser(db, "fins", pid, lambda: cultures_sans_fin(db, ctx, ref), ()) if bilan_utile else (),
         rappels=_sans_casser(db, "rappels", pid, lambda: rappels_echus(db, pid, maintenant), ()),
     )
 

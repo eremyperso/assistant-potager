@@ -182,6 +182,20 @@ def antecedents_de_parcelle(
     return _en_antecedents(evenements, familles_par_culture)
 
 
+def familles_id_par_culture(db: Session, ctx: TenantContext) -> dict[str, int]:
+    """[US-373] Culture normalisée → id de sa famille, pour ce potager."""
+    return _familles_id_par_culture(db, ctx)
+
+
+def antecedents_par_parcelle(db: Session, ctx: TenantContext) -> dict[int, list[Antecedent]]:
+    """[US-373] L'historique de TOUTES les parcelles en une lecture, mêmes règles qu'`antecedents_de_parcelle`."""
+    familles = _familles_id_par_culture(db, ctx)
+    par_parcelle: dict[int, list] = {}
+    for evenement in _requete_antecedents(db, ctx).filter(Evenement.parcelle_id.isnot(None)).all():
+        par_parcelle.setdefault(evenement.parcelle_id, []).append(evenement)
+    return {pid: _en_antecedents(lignes, familles) for pid, lignes in par_parcelle.items()}
+
+
 def _en_antecedents(evenements, familles_par_culture: dict[str, int]) -> list[Antecedent]:
     antecedents: list[Antecedent] = []
     for evenement in evenements:

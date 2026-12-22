@@ -77,6 +77,8 @@ SEUIL_PLUIE_UTILE_MM = 2.0
 JOURS_SANS_ARROSAGE = 5
 #: Un signal d'échéance ou de suivi reste pertinent une semaine s'il n'a pas de date.
 DUREE_PERTINENCE = timedelta(days=7)
+#: [US-373] À partir de ce mois, les cultures sans fin notée sont rappelées.
+MOIS_DE_CLOTURE = 11
 #: Le bilan de la semaine couvre les 7 derniers jours.
 JOURS_BILAN = 7
 #: Les fenêtres de semis citées dans un signal, au plus.
@@ -185,6 +187,19 @@ class RappelProgramme:
 
 
 @dataclass(frozen=True)
+class CultureSansFin:
+    """[US-373] Une culture de saison dont la fin n'est pas notée (`bilan_saison`)."""
+
+    id: str
+    culture: str
+    parcelle: Optional[str] = None
+    variete: Optional[str] = None
+    a_clore: bool = False
+    #: Le jour de la dernière récolte quand elle n'a plus laissé de pied ; None sinon.
+    soldee_le: Optional[date] = None
+
+
+@dataclass(frozen=True)
 class EtatPotager:
     """Tout ce que les détecteurs savent d'un potager, à un instant donné."""
 
@@ -199,6 +214,8 @@ class EtatPotager:
     journal: tuple[GesteDuJournal, ...] = ()
     #: [US-268] Les rappels programmés dont l'heure est venue.
     rappels: tuple[RappelProgramme, ...] = ()
+    #: [US-373] Les cultures sans fin notée, à clore ou soldées par leur dernière récolte.
+    sans_fin: tuple[CultureSansFin, ...] = ()
 
     @property
     def aujourd_hui(self) -> date:
@@ -530,6 +547,33 @@ def detecter_fenetres_semis(etat: EtatPotager) -> list[Signal]:
     )]
 
 
+def detecter_fins_non_notees(etat: EtatPotager) -> list[Signal]:
+    """[US-373 / CA5] À partir de novembre : « n cultures n'ont pas de fin notée ». Une fois par an."""
+    jour = etat.aujourd_hui
+    a_clore = [c for c in etat.sans_fin if c.a_clore]
+    if jour.month < MOIS_DE_CLOTURE or not a_clore:
+        return []
+    return [Signal(
+        theme=THEME_SUIVIS, cle_unique=f"cloture:{jour.year}", priorite=PRIORITE_NORMALE,
+        expire_le=_fin_du_jour(date(jour.year, 12, 31)),
+        donnees={"nb": len(a_clore), "cultures": [c.culture for c in a_clore]},
+    )]
+
+
+def detecter_fin_apres_recolte(etat: EtatPotager) -> list[Signal]:
+    """[US-373 / CA5] La dernière récolte d'une culture végétative n'a plus laissé de pied, sans fin notée."""
+    signaux = []
+    for c in etat.sans_fin:
+        if c.soldee_le is None or not 0 <= (etat.aujourd_hui - c.soldee_le).days < DUREE_PERTINENCE.days:
+            continue
+        signaux.append(Signal(
+            theme=THEME_SUIVIS, cle_unique=f"fin_culture:{c.id}", priorite=PRIORITE_NORMALE,
+            expire_le=_fin_du_jour(c.soldee_le + DUREE_PERTINENCE),
+            donnees={"culture": c.culture, "variete": c.variete, "parcelle": c.parcelle},
+        ))
+    return signaux
+
+
 def detecter_bilan_semaine(etat: EtatPotager) -> list[Signal]:
     """Le bilan des 7 derniers jours : gestes par type, récoltes par culture.
 
@@ -580,6 +624,8 @@ DETECTEURS_HORAIRES: tuple[Detecteur, ...] = (
     detecter_levee_non_notee,
     detecter_rappels_echus,
     detecter_fenetres_semis,
+    detecter_fins_non_notees,
+    detecter_fin_apres_recolte,
 )
 DETECTEURS_HEBDOMADAIRES: tuple[Detecteur, ...] = (detecter_bilan_semaine,)
 

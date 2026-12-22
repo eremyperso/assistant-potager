@@ -346,6 +346,7 @@ def test_ca2_tous_les_detecteurs_sont_livres():
         "detecter_gel_canicule", "detecter_pluie_secheresse", "detecter_echeances_lots",
         "detecter_recolte_imminente", "detecter_levee_non_notee", "detecter_fenetres_semis",
         "detecter_rappels_echus",
+        "detecter_fins_non_notees", "detecter_fin_apres_recolte",   # [US-373]
         "detecter_bilan_semaine",
     }
 

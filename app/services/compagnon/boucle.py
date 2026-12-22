@@ -389,6 +389,7 @@ def _appel_ecrit(texte: str, tour: TourBoucle) -> bool:
 _PARLE_D_ARROSAGE = re.compile(r"\bar+os", re.IGNORECASE)
 INTRODUCTION_SEMIS = "Voici tes semis en cours :"
 INTRODUCTION_BILAN = svc_fil.ENTETE_BILAN
+LONGUEUR_CONSEIL_MAX = 700
 
 
 def _retenir_l_affichage(appel: AppelBoucle, tour: TourBoucle) -> None:
@@ -404,6 +405,13 @@ def _retenir_l_affichage(appel: AppelBoucle, tour: TourBoucle) -> None:
         for lien in donnees.get("liens") or ():
             if all(l["url"] != lien["url"] for l in tour.liens):
                 tour.liens.append(dict(lien))
+        # [US-373 / CA6] Des passages du corpus accompagnent le bilan : le conseil du modèle sera gardé.
+        for conseil in donnees.get("conseils") or ():
+            tour.affichage["conseil"] = "oui"
+            for passage in conseil.get("passages") or ():
+                source = passage.get("source")
+                if source and source not in tour.sources and len(tour.sources) < SOURCES_MAX:
+                    tour.sources.append(str(source))
     elif appel.nom == "voir_pepiniere" and donnees.get("a_afficher"):
         tour.affichage["semis"] = str(donnees["a_afficher"])
         for lien in donnees.get("liens") or ():
@@ -444,6 +452,10 @@ def _composer(texte: str, tour: TourBoucle) -> str:
     for cle, defaut in (("bilan", INTRODUCTION_BILAN), ("semis", INTRODUCTION_SEMIS)):
         if cle in tour.affichage:
             intro = texte.strip()
+            # [US-373 / CA6] Le conseil formulé par le modèle suit le bilan, s'il n'ajoute aucun chiffre.
+            if (cle == "bilan" and "conseil" in tour.affichage and intro and len(intro) <= LONGUEUR_CONSEIL_MAX
+                    and not re.search(r"\d", intro) and intro != svc_ecrites.RIEN_DE_SOURCE):
+                return f"{defaut}\n\n{tour.affichage[cle]}\n\n{intro}"
             if (not intro or len(intro) > 200 or "\n" in intro or re.search(r"\d", intro)
                     or intro == svc_ecrites.RIEN_DE_SOURCE):
                 intro = defaut

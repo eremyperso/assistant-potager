@@ -16,6 +16,8 @@ from sqlalchemy.orm import Session
 
 from app.config import FRONTEND_URL
 from app.services import bilan_saison as svc_bilan
+from app.services import bilan_signaux as svc_signaux_bilan
+from app.services import connaissance as svc_connaissance
 from app.services.context import TenantContext
 from app.services.reponses_chiffrees import annee_de_saison
 from database.models import CultureConfig
@@ -25,6 +27,19 @@ log = logging.getLogger("potager")
 
 CULTURES_AFFICHEES_MAX = 6
 CLASSEMENT_MAX = 5
+#: [US-373 / CA6] Les signaux qui appellent un conseil, et la question posée au corpus pour chacun.
+QUESTIONS_DE_CONSEIL = {
+    svc_signaux_bilan.SIGNAL_PERTES_PEPINIERE: "pertes de plants en pépinière {culture}",
+    svc_signaux_bilan.SIGNAL_ECART_CALENDRIER: "quand récolter {culture}",
+    svc_signaux_bilan.SIGNAL_RENDEMENT: "conduite et récolte {culture} rendement",
+    svc_signaux_bilan.SIGNAL_ROTATION: "rotation {culture} après la même famille",
+}
+CONSEILS_MAX = 3
+PASSAGES_PAR_CONSEIL = 2
+LONGUEUR_PASSAGE_MAX = 500
+SIGNAUX_DE_SAISON_MAX = 5
+#: Ce que la ligne ou la liste « à compléter » dit déjà, et qu'un signal ne répète pas.
+_SIGNAUX_DEJA_DITS = {svc_signaux_bilan.SIGNAL_A_CLORE, svc_signaux_bilan.SIGNAL_RECOLTE_SANS_POIDS}
 _STATUTS = {svc_bilan.STATUT_EN_COURS: "en cours", svc_bilan.STATUT_A_CLORE: "à clore",
             svc_bilan.STATUT_TERMINEE: "terminée", svc_bilan.STATUT_VIVACE: "vivace"}
 
@@ -75,7 +90,9 @@ def _ligne_culture(c: dict, annee: int, avec_culture: bool) -> str:
     # « à clore » dit déjà que la fin manque.
     if c["statut"] != svc_bilan.STATUT_A_CLORE:
         etat = ", ".join([etat] + [m["libelle"] for m in c["manquants"] if m["code"] == "fin_non_notee"])
-    return f"📍 {_majuscule(tete)} — {etat}\n     {' · '.join(chiffres)}"
+    signaux = "".join(f"\n     🔎 {s['libelle']}" for s in c.get("signaux") or []
+                      if s["code"] not in _SIGNAUX_DEJA_DITS)
+    return f"📍 {_majuscule(tete)} — {etat}\n     {' · '.join(chiffres)}{signaux}"
 
 
 def _texte_cultures(annee: int, titre: str, cultures: list[dict], avec_culture: bool) -> str:
@@ -162,13 +179,59 @@ def _cle(texte: Optional[str]) -> str:
     return normaliser_culture(texte or "").replace(" ", "").replace("-", "").replace("_", "")
 
 
+def _libelles_des_signaux(c: dict) -> list[str]:
+    """Les signaux calculés, puis les données manquantes qu'ils ne disent pas déjà."""
+    signaux = c.get("signaux") or []
+    couverts = {code for s in signaux for code in s["couvre"]}
+    return [s["libelle"] for s in signaux] + [m["libelle"] for m in c["manquants"] if m["code"] not in couverts]
+
+
+def _signaux_de_saison(cultures: list[dict]) -> list[dict]:
+    """[US-373 / CA3] Les signaux des cultures de la saison, hors données manquantes déjà listées."""
+    return [{"culture": c["culture"], "parcelle": c["parcelle"], "code": s["code"], "libelle": s["libelle"]}
+            for c in cultures for s in c.get("signaux") or []
+            if s["code"] not in _SIGNAUX_DEJA_DITS and not s["code"].startswith("recolte_")]
+
+
+def _conseils(db: Session, ctx: TenantContext, cultures: list[dict]) -> tuple[list[dict], list[str]]:
+    """[CA6] Les passages du corpus agronomique pour les signaux qui appellent un conseil, et les cultures sans
+    fiche. Aucun conseil n'est écrit ici : sans passage, rien n'est donné au modèle."""
+    conseils: list[dict] = []
+    sans_fiche: list[str] = []
+    vus: set[tuple[str, str]] = set()
+    for c in cultures:
+        for s in c.get("signaux") or []:
+            modele = QUESTIONS_DE_CONSEIL.get(s["code"])
+            if modele is None or (c["culture"], s["code"]) in vus or len(conseils) >= CONSEILS_MAX:
+                continue
+            vus.add((c["culture"], s["code"]))
+            fiche = svc_connaissance.culture_visee(db, ctx, c["culture"], c["culture"])
+            passages = ()
+            if fiche is not None and svc_connaissance.a_une_fiche(
+                    db, ctx, fiche.id, svc_connaissance.FAMILLE_AGRONOMIE):
+                passages = svc_connaissance.rechercher(
+                    db, ctx, modele.format(culture=c["culture"]), culture_id=fiche.id,
+                    domaine=svc_connaissance.DOMAINE_JARDINAGE, culture_stricte=True,
+                    limite=PASSAGES_PAR_CONSEIL,
+                ).passages
+            if not passages:
+                if c["culture"] not in sans_fiche:
+                    sans_fiche.append(c["culture"])
+                continue
+            conseils.append({
+                "culture": c["culture"], "signal": s["libelle"],
+                "passages": [{"source": p.source, "contenu": p.contenu[:LONGUEUR_PASSAGE_MAX]} for p in passages],
+            })
+    return conseils, sans_fiche
+
+
 def _resume(c: dict, lien: str) -> dict:
     """Une culture, ses chiffres et ses signaux (manques), pour l'appelant."""
     return {
         "id": c["id"], "culture": c["culture"], "variete": c["variete"], "parcelle": c["parcelle"],
         "statut": c["statut"], "en_terre_le": c["en_terre_le"], "fin": c["fin"], "en_terre": c["en_terre"],
         "recolte_saison": c["recolte_saison"], "rendement": c["rendement"],
-        "signaux": [m["libelle"] for m in c["manquants"]], "lien": lien,
+        "signaux": _libelles_des_signaux(c), "lien": lien,
     }
 
 
@@ -194,11 +257,22 @@ def repondre(db: Session, ctx: TenantContext, saison: str = "", culture: str = "
             liens.append({"url": lien, "libelle": f"Voir le bilan : {nom}"})
         if cultures:
             texte = _texte_cultures(annee, titre, cultures, avec_culture=not culture)
+            conseils, sans_fiche = _conseils(db, ctx, cultures[:CULTURES_AFFICHEES_MAX])
+            if sans_fiche:
+                texte += f"\n\nJe n'ai pas de fiche de conseils sur : {', '.join(sans_fiche)}."
+            if conseils:
+                donnees["conseils"] = conseils
         else:
             texte = f"Aucune culture « {titre} » dans la saison {annee}."
     elif lu["synthese"]["nb_cultures"] or lu["synthese"]["kg_recoltes"] or lu["synthese"]["recoltes_en_pieces"]:
         donnees["synthese"] = {k: v for k, v in lu["synthese"].items() if k != "comparaison"}
         texte = _texte_synthese(lu["synthese"])
+        signaux = _signaux_de_saison(cultures)
+        if signaux:
+            donnees["signaux"] = signaux
+            texte += "\n\n" + "\n".join(
+                ["🔎 À regarder"] + [f"{_nom(s['culture'], s['parcelle'])} : {s['libelle']}"
+                                     for s in signaux[:SIGNAUX_DE_SAISON_MAX]])
     else:
         texte = f"Aucune culture notée pour la saison {annee}."
     if not liens:

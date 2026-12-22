@@ -1,3 +1,15 @@
+## [v3.161.0] — 2026-12-22
+
+### 🚀 Nouveautés
+- Signale ce qui cloche ou ressort d'une saison (fin non notée ou notée tard, pertes en pépinière, récolte incomplète, écart au calendrier, rendement, même famille deux années de suite) sur la carte bilan, dans `/bilan` et auprès de Gaston (US-373).
+- Affiche un mot de Gaston en haut de la vue Saison : cultures à clore, sinon fin notée tard (US-373).
+- Prévient, si les messages spontanés sont activés, des cultures sans fin notée à partir de novembre et propose de noter la fin après une dernière récolte (US-373).
+- Accompagne un bilan de culture d'un conseil tiré des fiches agronomiques, ou dit qu'il n'y en a pas (US-373).
+
+### 🔧 Améliorations techniques
+- Ajoute quatre seuils réglables dans `.env` (`SIGNAL_*`), valeurs de départ à mesurer (US-373).
+- Met à jour la fiche `statistiques-et-bilans.md`, les deux guides et deux questions de mesure (US-099).
+
 ## [v3.160.0] — 2026-12-22
 
 ### 🚀 Nouveautés

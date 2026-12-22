@@ -517,6 +517,10 @@ servie à côté, inchangée (CA10).
 filtrée), `GET /saisons/{annee}/cultures/{id}` (404 si inconnue ou d'une autre saison). Toutes : `date_ref`,
 `potager_id` (potager d'un autre jardinier → 404, pas 403). Année sans geste : synthèse vide, 200.
 
+**Signaux du bilan** (US-373, `app/services/bilan_signaux.py`) : calculés sans modèle à la fin de `lire_bilan`, seuils `SIGNAL_*`
+de `.env`. « à clore » n'est rendu que dans la saison où la culture l'est. La rotation reprend les antécédents d'US-231. Le conseil
+(`bilan_reponse._conseils`) n'est donné au modèle que si la culture a une fiche agronomique ; son texte est gardé sans chiffre.
+
 **Bilan de saison** (US-366, `app/services/bilan_saison.py`, seul endroit où il est calculé,
 lecture seule) : `lire_bilan` lit TOUTE l'histoire du potager (`lire_tuiles(…, toute_histoire=True)`,
 `culture_de_saison.lire_saisons(…, toute_histoire=True)` ; par défaut, plancher et horizon

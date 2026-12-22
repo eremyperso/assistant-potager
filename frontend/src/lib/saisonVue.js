@@ -238,5 +238,27 @@ export function texteColonneVide(cle, { annee, anneeEnCours }) {
   }
 }
 
-/** Le mot de la vue : le compte des cultures « à clore » sert de repère (les règles du Mot sont écrites en US-373). */
+/**
+ * [US-373 / CA4] Le Mot de Gaston de la vue Saison, sans modèle : à clore > fin notée tard > rien. Les chiffres
+ * viennent du serveur (`synthese.par_statut`, `culture.signaux`) ; rien n'est déduit ici.
+ */
+export function motDeSaison({ synthese, cultures, annee } = {}) {
+  const n = nombreAClore(synthese)
+  if (n) {
+    return {
+      texte: `**${n} ${n > 1 ? 'cultures n’ont' : 'culture n’a'} pas de fin notée.** Je ${n > 1 ? 'les' : 'la'} passe en revue ?`,
+      // Le parcours de clôture est US-374 : d'ici là, on montre la colonne « À clore ».
+      actions: [{ libelle: 'Passer en revue', vue: 'saison', intention: { statut: STATUT_A_CLORE, annee } }],
+    }
+  }
+  const tardives = (cultures ?? []).filter((c) => c.signaux?.some((s) => s.code === 'fin_tardive'))
+  if (!tardives.length) return null
+  const [c] = tardives
+  const texte = tardives.length > 1
+    ? `**${tardives.length} fins sont notées longtemps après la dernière récolte.** Je vous montre la première ?`
+    : `**${c.culture}${c.parcelle ? ` (${c.parcelle})` : ''} : fin notée bien après la dernière récolte.** Je vous montre ?`
+  return { texte, actions: [{ libelle: 'Voir le bilan', vue: 'saison', intention: { bilan: c.id, annee } }] }
+}
+
+/** Le nombre de cultures « à clore » de la saison. */
 export const nombreAClore = (synthese) => synthese?.par_statut?.[STATUT_A_CLORE] ?? 0

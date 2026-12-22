@@ -194,3 +194,9 @@ test('[CA6] le carnet est dans la carte, mois repliés, lu par la culture de sai
   assert.equal(src.includes('serieId: c.serie_id'), true)
   assert.equal(src.includes('moisOuverts'), false)
 })
+
+test('US-373 : une donnée manquante déjà dite par un signal n’est pas répétée', () => {
+  const c = { manquants: [{ code: 'fin_non_notee', libelle: 'fin non notée' }], signaux: [{ libelle: 'Fin non notée : …', couvre: ['fin_non_notee'] }] }
+  assert.deepEqual(donneesADire(c), [])
+  assert.equal(signauxDeCarte(c).length, 1)
+})

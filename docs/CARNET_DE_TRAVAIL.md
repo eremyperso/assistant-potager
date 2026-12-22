@@ -19,7 +19,7 @@ Dernière mise à jour : **22/12/2026**.
 
 | Sujet | État | Prochain pas |
 |---|---|---|
-| **Bilan de saison** (US-363→375, US-377) | US-364 à 371 et 377 commitées (v3.159.0) ; US-372 (commande `/bilan`, Gaston, assistants IA) commitée le 22/12 (v3.160.0), non poussée | Relire la nouvelle présentation de `/bilan` sur Telegram, demander un bilan à Gaston, puis pousser |
+| **Bilan de saison** (US-363→375, US-377) | US-364 à 372 et 377 commitées (v3.160.0), non poussées ; US-373 (signaux et conseils) faite et testée le 22/12 (v3.161.0), non commitée | Relire les signaux sur vos données et `/bilan` sur Telegram, puis commiter et pousser |
 | **Compagnon, porte G2** (EPIC 20) | Pas franchie : utile ≈ 80 %, aboutit ≈ 77 % (bornes basses, mesure incomplète) | 40 phrases prêtes chez le porteur (ne pas les déposer avant la mesure finale) ; accord de coût pour finir la notation puis mesurer |
 | **Corriger / annuler** (US-345) | Rustines retirées ; défauts connus, rien ne sera corrigé avant US-345 | Plus tard : écrire 20 à 30 façons de corriger (ne bloque pas G2) |
 | **Calendrier par variété** (US-376) | Livré et poussé (v3.152.0) | Rien |
@@ -44,6 +44,7 @@ Dernière mise à jour : **22/12/2026**.
 8. Clôture d'un lot depuis la conversation : l'agent répond « je corrige » sans rien faire. Prévu (avec US-345) ou à interdire de dire ?
 9. « Bilan des tomates » écrit en toutes lettres sur Telegram ouvre encore les statistiques, pas le nouveau bilan : retirer cette ancienne règle ?
 10. Météo d'une autre ville : livrée mais sans US ni Jira : en créer un, puis PATCH_NOTES, VERSION et commit ?
+11. Signaux du bilan : pas de bouton « Corriger la date » ni « Clore la culture » sur la carte (la maquette les montre ; à faire avec US-374). Sur ordinateur, « Passer en revue » ne change rien à l'écran tant que la clôture assistée n'existe pas : gardé ainsi ?
 
 ## 🟡 À vérifier à l'écran
 
@@ -57,6 +58,7 @@ Dernière mise à jour : **22/12/2026**.
 - Fiche d’une culture et carte bilan : tous les lots d’origine sont listés depuis le 22/12, à voir à l’écran (API à relancer).
 - Tomates cerise du 2 septembre (venaient du lot 23) : correction en base à passer si pas fait. Répartition des lots validée par le porteur sur potager vierge (3 tests) le 22/12. Restent : mention « Achat » pour des plants sans lot, lot saisi après coup non repris par la fiche, phrase « modifier la serre en pépinière froide » non comprise.
 - Dev : « Noter » n'ouvre plus le micro tout seul (v3.148.1).
+- Signaux du bilan (US-373) : vus sur un jeu d'essai ; restent vos données, le conseil formulé par Gaston (jamais joué avec le vrai modèle) et les messages spontanés sur Telegram.
 - PWA : carte à boutons d'US-364 (cas avec question).
 - Plan : le bouton « Voir les lots » du Mot de Gaston garde-t-il son filtre ? Corpus à réingérer sur la base locale (US-362).
 - Dev : une dictée non voulue est partie seule ; des bulles « aiguillé vers geste » s'affichent dans le fil (texte interne ?).
@@ -66,7 +68,7 @@ Dernière mise à jour : **22/12/2026**.
 
 retouche des écrans avec Impeccable · plan mobile · supprimer le cadre « Aujourd'hui au potager » devenu inutile.
 
-> **État du dépôt** : branche `epic-22-bilan-de-saison` ; tout est commité jusqu’à la v3.160.0, non poussé ; hors dépôt : la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) et un dossier `docs/jira/`, à décider.
+> **État du dépôt** : branche `epic-22-bilan-de-saison` ; commité jusqu’à la v3.160.0, non poussé ; US-373 (v3.161.0) non commitée ; hors dépôt : la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) et un dossier `docs/jira/`, à décider.
 
 ---
 

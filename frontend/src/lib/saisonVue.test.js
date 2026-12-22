@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import {
   colonnesDeSaison, colonneInitiale, groupesDeColonne, cadreDesKilos, ligneDeContexte, texteColonneVide,
   productionEnTexte, rendementEnTexte, quantiteEnTerreEnTexte, donneeManquante, periodeEnTexte, depuisAnnee,
-  repondALaRecherche, kgEnTexte, jourCourt, jourLong, GROUPEMENTS, groupementInitial,
+  repondALaRecherche, kgEnTexte, jourCourt, jourLong, GROUPEMENTS, groupementInitial, motDeSaison,
 } from './saisonVue.js'
 
 const lire = (chemin) => readFileSync(new URL(chemin, import.meta.url), 'utf8')
@@ -193,13 +193,28 @@ test('[CA8] la vue lit uniquement les routes d’US-367 pour ses chiffres (/sais
   assert.match(api, /`\/saisons\/\$\{annee\}\$\{qs\(/)
 })
 
-test('[CA9] le Mot de Gaston de la vue est prévu dans la coquille (règles en US-373) : aucune règle ici', () => {
+test('[CA9] le Mot de Gaston de la vue passe par la coquille, sa règle est celle d’US-373', () => {
   const src = lire('../views/Saison.jsx')
-  assert.match(src, /mot: null/)
+  assert.match(src, /motDeSaison\(/)
 })
 
 test('[CA6] une carte est un bouton qui ouvre la culture ; [CA1] la vue est branchée à la place de Stocks', () => {
   assert.match(lire('../views/Saison.jsx'), /<button\s+type="button" onClick=\{onOuvrir\}/)
   assert.match(lire('../App.jsx'), /saison: \(props\) => <Saison \{\.\.\.props\} \/>/)
   assert.doesNotMatch(lire('../App.jsx'), /Stocks/)
+})
+
+// ── US-373 : le Mot de Gaston de la vue Saison ──────────────────────────────
+test('US-373 CA4 : les cultures à clore priment sur les fins notées tard', () => {
+  const tardive = { id: '1-1', culture: 'pâtisson', signaux: [{ code: 'fin_tardive' }] }
+  const mot = motDeSaison({ synthese: { par_statut: { a_clore: 3 } }, cultures: [tardive], annee: 2026 })
+  assert.equal(mot.texte, '**3 cultures n’ont pas de fin notée.** Je les passe en revue ?')
+  assert.deepEqual(mot.actions, [{ libelle: 'Passer en revue', vue: 'saison', intention: { statut: 'a_clore', annee: 2026 } }])
+})
+
+test('US-373 CA4 : sans culture à clore, la fin notée tard ; sinon rien', () => {
+  const tardive = { id: '1-1', culture: 'pâtisson', signaux: [{ code: 'fin_tardive' }] }
+  const mot = motDeSaison({ synthese: { par_statut: {} }, cultures: [tardive], annee: 2026 })
+  assert.deepEqual(mot.actions[0].intention, { bilan: '1-1', annee: 2026 })
+  assert.equal(motDeSaison({ synthese: { par_statut: {} }, cultures: [{ signaux: [] }], annee: 2026 }), null)
 })

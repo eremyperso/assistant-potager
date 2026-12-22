@@ -24,7 +24,7 @@ import { symboleDeCulture } from '../lib/pictosCultures.js'
 import {
   GROUPEMENTS, groupementInitial, colonnesDeSaison, colonneInitiale, groupesDeColonne, repondALaRecherche,
   cadreDesKilos, ligneDeContexte, texteColonneVide, productionEnTexte, rendementEnTexte, quantiteEnTerreEnTexte,
-  donneeManquante, periodeEnTexte, depuisAnnee, STATUT_A_CLORE, STATUT_EN_COURS,
+  donneeManquante, periodeEnTexte, depuisAnnee, motDeSaison, STATUT_A_CLORE, STATUT_EN_COURS,
 } from '../lib/saisonVue.js'
 import { EtiquetteEtape } from '../components/ui/index.js'
 import PagerAimante from '../components/PagerAimante.jsx'
@@ -219,15 +219,16 @@ export default function Saison({ refresh }) {
   const colonnes = useMemo(() => colonnesDeSaison(cultures, { annee, anneeEnCours }), [cultures, annee, anneeEnCours])
   const vide = !!data && (data.synthese?.nb_cultures ?? 0) === 0
 
-  // [CA9] Le Mot de Gaston de la vue est prévu dans la coquille ; ses règles sont écrites en US-373.
+  // [US-373 / CA4] Le Mot de Gaston de la vue : il suit la saison affichée, pas le filtre de parcelle.
+  const mot = data ? motDeSaison({ synthese: data.synthese, cultures: data.cultures, annee }) : null
   useDeclarerEcran({
     entete: {
       contexte: ligneDeContexte({ annee, anneeEnCours, dateRef: dateLue }),
       selecteur: { libelle: 'Saison', items: choixAnnees.map((a) => ({ id: a, label: String(a) })), actif: annee, onChoisir: (a) => setEtat({ annee: a, colonne: null }) },
     },
-    mot: null,
+    mot,
     barre: { recherche: { placeholder: 'Culture, variété ou parcelle', valeur: etat.q ?? '', onChange: (q) => setEtat({ q }) } },
-  }, [annee, anneeEnCours, dateLue, etat.q, choixAnnees.join(',')])
+  }, [annee, anneeEnCours, dateLue, etat.q, choixAnnees.join(','), mot?.texte])
 
   // [US-370 / CA1] « Comparer les saisons » : depuis le chiffre des kilos.
   function comparer() {

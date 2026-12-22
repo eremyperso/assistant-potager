@@ -23,12 +23,16 @@ def _voir_bilan_saison(db: Session, appel: AppelCapacite) -> dict:
     except ValueError as exc:
         raise RefusCapacite(str(exc), "arguments")
     texte = reponse.pop("a_afficher")
+    conseil = ""
+    if reponse.get("conseils"):
+        conseil = (" Après ta phrase, ajoute un court conseil tiré des seuls passages de `conseils`, sans aucun "
+                   "chiffre ; n'ajoute rien qui n'y soit pas.")
     return _enveloppe({
         # En tête : un résultat trop long est coupé par la fin.
         "a_afficher": texte,
         "a_dire": ("`a_afficher` est le bilan calculé : le compagnon de l'application l'affiche lui-même, n'écris "
                    "alors qu'une courte phrase sans aucun chiffre ; ailleurs, recopie ses chiffres tels quels et "
-                   "n'en calcule aucun."),
+                   "n'en calcule aucun." + conseil),
         **reponse,
     })
 

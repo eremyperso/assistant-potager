@@ -199,7 +199,9 @@ const MANQUE_PAR_CODE = Object.freeze({
  * parcelle »), la première lettre en capitale. Un libellé connu garde sa forme ; le nombre est ajouté quand il y en a.
  */
 export function donneesADire(c) {
-  return (c?.manquants ?? []).map((m) => {
+  // [US-373] Ce qu'un signal chiffré dit déjà n'est pas répété.
+  const couverts = new Set((c?.signaux ?? []).flatMap((s) => s.couvre ?? []))
+  return (c?.manquants ?? []).filter((m) => !couverts.has(m.code)).map((m) => {
     const base = MANQUE_PAR_CODE[m.code] ?? capitaliser(m.libelle ?? '')
     const nombre = m.nombre > 1 && !/\d/.test(base) ? ` (${m.nombre})` : ''
     return { code: m.code, texte: `${base}${nombre}`, devine: String(m.code).includes('_rattachee_') }

@@ -50,7 +50,7 @@ def test_ca1_culture_deux_cultures_chiffres_signaux_et_liens(db, patisson):
     assert (centrale["statut"], centrale["recolte_saison"]["kg"], centrale["rendement"]["kg_par_pied"]) == (
         "terminee", 2.0, 0.5)
     assert p17["statut"] == "a_clore" and p17["recolte_saison"]["kg"] == 0
-    assert "fin non notée" in p17["signaux"]
+    assert any(s.startswith("Fin non notée : ") for s in p17["signaux"])  # [US-373] le signal chiffré le dit
     assert f"bilan={centrale['id']}" in centrale["lien"] and "vue=saison" in centrale["lien"]
     texte = donnees["a_afficher"]
     assert "terminée\n     2 kg · 0,5 kg par pied" in texte

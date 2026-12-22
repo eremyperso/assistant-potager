@@ -250,6 +250,10 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
   - [?] La règle existante de l'interpréteur envoie encore « bilan des tomates » (Telegram) vers `/stats` : la retirer ou la faire pointer ailleurs ? (test US-172 à changer)
   - [?] Aucun `--dry-run` ni mesure : la liste des lectures du jeu d'évaluation (`tools/jeu_evaluation/moteurs.py`) n'a pas la nouvelle capacité
   - [?] `docs/jira/` apparu non suivi le 22/12 (arbre des dépendances), pas créé par cette US
+- [~] US-373 (22/12, v3.161.0, PIA-359 en Revue, non commitée, sans migration) : `app/services/bilan_signaux.py`, `motDeSaison`, 2 détecteurs du veilleur (thème `suivis`), conseils dans `bilan_reponse` ; 20 tests, couverture 100 % ; suite : 22 échecs, ceux de HEAD ou locaux (us092, us337 isolé vert)
+  - [x] Choix : « Passer en revue » montre la colonne « À clore » jusqu'à US-374 (à remplacer par le parcours) ; pas de bouton dans l'encart
+  - [?] Seuils de départ 60 j / 30 % / 14 j / 20 % à mesurer ; le conseil du modèle n'est gardé que sans aucun chiffre, et aucun appel réel n'a été fait (CA6/CA7)
+  - [?] Veilleur : `lire_bilan` relu chaque heure à partir de novembre ou après une récolte récente (≈ 0,4 s par potager)
 - [ ] Ordre : lot 0 (US-363, US-364, US-365) → US-366 → US-377 → US-367 ; lot 2 (US-368 → US-371) et lot 3 (US-372 → US-374) en parallèle ; US-375 en dernier
 - [ ] **Jalon Claude Design** : débloqué le 17/12, contrat figé dans `bilan_saison.CultureDeSaison.en_dict` et `Bilan.synthese` (sous réserve des arbitrages vivaces et D7) ; après US-366 (contrat de données figé), en parallèle d'US-367, avant US-368 ; écrans : vue Saison, carte bilan + carnet, comparer, accès (carte du Tableau de bord, Cultures, fiche, parcelle), parcours de clôture, Mot de Gaston et encart des signaux ; à déposer dans `docs/EPIC 22 - BILAN DE SAISON/maquette/`
 - [x] US-366 CA9 : mesuré le 17/12, 0,43 s, option C non requise (détail sous US-366)
