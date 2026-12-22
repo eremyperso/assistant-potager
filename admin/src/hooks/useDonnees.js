@@ -49,6 +49,7 @@ export function useDonnees(charger, { cle, periode, declencheur = 0, surMiseAJou
     if (dernierCle.current !== cle) {
       dernierCle.current = cle
       setDonnees(null)
+      setErreur(null)
       setMisAJour(null)
     }
     executer()

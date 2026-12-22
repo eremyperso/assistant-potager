@@ -16,11 +16,11 @@ export const TOUTES_LES_PROVENANCES = PROVENANCES.map((p) => p.id)
 /** Le sélecteur de provenance de la maquette (US-318) : un seul choix, qui correspond au filtre de
  *  l'API. `defaut` = usage + fond (rien dans l'adresse) ; `toutes` = les cinq provenances. */
 export const CHOIX_PROVENANCE = [
-  { id: 'defaut', libelle: 'usage, fond' },
-  { id: 'mesure', libelle: 'mesure' },
-  { id: 'test', libelle: 'test' },
-  { id: 'historique', libelle: 'historique' },
-  { id: 'toutes', libelle: 'toutes' },
+  { id: 'defaut', libelle: 'Usage réel' },
+  { id: 'mesure', libelle: 'Mesures' },
+  { id: 'test', libelle: 'Tests' },
+  { id: 'historique', libelle: 'Historique' },
+  { id: 'toutes', libelle: 'Toutes' },
 ]
 
 export function choixDeProvenance(provenance) {

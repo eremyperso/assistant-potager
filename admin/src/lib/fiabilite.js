@@ -4,6 +4,8 @@
 import { entier, pourcent, millisecondes, jourBref, jourCourt } from './format.js'
 import { ecart, SENS } from './ecart.js'
 import { libellePas } from './consommation.js'
+import { libelleIssue } from './vocabulaire.js'
+import { libelleCanal } from './canaux.js'
 
 /** Les cinq chiffres clés du bandeau [CA1]. Les taux s'écartent en points (un taux de quota de 1,2 %
  *  à 1,9 %, c'est 0,7 point — pas « +58 % »). */
@@ -18,7 +20,7 @@ export function chiffresCles(fiabilite) {
       ecart: ecart(m.taux_quota, p.taux_quota, { sens: SENS.MAUVAISE, ...points }) },
     { id: 'erreur', libelle: "Taux d'erreur", valeur: m.taux_erreur, texte: pourcent(m.taux_erreur, 1),
       ecart: ecart(m.taux_erreur, p.taux_erreur, { sens: SENS.MAUVAISE, ...points }) },
-    { id: 'p50', libelle: 'Latence P50', valeur: m.latence_p50_ms, texte: millisecondes(m.latence_p50_ms),
+    { id: 'p50', libelle: 'Latence médiane', valeur: m.latence_p50_ms, texte: millisecondes(m.latence_p50_ms),
       ecart: ecart(m.latence_p50_ms, p.latence_p50_ms, { sens: SENS.MAUVAISE }) },
     { id: 'p95', libelle: 'Latence P95', valeur: m.latence_p95_ms, texte: millisecondes(m.latence_p95_ms),
       ecart: ecart(m.latence_p95_ms, p.latence_p95_ms, { sens: SENS.MAUVAISE }) },
@@ -27,11 +29,11 @@ export function chiffresCles(fiabilite) {
 
 export const periodeSansAppel = (fiabilite) => fiabilite.mesures.appels === 0
 
-/** [CA7] La latence des échecs, donnée à part, sous le bandeau. */
+/** [CA7] La latence des échecs, donnée à part, au-dessus du bandeau ; vide sans échec. */
 export function texteLatenceEchecs(fiabilite) {
   const m = fiabilite.mesures
-  if (m.latence_echecs_p50_ms === null) return 'Aucun échec sur la période.'
-  return `Latence des échecs : P50 ${millisecondes(m.latence_echecs_p50_ms)} · P95 ${millisecondes(m.latence_echecs_p95_ms)}`
+  if (m.latence_echecs_p50_ms === null) return ''
+  return `Latence des échecs : médiane ${millisecondes(m.latence_echecs_p50_ms)} · P95 ${millisecondes(m.latence_echecs_p95_ms)}`
 }
 
 export const NOTE_LATENCE = 'Latences calculées sur les appels réussis seulement ; celle des échecs est donnée à part.'
@@ -42,10 +44,10 @@ export function modeleGraphiqueIssues(serie) {
   const points = serie.points.map((p) => ({ cle: p, libelle: libellePas(p, serie.pas) }))
   const total = serie.series.reduce((a, s) => a + (s.total || 0), 0)
   const series = serie.series.map((s) => ({
-    cle: s.cle, libelle: String(s.cle), valeurs: s.valeurs.map((v) => v || 0), total: s.total || 0,
+    cle: s.cle, libelle: libelleIssue(s.cle), valeurs: s.valeurs.map((v) => v || 0), total: s.total || 0,
     part: total ? (s.total || 0) / total : null,
   }))
-  return { mode: 'empile', pas: serie.pas, points, series, total: serie.total.map((v) => v || 0), cache: [] }
+  return { mode: 'empile', issues: true, pas: serie.pas, points, series, total: serie.total.map((v) => v || 0), cache: [] }
 }
 
 /** Les colonnes communes aux deux tableaux [CA3, CA4]. « Autres » : les issues hors des quatre
@@ -55,11 +57,15 @@ export const COLONNES_ISSUES = [
   { id: 'succes', libelle: 'Succès' },
   { id: 'quota', libelle: 'Quota' },
   { id: 'erreur', libelle: 'Erreur' },
-  { id: 'delai', libelle: 'Délai' },
+  { id: 'delai', libelle: 'Délai dépassé' },
   { id: 'autres', libelle: 'Autres' },
-  { id: 'p50', libelle: 'P50' },
-  { id: 'p95', libelle: 'P95' },
+  { id: 'p50', libelle: 'Latence médiane' },
+  { id: 'p95', libelle: 'Latence P95' },
 ]
+
+/** Les colonnes utiles : « Autres » disparaît quand aucune ligne n'a d'issue inconnue. */
+export const colonnesIssues = (...tableaux) => (
+  tableaux.flat().some((l) => Object.keys(l.autres).length) ? COLONNES_ISSUES : COLONNES_ISSUES.filter((c) => c.id !== 'autres'))
 
 export function lignesIssues(lignes) {
   return lignes.map((l) => {
@@ -70,10 +76,10 @@ export function lignesIssues(lignes) {
       mono: true,
       cellules: {
         appels: entier(l.appels), succes: entier(l.succes), quota: entier(l.quota), erreur: entier(l.erreur),
-        delai: entier(l.delai), autres: autres ? entier(autres) : '—',
+        delai: entier(l.delai), autres: entier(autres),
         p50: millisecondes(l.latence_p50_ms), p95: millisecondes(l.latence_p95_ms),
       },
-      note: autres ? Object.entries(l.autres).map(([i, n]) => `${i} : ${entier(n)}`).join(' · ') : '',
+      note: autres ? Object.entries(l.autres).map(([i, n]) => `${libelleIssue(i)} : ${entier(n)}`).join(' · ') : '',
     }
   })
 }
@@ -102,16 +108,16 @@ export function lignesEchecs(echecs) {
     cle: `${e.cree_le}-${i}`,
     titre: heureEchec(e),
     cellules: {
-      type: e.appel_type, modele: String(e.modele).replace(/^mistral\//, ''), issue: e.issue, canal: e.canal,
+      type: e.appel_type, modele: String(e.modele).replace(/^mistral\//, ''), issue: libelleIssue(e.issue), canal: libelleCanal(e.canal),
       latence: millisecondes(e.latence_ms),
     },
   }))
 }
 
 export const COLONNES_ECHECS = [
-  { id: 'type', libelle: 'Type' },
-  { id: 'modele', libelle: 'Modèle', mono: true },
-  { id: 'issue', libelle: 'Issue' },
-  { id: 'canal', libelle: 'Canal' },
+  { id: 'type', libelle: "Type d'appel", mono: true, texte: true },
+  { id: 'modele', libelle: 'Modèle', mono: true, texte: true },
+  { id: 'issue', libelle: 'Issue', texte: true },
+  { id: 'canal', libelle: 'Canal', texte: true },
   { id: 'latence', libelle: 'Latence' },
 ]

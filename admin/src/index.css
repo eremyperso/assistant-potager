@@ -32,20 +32,55 @@ html:has(.coquille-pilotage) body { height: 100%; overflow: hidden; }
   ::-webkit-scrollbar-thumb { background: var(--txt3); border-radius: 5px; border: 2px solid var(--bg); }
 }
 
+/* Au doigt, toute commande fait au moins 44 px, sans que chaque composant ait à y penser ; à la souris, l'écran
+   garde sa densité. 16 px dans les champs : en dessous, iOS zoome sur la page à la saisie.
+   `cible-etendue` : lien dans une phrase, interrupteur. Leur dessin ne change pas, seule leur zone sensible grandit. */
+.cible-etendue { position: relative; }
+.cible-etendue::after { content: ''; position: absolute; inset: -4px 0; }
+@media (pointer: coarse) {
+  :is(button, select, input):not(.cible-etendue) { min-height: 44px; min-width: 44px; }
+  :is(select, input):not(.cible-etendue) { font-size: 16px; }
+  .cible-etendue::after { inset: -13px -4px; }
+}
+
+/* Encoche d'un téléphone tenu en largeur : les fonds vont au bord, le contenu s'en écarte. */
+.marge-sure { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+
 /* Séries des graphiques [US-312 / CA9] — maquette d'US-318 : des alias des teintes de l'application
-   (aucune valeur nouvelle), dans l'ordre qui alterne sombre et clair ; le seul jeton ajouté à
+   (aucune valeur nouvelle), dans l'ordre qui alterne sombre et clair, sans ambre ni rouge (réservés aux états) ; le seul jeton ajouté à
    l'identité est `--brand-soft-strong`, la part servie par le cache. Même ordre dans la légende,
    l'empilement et le tableau : la couleur ne porte jamais seule la différence. */
 :root {
   --brand-soft-strong: #B9D79A;
   --serie-1: var(--blue);
-  --serie-2: var(--amber);
-  --serie-3: var(--god);
-  --serie-4: var(--violet);
-  --serie-5: var(--sem);
+  --serie-2: var(--god);
+  --serie-3: var(--violet);
+  --serie-4: var(--sem);
+  --serie-5: var(--ink);
   --serie-autres: var(--txt3);
   --serie-cache: var(--brand-soft-strong);
-  --ecart-defavorable: var(--red);
+  --serie-cache-trait: var(--brand);
+  /* Issues d'un appel : la couleur dit le sens, la même partout. Le succès, majoritaire, reste en retrait. */
+  --issue-ok: var(--god);
+  --issue-quota: var(--amber);
+  --issue-erreur: var(--red);
+  --issue-delai: var(--violet);
+  --issue-voix: var(--blue);
+  /* Textes d'état : `--red` et `--amber` sont des teintes de fond et d'icône, trop faibles pour un petit texte
+     (3,5 à 4,3:1). Dérivés des jetons partagés, sans valeur nouvelle ; au moins 4,5:1 dans les deux thèmes. */
+  --texte-rouge: color-mix(in srgb, var(--red) 76%, var(--txt));
+  --texte-ambre: var(--amb-tx);
+  /* Fin du dégradé du bandeau, un peu plus sombre : l'onglet actif y reste lisible. */
+  --bandeau-fin: color-mix(in srgb, var(--header-to) 55%, var(--header-from));
+  --ecart-defavorable: var(--texte-rouge);
   --ecart-neutre: var(--txt2);
 }
-.dark { --brand-soft-strong: #3F5E25; }
+.dark { --brand-soft-strong: #3F5E25; --issue-ok: var(--brand-soft-strong); }
+
+/* Surfaces du navigateur : listes, calendriers et ascenseurs suivent le thème ; sélection et curseur, l'identité. */
+:root { color-scheme: light; accent-color: var(--brand); caret-color: var(--brand); }
+.dark { color-scheme: dark; }
+::selection { background: var(--brand-soft-strong); color: var(--txt); }
+
+/* L'anneau de focus bleu se perd sur le vert du bandeau. */
+header :focus-visible { outline-color: var(--header-txt); }

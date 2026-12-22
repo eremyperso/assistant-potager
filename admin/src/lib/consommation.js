@@ -4,6 +4,8 @@
 // opérations faites ici, et chacune a son test.
 import { compact, entier, pourcent, nombre, jourBref, abrege } from './format.js'
 import { ecart, SENS } from './ecart.js'
+import { libelleSerie } from './canaux.js'
+import { CLE_AUTRES } from './couleurs.js'
 
 /** « Ventiler par » (maquette d'US-318) : Cache = jetons hors cache / servis par le cache (sans
  *  dimension côté API) ; les autres sont des dimensions de `GET /admin/pilotage/series`. */
@@ -20,7 +22,7 @@ export const TYPES_AUDIO = { dictee: 'dictee', voix: 'voix' }
 /** Cinq teintes (maquette d'US-318) : au-delà de cinq séries, les suivantes sont regroupées en
  *  « Autres » (gris) — six entrées au plus dans la légende. */
 export const MAX_SERIES = 5
-export const CLE_AUTRES = '__autres__'
+export { CLE_AUTRES }
 
 /** Les cinq chiffres clés du bandeau, chacun avec son écart à la période précédente [CA1]. */
 export function chiffresCles(synthese) {
@@ -80,6 +82,27 @@ export function lignesTableau(ventilation) {
     }))
 }
 
+export const COLONNES_VENTILATION = [
+  { id: 'appels', libelle: 'Appels' },
+  { id: 'jetonsEntree', libelle: "Jetons d'entrée" },
+  { id: 'jetonsSortie', libelle: 'Jetons de sortie' },
+  { id: 'mediane', libelle: "Jetons d'entrée, médiane par appel" },
+  { id: 'part', libelle: "Part des jetons d'entrée" },
+]
+
+/** Les lignes et le total d'une ventilation, à la forme que `TableauDonnees` attend [CA4, CA5]. */
+export function tableauVentilation(ventilation) {
+  const lignes = lignesTableau(ventilation)
+  const audio = ventilation.lignes.filter(estLigneAudio).reduce((a, l) => a + l.appels, 0)
+  const somme = (cle) => entier(lignes.reduce((a, l) => a + l[cle], 0))
+  return {
+    // Les appels audio sont comptés dans « Appels » en tête, pas ici : le tableau le dit, sinon les totaux se contredisent.
+    ...(audio ? { sousTitre: `Sans ${audio > 1 ? `les ${entier(audio)} appels audio` : "l'appel audio"}, à voir dans « Audio »`, libelleTotal: 'Total hors audio' } : {}),
+    lignes: lignes.map((l) => ({ cle: l.cle, titre: l.court, mono: true, part: l.part ?? 0, cellules: l.texte })),
+    total: { appels: somme('appels'), jetonsEntree: somme('jetonsEntree'), jetonsSortie: somme('jetonsSortie'), part: pourcent(1, 0) },
+  }
+}
+
 /** Regroupe les séries au-delà de `max` dans « Autres » (somme pas à pas). */
 export function grouperAutres(series, max = MAX_SERIES) {
   if (series.length <= max) return series
@@ -116,7 +139,7 @@ export function modeleGraphique(serieEntree, serieCache, dimension) {
   const utiles = serieEntree.series.filter((s) => s.total > 0)
   const grandTotal = utiles.reduce((a, s) => a + s.total, 0)
   const series = grouperAutres(utiles.map((s) => ({
-    cle: s.cle, libelle: String(s.cle).replace(/^mistral\//, ''), valeurs: s.valeurs, total: s.total,
+    cle: s.cle, libelle: libelleSerie(s.cle, dimension), valeurs: s.valeurs, total: s.total,
   }))).map((s) => ({ ...s, part: grandTotal ? s.total / grandTotal : null }))
   return { mode: 'ventile', pas: serieEntree.pas, points, cache, series, total: serieEntree.total }
 }

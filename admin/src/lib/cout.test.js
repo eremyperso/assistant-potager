@@ -55,7 +55,7 @@ test('CA1 (Gherkin) : 4 jardiniers actifs pour 1,20 € → 0,30 € par jardini
 
 // ── CA2, CA9 — définition et mention ────────────────────────────────────────────────────────────
 test('CA2 : la définition du jardinier actif est écrite', () => {
-  assert.match(DEFINITION_ACTIF, /au moins une ligne de provenance « usage » sur la période/)
+  assert.match(DEFINITION_ACTIF, /au moins un appel sur la période, hors tâches de fond/)
 })
 
 test('CA9 : la mention « coût estimé au tarif public, hors palier gratuit » est écrite', () => {
@@ -181,7 +181,10 @@ test('CA7 : « n appels non chiffrés » avec la liste des modèles concernés',
 test('CA8 : les montants ont la précision utile — millièmes sous 1 €, centimes au-dessus', () => {
   assert.equal(euro(42_000), `0,042${NBSP}€`)
   assert.equal(euro(1_200_000), `1,20${NBSP}€`)
-  assert.equal(euro(0), `0,000${NBSP}€`)
+  assert.equal(euro(0), `0${NBSP}€`)
+  assert.equal(euro(420), `0,0004${NBSP}€`)          // un petit coût n'est jamais « 0,000 € »
+  assert.equal(euro(12), `<${NBSP}0,0001${NBSP}€`)
+  assert.equal(euro(1_000), `0,001${NBSP}€`)
 })
 
 test('CA8 : la version de grille dominante de la période est affichée', () => {

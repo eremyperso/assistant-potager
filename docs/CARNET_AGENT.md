@@ -11,6 +11,21 @@ Marques : `[ ]` à faire · `[~]` en cours · `[x]` fait · `[?]` à vérifier o
 
 > Chaque section : US, étapes, points ouverts `[ ]` `[~]` `[?]`, décisions. Mise à jour d'initiative à chaque avancée.
 
+## Écrans de Pilotage : audit Impeccable et commandes à lancer (22/12)
+
+Audit de `admin/` : **12/20** (accessibilité 2, performance 3, thème 3, responsive 2, intégrité 2), sur données fictives, fiches potager et jardinier non vues. Rapport : `.impeccable/audit/2026-12-22T09-29-01Z__admin-src.md` (ignoré par git, présent sur ce PC seulement). Commandes dans l'ordre, une par une, en précisant « écrans de pilotage (admin/) » ; numéro = constat, (P1) = prioritaire.
+
+- [x] `/impeccable layout` : 4 (P1) tableaux éclatés en listes sur ordinateur · 11 gabarits différents selon la vue · 14 alignements. Fait le 22/12 d'après L'ESSENTIEL, à relire à l'écran.
+- [x] `/impeccable distill` : 10 redites. Fait le 22/12, règles dans `admin/CLAUDE.md` ; nouvelle version pas encore vue sur vraies données (API locale éteinte).
+- [ ] Tests US-316 : 4 échouent depuis le 17/11 (date figée dans le test, `date.today()` dans le code), sans lien avec les écrans.
+- [x] `/impeccable clarify` (fait le 22/12, règles dans `admin/CLAUDE.md`) : 5 (P1) Consommation, « Appels 11 » en tête mais « Total 8 » au tableau, l'audio étant retiré sans le dire · 8 Dérives, jour sans mesure dessiné « 0 » · 9 petits coûts affichés « 0,000 € ».
+- [x] `/impeccable colorize` (fait le 22/12, règles dans `admin/CLAUDE.md`) : 2 (P1) contrastes, 7 couleurs par sens. `frontend/` non touché : son `--txt3` (3,05:1) reste faible dans l'application des jardiniers. Test US-311 adapté (ordre des teintes, `color-mix` admis).
+- [x] `/impeccable adapt` (fait le 22/12, règles dans `admin/CLAUDE.md`) : 1 (P1) bandeau, 6 pastille, 12 cibles tactiles. Piège de mesure : la pastille n'est lue que dans un onglet visible. Pas essayé sur un vrai téléphone.
+- [x] `/impeccable harden` (fait le 22/12, règles dans `admin/CLAUDE.md`) : 3 (P1) panneau de seuil en `<dialog>`, 13 fiche dans l'adresse ; en plus : délai de 30 s, une coupure ne déconnecte plus, fiche introuvable, garde-fou d'affichage.
+- [x] `/impeccable polish` (fait le 22/12, règles dans `admin/CLAUDE.md`) : survols, hauteurs, seuils plus compacts, « Ventiler par » sans vider l'écran. Test US-311 adapté (`aria-pressed` est dans `Segments`).
+- [ ] `/impeccable audit` pour comparer au 12/20. À part : `/impeccable doctor` (défauts d'installation signalés par l'outil).
+- À conserver : écart jamais signalé par la couleur seule, un tableau par graphique, aucun défilement horizontal de page, pannes d'API expliquées.
+
 ## Agents Claude : passage en agents natifs (18/12)
 
 - [x] 7 fichiers déplacés (`git mv`) de `.github/agents/*.agent.md` vers `.claude/agents/<nom-kebab>.md` : orchestrateur-us-jira, suivi-us-jira, analyste-incident, developer, personna-po, qa-tester, patch-notes. Les 5 `impeccable-*` n'ont pas bougé.

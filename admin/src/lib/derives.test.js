@@ -35,7 +35,7 @@ test('CA1 : les versions viennent de la plus récente à la plus ancienne, « av
 test('CA2 : la courbe est la médiane par jour du type choisi, et un repère marque chaque version', () => {
   const c = modeleCourbe(D)
   assert.equal(c.modele.points.length, 7)
-  assert.deepEqual(c.modele.series[0].valeurs, [0, 6000, 6000, 6000, 8900, 8900, 8900])
+  assert.deepEqual(c.modele.series[0].valeurs, [null, 6000, 6000, 6000, 8900, 8900, 8900])
   assert.deepEqual(c.reperes, [{ index: 1, libelle: '3.127.0' }, { index: 4, libelle: '3.128.0' }])
   assert.equal(c.sansAppel, false)
   assert.match(c.modele.series[0].libelle, /type agent/)
@@ -135,7 +135,7 @@ test("CA5 : les échanges d'un canal à échantillon faible ne sont pas mis en �
 
 // ── CA6 — mesure ────────────────────────────────────────────────────────────────────────────────
 test('CA6 : la vue conseille de comparer en « mesure » et le dit', () => {
-  assert.match(CONSEIL_MESURE, /provenance sur « mesure »/)
+  assert.match(CONSEIL_MESURE, /provenance sur « Mesures »/)
   assert.match(CONSEIL_MESURE, /même jeu de phrases/)
 })
 

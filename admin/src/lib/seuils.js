@@ -85,7 +85,7 @@ export function previsualisation(seuil, brouillon) {
   const mesure = ecart ? seuil.ecart_courant : seuil.valeur_courante
   const valeur = brouillon.valeur
   if (!Number.isFinite(valeur) || mesure === null || mesure === undefined) {
-    return { franchi: null, texte: 'Pas assez de données aujourd’hui pour juger cette règle.' }
+    return { franchi: null, texte: "Pas assez de données aujourd'hui pour juger cette règle." }
   }
   const franchi = mesure > valeur
   const lu = ecart ? formaterEcart(mesure) : formaterValeur(seuil.unite, mesure)
@@ -157,17 +157,17 @@ export function lignesHistorique(alertes, maintenant = new Date()) {
     titre: a.libelle,
     cellules: {
       debut: dateCourte(a.declenchee_le),
-      valeur: a.ecart_texte ? `${a.valeur_texte} (${a.ecart_texte})` : a.valeur_texte,
+      valeur: a.ecart_texte ? `${a.valeur_texte} (${a.ecart_texte.replace(/ /g, ESPACE)})` : a.valeur_texte,
       duree: a.resolue_le ? duree(a.declenchee_le, a.resolue_le) : `en cours (${duree(a.declenchee_le, maintenant)})`,
       canaux: libelleCanaux(a.canaux_notifies),
     },
   }))
 }
 export const COLONNES_HISTORIQUE = [
-  { id: 'debut', libelle: 'Début' },
-  { id: 'valeur', libelle: 'Valeur' },
-  { id: 'duree', libelle: 'Durée' },
-  { id: 'canaux', libelle: 'Canaux notifiés' },
+  { id: 'debut', libelle: 'Début', texte: true, insecable: true },
+  { id: 'valeur', libelle: 'Valeur', texte: true },
+  { id: 'duree', libelle: 'Durée', texte: true, insecable: true },
+  { id: 'canaux', libelle: 'Canaux notifiés', texte: true, insecable: true },
 ]
 
 /** Le nombre d'alertes ouvertes, pour la pastille de la navigation. */

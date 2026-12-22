@@ -25,6 +25,7 @@ Dernière mise à jour : **20/12/2026**.
 | **Calendrier par variété** (US-376) | Livré et poussé (v3.152.0) | Rien |
 | **Potager Découverte** (bêta-testeurs) | Cadré | Valider le tableau du jeu de données |
 | **Vidéo promo** | Film 16:9 rendu, à relire | Écoute, crédits, droits des logos |
+| **Écrans de Pilotage** (administration) | Audit du 22/12 : 12/20, 14 constats ; gabarit commun, vrais tableaux, écrans allégés et textes clarifiés, contrastes, couleurs, tailles d'écran, clavier et pannes faits (les 14 constats traités), finitions faites, commité le 22/12 (non poussé) | Relire à l'écran sur les vraies données, sur un vrai téléphone aussi, puis un nouvel audit (détail dans le carnet agent) |
 | **Agents Claude (`@agent-…`)** | Sept agents déplacés dans `.claude/agents/`, références mises à jour | Recharger VS Code et vérifier que `@` les liste ; trancher les pistes d'amélioration |
 
 ## 🔴 Bloquants

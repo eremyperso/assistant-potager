@@ -100,7 +100,7 @@ test('fiche : répartition par type et par canal', () => {
 })
 
 test('fiche : issues et coût d\'un échange', () => {
-  egal(texteIssues({ ok: 12, erreur: 2 }), 'ok 12 · erreur 2')
+  egal(texteIssues({ ok: 12, erreur: 2 }), 'succès 12 · erreur 2')
   egal(texteIssues({}), 'aucun appel')
   egal(resumeEchange({ nb: 0 }).texte, '—')
   const r = resumeEchange({ nb: 8, cout_micro_eur: { mediane: 100_000 }, appels: { mediane: 1 } })

@@ -86,7 +86,7 @@ test("CA2 : la somme des piles est le nombre d'appels de la période", () => {
 
 // ── CA3, CA4 — tableaux ─────────────────────────────────────────────────────────────────────────
 test("CA3/CA4 : les mêmes colonnes par modèle et par type d'appel", () => {
-  assert.deepEqual(COLONNES_ISSUES.map((c) => c.libelle), ['Appels', 'Succès', 'Quota', 'Erreur', 'Délai', 'Autres', 'P50', 'P95'])
+  assert.deepEqual(COLONNES_ISSUES.map((c) => c.libelle), ['Appels', 'Succès', 'Quota', 'Erreur', 'Délai dépassé', 'Autres', 'Latence médiane', 'Latence P95'])
   for (const lignes of [lignesIssues(F.fiabilite.par_modele), lignesIssues(F.fiabilite.par_type)]) {
     for (const l of lignes) assert.deepEqual(Object.keys(l.cellules), COLONNES_ISSUES.map((c) => c.id))
   }
@@ -104,9 +104,9 @@ test("CA3 : chaque ligne reprend les décomptes de l'API", () => {
 test('CA3 : une issue hors des quatre connues tombe dans « Autres » et se nomme sous la ligne', () => {
   const voxtral = lignesIssues(F.fiabilite.par_modele).find((l) => l.cle === 'voxtral')
   assert.equal(voxtral.cellules.autres, '1')
-  assert.equal(voxtral.note, 'voix_inconnue : 1')
+  assert.equal(voxtral.note, 'Voix refusée : 1')
   const small = lignesIssues(F.fiabilite.par_modele).find((l) => l.cle === 'mistral/small')
-  assert.equal(small.cellules.autres, '—')
+  assert.equal(small.cellules.autres, '0')          // zéro comme dans les autres colonnes ; « — » : pas de mesure
 })
 
 test("CA4 : les lignes du tableau par type se somment au nombre d'appels du bandeau", () => {
@@ -140,7 +140,7 @@ test("CA6 : heure, type, modèle, issue, canal et latence — et rien d'autre", 
   const lignes = lignesEchecs(F.fiabilite.derniers_echecs)
   assert.equal(lignes.length, 4)
   const voix = lignes[0]
-  assert.deepEqual(voix.cellules, { type: 'voix', modele: 'voxtral', issue: 'voix_inconnue', canal: 'pwa', latence: `50${NBSP}ms` })
+  assert.deepEqual(voix.cellules, { type: 'voix', modele: 'voxtral', issue: 'Voix refusée', canal: 'Application', latence: `50${NBSP}ms` })
   assert.equal(voix.titre, '10 nov. 20 h 30')
 })
 
@@ -157,7 +157,7 @@ test("CA6 : l'heure d'un échec se lit sans conversion de fuseau", () => {
 
 // ── CA7 — latence ───────────────────────────────────────────────────────────────────────────────
 test('CA7 : la latence des échecs est donnée à part, et la note dit que les autres sont sur les réussites', () => {
-  assert.match(texteLatenceEchecs(F.fiabilite), /Latence des échecs : P50 2.000.ms/)
+  assert.match(texteLatenceEchecs(F.fiabilite), /Latence des échecs : médiane 2.000.ms/)
   assert.match(NOTE_LATENCE, /appels réussis seulement/)
-  assert.equal(texteLatenceEchecs({ mesures: { latence_echecs_p50_ms: null } }), 'Aucun échec sur la période.')
+  assert.equal(texteLatenceEchecs({ mesures: { latence_echecs_p50_ms: null } }), '')
 })

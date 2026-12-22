@@ -35,11 +35,15 @@ export function compact(valeur) {
   return entier(valeur)
 }
 
-/** Des micro-euros en euros : trois décimales sous un euro (« 0,042 € »), deux au-dessus. */
+/** Des micro-euros en euros : deux décimales dès un euro, trois en dessous (« 0,042 € »), quatre sous un millième
+ *  (« 0,0004 € »). Un coût réel ne s'affiche jamais comme nul : « < 0,0001 € » ; « 0 € » est un vrai zéro. */
 export function euro(microEuros) {
   if (microEuros === null || microEuros === undefined) return '—'
+  if (microEuros === 0) return `0${ESPACE}€`
   const euros = microEuros / 1_000_000
-  return `${nombre(euros, Math.abs(euros) < 1 ? 3 : 2)}${ESPACE}€`
+  const taille = Math.abs(euros)
+  if (taille < 0.00005) return `<${ESPACE}0,0001${ESPACE}€`
+  return `${nombre(euros, taille >= 1 ? 2 : taille >= 0.001 ? 3 : 4)}${ESPACE}€`
 }
 
 /** Forme abrégée des maquettes : « 2,31 M » dès un million, « 615 k » dès 10 000, sinon le nombre. */
