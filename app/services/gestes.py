@@ -31,6 +31,8 @@ from app.services import avertissements_plantation as svc_avertissements
 from app.services import evenements as svc_evenements
 from app.services.context import TenantContext
 from utils.actions import normalize_action
+from utils.date_utils import parse_date
+from utils.stock import godets_disponibles
 from utils import parcelles as _parcelles
 
 log = logging.getLogger("potager")
@@ -63,6 +65,37 @@ class ResultatEnregistrement:
         return self.erreur is None
 
 
+def _godets_manquants(db: Session, ctx: TenantContext, items: list[dict]) -> list[str]:
+    """Une plantation qui dépasse les godets disponibles à sa date est enregistrée telle quelle,
+    mais le jardinier est prévenu : l'excédent n'est rattaché à aucun lot. Rien à dire d'une
+    variété qui n'a jamais été en godet (plants achetés ou donnés)."""
+    messages: list[str] = []
+    demandes: dict = {}
+    for parsed in items:
+        culture, variete = parsed.get("culture"), (parsed.get("variete") or "").strip()
+        if normalize_action(parsed.get("action")) != "plantation" or not culture or not variete:
+            continue
+        try:
+            quantite = int(float(parsed.get("quantite") or 0))
+        except (TypeError, ValueError):
+            continue
+        jour = parse_date(parsed.get("date")).date()
+        disponibles, existe = godets_disponibles(db, culture, variete, ctx.potager_id, jour)
+        cle = (culture.lower(), variete.lower())
+        reste = max(0, sum(plants for _, plants, _n in disponibles) - demandes.get(cle, 0))
+        demandes[cle] = demandes.get(cle, 0) + quantite
+        manque = quantite - reste
+        if not existe or manque <= 0:
+            continue
+        lots = ", ".join(f"lot n° {n} : {plants}" for _, plants, n in disponibles if n is not None)
+        messages.append(
+            f"⚠️ Pépinière : {quantite} {culture} {variete} à planter, "
+            f"{reste} en godet au {jour.strftime('%d/%m')}{f' ({lots})' if lots else ''}. "
+            f"{manque} sans lot : vérifiez vos godets."
+        )
+    return messages
+
+
 def evaluer_avertissements(
     db: Session,
     ctx: TenantContext,
@@ -76,7 +109,7 @@ def evaluer_avertissements(
     propre antécédent dans `rotation.evaluer_rotation` (faux conflit auto-référentiel,
     constaté en production le 02/09/2026).
     """
-    messages: list[str] = []
+    messages: list[str] = _godets_manquants(db, ctx, items)
     for parsed in items:
         if normalize_action(parsed.get("action")) not in svc_avertissements.ACTIONS_DECLENCHANT_AVERTISSEMENT:
             continue

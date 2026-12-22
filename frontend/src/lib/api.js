@@ -272,6 +272,8 @@ export const api = {
   saisons:      (dateRef, potagerId) => get(`/saisons${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-369] La carte bilan d'une culture de saison : chiffres, étapes, gestes et rattachements.
   cultureDeSaison: (annee, id, dateRef, potagerId) => get(`/saisons/${annee}/cultures/${encodeURIComponent(id)}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
+  // [US-371 / CA3] La saison, le statut et le nombre de récoltes d'une culture (bouton « Voir le bilan »).
+  accesAuBilan: (id, dateRef, potagerId) => get(`/saisons/cultures/${encodeURIComponent(id)}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   saison:       (annee, dateRef, potagerId) => get(`/saisons/${annee}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   rendement:    (annee, dateRef, potagerId) => get(`/stats/rendement${qs({ annee, ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-065/US-061] Pépinière lot de semis par lot de semis — lecture distincte de

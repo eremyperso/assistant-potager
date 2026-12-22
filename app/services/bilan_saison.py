@@ -49,6 +49,7 @@ from app.services import culture_de_saison as svc_saison
 from app.services import etapes_culture as svc_etapes
 from app.services import familles as svc_familles
 from app.services import recalage_calendrier as svc_recalage
+from app.services import suivi_culture as svc_suivi
 from app.services.context import TenantContext
 from database.models import Evenement, Parcelle
 from utils.culture_resolve import normaliser_culture
@@ -412,7 +413,7 @@ def _culture(cle: svc_saison.Cle, saison: svc_saison._Saison, ctx: _Contexte) ->
     # [US-377 / CA3] La récolte d'une vivace ne consomme pas les pieds : seules les pertes la soldent.
     fin: Optional[_date] = (
         saison.fin.jour if fin_notee else _soldee_le(solde_sur, pertes, [] if vivace else recoltes_pieces)
-    )
+    )  # même règle que `_jour_de_fin` (Journal, US-371)
     if fin is not None:
         statut = STATUT_TERMINEE
     elif vivace:
@@ -533,6 +534,8 @@ class Bilan:
     #: (jour, culture normalisée, nom de culture, kg ou None, unité, quantité, rattachée)
     recoltes: list[tuple]
     lots: dict[int, dict]
+    #: [US-370] variété de chaque ligne de `recoltes` : celle de sa culture, sinon celle du geste
+    varietes: list[Optional[str]] = field(default_factory=list)
 
     def cultures_de(self, annee: int) -> list[CultureDeSaison]:
         return [c for c in self.cultures if c.appartient_a(annee, self.jour)]
@@ -610,12 +613,58 @@ class Bilan:
             "saison_precedente": precedente,
             "a_clore": a_clore,
             "vivaces": vivaces,
+            "comparaison": self.comparaison(annee),
             "manquants": (
                 [{"code": "recolte_sans_culture", "libelle": "récolte rattachée à aucune culture",
                   "nombre": sans_culture, "kg": round(kg_sans_culture, 2)}]
                 if sans_culture else []
             ),
         }
+
+
+    def comparaison(self, annee: int) -> list[dict]:
+        """[US-370 / CA3-CA5] Une ligne par culture et variété cultivée ou récoltée dans l'année.
+
+        Les kilos sont ceux de toutes les récoltes de l'année, rattachées ou non : leur somme est le
+        total de la saison (D2). Pièces et bottes restent à part. Le rendement n'est donné que si le
+        dénominateur de TOUTES les cultures de la ligne est connu."""
+        lignes: dict[tuple[str, str], dict] = {}
+
+        def ligne(cle: str, nom: str, variete: Optional[str]) -> dict:
+            return lignes.setdefault((cle, normaliser_culture(variete or "")), {
+                "cle": f"{cle}|{normaliser_culture(variete or '')}", "culture": nom, "variete": variete or None,
+                "kg": 0.0, "autres": {}, "_cultures": [],
+            })
+
+        for c in self.cultures_de(annee):
+            ligne(c.cle_culture, c.culture, c.variete)["_cultures"].append(c)
+        for (jour, cle, nom, poids, unite, quantite, _r), variete in zip(self.recoltes, self.varietes):
+            if jour.year != annee:
+                continue
+            x = ligne(cle, nom, variete)
+            if poids is not None:
+                x["kg"] += poids
+            elif quantite:
+                x["autres"][unite] = x["autres"].get(unite, 0.0) + quantite
+
+        resultat = []
+        for x in lignes.values():
+            cultures = x.pop("_cultures")
+            pieds = [c.en_terre.get("pieds_plantes") for c in cultures]
+            total_pieds = sum(pieds) if pieds and all(pieds) else None
+            kg_cultures = sum(c.recolte_de(annee)["kg"] for c in cultures)
+            metre = cultures[0].rendement.get("kg_par_metre_rang") if len(cultures) == 1 else None
+            resultat.append({
+                **x,
+                "kg": round(x["kg"], 2),
+                "autres": _autres(x["autres"]),
+                "cultivee": bool(cultures),
+                "pieds": total_pieds,
+                "kg_par_pied": _arrondi(kg_cultures / total_pieds, 3) if total_pieds and kg_cultures else None,
+                "kg_par_metre_rang": metre,
+                "culture_id": cultures[0].id if cultures else None,
+            })
+        return sorted(resultat, key=lambda x: (-x["kg"], x["culture"], x["variete"] or ""))
 
 
 def _jour_lu(date_ref: Optional[_date]) -> _date:
@@ -655,16 +704,115 @@ def lire_bilan(db: Session, ctx: TenantContext, date_ref: Optional[_date] = None
     cultures = [_culture(cle, saison, contexte) for cle, saison in sorted(lecture.saisons.items())]
 
     rattachees = {g.id for s in lecture.saisons.values() for g in s.recoltes}
+    variete_de = {g.id: s.tuile.nom_variete for s in lecture.saisons.values() for g in s.recoltes}
+    lignes_recoltes = [e for e in lecture.evenements.values() if e.type_action == svc_recalage.ACTION_RECOLTE]
     recoltes = [
         (_jour(e), normaliser_culture(e.culture), e.culture, _kg(e), _unite_recolte(e.unite),
          float(e.quantite or 0), e.id in rattachees)
-        for e in lecture.evenements.values() if e.type_action == svc_recalage.ACTION_RECOLTE
+        for e in lignes_recoltes
     ]
     log.info(
         "[US-366] Bilan de saison : potager_id=%s date_ref=%s cultures=%d recoltes=%d",
         ctx.potager_id, jour.isoformat(), len(cultures), len(recoltes),
     )
-    return Bilan(jour=jour, cultures=cultures, recoltes=recoltes, lots=lots)
+    varietes = [variete_de.get(e.id) or (e.variete or "").strip() or None for e in lignes_recoltes]
+    return Bilan(jour=jour, cultures=cultures, recoltes=recoltes, lots=lots, varietes=varietes)
+
+
+# ── Les accès au bilan (US-371) ──────────────────────────────────────────────
+def _jour_de_fin(cle: svc_saison.Cle, saison: svc_saison._Saison, lecture: svc_saison._Lecture) -> Optional[_date]:
+    """[US-371] Le jour où la culture est terminée (fin notée ou ligne soldée), sinon None.
+
+    La règle de `_culture`, sans le calendrier ni le reste du bilan : le Journal la lit à chaque page."""
+    if saison.fin is not None:
+        return saison.fin.jour
+    tuile, serie = saison.tuile, saison.serie
+    evenements = lecture.evenements
+    if serie.plantation is not None:
+        connues = [
+            float(e.quantite) for i, e in evenements.items()
+            if cle in lecture.appartenance.get(i, ()) and e.quantite
+            and e.type_action == svc_recalage.ACTION_PLANTATION and e.parcelle_id == cle[1]
+        ]
+        solde_sur = sum(connues) if connues else None
+    else:
+        installation = evenements.get(serie.origine.id)
+        q = _quantite(installation)
+        u = _unite(installation.unite if installation else None)
+        solde_sur = q if q and u not in (_SURFACES | _LONGUEURS | _RANGS) else None
+    pertes = [evenements[g.id] for g in saison.suivis
+              if g.action == svc_recalage.ACTION_PERTE and g.id in evenements]
+    pieces: list[Evenement] = []
+    if tuile.organe == svc_recalage.ORGANE_VEGETATIF and not _est_vivace(tuile.itineraire):
+        pieces = [evenements[g.id] for g in saison.recoltes
+                  if g.id in evenements and _kg(evenements[g.id]) is None and evenements[g.id].quantite]
+    return _soldee_le(solde_sur, pertes, pieces)
+
+
+def series_et_bilans(
+    db: Session, ctx: TenantContext, evenements: list[Evenement], date_ref: Optional[_date] = None,
+) -> tuple[dict[int, svc_saison.Cle], dict[int, int]]:
+    """[US-371 / CA4] Pour chaque geste : sa culture de saison, et l'année de sa carte bilan si
+    cette culture est terminée (absent sinon)."""
+    cultures = {e.culture for e in evenements if e.culture}
+    if not cultures:
+        return {}, {}
+    jour = _jour_lu(date_ref)
+    lecture = svc_saison.lire_saisons(db, ctx, cultures, jour)
+    cles: dict[int, svc_saison.Cle] = {}
+    annees: dict[int, int] = {}
+    for e in evenements:
+        appartient = lecture.appartenance.get(e.id)
+        if not appartient:
+            continue
+        cle = next((c for c in appartient if c[1] == e.parcelle_id), appartient[0])
+        cles[e.id] = cle
+        fin = _jour_de_fin(cle, lecture.saisons[cle], lecture)
+        if fin is not None and fin <= jour:
+            annees[e.id] = fin.year
+    return cles, annees
+
+
+def bilans_apres_fin(db: Session, ctx: TenantContext, evenement_ids: list[int]) -> list[dict]:
+    """[US-371 / CA6] Les cartes bilan à proposer après l'écriture des gestes `evenement_ids` :
+    une par culture dont une fin de culture vient d'être notée. Vide si aucune."""
+    if not evenement_ids:
+        return []
+    fins = (
+        db.query(Evenement)
+        .filter(Evenement.potager_id == ctx.potager_id, Evenement.id.in_(evenement_ids),
+                Evenement.type_action == svc_recalage.ACTION_FIN_CULTURE)
+        .order_by(Evenement.id).all()
+    )
+    if not fins:
+        return []
+    cles, annees = series_et_bilans(db, ctx, fins)
+    resultat: dict[str, dict] = {}
+    for e in fins:
+        if e.id in cles and e.id in annees:
+            ident = f"{cles[e.id][0]}-{cles[e.id][1]}"
+            resultat.setdefault(ident, {
+                "annee": annees[e.id], "id": ident, "culture": e.culture, "variete": e.variete or None,
+                "parcelle": e.parcelle_rel.nom if e.parcelle_rel is not None else None,
+            })
+    return list(resultat.values())
+
+
+def acces_au_bilan(
+    db: Session, ctx: TenantContext, culture_id: str, date_ref: Optional[_date] = None,
+) -> dict:
+    """[US-371 / CA3] Ce qu'il faut à la fiche commune pour proposer « Voir le bilan » : la saison de
+    la carte, le statut et le nombre de récoltes. Lève LookupError si la culture est inconnue."""
+    try:
+        serie_id, parcelle_id = (int(x) for x in culture_id.split("-", 1))
+    except ValueError as exc:
+        raise LookupError(f"culture de saison {culture_id!r}") from exc
+    bilan = lire_bilan(db, ctx, date_ref)
+    c = next((c for c in bilan.cultures if c.serie_id == serie_id and c.parcelle_id == parcelle_id), None)
+    if c is None:
+        raise LookupError(f"culture de saison {culture_id}")
+    return {"id": c.id, "annee": (c.fin or bilan.jour).year, "statut": c.statut,
+            "nb_recoltes": c.recolte["nb_recoltes"]}
 
 
 # ── Les quatre lectures (CA1) ────────────────────────────────────────────────
@@ -730,6 +878,10 @@ def culture_de_saison(
         }
         for e in culture._gestes
     ]
+    # [US-369 / CA3] Tous les lots qui ont fourni les plants de cette parcelle, comme la fiche commune.
+    plantation = next((e for e in reversed(culture._gestes)
+                       if e.type_action == "plantation" and e.parcelle_id == culture.parcelle_id), None)
+    resultat["lots_d_origine"] = svc_suivi._lots_d_origine(db, plantation) if plantation is not None else []
     return resultat
 
 

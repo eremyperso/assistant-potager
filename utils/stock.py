@@ -17,7 +17,7 @@ Cette logique est centralisée ici pour être partagée entre bot.py et main.py.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date as _date, datetime
+from datetime import date as _date, datetime, timedelta
 from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
@@ -1738,93 +1738,78 @@ def calcul_godets_par_culture(
     return sorted(result, key=lambda x: ("" if x["variete"] is None else x["variete"]))
 
 
+def godets_disponibles(
+    db: Session, culture: str, variete: Optional[str], potager_id: Optional[int] = None,
+    jour: Optional[_date] = None,
+) -> tuple[list[tuple[int, int, Optional[int]]], bool]:
+    """Les godets de cette culture ET variété encore disponibles au `jour` (aujourd'hui par défaut),
+    lus sur le même calcul que la Pépinière (plantations, ventes, pertes, clôtures, dates).
+
+    Retourne ([(id de mise en godet, plants disponibles de son lot, n° de lot)], du plus ancien au
+    plus récent, chaque lot compté une fois ; et s'il existe des godets de cette variété à la date)."""
+    jour = jour or _date.today()
+    cv = _cle_cv(culture, variete)
+    lots = {}
+    for lot in calcul_lots_pepiniere(db, date_ref=jour, potager_id=potager_id):
+        if _cle_cv(lot["culture"], lot["variete"]) == cv:
+            lots[lot["semis_id"]] = lot
+    q = (
+        db.query(Evenement.id, Evenement.culture, Evenement.variete, Evenement.origine_graines_id,
+                 Evenement.nb_plants_godets)
+        .filter(Evenement.type_action == "mise_en_godet")
+        .filter(Evenement.nb_plants_godets > 0)
+        .filter(Evenement.date < datetime.combine(jour + timedelta(days=1), datetime.min.time()))
+    )
+    if potager_id is not None:
+        q = q.filter(Evenement.potager_id == potager_id)
+    godets: dict = {}
+    for g in q.order_by(Evenement.date.asc(), Evenement.id.asc()).all():
+        if _cle_cv(g.culture, g.variete) == cv:
+            godets.setdefault(g.origine_graines_id if g.origine_graines_id in lots else None, []).append(g)
+    # Le reste d'un lot est dans ses godets les plus récents : les plus anciens sont sortis d'abord.
+    disponibles = []
+    for semis_id, liste in godets.items():
+        lot = lots.get(semis_id)
+        if lot is None:
+            continue
+        sortis = sum(int(g.nb_plants_godets) for g in liste) - lot["stock_residuel_godet"]
+        for g in liste:
+            reste = int(g.nb_plants_godets) - max(0, sortis)
+            sortis -= int(g.nb_plants_godets)
+            if reste > 0:
+                disponibles.append((g.id, reste, lot["numero_lot"]))
+    return disponibles, bool(godets)
+
+
 def _find_plantation_sources(
     db: Session,
     culture: str,
     variete: str | None,
     quantite: float,
     potager_id: Optional[int] = None,
+    jour: Optional[_date] = None,
 ) -> tuple[str | None, str | None]:
     """
-    [US-029 CA5/CA7/CA8] Trouve la variété héritée et les IDs de godets sources pour une plantation.
+    [US-029 CA7/CA8] Les godets d'où vient une plantation, à la date du geste.
 
-    - Si variete=None et 1 seule variété active en godet → hérite la variété (CA5)
     - Allocation FIFO : consomme les lots les plus anciens en premier (CA8)
     - Si plusieurs lots nécessaires → IDs séparés par ";" dans source_evenement_ids (CA7)
+    - Seuls comptent les godets qui existent au `jour` du geste et qui ne sont ni plantés,
+      ni vendus, ni perdus, ni clôturés.
 
-    Retourne (variete_resolue, source_evenement_ids_str).
-    Retourne (None, None) si la variété est ambiguë (plusieurs variétés, menu inline requis).
+    Retourne (variete, source_evenement_ids_str) ; (None, None) sans variété : une plantation
+    sans variété est un évènement à part, jamais rattaché aux godets (décision PO du 07/10/2026).
     """
-    import logging as _log
-    _logger = _log.getLogger("potager")
-
-    culture_lower = culture.lower()
-
-    # Charger tous les godets pour cette culture, FIFO (plus ancien d'abord)
-    _q_godet_events = (
-        db.query(Evenement.id, Evenement.variete, Evenement.nb_plants_godets, Evenement.date)
-        .filter(Evenement.type_action == "mise_en_godet")
-        .filter(func.lower(Evenement.culture) == culture_lower)
-        .filter(Evenement.culture.isnot(None))
-        .filter(Evenement.nb_plants_godets.isnot(None))
-    )
-    if potager_id is not None:
-        _q_godet_events = _q_godet_events.filter(Evenement.potager_id == potager_id)
-    godet_events = _q_godet_events.order_by(Evenement.date.asc().nullsfirst(), Evenement.id.asc()).all()
-
-    if not godet_events:
-        return (variete, None)
-
-    # Calculer les consommations déjà enregistrées via source_evenement_ids
-    _q_plant_linked = (
-        db.query(Evenement.source_evenement_ids, Evenement.quantite)
-        .filter(Evenement.type_action == "plantation")
-        .filter(func.lower(Evenement.culture) == culture_lower)
-        .filter(Evenement.source_evenement_ids.isnot(None))
-    )
-    if potager_id is not None:
-        _q_plant_linked = _q_plant_linked.filter(Evenement.potager_id == potager_id)
-    plant_linked = _q_plant_linked.all()
-    consumed: dict[int, float] = {}
-    for src_ids_str, p_qte in plant_linked:
-        for part in (src_ids_str or "").split(";"):
-            try:
-                gid = int(part.strip())
-                consumed[gid] = consumed.get(gid, 0.0) + float(p_qte or 0)
-            except ValueError:
-                pass
-
-    # Stock résiduel par godet
-    residuel: dict[int, float] = {
-        g.id: max(0.0, float(g.nb_plants_godets) - consumed.get(g.id, 0.0))
-        for g in godet_events
-    }
-
-    # Plantation sans variété : évènement à part, jamais rattaché aux godets et
-    # jamais dotée d'une variété déduite (décision PO du 07/10/2026, qui
-    # remplace l'héritage silencieux d'US-029 CA5). Seuls culture ET variété
-    # identiques relient une plantation à la pépinière.
     if not (variete or "").strip():
         return (None, None)
-
-    # Allocation FIFO sur les godets de la variété (CA8)
-    godets_variete = [
-        g for g in godet_events
-        if g.variete == variete and residuel.get(g.id, 0.0) > 0
-    ]
-
-    if not godets_variete:
-        return (variete, None)  # variété connue mais plus de stock godet actif
-
-    remaining   = float(quantite)
+    disponibles, _ = godets_disponibles(db, culture, variete, potager_id, jour)
+    restant = float(quantite)
     source_ids: list[str] = []
-    for g in godets_variete:
-        if remaining <= 0:
+    for godet_id, plants, _numero in disponibles:
+        if restant <= 0:
             break
-        if residuel[g.id] > 0:
-            source_ids.append(str(g.id))
-            remaining -= residuel[g.id]
-
+        source_ids.append(str(godet_id))
+        restant -= plants
     return (variete, ";".join(source_ids) if source_ids else None)
 
 
@@ -2331,12 +2316,20 @@ def calcul_lots_pepiniere(
                 lot["sorties_datees"].append({**trace, "date": quand, "id": ev_id, "quantite": pris})
         return quantite - pris
 
+    def _dispo_au(cle: tuple, quand) -> int:
+        """Plants en godet du lot à la date du geste : un lot ne fournit rien avant d'exister."""
+        lot = lots[cle]
+        obtenus = sum(n for d, _i, nature, n, _p in lot["_mouvements"]
+                      if nature == "godet" and (quand is None or d is None or d.date() <= quand.date()))
+        return max(0, obtenus - lot["_sorties"])
+
     def _allouer_fifo(culture, variete, quantite: int, champ: str, quand=None, ev_id=None, origine=None, trace=None) -> int:
         restant = quantite
         for cle in _candidats(culture, variete):
             if restant <= 0:
                 break
-            restant = _allouer(cle, restant, champ, quand, ev_id, origine, trace)
+            part = min(restant, _dispo_au(cle, quand))
+            restant -= part - _allouer(cle, part, champ, quand, ev_id, origine, trace)
         return restant
 
     # 3a. Plantations — rattachement explicite via source_evenement_ids (US-029),
@@ -2368,7 +2361,7 @@ def calcul_lots_pepiniere(
         _q_noms = _q_noms.filter(Parcelle.potager_id == potager_id)
     _noms_parcelles = {pid_: nom_ for pid_, nom_ in _q_noms.all()} if _q_noms is not None else {}
 
-    for culture_p, variete_p, qte_p, src_ids, _date_p, id_p, origine_p, parcelle_p in plantations:
+    def _planter(culture_p, variete_p, qte_p, src_ids, _date_p, id_p, origine_p, parcelle_p) -> None:
         restant   = int(qte_p or 0)
         trace_p   = {"nature": "plantation", "parcelle": _noms_parcelles.get(parcelle_p)}
         cles_vues: List[tuple] = []
@@ -2388,10 +2381,7 @@ def calcul_lots_pepiniere(
         # évènement à part, jamais rattaché à la pépinière (décision PO du
         # 07/10/2026 : un plant de « tomate » n'est pas pris au lot « jaune »).
         if restant > 0 and (variete_p or "").strip():
-            for cle in lots_par_cv.get(_cle_cv(culture_p, variete_p), []):
-                if restant <= 0:
-                    break
-                restant = _allouer(cle, restant, "nb_plantes", _date_p, id_p, origine_p, trace_p)
+            _allouer_fifo(culture_p, variete_p, restant, "nb_plantes", _date_p, id_p, origine_p, trace_p)
 
     # 3b. Ventes et pertes en godet — imputées FIFO, sauf si elles citent leur lot (US-209).
     _q_sorties = (
@@ -2412,9 +2402,7 @@ def calcul_lots_pepiniere(
         _q_sorties = _q_sorties.filter(Evenement.potager_id == potager_id)
     if cutoff is not None:
         _q_sorties = _q_sorties.filter(Evenement.date <= cutoff)
-    for culture_s, variete_s, action_s, qte_s, _date_s, lot_cite_s, id_s, origine_s in _q_sorties.order_by(
-        Evenement.date.asc(), Evenement.id.asc()
-    ).all():
+    def _sortir(culture_s, variete_s, action_s, qte_s, _date_s, lot_cite_s, id_s, origine_s) -> None:
         champ = "nb_vendus" if action_s == "vendu" else "nb_pertes_godet"
         trace_s = {"nature": "vente" if action_s == "vendu" else "perte", "parcelle": None}   # [US-242]
         restant_s = int(qte_s or 0)
@@ -2424,6 +2412,13 @@ def calcul_lots_pepiniere(
             restant_s = _allouer(("semis", lot_cite_s), restant_s, champ, _date_s, id_s, origine_s, trace_s)
         if restant_s > 0:
             _allouer_fifo(culture_s, variete_s, restant_s, champ, _date_s, id_s, origine_s, trace_s)
+
+    # Plantations, ventes et pertes rejouées ENSEMBLE, dans l'ordre des dates : une
+    # vente de juin vide son lot avant la plantation de septembre.
+    gestes = [(p[4], p[5], _planter, p) for p in plantations]
+    gestes += [(x[4], x[6], _sortir, x) for x in _q_sorties.all()]
+    for _quand, _id, appliquer, ligne in sorted(gestes, key=lambda g: (g[0] or datetime.min, g[1])):
+        appliquer(*ligne)
 
     # ── 3b'. Déplacements [US-211 / CA6] ────────────────────────────────────
     # Un déplacement ne touche à aucun stock : il ne fait que dire où est le lot. Il

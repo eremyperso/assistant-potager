@@ -103,7 +103,7 @@ test('[CA4] les deux copies du guide décrivent la navigation d’aujourd’hui'
     const g = lireRacine(chemin)
     for (const motif of [
       /L'anatomie d'une page/, /Noter, seule porte vers Gaston/, /règle des temps/, /Le menu ⋯ de la barre d'outils/,
-      /\*\*Suivi\*\*[^]*\*\*Référence\*\*/, /Cultures · Catalogue/, /Ajouter à mon potager/, /Récoltes par saison/,
+      /\*\*Suivi\*\*[^]*\*\*Référence\*\*/, /Cultures · Catalogue/, /Ajouter à mon potager/, /Comparer les saisons/,
       /Trois onglets : \*\*Parcours\*\*/, /Mode sombre/,
     ]) assert.match(g, motif, `${chemin} : ${motif}`)
   }

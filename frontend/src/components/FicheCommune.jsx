@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   X, Pencil, MapPin, Sprout, ShoppingBag, ShoppingBasket,
+  Wheat, ChevronRight,
 } from 'lucide-react'
 import { api } from '../lib/api.js'
+import { useFiches } from '../hooks/useFiches.jsx'
+import { proposeLeBilan } from '../lib/accesBilan.js'
 import { useDateRef } from '../context/AppContext.jsx'
 import { usePotager } from '../context/PotagerContext.jsx'
 import { useNavigation } from '../context/NavigationContext.jsx'
@@ -77,6 +80,36 @@ const friseGrisee = () => ETAPES_SANS_SUIVI.map((cle) => ({
  * `publier` : le Plan relaie la culture choisie à la barre basse « Noter » (US-325). `onVoirAuPlan` : le Plan ouvre
  * lui-même la parcelle ; `sansLienPlace` : le Plan affiche déjà le retour vers la parcelle ; ailleurs, « Voir au plan → » referme la fiche et ouvre le Plan sur la parcelle.
  */
+/** [US-371 / CA3] « Voir le bilan » : le serveur dit la saison, le statut et les récoltes de la culture. */
+function AccesAuBilan({ selection, suivi, dateRef, potagerId }) {
+  const { ouvrirBilan } = useFiches()
+  const serie = suivi?.serie_id ?? suivi?.etapes?.serie_id ?? selection.serieId
+  const parcelle = selection.parcelleId ?? suivi?.parcelle_id
+  const id = serie != null && parcelle != null ? `${serie}-${parcelle}` : null
+  const [acces, setAcces] = useState(null)
+  useEffect(() => {
+    let annule = false
+    setAcces(null)
+    if (id) api.accesAuBilan(id, dateRef, potagerId).then((r) => { if (!annule) setAcces(r) }).catch(() => {})
+    return () => { annule = true }
+  }, [id, dateRef, potagerId])
+  if (!proposeLeBilan(acces)) return null
+  return (
+    <button
+      type="button"
+      onClick={() => ouvrirBilan({ annee: acces.annee, id: acces.id, culture: selection.culture, variete: selection.variete })}
+      className="mt-3 flex min-h-[54px] w-full items-center gap-2.5 rounded-[14px] border border-brand bg-brand-soft px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+    >
+      <Wheat size={18} aria-hidden="true" className="shrink-0 text-brand-text" />
+      <span className="min-w-0 flex-1">
+        <b className="block text-[13.5px] text-brand-text">Voir le bilan</b>
+        <small className="block text-[12px] text-txt2">Ce que la culture a donné cette saison</small>
+      </span>
+      <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-txt2" />
+    </button>
+  )
+}
+
 export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET_SUIVI, publier = false, onVoirAuPlan = null, onLot = null, onFermer = null, sansLienPlace = false }) {
   const { dateRef } = useDateRef()
   const { potagerId, potagerActif } = usePotager()
@@ -215,7 +248,12 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
           : place.place
           ? <LigneIdentite Icone={MapPin} intitule="Emplacement" valeur={place.texte} lien={place.lien} onClick={voirAuPlan} />
           : <LigneIdentite Icone={MapPin} intitule="Emplacement" valeur="Pas encore placé" lien="Placer →" onClick={voirAuPlan} pointille />}
-        {(orig || texteOrigine) && (
+        {orig?.lots?.length ? orig.lots.map((l) => (
+          <LigneIdentite
+            key={l.numeroLot} Icone={IconeLot} teinte="text-[color:var(--parcelle-pep-t)]"
+            intitule="Origine" valeur={l.titre} precision={l.precision}
+            lien="Voir le lot →" onClick={() => ouvrirLot(l.numeroLot)} />
+        )) : (orig || texteOrigine) && (
           <LigneIdentite
             Icone={orig?.type === 'pepiniere' ? IconeLot : orig?.type === 'achat' ? ShoppingBag : Sprout}
             teinte={orig?.type === 'pepiniere' ? 'text-[color:var(--parcelle-pep-t)]' : 'text-txt2'}
@@ -276,6 +314,9 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
           </div>
         )
       })()}
+
+      {/* [US-371 / CA3] Une culture terminée, à clore ou déjà récoltée ouvre sa carte bilan. */}
+      <AccesAuBilan selection={selection} suivi={suivi} dateRef={dateRef} potagerId={potagerId} />
 
       {/* Suivi / Référence : deux onglets soulignés, l'actif porte le trait vert. */}
       <div role="tablist" aria-label="Fiche" className="mt-4 flex gap-[3px] rounded-xl bg-card-alt p-[3px]">

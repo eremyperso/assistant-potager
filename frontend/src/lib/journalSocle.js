@@ -43,7 +43,11 @@ function selectionDe(e) {
   if (!e.culture) return null
   const base = { culture: e.culture, variete: e.variete || null, parcelle: e.parcelle || null }
   if (e.serie_id == null) return base
-  return { culture: e.culture, variete: e.variete || null, serieId: e.serie_id, parcelleId: e.serie_parcelle_id }
+  return {
+    culture: e.culture, variete: e.variete || null, serieId: e.serie_id, parcelleId: e.serie_parcelle_id,
+    // [US-371 / CA4] Culture terminée : le geste ouvre sa carte bilan.
+    ...(e.bilan_annee != null && { bilan: { annee: e.bilan_annee, id: `${e.serie_id}-${e.serie_parcelle_id}` } }),
+  }
 }
 
 /** Une ligne de geste : récolte, paillage, perte (en rouge)… avec son lieu et la culture qu'elle ouvre. */

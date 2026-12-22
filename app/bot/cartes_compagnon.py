@@ -22,6 +22,7 @@ from app.services.compagnon import deux_canaux as svc_deux_canaux
 from app.services.compagnon import gestes_conversation as svc_gestes_dits
 from app.services.compagnon import propositions as svc_propositions
 from app.services.permissions import PermissionInsuffisanteError, PotagerArchiveError
+from .bilan import proposer_bilan  # [US-371]
 from .interpretation import _MSG_DEMANDE_EXPIREE, _MSG_POTAGER_PERDU, _armer, _contexte_sur, _jardinier_au_clic
 from .noyau import log
 
@@ -106,3 +107,4 @@ async def carte_compagnon_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> 
         return
     log.info("[US-272 / CA1] Geste %s confirmé depuis Telegram : %s écrit(s)", geste.code, len(resultat.enregistres))
     await query.edit_message_text(texte_apres_confirmation(confirme, resultat), reply_markup=None)
+    await proposer_bilan(query.message, contexte, [i for _, i in resultat.enregistres])  # [US-371 / CA6]

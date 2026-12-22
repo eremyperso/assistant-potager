@@ -28,6 +28,7 @@ from app.services import repartition_rangs as svc_rangs
 from app.services.parcelles import get_parcelle
 from database.models import Evenement
 from utils.culture_resolve import normaliser_culture
+from utils.stock import calcul_lots_pepiniere
 
 log = logging.getLogger("potager")
 
@@ -167,6 +168,42 @@ def _installation(db: Session, potager_id, parcelle_id: int, culture: str,
     return q.order_by(Evenement.date.desc(), Evenement.id.desc()).first()
 
 
+def _lots_d_origine(db: Session, installation: Evenement) -> list[dict]:
+    """[US-322] Tous les lots qui ont fourni les plants de cette culture sur cette parcelle :
+    ses mises en terre de l'année (depuis la dernière fin de culture), réparties comme la
+    Pépinière les répartit (`calcul_lots_pepiniere`), pour que les deux écrans disent la
+    même chose. `apres` signale un lot semé après la mise en terre (saisie à vérifier)."""
+    q = (
+        db.query(Evenement)
+        .filter(Evenement.type_action.in_(("plantation", "fin_culture")))
+        .filter(Evenement.potager_id == installation.potager_id)
+        .filter(Evenement.parcelle_id == installation.parcelle_id)
+        .filter(_meme_culture(Evenement.culture, installation.culture))
+        .filter(Evenement.date >= datetime(installation.date.year, 1, 1))
+        .filter(Evenement.date <= installation.date)
+    )
+    plantations: dict[int, Evenement] = {}
+    for e in _meme_variete(q, installation.variete).order_by(Evenement.date, Evenement.id).all():
+        if e.type_action == "fin_culture":
+            plantations.clear()
+        else:
+            plantations[e.id] = e
+    lots = []
+    for lot in calcul_lots_pepiniere(db, potager_id=installation.potager_id):
+        parts = [s for s in lot["sorties_datees"] if s["nature"] == "plantation" and s["id"] in plantations]
+        if not parts or lot["numero_lot"] is None:
+            continue
+        semis = db.get(Evenement, lot["semis_id"]) if lot["semis_id"] else None
+        jour_semis = semis.date if semis is not None else None
+        lots.append({
+            "numero_lot": lot["numero_lot"],
+            "date_semis": _jour(jour_semis),
+            "plants": sum(s["quantite"] for s in parts),
+            "apres": bool(jour_semis) and any(jour_semis.date() > s["date"].date() for s in parts),
+        })
+    return sorted(lots, key=lambda x: x["numero_lot"])
+
+
 def _origine(db: Session, installation: Optional[Evenement], serie: Optional[Evenement]) -> Optional[dict]:
     """[S9] Pépinière (lot n°, semé le, godets, plantés), achat (texte libre) ou semis
     direct (semé en place le). Le geste d'installation sur la parcelle fait foi ; le
@@ -194,13 +231,24 @@ def _origine(db: Session, installation: Optional[Evenement], serie: Optional[Eve
         .filter(Evenement.origine_graines_id == lot.id)
         .scalar()
     )
+    # Le lien est écrit sur la plantation, mais la répartition ne lui donne aucun plant :
+    # le lot était vide ou pas encore en godet ce jour-là. On le dit au lieu de l'affirmer.
+    a_verifier = bool(
+        godets and _ids(origine.source_evenement_ids) and (origine.quantite or 0) > 0
+    ) and not any(
+        s["nature"] == "plantation" and s["id"] == origine.id
+        for l in calcul_lots_pepiniere(db, potager_id=origine.potager_id)
+        for s in l["sorties_datees"]
+    )
     return {
         "type": ORIGINE_PEPINIERE,
+        "a_verifier": a_verifier,
         "numero_lot": lot.numero_lot,
         "date_semis": _jour(lot.date),
         "godets": int(godets or 0) or None,
         "plantes": int(origine.quantite or 0) or None,
         "date_plantation": _jour(origine.date),
+        "lots": _lots_d_origine(db, origine),
     }
 
 

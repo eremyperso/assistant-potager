@@ -5,7 +5,7 @@ Tableau de bord du porteur (L'ESSENTIEL uniquement, 60 lignes au plus). Détail 
 
 Marques : `[ ]` à faire · `[~]` en cours · `[x]` fait · `[?]` à vérifier ou à décider · 💡 pense-bête, plus tard.
 
-Dernière mise à jour : **20/12/2026**.
+Dernière mise à jour : **22/12/2026**.
 
 ---
 
@@ -19,7 +19,7 @@ Dernière mise à jour : **20/12/2026**.
 
 | Sujet | État | Prochain pas |
 |---|---|---|
-| **Bilan de saison** (US-363→375, US-377) | US-364, 365, 366, 377 livrées ; US-367 (routes), US-368 (vue Saison) et US-369 (carte bilan, carnet dans la carte) écrites, non commitées ; US-368 GO avec réserves, Jira PIA-354 et PIA-355 en Revue | Votre regard à l'écran sur la vue Saison et la carte bilan, refaite à la maquette et corrigée selon vos retours le 20/12 (bureau et 375 vus ; tablette, mode sombre et fiche d'un lot à voir) ; US-370 et US-371 ensuite |
+| **Bilan de saison** (US-363→375, US-377) | US-364 à 369 et 377 poussées (v3.158.0) ; US-370 et 371 livrées le 22/12 (v3.159.0), **non commitées**, Jira PIA-356 et 357 en Revue | Voir à l'écran sur vos données et jouer le bouton Telegram, puis commit ; ensuite US-372 |
 | **Compagnon, porte G2** (EPIC 20) | Pas franchie : utile ≈ 80 %, aboutit ≈ 77 % (bornes basses, mesure incomplète) | 40 phrases prêtes chez le porteur (ne pas les déposer avant la mesure finale) ; accord de coût pour finir la notation puis mesurer |
 | **Corriger / annuler** (US-345) | Rustines retirées ; défauts connus, rien ne sera corrigé avant US-345 | Plus tard : écrire 20 à 30 façons de corriger (ne bloque pas G2) |
 | **Calendrier par variété** (US-376) | Livré et poussé (v3.152.0) | Rien |
@@ -46,9 +46,14 @@ Dernière mise à jour : **20/12/2026**.
 
 ## 🟡 À vérifier à l'écran
 
+- Bilan, comparer et accès (US-370, US-371) : vu sur un jeu d'essai (ordinateur, 375 et 768 px pour la comparaison) ; restent vos données, le mode sombre, le bouton « Voir le bilan » après une fin de culture dans Gaston et dans Telegram (jamais joué à l'écran).
 - Telegram : rejouer `/corriger` puis « fin de culture aubergine » (après redémarrage du bot).
 - Plan / Parcours : revalider US-362 (lots dormants, clôture du lot 9).
-- Vue Saison (US-368) : à regarder à l'écran sur vos données (375, 768, 1280 px, saison en cours et 2025) ; mon contrôle automatique sur une base jetée ne remplace pas votre œil.
+- Vue Saison et carte bilan (US-368, US-369) : bureau, mobile et tablette vus ; reste le mode sombre, la saison 2025 et la fiche d'un lot de la Pépinière (même en-tête), sur vos données.
+- « Comparer les saisons » retouché le 22/12 (en-tête, tableau à filtrer et trier) : à voir au bureau et sur mobile.
+- Comparateur : une ligne regroupant plusieurs parcelles n’ouvre qu’une seule des cultures ; correction à choisir (défaut vu le 22/12).
+- Fiche d’une culture et carte bilan : tous les lots d’origine sont listés depuis le 22/12, à voir à l’écran (API à relancer).
+- Tomates cerise du 2 septembre (venaient du lot 23) : correction en base à passer si pas fait. Répartition des lots validée par le porteur sur potager vierge (3 tests) le 22/12. Restent : mention « Achat » pour des plants sans lot, lot saisi après coup non repris par la fiche, phrase « modifier la serre en pépinière froide » non comprise.
 - Dev : « Noter » n'ouvre plus le micro tout seul (v3.148.1).
 - PWA : carte à boutons d'US-364 (cas avec question).
 - Plan : le bouton « Voir les lots » du Mot de Gaston garde-t-il son filtre ? Corpus à réingérer sur la base locale (US-362).
@@ -57,9 +62,9 @@ Dernière mise à jour : **20/12/2026**.
 
 ## ⚪ Plus tard
 
-Recette à la main d'US-367 (la vue Saison existe : à faire à l'écran) · retouche des écrans avec Impeccable · plan mobile · supprimer le cadre « Aujourd'hui au potager » devenu inutile.
+retouche des écrans avec Impeccable · plan mobile · supprimer le cadre « Aujourd'hui au potager » devenu inutile.
 
-> **État du dépôt** : US-367, US-368 et US-369 (v3.156.0 à v3.158.0) commitées le 20/12, non poussées ; US-366 (4539dc9) non poussée ; déplacement des agents (`.github/agents/` → `.claude/agents/`) non commité ; ce carnet, `data/brouillons/` et `COMPAGNON_CONFIGURATION.md` non commités.
+> **État du dépôt** : branche `epic-22-bilan-de-saison` poussée le 20/12, rien en attente de commit ; seule la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) reste hors dépôt, à décider.
 
 ---
 

@@ -31,6 +31,7 @@ from .noyau import (
 from .etat import _ACTION_PENDING, _ACTION_TIMEOUT
 from .normalisation import _normalize_items, _parser_items
 from .commandes_rappels import proposer_rappel
+from .bilan import proposer_bilan  # [US-371]
 
 
 # ── PARSING MULTI-LIGNES ─────────────────────────────────────────────────────────
@@ -574,6 +575,10 @@ async def _do_save_items(update: Update, items: list[dict], texte: str, msg=None
 
     # [US-268 / CA1] Au plus un rappel proposé, après le compte rendu ; rien n'est écrit sans le clic.
     await proposer_rappel(update, saved_items)
+
+    # [US-371 / CA6] Après une fin de culture : un bouton vers sa carte bilan.
+    if any(normalize_action(p.get("action")) == "fin_culture" for p, _ in saved_items):
+        await proposer_bilan(update.effective_message, current_context(), [i for _, i in saved_items])
 
     await update.effective_message.reply_text(
         "_Que voulez-vous faire ensuite ?_",

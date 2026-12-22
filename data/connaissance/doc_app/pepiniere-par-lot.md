@@ -65,6 +65,8 @@ Un lot peut être **réparti** entre plusieurs pépinières : quand vous sortez 
 
 Quand vous plantez, perdez ou vendez des godets d'un lot réparti sans dire d'où ils viennent, le compagnon vous le demande par boutons (« Serre (10) », « Châssis froid (6) ») ; un geste lancé depuis une étiquette de l'écran le sait déjà. Si un ancien geste ou une correction au Journal a retiré des godets sans dire d'où, l'assistant les retire d'abord de la dernière pépinière où le lot est allé, puis des autres, et marque la répartition du lot « à vérifier ».
 
+**De quel lot part un plant.** Une plantation puise dans les godets qui existent au jour où elle est faite, le lot le plus ancien d'abord, après les plantations, ventes et pertes qui la précèdent. Un lot semé ensuite ne lui fournit rien. S'il manque des godets, la plantation est enregistrée quand même et vous êtes prévenu du nombre de plants sans lot : vérifiez alors vos mises en godet et vos ventes.
+
 ## Savoir ce qu'il y a à faire aujourd'hui dans la pépinière
 
 **Intention :** procédure

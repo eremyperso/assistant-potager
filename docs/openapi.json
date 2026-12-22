@@ -6356,6 +6356,68 @@
           }
         ]
       }
+    },
+    "/saisons/cultures/{culture_id}": {
+      "get": {
+        "summary": "Get Acces Au Bilan",
+        "description": "[US-371 / CA3] La saison, le statut et le nombre de récoltes d'une culture de saison :\nce que la fiche commune lit pour proposer « Voir le bilan ».",
+        "operationId": "get_acces_au_bilan_saisons_cultures__culture_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "culture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Culture Id"
+            }
+          },
+          {
+            "name": "date_ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date Ref"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

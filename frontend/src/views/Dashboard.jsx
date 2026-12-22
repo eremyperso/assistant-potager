@@ -8,10 +8,11 @@
 // Les lectures existent toutes : `GET /plan` (tâches du jour, US-328), `GET /meteo` (US-075) et
 // `GET /historique` (notes). Le Mot de Gaston se calcule ici, sans modèle (`lib/accueilSocle.js`).
 import { useEffect, useMemo, useState, useCallback } from 'react'
-import { MapPinned, Send } from 'lucide-react'
+import { MapPinned, Send, Wheat, Clock, ChevronRight } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { usePotager } from '../context/PotagerContext.jsx'
 import { useDateRef } from '../context/AppContext.jsx'
+import { carteSaison } from '../lib/accesBilan.js'
 import { useNavigation } from '../context/NavigationContext.jsx'
 import { useDeclarerEcran } from '../context/CoquilleContext.jsx'
 import { useFiches } from '../hooks/useFiches.jsx'
@@ -71,6 +72,7 @@ export default function Dashboard({ refresh }) {
 
   const [plan, setPlan] = useState(null)
   const [meteo, setMeteo] = useState(null)
+  const [synthese, setSynthese] = useState(null)   // [US-371 / CA1] la saison, lue à part
   const [evenements, setEvenements] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -100,12 +102,22 @@ export default function Dashboard({ refresh }) {
     finally { setLoading(false) }
   }
   useEffect(() => { charger() }, [refresh, dateRef, potagerId]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Facultative comme la météo : elle n'attend ni ne casse le reste de l'écran.
+  useEffect(() => {
+    let annule = false
+    setSynthese(null)
+    api.saison(Number((dateRef || aujourdhuiIso()).slice(0, 4)), dateRef, potagerId)
+      .then((r) => { if (!annule) setSynthese(r?.synthese ?? null) })
+      .catch(() => {})
+    return () => { annule = true }
+  }, [refresh, dateRef, potagerId])
 
   const jourRef = plan?.date_ref_effective || dateRef || aujourdhuiIso()
   const aFaire = useMemo(() => aFaireAujourdhui(plan), [plan])
   const recoltes = useMemo(() => recoltesPossibles(plan), [plan])
   const jours = useMemo(() => meteoTroisJours(meteo), [meteo])
   const notes = useMemo(() => dernieresNotes(evenements, aujourdhuiIso()), [evenements])
+  const saison = useMemo(() => carteSaison(synthese), [synthese])
   const mot = useMemo(() => motDuTableauDeBord({ meteo, plan }), [meteo, plan])
 
   // [CA3] Le mot et la ligne de contexte vont à la coquille ; le tableau de bord n'a pas de barre.
@@ -152,6 +164,27 @@ export default function Dashboard({ refresh }) {
 
   const colonneDroite = (
     <div className="flex flex-col gap-[18px]">
+      {saison && (
+        <section>
+          <EnTeteSection titre={`Saison ${saison.annee}`} />
+          <div className="flex flex-col gap-1.5">
+            <button type="button" onClick={() => aller('saison', { annee: saison.annee })}
+              className="flex min-h-[52px] w-full items-center gap-2.5 rounded-[14px] border border-border bg-card px-3 py-2 text-left text-[13.5px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+              <Wheat size={18} aria-hidden="true" className="shrink-0 text-brand-text" />
+              <span className="min-w-0 flex-1 text-txt2"><b className="font-serif text-[17px] text-txt">{saison.kg}</b> {saison.suite}</span>
+              <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-txt2" />
+            </button>
+            {saison.aClore && (
+              <button type="button" onClick={() => aller('saison', { statut: 'a_clore' })}
+                className="flex min-h-[52px] w-full items-center gap-2.5 rounded-[14px] border border-due-bd bg-due-bg px-3 py-2 text-left text-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+                <Clock size={18} aria-hidden="true" className="shrink-0 text-due-tx" />
+                <b className="flex-1 text-due-tx">{saison.aClore}</b>
+                <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-txt2" />
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       <SectionMeteo
         jours={jours} localisationManquante={Boolean(meteo?.localisation_manquante)}
         onLocaliser={() => setModaleLocalisation(true)}
@@ -169,7 +202,7 @@ export default function Dashboard({ refresh }) {
     </div>
   )
 
-  const vide = !aFaire.length && !recoltes.length && !jours.length && !notes.length && !meteo?.localisation_manquante
+  const vide = !saison && !aFaire.length && !recoltes.length && !jours.length && !notes.length && !meteo?.localisation_manquante
 
   return (
     <div className="@container/dash">

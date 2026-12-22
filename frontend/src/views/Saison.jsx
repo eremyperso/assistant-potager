@@ -10,18 +10,17 @@
 // Une carte ouvre la carte bilan de sa culture (US-369) ; tant qu'elle n'existe pas, elle ouvre la fiche
 // commune de la culture, au même endroit (le panneau partagé).
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Clock, Sprout, Check, ChevronRight, Carrot, MapPin, Network, BarChart3, Wheat, Mic, ShoppingBasket } from 'lucide-react'
+import { Clock, Sprout, Check, ChevronRight, Carrot, MapPin, Network, BarChart3, Wheat, Mic, ShoppingBasket, X } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useDateRef } from '../context/AppContext.jsx'
 import { usePotager } from '../context/PotagerContext.jsx'
 import { useCoquille, useDeclarerEcran } from '../context/CoquilleContext.jsx'
-import { useEtatEcran } from '../context/NavigationContext.jsx'
+import { useEtatEcran, useIntention } from '../context/NavigationContext.jsx'
 import { useMedia } from '../hooks/useMedia.js'
 import { useFiches } from '../hooks/useFiches.jsx'
 import { RelectureAuRetourProvider } from '../hooks/useRelectureAuRetour.jsx'
 import { ouvrirGastonSur } from '../lib/contexteCompagnon.js'
 import { symboleDeCulture } from '../lib/pictosCultures.js'
-import { anneesAChercher, saisonsDepuis } from '../lib/stocksSocle.js'
 import {
   GROUPEMENTS, groupementInitial, colonnesDeSaison, colonneInitiale, groupesDeColonne, repondALaRecherche,
   cadreDesKilos, ligneDeContexte, texteColonneVide, productionEnTexte, rendementEnTexte, quantiteEnTerreEnTexte,
@@ -29,7 +28,7 @@ import {
 } from '../lib/saisonVue.js'
 import { EtiquetteEtape } from '../components/ui/index.js'
 import PagerAimante from '../components/PagerAimante.jsx'
-import RecoltesParSaison from '../components/RecoltesParSaison.jsx'
+import ComparerSaisons from '../components/ComparerSaisons.jsx'
 import LoadingSkeleton from '../components/LoadingSkeleton.jsx'
 import ApiError from '../components/ApiError.jsx'
 
@@ -180,7 +179,14 @@ export default function Saison({ refresh }) {
   const { ouvrirBilan } = useFiches()
   const aujourdhui = new Date().toISOString().slice(0, 10)
   const anneeDeReference = Number((dateRef || aujourdhui).slice(0, 4))
-  const [etat, setEtat] = useEtatEcran('saison', { annee: null, groupement: 'culture', colonne: null, q: '' })
+  const [carteDemandee, setCarteDemandee] = useState(null)
+  // [US-371] Un accès peut demander une colonne, une parcelle, une année ou une carte bilan.
+  const intention = useIntention('saison', (recue) => {
+    setEtat({ annee: recue.annee ?? null, colonne: recue.statut ?? null, parcelle: recue.parcelle ?? null, q: '' })
+    if (recue.bilan) setCarteDemandee({ id: recue.bilan, annee: recue.annee ?? anneeDeReference })
+  })
+  const [etat, setEtat] = useEtatEcran('saison', { annee: null, groupement: 'culture', colonne: null, parcelle: null, q: '' })
+  void intention
   const annee = etat.annee ?? anneeDeReference
   const groupement = groupementInitial(etat.groupement)
   const [annees, setAnnees] = useState([])
@@ -205,7 +211,12 @@ export default function Saison({ refresh }) {
   const dateLue = data?.synthese?.date_ref || dateRef || aujourdhui
   const anneeEnCours = Number(dateLue.slice(0, 4))
   const choixAnnees = useMemo(() => [...new Set([...annees, anneeEnCours, annee])].sort((a, b) => a - b), [annees, anneeEnCours, annee])
-  const colonnes = useMemo(() => colonnesDeSaison(data?.cultures, { annee, anneeEnCours }), [data, annee, anneeEnCours])
+  // [US-371 / CA5, CA7bis] La saison d'une seule parcelle ; la pastille la dit et la retire.
+  const cultures = useMemo(
+    () => (etat.parcelle ? (data?.cultures ?? []).filter((c) => c.parcelle === etat.parcelle) : data?.cultures),
+    [data, etat.parcelle],
+  )
+  const colonnes = useMemo(() => colonnesDeSaison(cultures, { annee, anneeEnCours }), [cultures, annee, anneeEnCours])
   const vide = !!data && (data.synthese?.nb_cultures ?? 0) === 0
 
   // [CA9] Le Mot de Gaston de la vue est prévu dans la coquille ; ses règles sont écrites en US-373.
@@ -218,13 +229,12 @@ export default function Saison({ refresh }) {
     barre: { recherche: { placeholder: 'Culture, variété ou parcelle', valeur: etat.q ?? '', onChange: (q) => setEtat({ q }) } },
   }, [annee, anneeEnCours, dateLue, etat.q, choixAnnees.join(',')])
 
-  // « Comparer les saisons » (US-370 le refait sur les routes de saisons) : en attendant, la comparaison existante.
-  async function comparer() {
-    const lectures = await Promise.all(anneesAChercher(anneeEnCours).map((a) => api.rendement(a, dateRef, potagerId).catch(() => null)))
+  // [US-370 / CA1] « Comparer les saisons » : depuis le chiffre des kilos.
+  function comparer() {
     panneauOuvertParMoi.current = true
     ouvrirPanneau({
-      cle: 'recoltes', titre: 'Récoltes par saison',
-      contenu: <RecoltesParSaison saisons={saisonsDepuis(lectures)} jourLu={dateLue} anneeInitiale={annee} />,
+      cle: 'comparer', titre: 'Comparer les saisons',
+      contenu: <ComparerSaisons anneeInitiale={annee} dateRef={dateRef} potagerId={potagerId} />,
     })
   }
   useEffect(() => () => { if (panneauOuvertParMoi.current) fermerPanneau() }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -234,6 +244,13 @@ export default function Saison({ refresh }) {
     annee, id: c.id, culture: c.culture, variete: c.variete || null, parcelleId: c.parcelle_id ?? null,
     parcelle: c.parcelle ?? null, serieId: c.serie_id ?? null,
   })
+
+  // [US-371 / CA6] La carte demandée par une adresse (bouton du bot) s'ouvre une fois la vue posée.
+  useEffect(() => {
+    if (!carteDemandee || loading) return
+    ouvrirBilan({ annee: carteDemandee.annee, id: carteDemandee.id })
+    setCarteDemandee(null)
+  }, [carteDemandee, loading]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading && !data) return <LoadingSkeleton lines={4} />
   if (error) return <ApiError message={error} onRetry={load} />
@@ -288,6 +305,17 @@ export default function Saison({ refresh }) {
       <div className="@container/saison flex flex-col gap-3.5">
         <CadreDesKilos synthese={data?.synthese} onComparer={comparer} />
         <ChoixGroupement valeur={groupement} onChoisir={(g) => setEtat({ groupement: g })} />
+        {etat.parcelle && (
+          <p className="flex">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card-alt py-0.5 pl-3 pr-1 text-[12.5px] font-semibold text-txt">
+              <MapPin size={14} aria-hidden="true" />Parcelle : {etat.parcelle}
+              <button type="button" aria-label="Retirer le filtre de parcelle" title="Retirer le filtre" onClick={() => setEtat({ parcelle: null })}
+                className="grid h-8 w-8 place-items-center rounded-full hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+                <X size={14} aria-hidden="true" />
+              </button>
+            </span>
+          </p>
+        )}
         {bureau ? (
           <div className="grid items-start gap-3.5" style={{ gridTemplateColumns: `repeat(${colonnes.length}, minmax(0, 1fr))` }}>
             {colonnes.map((c) => (

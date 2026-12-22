@@ -246,10 +246,15 @@ def suivi_serie(
     if origine is None or not origine.culture:
         raise LookupError(f"série {serie_id}")
 
-    lecture = lire_saisons(db, ctx, [origine.culture], jour)
-    cles = sorted(
-        c for c in lecture.saisons if c[0] == serie_id and (parcelle_id is None or c[1] == parcelle_id)
-    )
+    # [US-370] La carte bilan d'une saison passée lit une série d'avant l'horizon de 365 jours :
+    # on ne remonte toute l'histoire que si la lecture courante ne la trouve pas.
+    for toute_histoire in (False, True):
+        lecture = lire_saisons(db, ctx, [origine.culture], jour, toute_histoire=toute_histoire)
+        cles = sorted(
+            c for c in lecture.saisons if c[0] == serie_id and (parcelle_id is None or c[1] == parcelle_id)
+        )
+        if cles:
+            break
     if not cles:
         raise LookupError(f"série {serie_id} au {jour.isoformat()}")
     cle = cles[0]

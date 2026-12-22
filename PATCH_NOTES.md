@@ -1,3 +1,23 @@
+## [v3.159.0] — 2026-12-22
+
+### 🚀 Nouveautés
+- Refait « Comparer les saisons » : la courbe des kilos par saison avec la moyenne et l'écart, puis, pour l’année choisie et la précédente, un tableau des cultures (en kg avec le rendement par pied, ou en pièces et bottes) que l’on cherche, filtre et trie, chacune ouvrant son bilan (US-370).
+- Ajoute au Tableau de bord la carte de la saison (kilos, cultures menées, cultures à clore) (US-371).
+- Ajoute les accès au bilan depuis Cultures, la fiche d'une culture, le Journal et le détail d'une parcelle, avec un filtre de parcelle retirable dans la vue Saison (US-371).
+- Propose « Voir le bilan » après une fin de culture, dans l'application comme dans Telegram (US-371).
+
+### 🐛 Corrections
+- Corrige le carnet illisible sur la carte bilan d'une culture plantée il y a plus d'un an (US-370).
+- La fiche d'une culture n'affirme plus un lot d'origine qui était vide le jour de la plantation : elle l'affiche « à vérifier ».
+
+### 🔧 Améliorations techniques
+- Ajoute la comparaison par culture et variété à la synthèse de saison, la route `GET /saisons/cultures/{id}` et le champ `bilan_annee` de `GET /historique?series=true` (US-370, US-371).
+
+### 🐛 Corrections
+- Une plantation, une vente ou une perte ne puise plus dans un lot qui n'avait pas encore de godets à sa date ; les ventes sont prises en compte pour choisir le lot d'une plantation.
+- Avertit quand une plantation dépasse les godets disponibles : elle est enregistrée, l'excédent reste sans lot.
+- La fiche d'une culture et la carte bilan listent tous les lots d'origine de la parcelle.
+
 ## [v3.158.0] — 2026-12-20
 
 ### 🚀 Nouveautés

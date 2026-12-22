@@ -214,7 +214,7 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
   - [ ] Tests de rendu faibles (regex sur le source) : pas de test de composant pour mobile/tablette/bureau
   - [ ] Pas rejoués : suite pytest complète, `controler_aide_corpus.py`, réingestion du corpus
   - [x] Dossier parasite `frontend/src/node_modules/` (cache vitest) supprimé
-- [~] US-369 — carte bilan d'une culture et carnet (20/12, 5 pts, Sonnet) : implémentée, non commitée, v3.158.0, PIA-355 en Revue (suivi Jira disponible cette fois)
+- [~] US-369 — carte bilan d'une culture et carnet (20/12, 5 pts, Sonnet) : implémentée, commitée et poussée, v3.158.0, PIA-355 en Revue (suivi Jira disponible cette fois)
   - [x] Code : `CarteBilan.jsx`, `lib/carteBilan.js` (22 tests), `ouvrirBilan` dans `useFiches`, `api.cultureDeSaison`, carte de Saison.jsx → carte bilan ; serveur : `pepiniere.ailleurs` (parcelle et pieds) pour « 3 parcelle 17 », 2 tests (`test_us369_carte_bilan.py`)
   - [x] Corpus : fiche `statistiques-et-bilans.md`, deux guides, 1 question de mesure ; US-099 vert (47) ; une 1re rédaction citant « rang » et « pieds » faisait tomber CA11 (« rang surchargé »), reformulée
   - [x] Contrôle visuel isolé (SQLite jetable, API 8011, Vite 5173, serveurs arrêtés) : panneau bureau et feuille mobile OK, carnet OK, titre coupé par la croix à 375 corrigé (`pr-10`) ; 768 px non capturé séparément
@@ -225,8 +225,18 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
   - [?] Encart des signaux : lit `signaux` du serveur s'il existe (US-373 non livrée) ; nom du champ à confirmer
   - [x] Plan à la date : seulement pour une saison PASSÉE (maquette « Au plan, à cette date ») : dernière récolte, sinon mise en terre, via `setDateRef` ; saison en cours : Plan d'aujourd'hui
   - [x] 20/12 retours du porteur, tout corrigé et vu à l'écran (bureau, mobile en iframe 375) : années en pastilles dans le bandeau (`entete.selecteur` de PageHeader), cadre des kilos réduit à « 38 kg récoltés en 2026 », Grouper sous le total, À clore cerclé d'orange (bordure, pas anneau : le titre collant le recouvrait), titre de colonne non doublé en mobile, barre des points collante (`barreCollante`), titres de colonnes collants au bureau, `EnTeteDeFiche` commun (carte bilan, FicheCommune, FicheLotCommune ; le cerclage vert n'était jamais dessiné : ombre arbitraire Tailwind lue comme couleur), lien « Ouvrir la fiche de la culture » retiré (porteur)
-  - [?] Écarts voulus avec la maquette : carnet replié, lien « fiche de la culture » retiré, titres collants au bureau ; non vus : tablette 768, mode sombre, fiche d'un lot (aucun lot dans le jeu de test)
-  - [ ] Accès depuis le Tableau de bord, Cultures, Journal (US-371) : réutiliseront `ouvrirBilan`
+  - [x] 20/12 commités (6f6e40d, 54562ae, 784774f) et poussés ; tablette contrôlée par le porteur
+  - [?] Écarts voulus avec la maquette : carnet replié, lien « fiche de la culture » retiré, titres collants au bureau ; non vus : mode sombre, fiche d'un lot (aucun lot dans le jeu de test)
+  - [x] Accès depuis le Tableau de bord, Cultures, Journal : livrés par US-371
+- [~] US-370 / US-371 (22/12, v3.159.0, PIA-356/357 en Revue, non commitées, sans migration) : `synthese.comparaison`, `ComparerSaisons.jsx` (remplace `RecoltesParSaison`), `GET /saisons/cultures/{id}`, `bilan_annee` sur `/historique`, `bilans` à la confirmation PWA, `app/bot/bilan.py`
+  - [~] 22/12 retour porteur sur « Comparer les saisons » : en-tête commun des fiches (icône du lien), un seul tableau avec recherche, unité, présence et tri ; build et tests verts, pas vu à l’écran
+  - [ ] 22/12 défaut : `bilan_saison.comparaison` groupe par culture + variété et donne `culture_id = cultures[0].id` ; à corriger (liste des cultures par ligne) après choix du porteur. [?] lot 18 : « 3 ici, 3 ailleurs » pour 5 plantés
+  - [x] 22/12 défaut grave corrigé (accord porteur), non commité : répartition chronologique + date des godets, saisie sur les restes réels, avis `_godets_manquants` ; `tests/test_us029_plantation_lots.py` ; suite : 23 échecs (nombre connu, noms non comparés à HEAD). [?] US et ticket Jira non créés ; plant sans lot non affiché sur la fiche
+  - [~] 22/12 demande porteur : la fiche de culture liste tous les lots d’origine de la parcelle (`suivi_culture._lots_d_origine`, même répartition que la Pépinière), lot semé après la mise en terre signalé ; pas vu à l’écran. Carte bilan : idem (`lots_d_origine`), demandé le 22/12
+  - [?] Écarts maquette / CA : courbe au lieu d'« une barre par année » (CA2) ; carte du Tableau de bord « 38 kg récoltés · n cultures menées »
+  - [?] Bouton Telegram absent si `FRONTEND_URL` est locale (Telegram refuse l'adresse) ; une note du Journal n'est toujours pas cliquable
+  - [x] Corrigé au passage : carnet illisible sur la carte d'une culture de plus de 365 jours (`suivi_serie`)
+  - [ ] Non joués à l'écran : confirmation d'une fin de culture (Gaston, Telegram), mode sombre
 - [~] US-377 — statut `vivace` dans le bilan (18/12, 2 pts, Sonnet) : livrée le 18/12, PIA-363 en Revue, non commitée, sans PATCH_NOTES ni migration ; `bilan_saison.py` (statut `vivace`, `plantee_en`, `par_statut.vivace`, liste `vivaces`) + 6 entrées du référentiel (ciboulette, thym, menthe, rhubarbe, estragon, fraise) ; 7 tests (`test_us377_vivace_bilan.py`), couverture 99 % ; à livrer avant US-367
   - [?] 18/12 « fraisier » absent du référentiel : la culture s'y appelle « fraise » (mention posée dessus, aucun alias fraisier→fraise) ; durées chiffrées écrasées par la mention : ciboulette 60-90, thym 365, menthe 150, rhubarbe 540 ; à confirmer
   - [ ] import du référentiel (`tools/importer_referentiel.py`) à rejouer en dev pour que la base voie la mention

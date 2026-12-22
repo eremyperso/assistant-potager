@@ -254,13 +254,13 @@ test('[CA5] « Saison 2026 : du 1er janvier au 23 novembre » ; une saison close
   assert.deepEqual(anneesAChercher(2026, 3), [2024, 2025, 2026])
 })
 
-test('[CA5] aucune route nouvelle : la comparaison lit GET /stats/rendement, une lecture par année', () => {
-  // [US-368] La comparaison est ouverte depuis le cadre des kilos de la vue Saison (US-370 la refera sur /saisons).
+test('[CA5] la comparaison lit les routes de saisons (US-370 remplace « Récoltes par saison »)', () => {
   const src = source('../views/Saison.jsx')
-  assert.match(src, /anneesAChercher\(anneeEnCours\)\.map\(\(a\) => api\.rendement\(a, dateRef, potagerId\)/)
-  assert.match(src, /cle: 'recoltes'/)
+  assert.match(src, /cle: 'comparer'/)
+  const comparer = source('../components/ComparerSaisons.jsx')
+  assert.match(comparer, /api\.saisons\(dateRef, potagerId\)/)
+  assert.match(comparer, /MENTION_STATISTIQUES/)
   assert.match(source('./stocksSocle.js'), /Tableau de bord › Statistiques/)
-  assert.match(source('../components/RecoltesParSaison.jsx'), /MENTION_STATISTIQUES/)
 })
 
 test('[CA6] le mot : des godets attendent depuis plus de 3 semaines et un rang est libre', () => {
@@ -287,7 +287,7 @@ test('[CA4, US-368 / CA3] le cadre des kilos de la vue Saison est un bouton « C
   assert.match(src, /<CadreDesKilos /)
   assert.match(src, /Comparer les saisons/)
   assert.match(src, /font-serif text-\[22px\]/)
-  assert.match(src, /cle: 'recoltes'/)
+  assert.match(src, /cle: 'comparer'/)
   assert.doesNotMatch(src, /godets à replanter/)
 })
 

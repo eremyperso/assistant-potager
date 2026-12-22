@@ -2137,6 +2137,7 @@ def creer_evenement_confirme(db: Session, ctx: TenantContext, parsed: dict, text
         variete_src, src_ids = _find_plantation_sources(
             db, parsed["culture"], parsed.get("variete"), float(parsed.get("quantite") or 0),
             potager_id=ctx.potager_id,
+            jour=parse_date(parsed.get("date")).date(),
         )
         if variete_src and not parsed.get("variete"):
             parsed["variete"] = variete_src

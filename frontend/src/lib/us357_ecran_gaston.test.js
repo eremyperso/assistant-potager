@@ -272,7 +272,7 @@ test('[CA5] la carte : bord vert de 1,5 px, titre sur fond brand-soft, boutons d
   assert.match(A_ENREGISTRER, /border-\[1\.5px\] border-brand/)
   assert.match(A_ENREGISTRER, /bg-brand-soft[^"]*text-brand-deep">\{TITRE_CARTE\}/)
   // [US-364] Corriger, Confirmer, et les boutons de choix « Quels … ? » : tous à 40 px.
-  assert.equal((A_ENREGISTRER.match(/min-h-\[40px\]/g) ?? []).length, 3)
+  assert.equal((A_ENREGISTRER.match(/min-h-\[40px\]/g) ?? []).length, 4)  // [US-371] « Voir le bilan »
   assert.match(A_ENREGISTRER, /Corriger/)
   assert.match(A_ENREGISTRER, /Confirmer/)
 })

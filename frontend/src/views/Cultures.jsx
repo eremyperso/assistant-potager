@@ -5,12 +5,13 @@
 // de `GET /plan` et de `GET /cultures/vue` ; `lib/culturesSocle.js` range, nomme et met en phrases. Toucher une carte
 // ouvre la fiche commune ou la fiche catalogue, dans le panneau partagé (`hooks/useFiches.jsx`).
 import { useEffect, useMemo, useState } from 'react'
-import { Sprout, BookOpen, ChevronDown, HelpCircle, Mic } from 'lucide-react'
+import { Sprout, BookOpen, ChevronDown, HelpCircle, Mic, Wheat, ChevronRight } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useDateRef } from '../context/AppContext.jsx'
 import { usePotager } from '../context/PotagerContext.jsx'
-import { useIntention, useEtatEcran } from '../context/NavigationContext.jsx'
+import { useIntention, useEtatEcran, useNavigation } from '../context/NavigationContext.jsx'
 import { useDeclarerEcran } from '../context/CoquilleContext.jsx'
+import { piedDesTerminees } from '../lib/accesBilan.js'
 import { useFiches } from '../hooks/useFiches.jsx'
 import { ouvrirGastonSur } from '../lib/contexteCompagnon.js'
 import { sujetAjout } from '../lib/ouvertureGaston.js'  // [US-358]
@@ -78,6 +79,16 @@ export default function Cultures({ refresh }) {
 
   const [vue, setVue] = useState(null)
   const [plan, setPlan] = useState(null)
+  const { aller } = useNavigation()
+  const [synthese, setSynthese] = useState(null)   // [US-371 / CA2] le pied « cultures terminées »
+  useEffect(() => {
+    let annule = false
+    setSynthese(null)
+    api.saison(Number((dateRef || new Date().toISOString()).slice(0, 4)), dateRef, potagerId)
+      .then((r) => { if (!annule) setSynthese(r?.synthese ?? null) })
+      .catch(() => {})
+    return () => { annule = true }
+  }, [refresh, dateRef, potagerId])
   const [planEchoue, setPlanEchoue] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -215,9 +226,19 @@ export default function Cultures({ refresh }) {
     )
   }
 
+  const terminees = onglet === ONGLET_POTAGER ? piedDesTerminees(synthese) : null
+
   return (
     <div className="flex flex-col gap-5">
       {corps}
+      {terminees && (
+        <button type="button" onClick={() => aller('saison', { statut: 'terminee' })}
+          className="flex min-h-[52px] w-full items-center gap-2.5 rounded-[14px] border border-dashed border-border bg-card px-3.5 py-2 text-left text-[13.5px] text-txt2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+          <Wheat size={18} aria-hidden="true" className="shrink-0 text-brand-text" />
+          <span className="flex-1"><b className="text-txt">{terminees.nombre}</b>{terminees.suite}</span>
+          <ChevronRight size={16} aria-hidden="true" className="shrink-0" />
+        </button>
+      )}
       {filtresOuverts && (
         <FeuilleFiltres
           onFermer={() => setFiltresOuverts(false)} peutEffacer={nombreFiltres > 0}

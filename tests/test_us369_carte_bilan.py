@@ -23,3 +23,12 @@ def test_ca3_entonnoir_dit_ou_le_lot_a_ete_plante_ailleurs(db, patisson):
 def test_ca3_pas_de_pepiniere_sans_lot(db, patisson):
     cultures = svc_bilan.cultures_de_saison(db, patisson.ctx, 2026, LU_LE)
     assert all(c["pepiniere"] is None or "ailleurs" in c["pepiniere"] for c in cultures)
+
+
+def test_ca3_tous_les_lots_d_origine_de_la_parcelle(db, patisson):
+    """La carte dit les mêmes lots d'origine que la fiche commune (`_lots_d_origine`)."""
+    cultures = svc_bilan.cultures_de_saison(db, patisson.ctx, 2026, LU_LE)
+    for c in cultures:
+        carte = svc_bilan.culture_de_saison(db, patisson.ctx, c["id"], LU_LE)
+        attendu = [c["pepiniere"]["numero_lot"]] if c.get("pepiniere") else []
+        assert [x["numero_lot"] for x in carte["lots_d_origine"]] == attendu

@@ -550,3 +550,7 @@ demandée, repli), correction et suppression, date passée, stocks inchangés, i
 `tests/test_us216_fiche_lot.py` — la clôture (lot, stock agrégé, refus), les gestes de la fiche
 et leurs phrases à dicter, la lecture par numéro, le corpus ; `frontend/src/lib/ficheLot.test.js`
 pour les règles d'affichage.
+
+## Répartition des sorties entre les lots (22/12, v3.159.0)
+
+Plantations, ventes et pertes sont rejouées ensemble, par date puis identifiant. Lien écrit ou lot cité d'abord ; le repli FIFO ne puise que dans des godets datés au plus du jour du geste (`_dispo_au`). La saisie lit les mêmes restes (`utils/stock.godets_disponibles`) et `gestes._godets_manquants` avertit. Un excédent reste sans lot.

@@ -1701,6 +1701,26 @@ def get_saison(
         db.close()
 
 
+@app.get("/saisons/cultures/{culture_id}")
+def get_acces_au_bilan(
+    culture_id: str,
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-371 / CA3] La saison, le statut et le nombre de récoltes d'une culture de saison :
+    ce que la fiche commune lit pour proposer « Voir le bilan »."""
+    db = SessionLocal()
+    try:
+        use_ctx = _ctx_saisons(db, ctx, potager_id)
+        try:
+            return svc_bilan_saison.acces_au_bilan(db, use_ctx, culture_id, date_ref)
+        except LookupError:
+            raise HTTPException(status_code=404, detail="Culture de saison introuvable")
+    finally:
+        db.close()
+
+
 @app.get("/saisons/{annee}/cultures/{culture_id}")
 def get_culture_de_saison(
     annee: int,
@@ -3803,9 +3823,11 @@ def historique(
         )
         lignes = [_ligne_historique(e) for e in events]
         if series is True:
-            cles = svc_saison.series_des_evenements(db, use_ctx, events, dr)
+            # [US-371 / CA4] `bilan_annee` : la saison de la carte bilan d'une culture terminée.
+            cles, annees = svc_bilan_saison.series_et_bilans(db, use_ctx, events, dr)
             for ligne in lignes:
                 ligne["serie_id"], ligne["serie_parcelle_id"] = cles.get(ligne["id"], (None, None))
+                ligne["bilan_annee"] = annees.get(ligne["id"])
         return {
             "total": total,
             "date_ref_effective": date_ref_effective.isoformat(),

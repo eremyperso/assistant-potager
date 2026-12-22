@@ -24,6 +24,7 @@ import LoadingSkeleton from './LoadingSkeleton.jsx'
 import ApiError from './ApiError.jsx'
 import { PastilleEtape, IconeLot } from './ui'
 import EnTeteDeFiche from './ui/EnTeteDeFiche.jsx'
+import { lignesDeLots } from '../lib/suiviCulture.js'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
 const PETIT_TITRE = 'block text-[11px] font-bold uppercase tracking-[.05em] text-txt2'
@@ -105,7 +106,7 @@ export default function CarteBilan({ annee, id }) {
   const jourDuPlan = datePourLePlan(c, annee, anneeEnCours)
   const achat = c.origine?.type === 'plant_achete'
 
-  const ouvrirLot = () => { fermerPanneau(); aller('pepiniere', { onglet: 'parcours', lot: String(tete.numeroLot) }) }
+  const ouvrirLot = (numero = tete.numeroLot) => { fermerPanneau(); aller('pepiniere', { onglet: 'parcours', lot: String(numero) }) }
   const voirAuPlan = () => {
     fermerPanneau()
     if (jourDuPlan) setDateRef(jourDuPlan)   // règle des temps : la parcelle telle qu'elle était à la date de la culture
@@ -137,9 +138,12 @@ export default function CarteBilan({ annee, id }) {
         <LigneIdentite Icone={MapPin} intitule="Parcelle" valeur={tete.parcelle ?? 'Parcelle non notée'}
           precision={jourDuPlan ? `au ${jourLong(jourDuPlan)}` : null}
           lien={jourDuPlan ? 'Au plan, à cette date ›' : 'Au plan ›'} onClick={voirAuPlan} />
-        {tete.lot ? (
+        {(c.lots_d_origine?.length ?? 0) > 1 ? lignesDeLots(c.lots_d_origine).map((l) => (
+          <LigneIdentite key={l.numeroLot} Icone={IconeLot} teinte="text-[color:var(--parcelle-pep-t)]" intitule="Origine"
+            valeur={l.titre} precision={l.precision} lien="Voir le lot ›" onClick={() => ouvrirLot(l.numeroLot)} />
+        )) : tete.lot ? (
           <LigneIdentite Icone={IconeLot} teinte="text-[color:var(--parcelle-pep-t)]" intitule="Origine" valeur={tete.lot}
-            precision={funnel?.texte ?? null} lien="Voir le lot ›" onClick={ouvrirLot} />
+            precision={funnel?.texte ?? null} lien="Voir le lot ›" onClick={() => ouvrirLot()} />
         ) : (
           <LigneIdentite Icone={achat ? ShoppingBag : Sprout} intitule="Origine"
             valeur={origineEnTexte(c)} />
