@@ -377,6 +377,15 @@ class Periode:
     annee: Optional[int] = None
 
 
+def annee_de_saison(texte: str, aujourdhui: _date) -> Optional[int]:
+    """[US-372 / CA2] L'année d'une saison dite (« cette année », « l'an dernier », « en 2025 ») ou écrite
+    (« 2025 »). `None` si la période n'est pas reconnue : jamais une année devinée."""
+    brut = str(texte or "").strip()
+    if re.fullmatch(r"20\d{2}", brut):
+        return int(brut)
+    return _detecter_periode(_normaliser(brut), aujourdhui).annee
+
+
 @dataclass(frozen=True)
 class Parametres:
     question: str

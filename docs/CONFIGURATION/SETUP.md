@@ -135,9 +135,10 @@ Réglages de l'agent interpréteur (US-287, décision D14 du 02/11/2026) :
 | Commande | Paramètres | Description |
 |----------|------------|-------------|
 | `/start` | — | Menu principal + compteur d'événements |
-| `/help` | `[parcelle\|semis\|godet\|recolte\|stock\|stats]` | Aide générale ou ciblée par mot-clé |
+| `/help` | `[parcelle\|semis\|godet\|recolte\|stock\|stats\|bilan]` | Aide générale ou ciblée par mot-clé |
 | `/version` | — | Affiche la version de l'app (`bot.py:458`) |
-| `/stats` | — | Statistiques saison (végétatif vs reproducteur) |
+| `/bilan` | `[culture] [AAAA]` | Bilan de la saison (en cours par défaut) ou d'une culture, avec un bouton vers la PWA (absent si `FRONTEND_URL` est local) |
+| `/stats` | — | Stocks, semis et pépinière (végétatif vs reproducteur) |
 | `/stats <culture>` | `<culture>` | Détail par variété pour une culture donnée |
 | `/stats <culture> <date>` | `[culture] [JJ/MM/AAAA\|AAAA-MM-JJ]` | Stats à une date de référence (`bot.py:3191`) |
 | `/historique` | — | 10 derniers événements |

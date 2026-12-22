@@ -55,3 +55,10 @@ La vue « Ma saison » remplace l'ancien écran Stocks. Elle se trouve dans la b
 **On parle aussi de :** voir le bilan ; où est passée ma culture ; culture disparue ; bilan d'une parcelle ; cultures terminées cette saison
 
 Le bilan s'ouvre aussi sans passer par la vue Saison. Dans Cultures, onglet « Au potager », la mention « cultures terminées cette saison », sous la liste, mène à ces cultures. La fiche d'une culture terminée, à clore ou déjà récoltée propose « Voir le bilan ». Dans le Journal, un geste d'une culture terminée porte la mention « Bilan » et ouvre sa carte. Le détail d'une parcelle du Plan propose « Cette saison sur cette parcelle » : la vue Saison ne montre alors que cette parcelle, une pastille le dit et la retire. Après une fin de culture confirmée, l'application propose « Voir le bilan », et Telegram un bouton qui ouvre l'application sur la carte.
+
+## La commande /bilan dans Telegram
+
+**Intention :** procédure
+**On parle aussi de :** /bilan ; taper bilan ; récolte de l'année dernière ; liste des cultures à clore
+
+La commande /bilan, tapée dans Telegram, porte sur l'année en cours : les cultures par statut, les kilos récoltés et ceux de l'année d'avant, ce qui a le plus donné, les pertes et les cultures à clore ; les pièces et les bottes sont dites à part. Avec le nom d'une culture (/bilan courgette), chaque culture est détaillée parcelle par parcelle : statut, récolte de l'année, rendement quand il est connu, pieds plantés. Une année à la fin (/bilan 2025) porte sur une autre année. Un bouton ouvre la carte dans l'application. L'assistant de l'application et un assistant externe relié répondent avec les mêmes chiffres, calculés par l'application.

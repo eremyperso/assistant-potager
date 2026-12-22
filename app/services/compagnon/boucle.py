@@ -388,12 +388,23 @@ def _appel_ecrit(texte: str, tour: TourBoucle) -> bool:
 
 _PARLE_D_ARROSAGE = re.compile(r"\bar+os", re.IGNORECASE)
 INTRODUCTION_SEMIS = "Voici tes semis en cours :"
+INTRODUCTION_BILAN = svc_fil.ENTETE_BILAN
 
 
 def _retenir_l_affichage(appel: AppelBoucle, tour: TourBoucle) -> None:
     """La réponse que la lecture a calculée. La météo ne compte que si le jardinier parle d'arrosage."""
     donnees = appel.donnees
-    if appel.nom == "voir_pepiniere" and donnees.get("a_afficher"):
+    if appel.nom == "voir_bilan_saison" and donnees.get("a_afficher"):
+        # [US-372 / CA6] Le bilan est écrit par l'application ; deux cultures lues, deux blocs.
+        bloc, deja = str(donnees["a_afficher"]), tour.affichage.get("bilan")
+        if not deja:
+            tour.affichage["bilan"] = bloc
+        elif bloc not in deja:
+            tour.affichage["bilan"] = f"{deja}\n\n{bloc}"
+        for lien in donnees.get("liens") or ():
+            if all(l["url"] != lien["url"] for l in tour.liens):
+                tour.liens.append(dict(lien))
+    elif appel.nom == "voir_pepiniere" and donnees.get("a_afficher"):
         tour.affichage["semis"] = str(donnees["a_afficher"])
         for lien in donnees.get("liens") or ():
             if all(l["url"] != lien["url"] for l in tour.liens):
@@ -430,11 +441,13 @@ def _composer(texte: str, tour: TourBoucle) -> str:
         return tour.affichage["saison"]
     if "fiche" in tour.affichage:
         return tour.affichage["fiche"]
-    if "semis" in tour.affichage:
-        intro = texte.strip()
-        if not intro or len(intro) > 200 or "\n" in intro or re.search(r"\d", intro):
-            intro = INTRODUCTION_SEMIS
-        return f"{intro}\n\n{tour.affichage['semis']}"
+    for cle, defaut in (("bilan", INTRODUCTION_BILAN), ("semis", INTRODUCTION_SEMIS)):
+        if cle in tour.affichage:
+            intro = texte.strip()
+            if (not intro or len(intro) > 200 or "\n" in intro or re.search(r"\d", intro)
+                    or intro == svc_ecrites.RIEN_DE_SOURCE):
+                intro = defaut
+            return f"{intro}\n\n{tour.affichage[cle]}"
     return texte
 
 

@@ -68,6 +68,27 @@ ENTETE_RESUME = (
 )
 
 
+# [US-372 / CA6] Un bilan écrit par l'application ne se relit pas dans le fil : le modèle le recopierait au lieu
+# de rappeler la capacité, avec des chiffres peut-être périmés. Seule sa trace reste.
+CAPACITE_BILAN = "voir_bilan_saison"
+ENTETE_BILAN = "Voici ton bilan :"
+TRACE_BILAN = ("[Bilan affiché par l'application, non conservé ici. Pour le redonner ou en citer un chiffre, "
+               f"appelle {CAPACITE_BILAN}.]")
+
+
+def _sans_bilan(messages: list[dict]) -> list[dict]:
+    """Les messages d'un tour, le contenu des bilans remplacé par sa trace (résultat d'outil et réponse)."""
+    lectures = {a.get("id") for m in messages for a in m.get("tool_calls") or ()
+                if (a.get("function") or {}).get("name") == CAPACITE_BILAN}
+    for m in messages:
+        lu = m.get("role") == "tool" and m.get("tool_call_id") in lectures
+        repris = (m.get("role") == "assistant" and not m.get("tool_calls")
+                  and str(m.get("content") or "").startswith(ENTETE_BILAN))
+        if lu or repris:
+            m["content"] = TRACE_BILAN
+    return messages
+
+
 # ═════════════════════════════════════════════════════════════════════════════
 # Un tour, tel que le fil le relit
 # ═════════════════════════════════════════════════════════════════════════════
@@ -85,13 +106,13 @@ class TourFil:
     def en_messages(self) -> list[dict]:
         """[CA1] Les messages du tour ; un échange de l'ancien moteur devient phrase + réponse."""
         if self.messages:
-            return [dict(m) for m in self.messages]
+            return _sans_bilan([dict(m) for m in self.messages])
         sortie: list[dict] = []
         if self.texte_jardinier:
             sortie.append({"role": "user", "content": self.texte_jardinier})
         if self.texte_compagnon:
             sortie.append({"role": "assistant", "content": self.texte_compagnon})
-        return sortie if len(sortie) == 2 else []  # un message seul déséquilibrerait le fil
+        return _sans_bilan(sortie) if len(sortie) == 2 else []  # un message seul déséquilibrerait le fil
 
 
 @dataclass(frozen=True)
@@ -171,6 +192,11 @@ def _court(texte: str) -> str:
     return texte if len(texte) <= LONGUEUR_RESUME else texte[:LONGUEUR_RESUME].rstrip() + "…"
 
 
+def _reponse_resumee(tour: TourFil) -> str:
+    texte = tour.texte_compagnon or ""
+    return TRACE_BILAN if texte.startswith(ENTETE_BILAN) else texte
+
+
 def _appels_du_tour(tour: TourFil) -> list[dict]:
     """Les arguments des appels d'outils du tour (messages `assistant` à `tool_calls`)."""
     arguments: list[dict] = []
@@ -212,7 +238,7 @@ def resumer(tours: list[TourFil]) -> str:
     for tour in tours:
         if tour.texte_jardinier or tour.texte_compagnon:
             lignes.append(f"- {date_de_lecture(heure_locale(tour.cree_le))} — jardinier : « {_court(tour.texte_jardinier)} »"
-                          f" ; toi : « {_court(tour.texte_compagnon)} »")
+                          f" ; toi : « {_court(_reponse_resumee(tour))} »")
     faits = faits_etablis(tours)
     if faits:
         lignes.append("Faits établis : " + " ; ".join(f"{k} : {', '.join(v[-5:])}" for k, v in faits.items()) + ".")

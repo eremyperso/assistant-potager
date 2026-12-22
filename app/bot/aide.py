@@ -142,6 +142,7 @@ _HELP_STOCK = (
 _HELP_STATS = (
     "📊 *Aide — Statistiques*\n"
     "Consulter les bilans de votre potager.\n\n"
+    "*Bilan d'une saison :* /bilan, /bilan tomate, /bilan 2025\n\n"
     "*Actions disponibles :*\n"
     "• Statistiques générales\n"
     "  → /stats\n"
@@ -331,6 +332,7 @@ _HELP_CONTEXTUEL: dict[str, str] = {
     "recoltes":  _HELP_RECOLTE,
     "stock":     _HELP_STOCK,
     "stocks":    _HELP_STOCK,
+    "bilan":     _HELP_STATS,   # [US-372] synonyme de saisie, pas un domaine du sommaire
     "stats":     _HELP_STATS,
     "statistiques": _HELP_STATS,
     "note":      _HELP_NOTE,
@@ -414,7 +416,8 @@ async def cmd_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "/fiche [culture] — Fiche courte agronomique, zéro jeton\n"
         "/lot [numéro ou culture] — La liste des lots, ou un lot par son numéro, zéro jeton\n"
         "/calendrier [culture] — Quand semer et récolter, selon votre zone\n"
-        "/stats — Statistiques saison\n"
+        "/bilan [culture] — Bilan de la saison, ou d'une culture\n"
+        "/stats — Stocks, semis et pépinière en chiffres\n"
         "/historique — 10 derniers événements\n"
         "/ask — Question analytique\n"
         "/approfondir [question] — Analyse approfondie, sans rien modifier\n"

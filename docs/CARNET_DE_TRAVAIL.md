@@ -19,7 +19,7 @@ Dernière mise à jour : **22/12/2026**.
 
 | Sujet | État | Prochain pas |
 |---|---|---|
-| **Bilan de saison** (US-363→375, US-377) | US-364 à 369 et 377 poussées (v3.158.0) ; US-370 et 371 livrées le 22/12 (v3.159.0), **non commitées**, Jira PIA-356 et 357 en Revue | Voir à l'écran sur vos données et jouer le bouton Telegram, puis commit ; ensuite US-372 |
+| **Bilan de saison** (US-363→375, US-377) | US-364 à 371 et 377 commitées (v3.159.0) ; US-372 (commande `/bilan`, Gaston, assistants IA) commitée le 22/12 (v3.160.0), non poussée | Relire la nouvelle présentation de `/bilan` sur Telegram, demander un bilan à Gaston, puis pousser |
 | **Compagnon, porte G2** (EPIC 20) | Pas franchie : utile ≈ 80 %, aboutit ≈ 77 % (bornes basses, mesure incomplète) | 40 phrases prêtes chez le porteur (ne pas les déposer avant la mesure finale) ; accord de coût pour finir la notation puis mesurer |
 | **Corriger / annuler** (US-345) | Rustines retirées ; défauts connus, rien ne sera corrigé avant US-345 | Plus tard : écrire 20 à 30 façons de corriger (ne bloque pas G2) |
 | **Calendrier par variété** (US-376) | Livré et poussé (v3.152.0) | Rien |
@@ -42,11 +42,13 @@ Dernière mise à jour : **22/12/2026**.
 6. Potager Découverte : valider le tableau, le rôle des testeurs, le rattachement à la première connexion.
 7. Agents : faire jouer la QA par un vrai sous-agent (contexte vierge, jugement indépendant du développeur) ? Et VERSION : le hook la bumpe sur `main` après commit, l'agent Patch Notes aussi (double incrément possible).
 8. Clôture d'un lot depuis la conversation : l'agent répond « je corrige » sans rien faire. Prévu (avec US-345) ou à interdire de dire ?
-9. Météo d'une autre ville : livrée mais sans US ni Jira : en créer un, puis PATCH_NOTES, VERSION et commit ?
+9. « Bilan des tomates » écrit en toutes lettres sur Telegram ouvre encore les statistiques, pas le nouveau bilan : retirer cette ancienne règle ?
+10. Météo d'une autre ville : livrée mais sans US ni Jira : en créer un, puis PATCH_NOTES, VERSION et commit ?
 
 ## 🟡 À vérifier à l'écran
 
 - Bilan, comparer et accès (US-370, US-371) : vu sur un jeu d'essai (ordinateur, 375 et 768 px pour la comparaison) ; restent vos données, le mode sombre, le bouton « Voir le bilan » après une fin de culture dans Gaston et dans Telegram (jamais joué à l'écran).
+- `/bilan` et `/bilan pâtisson` sur Telegram, et « le bilan de mes pâtissons » à Gaston (jamais joués en réel).
 - Telegram : rejouer `/corriger` puis « fin de culture aubergine » (après redémarrage du bot).
 - Plan / Parcours : revalider US-362 (lots dormants, clôture du lot 9).
 - Vue Saison et carte bilan (US-368, US-369) : bureau, mobile et tablette vus ; reste le mode sombre, la saison 2025 et la fiche d'un lot de la Pépinière (même en-tête), sur vos données.
@@ -64,7 +66,7 @@ Dernière mise à jour : **22/12/2026**.
 
 retouche des écrans avec Impeccable · plan mobile · supprimer le cadre « Aujourd'hui au potager » devenu inutile.
 
-> **État du dépôt** : branche `epic-22-bilan-de-saison` poussée le 20/12, rien en attente de commit ; seule la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) reste hors dépôt, à décider.
+> **État du dépôt** : branche `epic-22-bilan-de-saison` ; tout est commité jusqu’à la v3.160.0, non poussé ; hors dépôt : la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) et un dossier `docs/jira/`, à décider.
 
 ---
 

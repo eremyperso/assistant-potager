@@ -242,6 +242,14 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
   - [ ] import du référentiel (`tools/importer_referentiel.py`) à rejouer en dev pour que la base voie la mention
   - [x] 18/12 porteur : CA6 liste limitée pour l'instant à ciboulette, thym, menthe, rhubarbe, fraisier, estragon ; CA4 oui (reste `vivace`, « plantée en <année> » en information) ; CA5 oui (mention sans variété = toute la culture) ; US validée, Jira et suite à la main du porteur
   - [ ] effets à reporter : US-367 (filtre et résumé acceptent `vivace`), US-368 (pastille, brief Claude Design), US-374 (clôture ignore les vivaces)
+- [~] US-372 (22/12, v3.160.0, PIA-358, commitée, non poussée, sans migration) : `app/services/bilan_reponse.py` (texte et chiffres), capacité `voir_bilan_saison`, `/bilan [culture] [année]`, affichage écrit par l'application dans la boucle de Gaston
+  - 22/12 : le modèle recopiait un bilan du fil sans rappeler l'outil ; `fil.py` n'en garde que la trace (262 tests verts), à revérifier à l'écran
+  - 22/12 : PIÈGE : sans `COMPAGNON_MOTEUR=capacites`, la PWA reste sur l'ancien moteur (pas de bilan) ; ajouté à `.env.dev`, à vérifier en PROD ; à l'écran à essayer
+  - 22/12 : message `/bilan` refait à la demande du porteur (blocs, titres en gras, « non localisé » tu) ; à relire sur Telegram
+  - [x] `/bilan` exclue de l'interpréteur (motif écrit) : une forme dictable exigerait une règle sur la phrase (CA7)
+  - [?] La règle existante de l'interpréteur envoie encore « bilan des tomates » (Telegram) vers `/stats` : la retirer ou la faire pointer ailleurs ? (test US-172 à changer)
+  - [?] Aucun `--dry-run` ni mesure : la liste des lectures du jeu d'évaluation (`tools/jeu_evaluation/moteurs.py`) n'a pas la nouvelle capacité
+  - [?] `docs/jira/` apparu non suivi le 22/12 (arbre des dépendances), pas créé par cette US
 - [ ] Ordre : lot 0 (US-363, US-364, US-365) → US-366 → US-377 → US-367 ; lot 2 (US-368 → US-371) et lot 3 (US-372 → US-374) en parallèle ; US-375 en dernier
 - [ ] **Jalon Claude Design** : débloqué le 17/12, contrat figé dans `bilan_saison.CultureDeSaison.en_dict` et `Bilan.synthese` (sous réserve des arbitrages vivaces et D7) ; après US-366 (contrat de données figé), en parallèle d'US-367, avant US-368 ; écrans : vue Saison, carte bilan + carnet, comparer, accès (carte du Tableau de bord, Cultures, fiche, parcelle), parcours de clôture, Mot de Gaston et encart des signaux ; à déposer dans `docs/EPIC 22 - BILAN DE SAISON/maquette/`
 - [x] US-366 CA9 : mesuré le 17/12, 0,43 s, option C non requise (détail sous US-366)

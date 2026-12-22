@@ -1,0 +1,208 @@
+"""
+app/services/bilan_reponse.py — Le bilan de saison rédigé par l'application [US-372]
+====================================================================================
+La même réponse pour la capacité `voir_bilan_saison` (Gaston, assistants IA) et la commande `/bilan` : chiffres
+lus dans `bilan_saison`, texte écrit ici (aucun chiffre ne vient d'un modèle), liens vers la PWA.
+"""
+from __future__ import annotations
+
+import logging
+from datetime import date
+from typing import Optional
+from urllib.parse import quote, urlencode
+
+from sqlalchemy import or_
+from sqlalchemy.orm import Session
+
+from app.config import FRONTEND_URL
+from app.services import bilan_saison as svc_bilan
+from app.services.context import TenantContext
+from app.services.reponses_chiffrees import annee_de_saison
+from database.models import CultureConfig
+from utils.culture_resolve import _meilleure_correspondance, normaliser_culture
+
+log = logging.getLogger("potager")
+
+CULTURES_AFFICHEES_MAX = 6
+CLASSEMENT_MAX = 5
+_STATUTS = {svc_bilan.STATUT_EN_COURS: "en cours", svc_bilan.STATUT_A_CLORE: "à clore",
+            svc_bilan.STATUT_TERMINEE: "terminée", svc_bilan.STATUT_VIVACE: "vivace"}
+
+
+def _nombre(valeur: float) -> str:
+    """Écriture française : 0.5 → « 0,5 », 2.0 → « 2 »."""
+    return f"{valeur:.3f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def _pluriel(nombre: float, mot: str) -> str:
+    return f"{_nombre(nombre)} {mot}{'s' if nombre > 1 else ''}"
+
+
+def _lieu(parcelle: Optional[str]) -> Optional[str]:
+    """La parcelle à nommer ; « non localisé » n'apprend rien au jardinier, on le tait."""
+    return None if _cle(parcelle) in ("", "nonlocalise") else parcelle
+
+
+def _nom(culture: str, parcelle: Optional[str]) -> str:
+    return " · ".join(x for x in (culture, _lieu(parcelle)) if x)
+
+
+def _majuscule(texte: str) -> str:
+    return texte[:1].upper() + texte[1:]
+
+
+def _ligne_culture(c: dict, annee: int, avec_culture: bool) -> str:
+    """Une culture de saison en deux lignes : où et dans quel état, puis ses chiffres."""
+    lieu = _lieu(c["parcelle"])
+    tete = " · ".join(x for x in (c["culture"] if avec_culture else None, lieu) if x) or "sans parcelle"
+    if c.get("variete"):
+        tete += f" ({c['variete']})"
+    recolte = c["recolte_saison"]
+    donne = ([f"{_nombre(recolte['kg'])} kg"] if recolte["kg"] else []) + [
+        f"{_nombre(a['quantite'])} {a['unite']}" for a in recolte["autres"]]
+    chiffres = [", ".join(donne) if donne else f"aucune récolte en {annee}"]
+    rendement = c["rendement"].get("kg_par_pied")
+    # Le rendement porte sur toute la vie de la culture : donné seulement s'il se confond avec la saison.
+    if rendement and recolte["kg"] == c["recolte"]["kg"]:
+        chiffres.append(f"{_nombre(rendement)} kg par pied")
+    pieds = c["en_terre"].get("pieds_plantes")
+    if pieds:
+        chiffres.append(_pluriel(pieds, "pied") + (" planté" if pieds == 1 else " plantés"))
+    perdus = c["en_terre"].get("pieds_perdus")
+    if perdus:
+        chiffres.append(_pluriel(perdus, "pied") + (" perdu" if perdus == 1 else " perdus"))
+    etat = _STATUTS.get(c["statut"], c["statut"])
+    # « à clore » dit déjà que la fin manque.
+    if c["statut"] != svc_bilan.STATUT_A_CLORE:
+        etat = ", ".join([etat] + [m["libelle"] for m in c["manquants"] if m["code"] == "fin_non_notee"])
+    return f"📍 {_majuscule(tete)} — {etat}\n     {' · '.join(chiffres)}"
+
+
+def _texte_cultures(annee: int, titre: str, cultures: list[dict], avec_culture: bool) -> str:
+    blocs = [f"🌿 {_majuscule(titre)} — saison {annee}"]
+    blocs += [_ligne_culture(c, annee, avec_culture) for c in cultures[:CULTURES_AFFICHEES_MAX]]
+    reste = len(cultures) - CULTURES_AFFICHEES_MAX
+    if reste > 0:
+        blocs.append(f"Et {_pluriel(reste, 'autre culture')}, dans la vue Saison.")
+    return "\n\n".join(blocs)
+
+
+def _texte_synthese(s: dict) -> str:
+    """La synthèse d'une saison (CA5 d'US-366), rédigée par l'application, un bloc par sujet."""
+    annee = s["saison"]
+    blocs = [[f"📊 Bilan de la saison {annee}"]]
+
+    recolte = [f"🧺 Récolté : {_nombre(s['kg_recoltes'])} kg"]
+    precedente = s.get("saison_precedente")
+    # Sans récolte l'année d'avant, la comparaison n'apprend rien.
+    if precedente and precedente["kg"]:
+        ecart = precedente["ecart_kg"]
+        recolte.append(f"{'+' if ecart > 0 else ''}{_nombre(ecart)} kg par rapport à {precedente['saison']}")
+    if s["recoltes_en_pieces"]:
+        recolte.append("Et aussi : " + ", ".join(
+            f"{p['culture']} {_nombre(p['quantite'])} {p['unite']}" for p in s["recoltes_en_pieces"]))
+    blocs.append(recolte)
+
+    meilleures = [c for c in s["classement"] if c["kg"] > 0][:CLASSEMENT_MAX]
+    if meilleures:
+        rangs = ["🥇", "🥈", "🥉"] + [f"{i}." for i in range(4, CLASSEMENT_MAX + 1)]
+        blocs.append(["🏆 Les meilleures récoltes"]
+                     + [f"{rang} {_majuscule(c['culture'])} : {_nombre(c['kg'])} kg"
+                        for rang, c in zip(rangs, meilleures)])
+
+    statuts = [f"{n} {_STATUTS[cle]}{'s' if n > 1 and cle in (svc_bilan.STATUT_TERMINEE, svc_bilan.STATUT_VIVACE) else ''}"
+               for cle, n in s["par_statut"].items() if n and cle != svc_bilan.STATUT_A_CLORE]
+    cultures = [f"🌱 {_pluriel(s['nb_cultures'], 'culture')}"]
+    if statuts:
+        cultures.append(", ".join(statuts))
+    pertes = s["pertes"]
+    if pertes["pepiniere"] or pertes["en_terre"]:
+        cultures.append(f"Pertes : {pertes['pepiniere']} en pépinière, {pertes['en_terre']} en terre")
+    blocs.append(cultures)
+
+    a_noter = []
+    if s["a_clore"]:
+        noms = [_nom(c["culture"], c["parcelle"]) for c in s["a_clore"]]
+        suite = "…" if len(noms) > CLASSEMENT_MAX else ""
+        a_noter.append(f"Fin à noter sur {_pluriel(len(noms), 'culture')} : {', '.join(noms[:CLASSEMENT_MAX])}{suite}")
+    a_noter += [f"{_majuscule(_pluriel(m['nombre'], m['libelle']))}" if m.get("nombre") == 1
+                else f"{m['nombre']} récoltes sans culture ({_nombre(m['kg'])} kg)"
+                for m in s["manquants"]]
+    if a_noter:
+        blocs.append(["📝 À compléter dans le carnet"] + a_noter)
+
+    return "\n\n".join("\n".join(bloc) for bloc in blocs)
+
+
+def _lien(ctx: TenantContext, **intention: str) -> str:
+    """Le lien profond de la PWA sur la vue Saison ou sur une carte bilan, potager compris."""
+    parametres = {"vue": "saison", **intention, "potager": str(ctx.potager_id)}
+    return f"{FRONTEND_URL.rstrip('/')}/?{urlencode(parametres, quote_via=quote)}"
+
+
+def _annee(dite: str, jour: date) -> int:
+    """[CA1, CA2] La saison demandée ; sans elle, l'année en cours. Jamais une année devinée."""
+    if not dite:
+        return jour.year
+    annee = annee_de_saison(dite, jour)
+    if annee is None:
+        raise ValueError(f"Saison « {dite} » non comprise : donne une année (2025) ou « l'an dernier ».")
+    return annee
+
+
+def _culture_connue(db: Session, potager_id: int, dite: str) -> str:
+    """La culture du référentiel désignée (pluriel, faute courante) ; sinon le mot tel que dit."""
+    noms = (db.query(CultureConfig.nom)
+            .filter(or_(CultureConfig.potager_id == potager_id, CultureConfig.potager_id.is_(None))).all())
+    return _meilleure_correspondance(dite, sorted({n for (n,) in noms if n})) or dite
+
+
+def _cle(texte: Optional[str]) -> str:
+    """Nom de parcelle comparable : sans accents, casse, espaces ni tirets."""
+    return normaliser_culture(texte or "").replace(" ", "").replace("-", "").replace("_", "")
+
+
+def _resume(c: dict, lien: str) -> dict:
+    """Une culture, ses chiffres et ses signaux (manques), pour l'appelant."""
+    return {
+        "id": c["id"], "culture": c["culture"], "variete": c["variete"], "parcelle": c["parcelle"],
+        "statut": c["statut"], "en_terre_le": c["en_terre_le"], "fin": c["fin"], "en_terre": c["en_terre"],
+        "recolte_saison": c["recolte_saison"], "rendement": c["rendement"],
+        "signaux": [m["libelle"] for m in c["manquants"]], "lien": lien,
+    }
+
+
+def repondre(db: Session, ctx: TenantContext, saison: str = "", culture: str = "", parcelle: str = "") -> dict:
+    """La saison, le texte à afficher, les liens et les chiffres. Lève ValueError pour une saison non comprise."""
+    annee = _annee(saison, date.today())
+    culture = _culture_connue(db, ctx.potager_id, culture) if culture else None
+
+    lu = svc_bilan.lire_saison(db, ctx, annee, culture=culture)
+    cultures = lu["cultures"]
+    if parcelle:
+        cultures = [c for c in cultures if _cle(c["parcelle"]) == _cle(parcelle)]
+
+    lien_saison = _lien(ctx, annee=str(annee))
+    donnees: dict = {"saison": annee, "lien_saison": lien_saison}
+    liens: list[dict] = []
+    if culture or parcelle:
+        titre = " · ".join(x for x in (culture, parcelle) if x)
+        liees = [(c, _lien(ctx, bilan=c["id"], annee=str(annee))) for c in cultures]
+        donnees["cultures"] = [_resume(c, lien) for c, lien in liees]
+        for c, lien in liees[:CULTURES_AFFICHEES_MAX]:
+            nom = _nom(c["culture"], c["parcelle"])
+            liens.append({"url": lien, "libelle": f"Voir le bilan : {nom}"})
+        if cultures:
+            texte = _texte_cultures(annee, titre, cultures, avec_culture=not culture)
+        else:
+            texte = f"Aucune culture « {titre} » dans la saison {annee}."
+    elif lu["synthese"]["nb_cultures"] or lu["synthese"]["kg_recoltes"] or lu["synthese"]["recoltes_en_pieces"]:
+        donnees["synthese"] = {k: v for k, v in lu["synthese"].items() if k != "comparaison"}
+        texte = _texte_synthese(lu["synthese"])
+    else:
+        texte = f"Aucune culture notée pour la saison {annee}."
+    if not liens:
+        liens = [{"url": lien_saison, "libelle": f"Ouvrir la saison {annee}"}]
+    log.info("[US-372] voir_bilan_saison : saison=%s culture=%s parcelle=%s cultures=%d (potager %s)",
+             annee, culture, parcelle or None, len(cultures), ctx.potager_id)
+    return {"a_afficher": texte, "liens": liens, **donnees}

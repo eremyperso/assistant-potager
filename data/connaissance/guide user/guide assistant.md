@@ -354,6 +354,8 @@ Chaque écran a sa section ici, et son **Aide de la vue** (menu ⋯) l'ouvre. To
 
 **Fiche commune d'une culture.** Deux onglets : **Suivi** (la frise des étapes, le carnet de la culture avec ses récoltes, gestes et notes, l'origine) et **Référence** (calendrier, espacement, rotation, variétés). Son bouton **Noter** ouvre Gaston sur cette culture ; sur une levée due, il s'appelle **Noter la levée**.
 
+## 4.5 bis Les écrans : pépinière, saison et journal
+
 **Pépinière.** Trois onglets : **Parcours** (la carte du parcours de vos lots : semis, godets, endurcissement, mise en terre), **Semer** (le bon moment pour semer : une tuile par culture dont la fenêtre est ouverte ; son bouton **Semer** ouvre Gaston avec « Semer l'oignon blanc de Paris en pépinière froide » prêt à envoyer) et **Lots** (le registre des lots : En cours, À régler, Terminés). Toucher un lot ouvre sa fiche, avec son bouton **Noter**.
 
 **Saison.** « Ma saison » remplace l'ancien écran Stocks. Un cadre donne les **kilos récoltés** dans l'année (les pièces et les bottes sont comptées à part, jamais converties en kg) et mène à « Comparer les saisons » : la courbe des kilos par saison, puis les cultures de l'année choisie face à la précédente, en kg seulement, ou en pièces et bottes (salades, radis, choux…) avec le bouton au-dessus du tableau ; chaque culture donne son total et se **déplie** pour montrer ses variétés, qui ouvrent leur bilan. Dessous, les cultures sont rangées par statut : **À clore** (sans fin notée, en tête quand il y en a), **En cours**, **Vivaces** et **Terminées** ; sur une saison passée, une culture non finie au 31 décembre est dans « Continuent en… ». On groupe par culture, par parcelle ou par famille botanique, et on choisit l'année en haut. **Toucher une carte** ouvre le bilan de la culture : ses étapes datées, l'entonnoir de pépinière (graines, godets, plantés, perdus) quand elle vient d'un lot, ce qu'elle a donné (kilos, pièces et bottes à part, rendement quand il est connu) et ce qui manque à son histoire. Le carnet de la culture suit dans la même carte, mois par mois. On atteint aussi ce bilan par « Voir le bilan » sur la fiche d'une culture ou après une fin de culture, depuis le Journal, depuis le pied de liste de Cultures et depuis le détail d'une parcelle (« Cette saison sur cette parcelle »).
@@ -724,7 +726,7 @@ L'état *indéterminé* n'est jamais présenté comme un lot en cours : une info
 
 Des plants mis en godet sans qu'aucun semis ne leur soit rattaché — achetés, donnés, ou repiqués sans qu'on précise leur origine — forment un lot à part, par culture et par variété. Il se comporte comme les autres pour la plantation, mais n'affiche ni date de semis ni taux de réussite, faute de point de départ connu.
 
-### 8.8 Consulter la pépinière
+## 8.8 Consulter la pépinière
 
 ```
 Liste des godets
@@ -1171,11 +1173,21 @@ Une culture n'y figure **que tant qu'il en reste des pieds**. Entièrement réco
 
 Ou : *« bilan du potager »*, *« stats tomates »*, *« bilan courgettes cette saison »*, *« synthèse semis »*.
 
-`/stats` seul donne le bilan de saison, séparé entre cultures **végétatives** (dont on mange les feuilles, tiges, racines) et **reproductrices** (dont on mange les fruits ou graines), suivi des **semis en cours** et de l'état de la **pépinière**.
+`/stats` seul donne l'état chiffré du potager, séparé entre cultures **végétatives** (dont on mange les feuilles, tiges, racines) et **reproductrices** (dont on mange les fruits ou graines), suivi des **semis en cours** et de l'état de la **pépinière**.
 
 `/stats <culture>` descend au détail **par variété** : ce qui a été planté, ce qui reste, ce qui a été récolté et depuis quand — plus les semis et les godets de cette culture, avec ce qu'il reste de chaque lot. C'est la façon de savoir laquelle de deux variétés a le mieux donné, information qu'un total par culture noie forcément.
 
 Tout y est recalculé à la demande depuis les gestes enregistrés : aucune valeur n'est figée.
+
+**Le bilan d'une saison** se demande avec `/bilan`, qui ne mélange pas les années :
+
+```
+/bilan
+/bilan tomate
+/bilan tomate 2025
+```
+
+`/bilan` seul donne la saison en cours : cultures par statut, kilos récoltés (et ceux de l'année d'avant), ce qui a le plus donné, les pertes et les cultures à clore. `/bilan <culture>` détaille chaque culture de saison, parcelle par parcelle : statut, récolte, rendement quand il est connu, pieds plantés. Un bouton ouvre la carte bilan dans l'application. Gaston et un assistant relié répondent avec les mêmes chiffres quand vous leur demandez le bilan d'une culture ou ce qui a le mieux marché.
 
 ### 15.3 Le journal
 
@@ -1644,7 +1656,9 @@ Tout le reste s'enregistre **sans commande**, en dictant ou en écrivant la phra
 | `/plan` | Plan d'occupation de toutes les parcelles |
 | `/plan <parcelle>` | Détail d'une parcelle — ex. `/plan nord` |
 | `/plan <date>` | Plan à une date passée — ex. `/plan 15/05/2026` |
-| `/stats` | Bilan de saison : stock, semis en cours, pépinière |
+| `/bilan` | Bilan de la saison en cours, avec un bouton vers l'application |
+| `/bilan <culture> [année]` | Bilan d'une culture, parcelle par parcelle |
+| `/stats` | Stock, semis en cours, pépinière |
 | `/stats <culture>` | Détail par variété d'une culture |
 | `/stats <culture> <date>` | Détail à une date passée |
 | `/historique` | Les 10 derniers événements |

@@ -1,3 +1,15 @@
+## [v3.160.0] — 2026-12-22
+
+### 🚀 Nouveautés
+- Ajoute la commande `/bilan [culture] [année]` : la synthèse d'une saison ou le bilan d'une culture, avec un bouton vers la carte bilan (US-372).
+- Permet de demander le bilan de saison à Gaston et aux assistants IA, avec des chiffres calculés par l'application et le lien vers la carte (US-372).
+- Regroupe « Comparer les saisons » par culture, à déplier par variété, avec une vue en kg seuls et une vue en pièces et bottes, sans pieds ni rendement (US-370).
+
+### 🔧 Améliorations techniques
+- Ajoute la capacité `voir_bilan_saison`, que le prompt MCP « Bilan de saison d'une culture » appelle désormais (US-372).
+- Renomme au menu `/stats` en « Stocks, semis et pépinière en chiffres » : il ne porte pas sur une saison (US-372).
+- Met à jour la fiche `statistiques-et-bilans.md`, les deux guides, SETUP et deux questions de mesure (US-099).
+
 ## [v3.159.0] — 2026-12-22
 
 ### 🚀 Nouveautés

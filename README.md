@@ -87,6 +87,7 @@ Le module `app/config.py` lit toutes les configurations depuis `.env.{APP_ENV}` 
 2. **Commandes disponibles**
    - **Messages vocaux/textes** : Enregistrez vos actions (ex: "J'ai planté 10 tomates")
    - `/ask <question>` : Questions analytiques (ex: "/ask Combien de plants de tomates me restent-il ?")
+   - `/bilan [culture] [année]` : Bilan de la saison ou d'une culture
    - `/stats` : Statistiques rapides du jardin
    - `/historique [filtre]` : Derniers événements (optionnel: plante, action, date)
    - `/tts` : État de la synthèse vocale
