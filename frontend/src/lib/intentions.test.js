@@ -29,7 +29,7 @@ test('[CA2] les vues du tableau, avec exactement leurs clés', () => {
 })
 
 test('[CA2] une vue hors du tableau n’a pas d’intention', () => {
-  assert.deepEqual(clesDe('saison'), ['annee', 'statut', 'parcelle', 'bilan'])  // [US-371]
+  assert.deepEqual(clesDe('saison'), ['annee', 'statut', 'parcelle', 'bilan', 'revue'])  // [US-371]
   assert.equal(validerIntention('saison', { culture: 'tomate' }), null)
   assert.equal(validerIntention('bord', { parcelle: 3 }), null)
 })

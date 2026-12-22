@@ -56,7 +56,7 @@ export const INTENTIONS = Object.freeze({
   // [US-368 / CA1] L'ancienne adresse `?vue=stocks` (redirigée) arrive à la vue Saison.
   // [US-371] `statut` : la colonne à montrer ; `parcelle` : le filtre de parcelle (son nom) ; `bilan` :
   // la carte à ouvrir (« série-parcelle »), avec son `annee` (bouton du bot après une fin de culture).
-  saison: Object.freeze({ annee: ENTIER, statut: STATUT_SAISON, parcelle: TEXTE, bilan: CULTURE_DE_SAISON }),
+  saison: Object.freeze({ annee: ENTIER, statut: STATUT_SAISON, parcelle: TEXTE, bilan: CULTURE_DE_SAISON, revue: OUI }),
   // [US-362] `dormant` : le lot dormant à montrer dans le Parcours (« Voir le lot » du Mot de Gaston).
   pepiniere: Object.freeze({ onglet: TEXTE, emplacement: TEXTE, lot: TEXTE, dormant: TEXTE }),
   // [US-232 / CA8] « Tout voir » ouvre le Journal filtré sur UNE parcelle et sur

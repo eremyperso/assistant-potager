@@ -1077,6 +1077,12 @@ def preparer_fin_culture(
         db, ctx, culture, parsed.get("variete"), parcelle_obj,
         date_ref=parse_date(parsed.get("date")).date(),
     )
+    if parsed.get("_ligne_exacte"):
+        # [US-374] La clôture de saison vise UNE ligne : sa variété (vide comprise) et sa parcelle.
+        variete_voulue = (parsed.get("variete") or "").strip().lower()
+        nom = parcelle_obj.nom if parcelle_obj is not None else None
+        lignes = [l for l in lignes
+                  if (l.get("variete") or "").strip().lower() == variete_voulue and l["parcelle"] == nom]
     if not lignes:
         ou = f" sur « {parcelle_obj.nom} »" if parcelle_obj is not None else ""
         raise FinCultureRefuseeError(

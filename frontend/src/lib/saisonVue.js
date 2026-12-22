@@ -243,12 +243,12 @@ export function texteColonneVide(cle, { annee, anneeEnCours }) {
  * viennent du serveur (`synthese.par_statut`, `culture.signaux`) ; rien n'est déduit ici.
  */
 export function motDeSaison({ synthese, cultures, annee } = {}) {
-  const n = nombreAClore(synthese)
+  // [US-374] Les cultures « encore en place » gardent leur colonne mais ne sont plus proposées.
+  const n = synthese?.a_proposer ?? nombreAClore(synthese)
   if (n) {
     return {
       texte: `**${n} ${n > 1 ? 'cultures n’ont' : 'culture n’a'} pas de fin notée.** Je ${n > 1 ? 'les' : 'la'} passe en revue ?`,
-      // Le parcours de clôture est US-374 : d'ici là, on montre la colonne « À clore ».
-      actions: [{ libelle: 'Passer en revue', vue: 'saison', intention: { statut: STATUT_A_CLORE, annee } }],
+      actions: [{ libelle: 'Passer en revue', vue: 'saison', intention: { revue: 'oui', statut: STATUT_A_CLORE, annee } }],
     }
   }
   const tardives = (cultures ?? []).filter((c) => c.signaux?.some((s) => s.code === 'fin_tardive'))

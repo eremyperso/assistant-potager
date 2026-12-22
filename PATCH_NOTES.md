@@ -1,3 +1,19 @@
+## [v3.162.0] — 2026-12-23
+
+### 🚀 Nouveautés
+- Propose de clore ensemble les cultures sans fin notée, avec pour chacune une date (dernière récolte, sinon dernier geste) modifiable, et les enregistre en une confirmation (US-374).
+- Ouvre cette revue une fois par potager au premier affichage de la vue Saison, puis depuis la colonne « À clore », le mot de Gaston, la carte bilan et le lien que donne Gaston (US-374).
+- Retire de la proposition une culture dite « encore en place », jusqu'au prochain geste noté sur elle (US-374).
+- Permet de corriger la date d'une fin de culture depuis le bilan quand elle est signalée comme notée tard (US-374).
+- Ajoute le lien vers la revue au message spontané de fin d'année (US-374).
+
+### 🔧 Améliorations techniques
+- Ajoute les routes `/saisons/cloture` et `PATCH /evenements/{id}/date-fin` (US-374).
+- Met à jour les fiches `recoltes-et-pertes.md` et `statistiques-et-bilans.md` et deux questions de mesure (US-099).
+
+### 💾 Base de données
+- Ajoute `migration_v84.sql` et son rollback : colonne `potagers.cloture_proposee_le` et table `clotures_ecartees`.
+
 ## [v3.161.0] — 2026-12-22
 
 ### 🚀 Nouveautés

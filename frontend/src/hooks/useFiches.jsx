@@ -3,6 +3,7 @@ import { useCoquille } from '../context/CoquilleContext.jsx'
 import FicheCommune from '../components/FicheCommune.jsx'
 import FicheCatalogue from '../components/FicheCatalogue.jsx'
 import CarteBilan from '../components/CarteBilan.jsx'
+import RevueCloture from '../components/RevueCloture.jsx'
 import { nomCulture } from '../lib/planDessus.js'
 
 /**
@@ -60,7 +61,12 @@ export function useFiches() {
     })
   }, [ouvrirPanneau])
 
-  return useMemo(() => ({ ouvrirCulture, ouvrirCatalogue, ouvrirBilan, fermer: fermerPanneau }), [ouvrirCulture, ouvrirCatalogue, ouvrirBilan, fermerPanneau])
+  // [US-374] La revue des cultures à clore, dans le même panneau que les fiches.
+  const ouvrirRevue = useCallback(() => {
+    ouvrirPanneau({ cle: 'cloture', commune: true, titre: 'Cultures à clore', contenu: <RevueCloture /> })
+  }, [ouvrirPanneau])
+
+  return useMemo(() => ({ ouvrirCulture, ouvrirCatalogue, ouvrirBilan, ouvrirRevue, fermer: fermerPanneau }), [ouvrirCulture, ouvrirCatalogue, ouvrirBilan, ouvrirRevue, fermerPanneau])
 }
 
 export default useFiches

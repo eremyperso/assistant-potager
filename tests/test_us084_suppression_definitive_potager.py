@@ -393,6 +393,7 @@ def test_ca7_purge_efface_le_potager_et_toutes_ses_donnees(test_db):
         "evenements": 2, "parcelles": 1, "invitations": 1, "culture_config": 1, "membres": 2,
         "routage_retours": 0, "routage_logs": 0, "questions_cache": 0, "knowledge_chunks": 0,
         "duree_culturale": 0, "fenetre_culturale": 0, "itineraire_cultural": 0,
+        "clotures_ecartees": 0,   # [US-374]
     }
     assert test_db.query(Potager).filter(Potager.id == potager.id).first() is None
     assert test_db.query(Evenement).filter(Evenement.potager_id == potager.id).count() == 0

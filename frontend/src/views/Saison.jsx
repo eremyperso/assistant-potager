@@ -29,6 +29,8 @@ import {
 import { EtiquetteEtape } from '../components/ui/index.js'
 import PagerAimante from '../components/PagerAimante.jsx'
 import ComparerSaisons from '../components/ComparerSaisons.jsx'
+import { revueSpontanee, SAISON_MODIFIEE } from '../lib/cloture.js'
+import { peutEnregistrer } from '../lib/gestes.js'
 import LoadingSkeleton from '../components/LoadingSkeleton.jsx'
 import ApiError from '../components/ApiError.jsx'
 
@@ -174,15 +176,19 @@ function ChoixGroupement({ valeur, onChoisir }) {
 
 export default function Saison({ refresh }) {
   const { dateRef } = useDateRef()
-  const { potagerId } = usePotager()
+  const { potagerId, potagerActif } = usePotager()
   const { ouvrirPanneau, fermerPanneau } = useCoquille()
-  const { ouvrirBilan } = useFiches()
+  const { ouvrirBilan, ouvrirRevue } = useFiches()
+  const peutEcrire = peutEnregistrer(potagerActif?.role)
+  // [US-374 / CA1] Demandée par le Mot de Gaston ou par le lien de Gaston : ouverte une fois la vue posée.
+  const [revueDemandee, setRevueDemandee] = useState(false)
   const aujourdhui = new Date().toISOString().slice(0, 10)
   const anneeDeReference = Number((dateRef || aujourdhui).slice(0, 4))
   const [carteDemandee, setCarteDemandee] = useState(null)
   // [US-371] Un accès peut demander une colonne, une parcelle, une année ou une carte bilan.
   const intention = useIntention('saison', (recue) => {
     setEtat({ annee: recue.annee ?? null, colonne: recue.statut ?? null, parcelle: recue.parcelle ?? null, q: '' })
+    if (recue.revue) setRevueDemandee(true)
     if (recue.bilan) setCarteDemandee({ id: recue.bilan, annee: recue.annee ?? anneeDeReference })
   })
   const [etat, setEtat] = useEtatEcran('saison', { annee: null, groupement: 'culture', colonne: null, parcelle: null, q: '' })
@@ -207,6 +213,15 @@ export default function Saison({ refresh }) {
     finally { setLoading(false) }
   }
   useEffect(() => { load() }, [refresh, dateRef, potagerId, annee]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // [US-374] Une clôture ou une date corrigée depuis le panneau : la saison est relue.
+  const relire = useRef(load)
+  relire.current = load
+  useEffect(() => {
+    const surChangement = () => relire.current()
+    window.addEventListener(SAISON_MODIFIEE, surChangement)
+    return () => window.removeEventListener(SAISON_MODIFIEE, surChangement)
+  }, [])
 
   const dateLue = data?.synthese?.date_ref || dateRef || aujourdhui
   const anneeEnCours = Number(dateLue.slice(0, 4))
@@ -253,6 +268,25 @@ export default function Saison({ refresh }) {
     setCarteDemandee(null)
   }, [carteDemandee, loading]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!revueDemandee || loading) return
+    ouvrirRevue()
+    setRevueDemandee(false)
+  }, [revueDemandee, loading]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // [US-374 / CA6, D8] Au premier affichage, la clôture est proposée une fois par potager.
+  const aProposer = data?.synthese?.a_proposer ?? 0
+  useEffect(() => {
+    if (!aProposer || !peutEcrire || annee !== anneeEnCours) return undefined
+    let annule = false
+    api.revueDeCloture(dateRef, potagerId).then((revue) => {
+      if (annule || !revueSpontanee({ revue, peutEcrire, annee, anneeEnCours })) return
+      ouvrirRevue()
+      api.cloturePropose(potagerId).catch(() => {})
+    }).catch(() => {})
+    return () => { annule = true }
+  }, [aProposer > 0, peutEcrire, potagerId, annee === anneeEnCours]) // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loading && !data) return <LoadingSkeleton lines={4} />
   if (error) return <ApiError message={error} onRetry={load} />
 
@@ -277,10 +311,18 @@ export default function Saison({ refresh }) {
   )
 
   const corps = (colonne) => (
-    <CorpsDeColonne
-      colonne={colonne} groupement={groupement} annee={annee} anneeEnCours={anneeEnCours}
-      recherche={etat.q} onOuvrir={ouvrirCarte}
-    />
+    <>
+      {colonne.cle === STATUT_A_CLORE && peutEcrire && colonne.cultures.some((c) => !c.ecartee) && (
+        <button type="button" onClick={ouvrirRevue}
+          className="flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] border border-due-bd bg-card text-[12.5px] font-bold text-due-tx hover:border-amber focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+          <Check size={15} aria-hidden="true" />Passer en revue
+        </button>
+      )}
+      <CorpsDeColonne
+        colonne={colonne} groupement={groupement} annee={annee} anneeEnCours={anneeEnCours}
+        recherche={etat.q} onOuvrir={ouvrirCarte}
+      />
+    </>
   )
   const actif = colonnes.some((c) => c.cle === etat.colonne) ? etat.colonne : colonneInitiale(colonnes)
   const parPage = deuxParPage ? 2 : 1

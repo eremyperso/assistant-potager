@@ -61,6 +61,7 @@ def test_us040_ca2_table_potagers_colonnes(test_engine):
         "id", "nom", "ville", "latitude", "longitude", "altitude", "proprietaire_id", "plan", "cree_le",
         "etat", "archive_le", "supprime_le", "zone_climatique", "compteur_lots", "assistants_externes_interdits",
         "emprise_longueur_m", "emprise_largeur_m", "angle_deg", "orientation_nord",
+        "cloture_proposee_le",   # [US-374] migration_v84
     }
 
 

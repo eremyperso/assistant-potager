@@ -20,6 +20,9 @@ import {
   enteteDeCarte, origineEnTexte, parcoursDeBilan, entonnoir, recolteEnTexte, dureesDeCarte, donneesADire, signauxDeCarte, datePourLePlan,
 } from '../lib/carteBilan.js'
 import CarnetCulture from './CarnetCulture.jsx'
+import RevueCloture from './RevueCloture.jsx'
+import { SAISON_MODIFIEE } from '../lib/cloture.js'
+import { peutEnregistrer } from '../lib/gestes.js'
 import LoadingSkeleton from './LoadingSkeleton.jsx'
 import ApiError from './ApiError.jsx'
 import { PastilleEtape, IconeLot } from './ui'
@@ -29,6 +32,44 @@ import { lignesDeLots } from '../lib/suiviCulture.js'
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
 const PETIT_TITRE = 'block text-[11px] font-bold uppercase tracking-[.05em] text-txt2'
 const TITRE_BLOC = 'mb-2 mt-4 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.05em] text-txt2'
+
+const BOUTON_SIGNAL = `mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-due-bd bg-card px-3 text-[12.5px] font-bold text-due-tx hover:border-amber disabled:opacity-60 ${FOCUS}`
+
+/** [US-374] Ce qu'un signal propose de faire : clore la culture, ou corriger la date de sa fin (CA5). */
+function ActionsDeSignal({ culture: c, dateMax, potagerId, onRevue, onCorrige }) {
+  const [saisie, setSaisie] = useState(null)   // null : le champ n'est pas ouvert
+  const [erreur, setErreur] = useState(null)
+  const [envoi, setEnvoi] = useState(false)
+  const codes = new Set((c.signaux ?? []).map((s) => s.code))
+
+  async function corriger() {
+    setEnvoi(true); setErreur(null)
+    try {
+      await api.corrigerDateDeFin(c.fin_id, saisie, potagerId)
+      onCorrige()
+    } catch (e) { setErreur(e?.message || 'Correction impossible') }
+    finally { setEnvoi(false) }
+  }
+
+  if (codes.has('a_clore') && !c.ecartee) {
+    return <button type="button" className={BOUTON_SIGNAL} onClick={onRevue}>Clore la culture</button>
+  }
+  if (!codes.has('fin_tardive') || !c.fin_id) return null
+  if (saisie === null) {
+    return <button type="button" className={BOUTON_SIGNAL} onClick={() => setSaisie(c.recolte?.derniere ?? c.fin)}>Corriger la date</button>
+  }
+  return (
+    <div className="mt-2.5 flex flex-wrap items-end gap-2">
+      <label className="text-[12px] text-txt2">
+        Date de la fin
+        <input type="date" value={saisie} min={c.recolte?.derniere ?? c.en_terre_le} max={dateMax} onChange={(e) => setSaisie(e.target.value)}
+          className={`mt-1 block h-9 rounded-[10px] border border-border bg-card px-2 text-[13px] text-txt ${FOCUS}`} />
+      </label>
+      <button type="button" className={BOUTON_SIGNAL} disabled={!saisie || envoi} onClick={corriger}>Enregistrer la date</button>
+      {erreur && <p role="alert" className="w-full text-[12.5px] text-due-tx">{erreur}</p>}
+    </div>
+  )
+}
 
 /** La pastille du statut : forme et texte, jamais la couleur seule (D1). */
 const PASTILLE_STATUT = {
@@ -63,7 +104,11 @@ export default function CarteBilan({ annee, id }) {
   const { dateRef, setDateRef } = useDateRef()
   const { potagerId } = usePotager()
   const { aller } = useNavigation()
-  const { fermerPanneau } = useCoquille()
+  const { fermerPanneau, ouvrirPanneau } = useCoquille()
+  const { potagerActif } = usePotager()
+  const peutEcrire = peutEnregistrer(potagerActif?.role)
+  // [US-374] La revue s'ouvre à la place de la carte, dans le même panneau.
+  const ouvrirRevue = () => ouvrirPanneau({ cle: 'cloture', commune: true, titre: 'Cultures à clore', contenu: <RevueCloture /> })
 
   const [c, setC] = useState(null)
   const [erreur, setErreur] = useState(null)
@@ -205,6 +250,7 @@ export default function CarteBilan({ annee, id }) {
           <ul className="flex flex-col gap-2">
             {averts.map((m) => <li key={m.texte} className="text-[13px] text-txt">{m.texte}</li>)}
           </ul>
+          {peutEcrire && <ActionsDeSignal culture={c} dateMax={jourRef} potagerId={potagerId} onRevue={ouvrirRevue} onCorrige={() => { window.dispatchEvent(new CustomEvent(SAISON_MODIFIEE)); charger() }} />}
         </aside>
       )}
 

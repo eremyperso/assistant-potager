@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Optional, Sequence
 
+from app.config import FRONTEND_URL
 from app.services.compagnon import distributeur as regles
 from app.services.context import TenantContext
 
@@ -325,6 +326,9 @@ def composer(
             corps, redige = candidat, True
         else:
             log.info("[US-267 / CA6] Rédaction écartée (%s) → gabarit", motif)
+    # [US-374 / CA7] Le parcours de clôture est à un appui : le lien est écrit par l'application, jamais par le modèle.
+    if any(s.genre == GENRE_CLOTURE for s in signaux):
+        corps += f"\n\nPasser en revue : {FRONTEND_URL.rstrip('/')}/?vue=saison&revue=oui&potager={ctx.potager_id}"
     morceaux = [entete(resume, prenom, potager), corps, pied_bascules(bascules)]
     texte = "\n\n".join(m for m in morceaux if m)
     if len(texte) > LONGUEUR_MESSAGE_MAX:

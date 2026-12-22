@@ -209,7 +209,7 @@ test('US-373 CA4 : les cultures à clore priment sur les fins notées tard', () 
   const tardive = { id: '1-1', culture: 'pâtisson', signaux: [{ code: 'fin_tardive' }] }
   const mot = motDeSaison({ synthese: { par_statut: { a_clore: 3 } }, cultures: [tardive], annee: 2026 })
   assert.equal(mot.texte, '**3 cultures n’ont pas de fin notée.** Je les passe en revue ?')
-  assert.deepEqual(mot.actions, [{ libelle: 'Passer en revue', vue: 'saison', intention: { statut: 'a_clore', annee: 2026 } }])
+  assert.deepEqual(mot.actions, [{ libelle: 'Passer en revue', vue: 'saison', intention: { revue: 'oui', statut: 'a_clore', annee: 2026 } }])
 })
 
 test('US-373 CA4 : sans culture à clore, la fin notée tard ; sinon rien', () => {

@@ -38,7 +38,7 @@ from app.services import potager_actif as svc_potager_actif
 from app.services import telegram_notify as svc_telegram_notify
 from database.db import tenant_scope
 from database.models import (
-    CultureConfig, DureeCulturale, Evenement, FenetreCulturale, Invitation, ItineraireCultural,
+    ClotureEcartee, CultureConfig, DureeCulturale, Evenement, FenetreCulturale, Invitation, ItineraireCultural,
     Parcelle, Potager, PotagerMembre, RoutageLog, RoutageRetour, User,
 )
 
@@ -624,6 +624,8 @@ def purger_potager(db: Session, potager_id: int) -> dict:
                                      .delete(synchronize_session=False),
             "culture_config": db.query(CultureConfig).filter(CultureConfig.potager_id == potager_id)
                                 .delete(synchronize_session=False),
+            "clotures_ecartees": db.query(ClotureEcartee).filter(ClotureEcartee.potager_id == potager_id)
+                                   .delete(synchronize_session=False),   # [US-374]
             "membres": db.query(PotagerMembre).filter(PotagerMembre.potager_id == potager_id)
                          .delete(synchronize_session=False),
             # [US-097 / CA3] routage_retours avant routage_logs (clé étrangère).

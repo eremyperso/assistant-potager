@@ -158,6 +158,17 @@ async function post(path, body) {
   return res.json()
 }
 
+// [US-374] POST répondu par un 204 : mêmes erreurs, aucun corps à lire.
+async function postSansCorps(path, body) {
+  const options = { method: 'POST', headers: headers() }
+  if (body !== undefined) options.body = JSON.stringify(body)
+  const res = await requeteAvecRefresh(path, options)
+  if (!res.ok) {
+    const detail = await res.clone().json().catch(() => ({}))
+    throw new Error(detail?.detail || `Erreur API ${res.status} sur ${path}`)
+  }
+}
+
 // [US-074] PATCH /potagers/{id} — mêmes conventions d'erreur que post()
 async function patch(path, body) {
   const options = { method: 'PATCH', headers: headers() }
@@ -274,6 +285,12 @@ export const api = {
   cultureDeSaison: (annee, id, dateRef, potagerId) => get(`/saisons/${annee}/cultures/${encodeURIComponent(id)}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-371 / CA3] La saison, le statut et le nombre de récoltes d'une culture (bouton « Voir le bilan »).
   accesAuBilan: (id, dateRef, potagerId) => get(`/saisons/cultures/${encodeURIComponent(id)}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
+  // [US-374] La clôture de saison : la revue, ses trois gestes, et la date d'une fin.
+  revueDeCloture:  (dateRef, potagerId) => get(`/saisons/cloture${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
+  cloreCultures:   (cultures, dateRef, potagerId) => post(`/saisons/cloture${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`, { cultures }),
+  encoreEnPlace:   (id, dateRef, potagerId) => postSansCorps(`/saisons/cloture/ecarter${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`, { id }),
+  cloturePropose:  (potagerId) => postSansCorps(`/saisons/cloture/proposee${qs({ ...(potagerId && { potager_id: potagerId }) })}`),
+  corrigerDateDeFin: (evenementId, date, potagerId) => patch(`/evenements/${evenementId}/date-fin${qs({ ...(potagerId && { potager_id: potagerId }) })}`, { date }),
   saison:       (annee, dateRef, potagerId) => get(`/saisons/${annee}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   rendement:    (annee, dateRef, potagerId) => get(`/stats/rendement${qs({ annee, ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-065/US-061] Pépinière lot de semis par lot de semis — lecture distincte de

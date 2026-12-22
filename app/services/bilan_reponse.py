@@ -275,6 +275,10 @@ def repondre(db: Session, ctx: TenantContext, saison: str = "", culture: str = "
                                      for s in signaux[:SIGNAUX_DE_SAISON_MAX]])
     else:
         texte = f"Aucune culture notée pour la saison {annee}."
+    # [US-374 / CA1] « Fais le point sur ma saison » : des cultures à clore ouvrent le parcours de clôture.
+    if not culture and not parcelle and lu["synthese"].get("a_proposer"):
+        liens.append({"url": lien_saison, "libelle": f"Ouvrir la saison {annee}"})
+        liens.append({"url": _lien(ctx, revue="oui", annee=str(annee)), "libelle": "Passer en revue les cultures à clore"})
     if not liens:
         liens = [{"url": lien_saison, "libelle": f"Ouvrir la saison {annee}"}]
     log.info("[US-372] voir_bilan_saison : saison=%s culture=%s parcelle=%s cultures=%d (potager %s)",

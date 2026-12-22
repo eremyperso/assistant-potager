@@ -86,7 +86,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi import Response
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -117,6 +117,7 @@ from app.services.context import default_context, TenantContext, DEFAULT_POTAGER
 from app.services.compagnon.actions_menees import CANAL_PWA, canal_courant  # [US-261]
 from app.services import auth as svc_auth
 from app.services import bilan_saison as svc_bilan_saison  # [US-367]
+from app.services import cloture_saison as svc_cloture  # [US-374]
 from app.services import email as svc_email
 from app.services import previsions_meteo as svc_previsions_meteo  # [US-182]
 from app.services import liaison_telegram as svc_liaison_telegram
@@ -1675,6 +1676,109 @@ def get_saisons(
         return {"saisons": svc_bilan_saison.resume_des_saisons(db, use_ctx, date_ref)}
     finally:
         db.close()
+
+
+_JourDeFin = date   # un champ nommé `date` masquerait le type
+
+
+class ClotureChoix(BaseModel):
+    """[US-374] Une ligne cochée de la revue."""
+    id: str
+    date: Optional[_JourDeFin] = None
+    recoltee: bool = False
+
+
+class ClotureRequest(BaseModel):
+    cultures: list[ClotureChoix] = Field(min_length=1, max_length=200)
+
+
+class EcarterRequest(BaseModel):
+    id: str
+
+
+class DateDeFinRequest(BaseModel):
+    date: _JourDeFin
+
+
+def _ecrire_cloture(ctx: TenantContext, potager_id: Optional[int], action):
+    """[US-374] Les écritures de la clôture : mêmes refus que les autres écritures de gestes."""
+    db = SessionLocal()
+    try:
+        use_ctx = _ctx_saisons(db, ctx, potager_id)
+        try:
+            with tenant_scope(use_ctx.potager_id):
+                return action(db, use_ctx)
+        except PermissionInsuffisanteError as e:
+            raise HTTPException(status_code=403, detail=str(e))
+        except PotagerArchiveError as e:
+            raise HTTPException(status_code=409, detail=str(e))
+        except LookupError:
+            raise HTTPException(status_code=404, detail="Culture ou geste introuvable")
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e))
+    finally:
+        db.close()
+
+
+# [US-374] Déclarées avant `/saisons/{annee}`, qui les lirait comme une année.
+@app.get("/saisons/cloture")
+def get_revue_de_cloture(
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-374 / CA1, CA2] Les cultures à clore, leur dernier geste et la date proposée."""
+    db = SessionLocal()
+    try:
+        return svc_cloture.lire_revue(db, _ctx_saisons(db, ctx, potager_id), date_ref)
+    finally:
+        db.close()
+
+
+@app.post("/saisons/cloture")
+def post_cloture(
+    req: ClotureRequest,
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-374 / CA3, CA4] Clôt les cultures cochées en une confirmation."""
+    choix = [c.model_dump() for c in req.cultures]
+    return _ecrire_cloture(ctx, potager_id, lambda db, u: svc_cloture.clore(db, u, choix, date_ref))
+
+
+@app.post("/saisons/cloture/ecarter", status_code=204)
+def post_encore_en_place(
+    req: EcarterRequest,
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-374 / CA3] « Encore en place »."""
+    _ecrire_cloture(ctx, potager_id, lambda db, u: svc_cloture.ecarter(db, u, req.id, date_ref))
+
+
+@app.post("/saisons/cloture/proposee", status_code=204)
+def post_cloture_proposee(
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-374 / CA6] La proposition spontanée a été montrée : elle ne revient plus."""
+    _ecrire_cloture(ctx, potager_id, lambda db, u: svc_cloture.noter_proposition(db, u))
+
+
+@app.patch("/evenements/{evenement_id}/date-fin")
+def patch_date_de_fin(
+    evenement_id: int,
+    req: DateDeFinRequest,
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-374 / CA5] Corrige la date d'une fin de culture, et rien d'autre."""
+    return _ecrire_cloture(ctx, potager_id, lambda db, u: {
+        "evenement_id": svc_cloture.corriger_date_de_fin(db, u, evenement_id, req.date).id,
+        "date": req.date.isoformat(),
+    })
 
 
 @app.get("/saisons/{annee}")

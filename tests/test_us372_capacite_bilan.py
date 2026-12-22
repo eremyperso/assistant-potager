@@ -63,7 +63,9 @@ def test_ca1_sans_culture_synthese_et_lien_saison(db, patisson):
     assert donnees["synthese"]["kg_recoltes"] == 2.0
     assert "Récolté : 2 kg" in donnees["a_afficher"]
     assert "🥇 Pâtisson : 2 kg" in donnees["a_afficher"]
-    assert donnees["liens"] == [{"url": donnees["lien_saison"], "libelle": "Ouvrir la saison 2026"}]
+    assert donnees["liens"][0] == {"url": donnees["lien_saison"], "libelle": "Ouvrir la saison 2026"}
+    # [US-374 / CA1] Des cultures à clore : le parcours de clôture s'ajoute.
+    assert [l["libelle"] for l in donnees["liens"][1:]] == ["Passer en revue les cultures à clore"]
 
 
 def test_ca1_filtre_parcelle(db, patisson):
