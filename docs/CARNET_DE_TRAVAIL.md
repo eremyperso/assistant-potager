@@ -50,7 +50,7 @@ Dernière mise à jour : **22/12/2026**.
 - Telegram : rejouer `/corriger` puis « fin de culture aubergine » (après redémarrage du bot).
 - Plan / Parcours : revalider US-362 (lots dormants, clôture du lot 9).
 - Vue Saison et carte bilan (US-368, US-369) : bureau, mobile et tablette vus ; reste le mode sombre, la saison 2025 et la fiche d'un lot de la Pépinière (même en-tête), sur vos données.
-- « Comparer les saisons » retouché le 22/12 (en-tête, tableau à filtrer et trier) : à voir au bureau et sur mobile.
+- « Comparer les saisons » : tableau regroupé par culture, à déplier par variété (votre choix du 22/12), vu au bureau ; reste à voir sur mobile et en mode sombre.
 - Comparateur : une ligne regroupant plusieurs parcelles n’ouvre qu’une seule des cultures ; correction à choisir (défaut vu le 22/12).
 - Fiche d’une culture et carte bilan : tous les lots d’origine sont listés depuis le 22/12, à voir à l’écran (API à relancer).
 - Tomates cerise du 2 septembre (venaient du lot 23) : correction en base à passer si pas fait. Répartition des lots validée par le porteur sur potager vierge (3 tests) le 22/12. Restent : mention « Achat » pour des plants sans lot, lot saisi après coup non repris par la fiche, phrase « modifier la serre en pépinière froide » non comprise.

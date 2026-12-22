@@ -14,6 +14,7 @@ Lot 2 de l'ÉPIC 22. Audit § 5.6 (« Comparer les saisons »). Reprend « Réco
 - [ ] CA1 : « Comparer les saisons » s'ouvre depuis le chiffre des kg de la vue Saison (même geste qu'aujourd'hui depuis Stocks)
 - [ ] CA2 : Une barre par année qui a des récoltes, proportionnelle au maximum ; un appui affiche ses cultures
 - [ ] CA3 : Par culture : kg, **pièces et bottes à part** (jamais converties), rendement par pied quand il est connu les deux années
+  - Décision du porteur (22/12/2026) : plus de pieds ni de rendement par pied dans ce tableau ; une vue en kg seuls, une vue en pièces et bottes (un plant récolté compte pour une pièce)
 - [ ] CA4 : Les cultures présentes une année et absentes l'autre sont signalées (« pas cultivé en 2025 »)
 - [ ] CA5 : Les chiffres viennent du service `bilan_saison` ; les totaux en kg restent identiques à ceux de `GET /stats/rendement` (D2 : quantités à la date des gestes)
 - [ ] CA type : Le rendu correspond visuellement à la **maquette Claude Design de l'ÉPIC 22** (comparaison) à 375px/768px/desktop

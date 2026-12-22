@@ -1,12 +1,11 @@
 // [US-370] « Comparer les saisons » : ce que le panneau montre, sans calculer un seul chiffre.
 //
-// Les kilos, pièces, bottes, pieds et rendements viennent de `synthese.comparaison` (service
+// Les kilos, pièces et bottes viennent de `synthese.comparaison` (service
 // `bilan_saison`) ; ce module ne fait que choisir les années, ranger les lignes et les écrire.
 // Maquette « Saison - Bilan EPIC 22 » : la courbe des kilos (option retenue), puis deux tableaux.
 import { kgEnTexte, autreEnTexte } from './saisonVue.js'
 
 export const NB_SAISONS_COURBE = 5
-const virgule = (n) => String(Math.round(n * 10) / 10).replace('.', ',')
 
 /** Les saisons à montrer (`GET /saisons`) : celles qui ont des cultures ou des kilos, de la plus ancienne à la plus récente. */
 export function saisonsComparables(saisons) {
@@ -41,25 +40,40 @@ export function courbeDesSaisons(saisons, annee, { tout = false } = {}) {
 
 const nomDe = (l) => (l.variete ? `${l.culture} · ${l.variete}` : l.culture)
 
-/** Ce qu'une année dit d'une culture : kg, pièces et bottes à part, rendement. */
-function cellule(ligne, { avecRendement }) {
-  if (!ligne) return null
-  const kg = ligne.kg > 0 ? kgEnTexte(ligne.kg) : ''
-  const autres = (ligne.autres ?? []).map(autreEnTexte)
-  let detail = ''
-  if (kg && avecRendement) {
-    if (ligne.kg_par_pied != null) detail = `${virgule(ligne.kg_par_pied)} kg/pied · ${ligne.pieds} ${ligne.pieds > 1 ? 'pieds' : 'pied'}`
-    else if (ligne.kg_par_metre_rang != null) detail = `${virgule(ligne.kg_par_metre_rang)} kg/m de rang`
+// Une salade ou un chou se note souvent « 3 plants » : à la récolte, un plant compte pour une pièce.
+const PLANTS = new Set(['plant', 'plants', 'plante', 'plantes', 'pied', 'pieds'])
+
+/** Les quantités comptées, par unité (pièces, bottes), sans jamais les convertir en kilos. */
+function compter(autres) {
+  const parUnite = new Map()
+  for (const { unite, quantite } of autres ?? []) {
+    const u = PLANTS.has(unite) ? 'pièces' : unite
+    parUnite.set(u, (parUnite.get(u) ?? 0) + quantite)
   }
-  return { kg, autres, detail, vide: !kg && !autres.length }
+  return [...parUnite].map(([unite, quantite]) => ({ unite, quantite }))
 }
 
-const rendementConnu = (l) => l.kg_par_pied != null || l.kg_par_metre_rang != null
+/**
+ * Ce qu'une année dit d'une culture dans la vue `kg` ou `autres` : une seule sorte d'unité à la fois.
+ * `mention` : la culture a été récoltée, mais notée dans l'autre vue (ne pas dire « rien récolté »).
+ */
+function cellule(ligne, vue) {
+  if (!ligne) return null
+  const comptees = compter(ligne.autres)
+  const pesee = ligne.kg > 0
+  const kg = vue === 'kg' && pesee ? kgEnTexte(ligne.kg) : ''
+  const autres = vue === 'autres' ? comptees.map(autreEnTexte) : []
+  const vide = !pesee && !comptees.length
+  const mention = vide || kg || autres.length ? '' : vue === 'kg' ? 'récolté, non pesé' : 'récolté, pesé en kg'
+  return { kg, autres, mention, vide }
+}
+
+const valeurDe = (l, vue) => (!l ? null : vue === 'kg' ? l.kg ?? 0 : compter(l.autres).reduce((n, q) => n + q.quantite, 0))
 
 /**
- * Les deux tableaux de la comparaison : `kg` (une des deux années a pesé) et `autres` (pièces,
- * bottes, ou rien de récolté). `avant` vaut `null` pour la première saison notée. Le rendement
- * d'une culture cultivée les deux années n'est donné que s'il est connu les deux (CA3).
+ * Les deux vues de la comparaison : `kg` (les cultures pesées une des deux années) et `autres` (celles
+ * comptées en pièces ou en bottes). Une culture pesée ET comptée est dans les deux, chaque vue ne donnant
+ * que son unité ; une culture dont rien n'a été récolté n'est dans aucune. `avant` vaut `null` pour la première saison notée.
  */
 export function tableauxDeComparaison(courante, avant, { annee, anneeAvant }) {
   const lire = (lignes) => new Map((lignes ?? []).map((l) => [l.cle, l]))
@@ -68,20 +82,21 @@ export function tableauxDeComparaison(courante, avant, { annee, anneeAvant }) {
   const kg = []
   const autres = []
   for (const cle of new Set([...a.keys(), ...b.keys()])) {
-    const x = a.get(cle)
-    const y = b.get(cle)
-    const avecRendement = !(x && y) || (rendementConnu(x) && rendementConnu(y))
+    const x = a.get(cle) ?? null
+    const y = b.get(cle) ?? null
     const source = x?.culture_id ? { id: x.culture_id, annee } : y?.culture_id ? { id: y.culture_id, annee: anneeAvant } : null
-    const ligne = {
-      cle, nom: nomDe(x ?? y), culture: (x ?? y).culture, variete: (x ?? y).variete ?? '', bilan: source,
-      avant: cellule(y, { avecRendement }), courante: cellule(x, { avecRendement }),
-    }
-    const pese = (x?.kg ?? 0) > 0 || (y?.kg ?? 0) > 0
-    // `valeurs` : ce que le tri compare (kilos d'une ligne pesée, quantité comptée sinon).
-    const valeur = (l) => (!l ? null : pese ? l.kg ?? 0 : (l.autres ?? []).reduce((n, q) => n + q.quantite, 0))
-    ;(pese ? kg : autres).push({ ...ligne, poids: x?.kg ?? 0, valeurs: { avant: valeur(y), courante: valeur(x) } })
+    const ligne = (vue) => ({
+      cle, vue, nom: nomDe(x ?? y), culture: (x ?? y).culture, variete: (x ?? y).variete ?? '', bilan: source,
+      avant: cellule(y, vue), courante: cellule(x, vue), brut: { avant: y, courante: x },
+      // `valeurs` : ce que le tri compare (kilos, ou quantité comptée).
+      valeurs: { avant: valeurDe(y, vue), courante: valeurDe(x, vue) },
+    })
+    const pesee = (x?.kg ?? 0) > 0 || (y?.kg ?? 0) > 0
+    const comptee = Boolean(x?.autres?.length || y?.autres?.length)
+    if (pesee) kg.push(ligne('kg'))
+    if (comptee) autres.push(ligne('autres'))
   }
-  const ordre = (p, q) => q.poids - p.poids || p.nom.localeCompare(q.nom, 'fr')
+  const ordre = (p, q) => (q.valeurs.courante ?? 0) - (p.valeurs.courante ?? 0) || p.nom.localeCompare(q.nom, 'fr')
   return { kg: kg.sort(ordre), autres: autres.sort(ordre) }
 }
 
@@ -117,4 +132,32 @@ export function filtrerEtTrier(lignes, { filtre = 'toutes', texte = '', colonne 
       if (a == null || b == null) return (a == null) - (b == null) || parNom(p, q)
       return signe * (a - b) || parNom(p, q)
     })
+}
+
+/** Le total d'une culture pour une année : les kilos de ses variétés, ou ses pièces et ses bottes à part. */
+function totalDeCulture(lignes, colonne) {
+  const presentes = lignes.map((l) => l.brut[colonne]).filter(Boolean)
+  if (!presentes.length) return null
+  const kg = presentes.reduce((n, p) => n + (p.kg ?? 0), 0)
+  return cellule({ kg, autres: presentes.flatMap((p) => p.autres ?? []) }, lignes[0].vue)
+}
+
+/**
+ * Les lignes déjà filtrées et triées, regroupées par culture. Les variétés gardent leur ordre ; les
+ * cultures se trient sur leur total, avec la même règle que les lignes (absente l'année triée : en bas).
+ */
+export function grouperParCulture(lignes, { colonne = 'courante', sens = 'desc' } = {}) {
+  const parCulture = new Map()
+  for (const l of lignes) {
+    const cle = sansAccents(l.culture)
+    if (!parCulture.has(cle)) parCulture.set(cle, [])
+    parCulture.get(cle).push(l)
+  }
+  const somme = (ls, c) => (ls.every((l) => l.valeurs[c] == null) ? null : ls.reduce((n, l) => n + (l.valeurs[c] ?? 0), 0))
+  const groupes = [...parCulture].map(([cle, ls]) => ({
+    cle, nom: ls[0].culture, culture: ls[0].culture, variete: '', lignes: ls,
+    avant: totalDeCulture(ls, 'avant'), courante: totalDeCulture(ls, 'courante'),
+    valeurs: { avant: somme(ls, 'avant'), courante: somme(ls, 'courante') },
+  }))
+  return filtrerEtTrier(groupes, { colonne, sens })
 }

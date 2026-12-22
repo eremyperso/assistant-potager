@@ -1,12 +1,11 @@
 // [US-370] « Comparer les saisons », ouvert depuis le cadre des kilos de la vue Saison (panneau partagé :
 // panneau droit sur ordinateur, feuille sur mobile). La courbe des kilos par saison, puis, pour l'année
-// choisie et la précédente, un tableau (en kg, ou en pièces et bottes) que l'on cherche, filtre et trie.
-// Chaque culture ouvre sa carte bilan. En-tête commun des fiches. Il reprend « Récoltes par saison » (US-354).
+// choisie et la précédente, un tableau (en kg, ou en pièces et bottes) que l'on cherche, filtre et trie,
+// regroupé par culture (`TableauParCulture`). Chaque variété ouvre sa carte bilan. En-tête commun des fiches. Il reprend « Récoltes par saison » (US-354).
 import { useState, useEffect } from 'react'
-import { HelpCircle, BarChart3, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
+import { HelpCircle, BarChart3 } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useFiches } from '../hooks/useFiches.jsx'
-import { symboleDeCulture } from '../lib/pictosCultures.js'
 import { kgEnTexte } from '../lib/saisonVue.js'
 import {
   NB_SAISONS_COURBE, FILTRES_PRESENCE, saisonsComparables, saisonAvant, courbeDesSaisons, tableauxDeComparaison,
@@ -17,6 +16,7 @@ import LoadingSkeleton from './LoadingSkeleton.jsx'
 import ApiError from './ApiError.jsx'
 import EnTeteDeFiche from './ui/EnTeteDeFiche.jsx'
 import SearchField from './ui/SearchField.jsx'
+import TableauParCulture from './TableauParCulture.jsx'
 
 const L = 340
 const H = 150
@@ -45,18 +45,6 @@ function Courbe({ courbe, annee, onChoisir }) {
         </g>
       ))}
     </svg>
-  )
-}
-
-function Cellule({ cellule, annee }) {
-  if (!cellule) return <i className="text-[12px] text-due-tx">pas cultivé en {annee}</i>
-  if (cellule.vide) return <i className="text-[12px] text-txt3">rien récolté</i>
-  return (
-    <>
-      {cellule.kg && <b className="block text-txt">{cellule.kg}</b>}
-      {cellule.autres.map((a) => <b key={a} className="block text-txt">{a}</b>)}
-      {cellule.detail && <small className="block text-[11.5px] text-txt2">{cellule.detail}</small>}
-    </>
   )
 }
 
@@ -90,54 +78,6 @@ function useHauteurDeLEnTete() {
     return () => observateur.disconnect()
   }, [racine])
   return [setRacine, hauteur]
-}
-
-function EnTeteTriable({ colonne, tri, onTrier, haut, children }) {
-  const actif = tri.colonne === colonne
-  const Fleche = !actif ? ArrowUpDown : tri.sens === 'asc' ? ArrowUp : ArrowDown
-  return (
-    <th scope="col" aria-sort={actif ? (tri.sens === 'asc' ? 'ascending' : 'descending') : 'none'} style={{ top: haut }} className="sticky z-10 bg-card-alt p-0 text-left">
-      <button type="button" onClick={() => onTrier(colonne)}
-        className={`flex min-h-[36px] w-full items-center gap-1 px-2 text-[11px] font-bold uppercase tracking-[.04em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${actif ? 'text-brand-text' : 'text-txt2'}`}>
-        {children}<Fleche size={12} aria-hidden="true" className="shrink-0" />
-      </button>
-    </th>
-  )
-}
-
-function Tableau({ lignes, annee, anneeAvant, tri, onTrier, onOuvrir, haut }) {
-  const td = 'border-t border-border-soft px-2 py-1.5 text-left align-top'
-  return (
-    <div className="mt-2 overflow-clip rounded-[12px] border border-border bg-card">
-      <table className="w-full table-fixed border-collapse text-[12.5px]">
-        <thead>
-          <tr>
-            <EnTeteTriable colonne="nom" tri={tri} onTrier={onTrier} haut={haut}>Culture</EnTeteTriable>
-            {anneeAvant && <EnTeteTriable colonne="avant" tri={tri} onTrier={onTrier} haut={haut}>{anneeAvant}</EnTeteTriable>}
-            <EnTeteTriable colonne="courante" tri={tri} onTrier={onTrier} haut={haut}>{annee}</EnTeteTriable>
-          </tr>
-        </thead>
-        <tbody>
-          {lignes.map((l) => (
-            <tr key={l.cle} className="even:bg-surface">
-              <th scope="row" className={`${td} break-words font-semibold text-txt`}>
-                {l.bilan ? (
-                  <button type="button" onClick={() => onOuvrir(l)} className="min-h-[32px] text-left font-semibold text-brand-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-                    <span aria-hidden="true" className="mr-1">{symboleDeCulture(l.culture, l.variete)}</span>{l.nom} ›
-                  </button>
-                ) : (
-                  <><span aria-hidden="true" className="mr-1">{symboleDeCulture(l.culture, l.variete)}</span>{l.nom}</>
-                )}
-              </th>
-              {anneeAvant && <td className={td}><Cellule cellule={l.avant} annee={anneeAvant} /></td>}
-              <td className={td}><Cellule cellule={l.courante} annee={annee} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!lignes.length && <p className="border-t border-border-soft px-2 py-3 text-[12.5px] text-txt2">Aucune culture ne correspond.</p>}
-    </div>
-  )
 }
 
 export default function ComparerSaisons({ anneeInitiale, dateRef, potagerId }) {
@@ -230,7 +170,7 @@ export default function ComparerSaisons({ anneeInitiale, dateRef, potagerId }) {
           {choisie} est votre première saison notée : pas de comparaison possible.
         </p>
       ) : (
-        <p className="mt-3.5 text-[12.5px] font-bold text-txt">{choisie} comparé à {anneeAvant} · touchez une culture pour sa carte bilan</p>
+        <p className="mt-3.5 text-[12.5px] font-bold text-txt">{choisie} comparé à {anneeAvant} · dépliez une culture, touchez une variété pour sa carte bilan</p>
       )}
 
       {!tableaux ? <LoadingSkeleton lines={4} /> : (
@@ -246,12 +186,10 @@ export default function ComparerSaisons({ anneeInitiale, dateRef, potagerId }) {
                 options={FILTRES_PRESENCE.filter((f) => presences[f]).map((f) => [f, `${LIBELLES[f]} (${presences[f]})`])} />
             )}
           </div>
-          <Tableau lignes={lignesVues} annee={choisie} anneeAvant={anneeAvant} tri={tri} onTrier={trier} onOuvrir={ouvrir} haut={hauteurEnTete} />
+          <TableauParCulture lignes={lignesVues} annee={choisie} anneeAvant={anneeAvant} tri={tri} onTrier={trier} onOuvrir={ouvrir} texte={texte} haut={hauteurEnTete} />
         </>
       )}
-      <p className="mt-3 text-[12px] text-txt2">
-        Le rendement par pied n’est donné que lorsque le nombre de pieds est connu. {MENTION_STATISTIQUES}
-      </p>
+      <p className="mt-3 text-[12px] text-txt2">{MENTION_STATISTIQUES}</p>
     </div>
   )
 }
