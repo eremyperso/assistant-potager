@@ -275,7 +275,7 @@ export default function Saison({ refresh }) {
   }, [revueDemandee, loading]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // [US-374 / CA6, D8] Au premier affichage, la clôture est proposée une fois par potager.
-  const aProposer = data?.synthese?.a_proposer ?? 0
+  const aProposer = data?.synthese?.par_statut?.a_clore ?? 0
   useEffect(() => {
     if (!aProposer || !peutEcrire || annee !== anneeEnCours) return undefined
     let annule = false

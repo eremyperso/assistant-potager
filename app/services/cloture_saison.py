@@ -3,7 +3,7 @@ app/services/cloture_saison.py — Clore les cultures oubliées en une confirmat
 =======================================================================================
 
 Ce que la revue liste (les cultures « à clore » du bilan d'US-366), la date proposée, et les trois gestes du
-jardinier : clore, écarter (« encore en place »), corriger la date d'une fin. Aucune écriture propre : une fin
+jardinier : clore, corriger la date d'une fin. Aucune écriture propre : une fin
 passe par le chemin de confirmation existant (`creer_evenement_confirme`), une date par `corriger_evenement`.
 
 Une fin de culture retire TOUTE la ligne (culture, variété, parcelle) du Plan (US-320) : une ligne qui porte
@@ -21,7 +21,7 @@ from app.services import evenements as svc_evenements
 from app.services import recalage_calendrier as svc_recalage
 from app.services.context import TenantContext
 from app.services.permissions import require_potager_non_archive, require_role
-from database.models import ClotureEcartee, Evenement, Potager
+from database.models import Evenement, Potager
 
 log = logging.getLogger("potager")
 
@@ -65,8 +65,7 @@ def _est_recoltee(db: Session, ctx: TenantContext, c: svc_bilan.CultureDeSaison)
 
 
 def lire_revue(db: Session, ctx: TenantContext, date_ref: _date | None = None) -> dict:
-    """[CA1, CA2] Les cultures à clore, chacune avec son dernier geste et la date proposée. Les « encore en
-    place » y restent, marquées `ecartee` : la revue permet de les remettre à clore (CA3)."""
+    """[CA1, CA2] Les cultures à clore, chacune avec son dernier geste et la date proposée."""
     bilan = svc_bilan.lire_bilan(db, ctx, date_ref)
     cultures = []
     for c in bilan.cultures:
@@ -74,7 +73,7 @@ def lire_revue(db: Session, ctx: TenantContext, date_ref: _date | None = None) -
             continue
         proposee, motif = _date_proposee(c)
         cultures.append({
-            "id": c.id, "ecartee": c.ecartee, "culture": c.culture, "variete": c.variete, "parcelle": c.parcelle,
+            "id": c.id, "culture": c.culture, "variete": c.variete, "parcelle": c.parcelle,
             "en_terre_le": c.en_terre_le.isoformat(), "dernier_geste": c.dernier_geste.isoformat(),
             "derniere_recolte": c.recolte.get("derniere"), "date_proposee": proposee.isoformat(), "motif": motif,
             "vegetative": _est_vegetative(db, ctx, c.culture), "recoltee": _est_recoltee(db, ctx, c),
@@ -96,36 +95,6 @@ def noter_proposition(db: Session, ctx: TenantContext) -> None:
         potager.cloture_proposee_le = datetime.now()
         db.commit()
         log.info("[US-374 / CA6] clôture de saison proposée (potager %s)", ctx.potager_id)
-
-
-def ecarter(db: Session, ctx: TenantContext, culture_id: str, date_ref: _date | None = None) -> None:
-    """[CA3] « Encore en place » : plus proposée tant qu'aucun geste plus récent n'apparaît."""
-    require_role(ctx, "editor", "clore des cultures")
-    require_potager_non_archive(db, ctx, "clore des cultures")
-    c = next((c for c in svc_bilan.lire_bilan(db, ctx, date_ref).cultures if c.id == culture_id), None)
-    if c is None:
-        raise LookupError(culture_id)
-    ligne = (db.query(ClotureEcartee)
-             .filter(ClotureEcartee.potager_id == ctx.potager_id, ClotureEcartee.culture_saison_id == culture_id)
-             .first())
-    if ligne is None:
-        ligne = ClotureEcartee(potager_id=ctx.potager_id, culture_saison_id=culture_id)
-        db.add(ligne)
-    ligne.dernier_geste = c.dernier_geste
-    ligne.ecartee_le = datetime.now()
-    db.commit()
-    log.info("[US-374 / CA3] %s « encore en place » (potager %s)", culture_id, ctx.potager_id)
-
-
-def reproposer(db: Session, ctx: TenantContext, culture_id: str) -> None:
-    """[CA3] « Annuler » un « encore en place » : la culture revient dans la revue."""
-    require_role(ctx, "editor", "clore des cultures")
-    require_potager_non_archive(db, ctx, "clore des cultures")
-    (db.query(ClotureEcartee)
-     .filter(ClotureEcartee.potager_id == ctx.potager_id, ClotureEcartee.culture_saison_id == culture_id)
-     .delete())
-    db.commit()
-    log.info("[US-374 / CA3] %s de nouveau à clore (potager %s)", culture_id, ctx.potager_id)
 
 
 def _ligne(c: svc_bilan.CultureDeSaison) -> tuple:

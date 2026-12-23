@@ -262,6 +262,7 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
 - [x] 17/12 vérifié par un test (US-366 CA8 a) : lignes de semis en pleine terre jamais diminuées par récoltes/pertes ; correction à décider (sous US-366)
 - [x] Défaut indépendant (S1), corrigé par US-363 (52da215) : `fin_culture` compté dans `plants_perdus` (tuile « perdues » des Stocks, bot `/stats`, compagnon)
 - [x] 17/12 Défaut indépendant (S3), couvert par le scénario 4 d'US-365 sans défaut signalé : depuis le Journal, un geste d'une culture terminée ouvre la même culture en place ailleurs, carnet filtré sur l'autre parcelle
+- [x] 23/12 « Encore en place » retiré à la demande du porteur (usine à gaz) : v3.162.3 ; la maquette le montre encore. Table `clotures_ecartees` à supprimer à la main sur la base de dev
 - [x] 23/12 défaut vu par le porteur (radis semé sans quantité : « rien à terminer ») corrigé et commité ; radis clos par le porteur, lien au semis et mot « Récoltée en entier » corrigés ensuite (testés, pas rejoués à l'écran). Piège : `_ligne_exacte` écrit la fin sans quantité quand le plan ne compte aucun pied
 - [~] 23/12 US-374 (PIA-360) développée, v3.162.0, commitée (non poussée), 5 recommandations retenues par le porteur ; vu à l'écran 375/768/1280 + sombre sur base jetable
   - [ ] `migration_v84.sql` à jouer (dev local, puis prod par le déploiement) : sans elle la vue Saison et le bilan sont en erreur

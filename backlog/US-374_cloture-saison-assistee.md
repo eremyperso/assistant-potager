@@ -14,7 +14,7 @@ Les fins sont écrites par le chemin de confirmation existant et rattachées à 
 **Critères d'acceptance :**
 - [ ] CA1 : Depuis le filtre « À clore » de la vue Saison, le Mot de Gaston ou Gaston (« fais le point sur ma saison »), un parcours liste les cultures à clore avec leur dernier geste
 - [ ] CA2 : Pour chacune, une date proposée : la dernière récolte, sinon le dernier geste ; modifiable avant confirmation
-- [ ] CA3 : Le jardinier clôt une culture, plusieurs cochées, ou toutes, **en une confirmation** ; il peut en écarter une (« encore en place »), qui ne lui est plus proposée tant qu'un nouveau geste ne la fait pas revenir
+- [ ] CA3 : Le jardinier clôt une culture, plusieurs cochées, ou toutes, **en une confirmation** ; une culture non cochée reste « à clore »
 - [ ] CA4 : Chaque clôture écrit une `fin_culture` datée, rattachée à sa culture de saison ; une culture végétative entièrement récoltée peut aussi être déclarée « récoltée » plutôt que « finie », sans fausser les pieds terminés (US-363)
 - [ ] CA5 : Un signal « fin notée tard » (US-373) propose « Corriger la date » : la date de la fin existante est modifiée par le chemin de correction des gestes existant **[à vérifier : correction de date disponible dans la PWA]**
 - [ ] CA6 : **D8** : au premier affichage de la vue Saison, si des cultures sont à clore, la clôture est proposée une fois par potager. Le fait d'avoir proposé est mémorisé sans migration si un réglage existant le permet ; sinon le besoin est remonté au porteur avant d'en ajouter une

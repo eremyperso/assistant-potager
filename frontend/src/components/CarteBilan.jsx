@@ -51,7 +51,7 @@ function ActionsDeSignal({ culture: c, dateMax, potagerId, onRevue, onCorrige })
     finally { setEnvoi(false) }
   }
 
-  if (codes.has('a_clore') && !c.ecartee) {
+  if (codes.has('a_clore')) {
     return <button type="button" className={BOUTON_SIGNAL} onClick={onRevue}>Clore la culture</button>
   }
   if (!codes.has('fin_tardive') || !c.fin_id) return null

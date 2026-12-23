@@ -52,7 +52,7 @@ Dernière mise à jour : **23/12/2026**.
 ## 🟡 À vérifier à l'écran
 
 - `/bilan` et la lecture à voix haute : essai du porteur sur Telegram en cours, retours à reporter dans US-378.
-- Radis : « Remettre à clore » et fin dictée sur Telegram, après redémarrage (v3.162.2, testés en automatique seulement).
+- Clôture sans « Encore en place » (v3.162.3) et fin dictée du radis sur Telegram, après redémarrage (testés en automatique seulement) ; maquette à mettre à jour dans Claude Design (porteur).
 - « Cultures à clore » à la nouvelle maquette : essayer sur vos données (aucun choix « finie / récoltée », bouton « Annuler » après « encore en place »).
 - Bilan, comparer et accès (US-370, US-371) : vu sur un jeu d'essai (ordinateur, 375 et 768 px pour la comparaison) ; restent vos données, le mode sombre, le bouton « Voir le bilan » après une fin de culture dans Gaston et dans Telegram (jamais joué à l'écran).
 - `/bilan` et `/bilan pâtisson` sur Telegram, et « le bilan de mes pâtissons » à Gaston (jamais joués en réel).
@@ -76,7 +76,7 @@ Dernière mise à jour : **23/12/2026**.
 
 retouche des écrans avec Impeccable · plan mobile · supprimer le cadre « Aujourd'hui au potager » devenu inutile.
 
-> **État du dépôt** : branche `epic-22-bilan-de-saison` ; commité jusqu’à la v3.162.2, non poussé ; fiches d’US-378 non commitées ; correctif « 3 pieds sur 4 » non commité ; hors dépôt : la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) et un dossier `docs/jira/`, à décider.
+> **État du dépôt** : branche `epic-22-bilan-de-saison` ; commité jusqu’à la v3.162.3, non poussé ; fiches d’US-378 non commitées ; correctif « 3 pieds sur 4 » non commité ; hors dépôt : la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) et un dossier `docs/jira/`, à décider.
 
 ---
 

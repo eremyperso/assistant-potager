@@ -590,5 +590,5 @@ Abroge « une conduite, jamais une variété » (US-068). `itineraire_cultural.v
 `app/services/cloture_saison.py`, sans écriture propre : la fin passe par `creer_evenement_confirme`, la date par
 `corriger_evenement`. Garde-fou : une fin retire TOUTE la ligne (culture, variété, parcelle) du Plan ; la revue refuse
 donc de clore une ligne qui porte une autre culture non cochée ou en cours, et vise la variété exacte, vide comprise
-(`parsed["_ligne_exacte"]`). « Encore en place » : table `clotures_ecartees` (v84), levée par un geste plus récent.
+(`parsed["_ligne_exacte"]`). Une culture décochée n'est pas mémorisée : elle reste « à clore ».
 Proposition unique : `potagers.cloture_proposee_le`.

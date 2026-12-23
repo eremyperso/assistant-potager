@@ -1,3 +1,11 @@
+## [v3.162.3] — 2026-12-23
+
+### 🔧 Améliorations techniques
+- Retire « Encore en place », « Annuler » et « Remettre à clore » de la revue : la case à cocher suffit, une culture non cochée reste « à clore » (US-374).
+
+### 💾 Base de données
+- Retire la table `clotures_ecartees` de `migration_v84.sql` et de son rollback, avant toute mise en production (US-374).
+
 ## [v3.162.2] — 2026-12-23
 
 ### 🐛 Corrections

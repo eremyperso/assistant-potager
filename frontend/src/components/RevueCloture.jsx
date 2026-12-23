@@ -1,6 +1,6 @@
 // [US-374] La clôture assistée, d'après la section « Clôture assistée » de la maquette « Saison - Bilan EPIC 22 » :
-// en-tête, la phrase de Gaston, une ligne par culture (date proposée modifiable, motif déduit et sa raison,
-// « Encore en place »), une seule confirmation qui annonce l'effet, puis « Cultures closes ». Elle vit dans le panneau
+// en-tête, la phrase de Gaston, une ligne par culture (cochée pour clore ; date proposée modifiable, motif déduit et sa
+// raison ; décochée, elle reste « à clore »), une seule confirmation qui annonce l'effet, puis « Cultures closes ». Elle vit dans le panneau
 // partagé (feuille sur mobile, panneau droit sur ordinateur) : conteneur `@container`, jamais un breakpoint de page.
 import { useEffect, useState } from 'react'
 import { Check, Wheat, X } from 'lucide-react'
@@ -11,7 +11,7 @@ import { useCoquille } from '../context/CoquilleContext.jsx'
 import { symboleDeCulture } from '../lib/pictosCultures.js'
 import {
   etatInitialDeRevue, datePlancher, demandeDeCloture, libelleDuBouton, effetEnTexte, sourceDeLaDate, motifDeFin,
-  resultatEnTexte, ecarteesEnTexte, SAISON_MODIFIEE,
+  resultatEnTexte, restantesEnTexte, SAISON_MODIFIEE,
 } from '../lib/cloture.js'
 import { VisageGaston } from './Gaston.jsx'
 import LoadingSkeleton from './LoadingSkeleton.jsx'
@@ -33,7 +33,7 @@ function EnTete({ titre, sousTitre, onFermer }) {
   )
 }
 
-function Ligne({ culture: c, etat, dateMax, onChange, onEcarter, onAnnuler }) {
+function Ligne({ culture: c, etat, dateMax, onChange }) {
   const symbole = symboleDeCulture(c.culture, c.variete || '')
   const nom = `${c.culture}${c.variete ? ` ${c.variete}` : ''}`
   const titre = (
@@ -42,44 +42,33 @@ function Ligne({ culture: c, etat, dateMax, onChange, onEcarter, onAnnuler }) {
     </>
   )
 
-  if (etat.ecartee) {
-    return (
-      <li className="flex items-center gap-2 border-t border-border bg-card-alt p-3 text-[13px] first:border-t-0">
-        <span aria-hidden="true">{symbole}</span>
-        <span className="min-w-0 flex-1">
-          {titre}
-          <small className="block text-[12px] text-txt2">Encore en place : ne vous sera plus proposée avant un nouveau geste.</small>
-        </span>
-        <button type="button" onClick={onAnnuler} className={LIEN} 
-          aria-label={`${c.ecartee ? 'Remettre à clore' : 'Annuler « encore en place »'} : ${nom}`}>{c.ecartee ? 'Remettre à clore' : 'Annuler'}</button>
-      </li>
-    )
-  }
-
   const { mot, raison } = motifDeFin(c)
   const Icone = c.recoltee ? Wheat : Check
   return (
-    <li className="flex flex-col gap-2 border-t border-border p-3 first:border-t-0">
+    <li className={`flex flex-col gap-2 border-t border-border p-3 first:border-t-0 ${etat.coche ? '' : 'bg-card-alt'}`}>
       <label className="flex cursor-pointer items-start gap-2 text-[13.5px]">
         <input type="checkbox" checked={etat.coche} onChange={(e) => onChange({ coche: e.target.checked })}
           className={`mt-px h-5 w-5 shrink-0 accent-[var(--brand)] ${FOCUS}`} />
         <span aria-hidden="true">{symbole}</span>
         <span className="min-w-0">
           {titre}
-          <small className="block text-[12px] text-txt2">{sourceDeLaDate(c)}</small>
+          <small className="block text-[12px] text-txt2">{etat.coche ? sourceDeLaDate(c) : 'Reste « à clore »'}</small>
         </span>
       </label>
-      <label className="ml-7 inline-flex items-center gap-2 text-[12.5px] text-txt2">
-        Fin le
-        <input type="date" value={etat.date} min={datePlancher(c)} max={dateMax} onChange={(e) => onChange({ date: e.target.value })}
-          aria-label={`Date de fin : ${nom}`}
-          className={`min-h-[38px] rounded-[10px] border border-border bg-card px-2 text-[13px] text-txt ${FOCUS}`} />
-      </label>
-      <p className="ml-7 flex items-start gap-1.5 text-[12.5px]">
-        <Icone size={15} aria-hidden="true" className="mt-px shrink-0 text-brand-text" />
-        <span>Notée « <b>{mot}</b> »<span className="text-txt2"> · {raison}</span></span>
-      </p>
-      <button type="button" onClick={onEcarter} className={`self-end ${LIEN}`}>Encore en place</button>
+      {etat.coche && (
+        <>
+        <label className="ml-7 inline-flex items-center gap-2 text-[12.5px] text-txt2">
+          Fin le
+          <input type="date" value={etat.date} min={datePlancher(c)} max={dateMax} onChange={(e) => onChange({ date: e.target.value })}
+            aria-label={`Date de fin : ${nom}`}
+            className={`min-h-[38px] rounded-[10px] border border-border bg-card px-2 text-[13px] text-txt ${FOCUS}`} />
+        </label>
+        <p className="ml-7 flex items-start gap-1.5 text-[12.5px]">
+          <Icone size={15} aria-hidden="true" className="mt-px shrink-0 text-brand-text" />
+          <span>Notée « <b>{mot}</b> »<span className="text-txt2"> · {raison}</span></span>
+        </p>
+        </>
+      )}
     </li>
   )
 }
@@ -107,17 +96,6 @@ export default function RevueCloture() {
   const changer = (id, partiel) => setEtat((e) => ({ ...e, [id]: { ...e[id], ...partiel } }))
   const modifie = () => window.dispatchEvent(new CustomEvent(SAISON_MODIFIEE))
 
-  // « Encore en place » s'enregistre tout de suite (la revue peut être fermée sans rien clore) ; « Annuler » le retire.
-  async function basculer(c, ecartee) {
-    setErreur(null)
-    try {
-      if (ecartee) await api.encoreEnPlace(c.id, dateRef, potagerId)
-      else await api.annulerEncoreEnPlace(c.id, potagerId)
-      changer(c.id, { ecartee })
-      modifie()
-    } catch (e) { setErreur(e?.message || (ecartee ? 'Impossible d’écarter cette culture' : 'Impossible d’annuler')) }
-  }
-
   async function clore() {
     setEnvoi(true); setErreur(null)
     try {
@@ -131,7 +109,7 @@ export default function RevueCloture() {
 
   const cultures = revue?.cultures ?? []
   const nombre = revue ? demandeDeCloture(cultures, etat).length : 0
-  const ecartees = cultures.filter((c) => etat[c.id]?.ecartee).length
+  const restantes = cultures.length - (resultat?.closes ?? 0)
   const saison = revue ? `saison ${revue.date_ref.slice(0, 4)}` : ''
   const closes = resultat?.closes > 0
 
@@ -152,7 +130,7 @@ export default function RevueCloture() {
               <Check size={28} aria-hidden="true" className="text-brand" />
               <b className="font-serif text-[16px] font-semibold text-txt">{resultatEnTexte(resultat.closes)}</b>
               <span>Leurs récoltes restent comptées ; chaque fin est notée au carnet de la culture, à sa date.</span>
-              {ecartees > 0 && <span>{ecarteesEnTexte(ecartees)}</span>}
+              {restantes > 0 && <span>{restantesEnTexte(restantes)}</span>}
             </div>
           )}
           {resultat.refus.length > 0 && (
@@ -180,7 +158,7 @@ export default function RevueCloture() {
               <ul className="mt-3 overflow-hidden rounded-[14px] border border-border">
                 {cultures.map((c) => etat[c.id] && (
                   <Ligne key={c.id} culture={c} etat={etat[c.id]} dateMax={revue.date_ref}
-                    onChange={(partiel) => changer(c.id, partiel)} onEcarter={() => basculer(c, true)} onAnnuler={() => basculer(c, false)} />
+                    onChange={(partiel) => changer(c.id, partiel)} />
                 ))}
               </ul>
               {erreur && <p role="alert" className="mt-2 text-[13px] text-due-tx">{erreur}</p>}

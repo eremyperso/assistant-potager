@@ -153,22 +153,6 @@ class Potager(Base):
     cloture_proposee_le = Column(DateTime, nullable=True)
 
 
-class ClotureEcartee(Base):
-    """[US-374 / CA3] « Encore en place » : la culture de saison n'est plus proposée à la clôture
-    tant qu'aucun geste plus récent que `dernier_geste` ne la concerne (migration_v84, RLS)."""
-    __tablename__ = "clotures_ecartees"
-
-    id                = Column(Integer, primary_key=True)
-    potager_id        = Column(Integer, ForeignKey("potagers.id", ondelete="CASCADE"), nullable=False)
-    culture_saison_id = Column(String(40), nullable=False)
-    dernier_geste     = Column(Date, nullable=False)
-    ecartee_le        = Column(DateTime, nullable=False, server_default=func.now())
-
-    __table_args__ = (
-        UniqueConstraint("potager_id", "culture_saison_id", name="uq_clotures_ecartees_culture"),
-    )
-
-
 class PotagerMembre(Base):
     """[US-040] Appartenance d'un utilisateur à un potager, avec son rôle."""
     __tablename__ = "potager_membres"

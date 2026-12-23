@@ -31,10 +31,7 @@ def test_us374_routes_revue_ecarter_clore(db, client):
     revue = client.get(f"/saisons/cloture?{REF}")
     assert revue.status_code == 200, "déclarée avant /saisons/{annee}"
     ids = {c["culture"]: c["id"] for c in revue.json()["cultures"]}
-    assert client.post(f"/saisons/cloture/ecarter?{REF}", json={"id": ids["pâtisson"]}).status_code == 204
-    assert client.post("/saisons/cloture/reproposer", json={"id": ids["pâtisson"]}).status_code == 204
     assert len(client.get(f"/saisons/cloture?{REF}").json()["cultures"]) == 2
-    assert client.post(f"/saisons/cloture/ecarter?{REF}", json={"id": ids["pâtisson"]}).status_code == 204
     assert client.post("/saisons/cloture/proposee").status_code == 204
     assert client.get(f"/saisons/cloture?{REF}").json()["deja_proposee"] is True
     r = client.post(f"/saisons/cloture?{REF}", json={"cultures": [{"id": ids["salade"], "date": "2026-09-20"}]})
@@ -44,7 +41,6 @@ def test_us374_routes_revue_ecarter_clore(db, client):
 def test_us374_routes_refus(db, client):
     _gherkin(db)
     assert client.post("/saisons/cloture", json={"cultures": []}).status_code == 422
-    assert client.post(f"/saisons/cloture/ecarter?{REF}", json={"id": "999-9"}).status_code == 404
     client.contexte["ctx"] = TenantContext(user_id=None, potager_id=1, role="lecteur")
     for chemin, corps in (("/saisons/cloture", {"cultures": [{"id": "1-1"}]}), ("/saisons/cloture/proposee", None)):
         assert client.post(chemin, json=corps).status_code == 403

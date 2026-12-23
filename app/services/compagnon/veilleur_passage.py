@@ -276,7 +276,7 @@ def cultures_sans_fin(db: Session, ctx: TenantContext, ref: date) -> tuple[veill
     """[US-373 / CA5] Les cultures de saison sans fin notée qui peuvent faire un message."""
     sortie = []
     for c in svc_bilan.lire_bilan(db, ctx, ref).cultures:
-        a_clore = c.statut == svc_bilan.STATUT_A_CLORE and not c.ecartee   # [US-374] « encore en place »
+        a_clore = c.statut == svc_bilan.STATUT_A_CLORE
         derniere = c.recolte.get("derniere")
         soldee = c.fin if (not c.fin_notee and c.fin is not None and derniere == c.fin.isoformat()) else None
         if a_clore or soldee is not None:

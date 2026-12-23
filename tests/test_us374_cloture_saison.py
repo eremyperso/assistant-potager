@@ -47,8 +47,7 @@ def _gherkin(db):
 
 
 def _revue(db, jour=JOUR):
-    """Les cultures proposées : les « encore en place » restent dans la revue, mais à part."""
-    return {c["culture"]: c for c in cloture_saison.lire_revue(db, CTX, jour)["cultures"] if not c["ecartee"]}
+    return {c["culture"]: c for c in cloture_saison.lire_revue(db, CTX, jour)["cultures"]}
 
 
 def _clore(db, *ids, **commun):
@@ -101,26 +100,10 @@ def test_ca2_date_modifiee_et_bornes(db):
     assert _clore(db, salade, date=date(2026, 10, 5))["closes"][0]["date"] == "2026-10-05"
 
 
-def test_ca3_encore_en_place_jusqu_au_prochain_geste(db):
+def test_ca3_une_culture_non_cochee_reste_a_clore(db):
     _gherkin(db)
-    patisson = _revue(db)["pâtisson"]["id"]
-    cloture_saison.ecarter(db, CTX, patisson, JOUR)
-    assert set(_revue(db)) == {"salade"}
-    ecartees = [c["culture"] for c in cloture_saison.lire_revue(db, CTX, JOUR)["cultures"] if c["ecartee"]]
-    assert ecartees == ["pâtisson"], "toujours dans la revue, pour pouvoir la remettre à clore"
-    assert [c.culture for c in veilleur_passage.cultures_sans_fin(db, CTX, JOUR)] == ["salade"]
-    assert bilan_saison.lire_saison(db, CTX, 2026, JOUR)["synthese"]["a_proposer"] == 1
-    _geste(db, "arrosage", "pâtisson", "2026-07-01")
-    _geste(db, "recolte", "pâtisson", "2026-07-15", 1, "kg")
-    assert "pâtisson" in _revue(db)
-
-
-def test_ca3_annuler_un_encore_en_place(db):
-    _gherkin(db)
-    patisson = _revue(db)["pâtisson"]["id"]
-    cloture_saison.ecarter(db, CTX, patisson, JOUR)
-    cloture_saison.reproposer(db, CTX, patisson)
-    assert set(_revue(db)) == {"salade", "pâtisson"}
+    _clore(db, _revue(db)["salade"]["id"])
+    assert set(_revue(db)) == {"pâtisson"} and _statuts(db)["pâtisson"].statut == "a_clore"
 
 
 def test_ca3_une_ligne_qui_porte_une_culture_en_cours_n_est_pas_close(db):
@@ -169,12 +152,11 @@ def test_ca6_proposee_une_seule_fois(db):
     assert cloture_saison.lire_revue(db, CTX, JOUR)["deja_proposee"] is True
 
 
-def test_un_lecteur_ne_clot_ni_n_ecarte(db):
+def test_un_lecteur_ne_clot_pas(db):
     _gherkin(db)
     lecteur = TenantContext(user_id=None, potager_id=1, role="lecteur")
     identifiant = _revue(db)["salade"]["id"]
     for geste in (lambda: cloture_saison.clore(db, lecteur, [{"id": identifiant}], JOUR),
-                  lambda: cloture_saison.ecarter(db, lecteur, identifiant, JOUR),
                   lambda: cloture_saison.noter_proposition(db, lecteur)):
         with pytest.raises(PermissionInsuffisanteError):
             geste()

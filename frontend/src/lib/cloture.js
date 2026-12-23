@@ -4,17 +4,17 @@ import { jourCourt } from './saisonVue.js'
 
 /** Tout est coché d'entrée, à la date proposée (maquette « Clôture assistée »). */
 export const etatInitialDeRevue = (cultures) => Object.fromEntries(
-  (cultures ?? []).map((c) => [c.id, { coche: true, date: c.date_proposee, ecartee: !!c.ecartee }]),
+  (cultures ?? []).map((c) => [c.id, { coche: true, date: c.date_proposee }]),
 )
 
 /** La date la plus ancienne que le serveur accepte : la dernière récolte, sinon la mise en terre. */
 export const datePlancher = (c) => c.derniere_recolte || c.en_terre_le
 
-/** La demande de clôture : les lignes cochées et non écartées, avec une date. */
+/** La demande de clôture : les lignes cochées, avec une date. */
 export function demandeDeCloture(cultures, etat) {
   return (cultures ?? []).flatMap((c) => {
     const e = etat?.[c.id]
-    return e?.coche && !e.ecartee && e.date ? [{ id: c.id, date: e.date }] : []
+    return e?.coche && e.date ? [{ id: c.id, date: e.date }] : []
   })
 }
 
@@ -49,13 +49,13 @@ export const nomDeLigne = (c) => [`${c.culture}${c.variete ? ` ${c.variete}` : '
 /** Le titre de l'encart « après la confirmation ». */
 export const resultatEnTexte = (closes) => `${closes} ${closes > 1 ? 'cultures passées' : 'culture passée'} en « Terminées »`
 
-export const ecarteesEnTexte = (nombre) => nombre > 1
-  ? `${nombre} laissées « encore en place » : elles reviendront au prochain geste.`
-  : '1 laissée « encore en place » : elle reviendra au prochain geste.'
+export const restantesEnTexte = (nombre) => nombre > 1
+  ? `${nombre} cultures restent « à clore ».`
+  : '1 culture reste « à clore ».'
 
 /** [CA6] La clôture s'ouvre d'elle-même une fois par potager, sur la saison en cours, à qui peut écrire. */
 export const revueSpontanee = ({ revue, peutEcrire, annee, anneeEnCours }) =>
-  !!(peutEcrire && annee === anneeEnCours && revue && !revue.deja_proposee && revue.cultures?.some((c) => !c.ecartee))
+  !!(peutEcrire && annee === anneeEnCours && revue && !revue.deja_proposee && revue.cultures?.length)
 
 /** L'événement qui dit à la vue Saison qu'une clôture ou une date a changé. */
 export const SAISON_MODIFIEE = 'potager:saison:modifiee'

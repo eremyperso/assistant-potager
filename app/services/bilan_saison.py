@@ -52,7 +52,7 @@ from app.services import recalage_calendrier as svc_recalage
 from app.services import rotation as svc_rotation
 from app.services import suivi_culture as svc_suivi
 from app.services.context import TenantContext
-from database.models import ClotureEcartee, Evenement, Parcelle
+from database.models import Evenement, Parcelle
 from utils.culture_resolve import normaliser_culture
 from utils.stock import calcul_lots_pepiniere
 
@@ -183,9 +183,8 @@ class CultureDeSaison:
     semis_lot_id: Optional[int] = None
     #: [US-373] Ce qui cloche ou ressort, calculé sans modèle (`bilan_signaux`)
     signaux: list[dict] = field(default_factory=list)
-    #: [US-374] La fin notée (pour corriger sa date) et « encore en place » (hors revue)
+    #: [US-374] La fin notée (pour corriger sa date)
     fin_id: Optional[int] = None
-    ecartee: bool = False
 
     @property
     def id(self) -> str:
@@ -247,7 +246,6 @@ class CultureDeSaison:
             "manquants": self.manquants,
             "signaux": self.signaux,
             "fin_id": self.fin_id,
-            "ecartee": self.ecartee,
         }
         if annee is not None and jour is not None:
             resultat["saison"] = annee
@@ -624,9 +622,6 @@ class Bilan:
             "pertes": {"pepiniere": pertes_pepiniere, "en_terre": int(pertes_en_terre)},
             "saison_precedente": precedente,
             "a_clore": a_clore,
-            # [US-374] Ce que la revue de clôture proposerait : « à clore » hors « encore en place ».
-            "a_proposer": sum(1 for c in cultures
-                              if c.statut_en(annee, self.jour) == STATUT_A_CLORE and not c.ecartee),
             "vivaces": vivaces,
             "comparaison": self.comparaison(annee),
             "manquants": (
@@ -721,11 +716,6 @@ def lire_bilan(db: Session, ctx: TenantContext, date_ref: Optional[_date] = None
     bilan_signaux.calculer(
         cultures, jour, svc_rotation.antecedents_par_parcelle(db, ctx), svc_rotation.familles_id_par_culture(db, ctx))
 
-    # [US-374 / CA3] « Encore en place » tient tant qu'aucun geste plus récent ne concerne la culture.
-    ecartees = dict(db.query(ClotureEcartee.culture_saison_id, ClotureEcartee.dernier_geste)
-                    .filter(ClotureEcartee.potager_id == ctx.potager_id).all())
-    for c in cultures:
-        c.ecartee = c.id in ecartees and c.dernier_geste <= ecartees[c.id]
 
     rattachees = {g.id for s in lecture.saisons.values() for g in s.recoltes}
     variete_de = {g.id: s.tuile.nom_variete for s in lecture.saisons.values() for g in s.recoltes}

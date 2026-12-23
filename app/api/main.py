@@ -1691,10 +1691,6 @@ class ClotureRequest(BaseModel):
     cultures: list[ClotureChoix] = Field(min_length=1, max_length=200)
 
 
-class EcarterRequest(BaseModel):
-    id: str
-
-
 class DateDeFinRequest(BaseModel):
     date: _JourDeFin
 
@@ -1744,27 +1740,6 @@ def post_cloture(
     """[US-374 / CA3, CA4] Clôt les cultures cochées en une confirmation."""
     choix = [c.model_dump() for c in req.cultures]
     return _ecrire_cloture(ctx, potager_id, lambda db, u: svc_cloture.clore(db, u, choix, date_ref))
-
-
-@app.post("/saisons/cloture/ecarter", status_code=204)
-def post_encore_en_place(
-    req: EcarterRequest,
-    date_ref: date = Query(default=None),
-    potager_id: int = Query(default=None),
-    ctx: TenantContext = Depends(get_current_user_ctx),
-):
-    """[US-374 / CA3] « Encore en place »."""
-    _ecrire_cloture(ctx, potager_id, lambda db, u: svc_cloture.ecarter(db, u, req.id, date_ref))
-
-
-@app.post("/saisons/cloture/reproposer", status_code=204)
-def post_reproposer(
-    req: EcarterRequest,
-    potager_id: int = Query(default=None),
-    ctx: TenantContext = Depends(get_current_user_ctx),
-):
-    """[US-374 / CA3] « Annuler » un « encore en place »."""
-    _ecrire_cloture(ctx, potager_id, lambda db, u: svc_cloture.reproposer(db, u, req.id))
 
 
 @app.post("/saisons/cloture/proposee", status_code=204)
