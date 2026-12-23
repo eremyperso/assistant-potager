@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from app import config
+from app.services.bilan_reponse import FIN_ORALE  # [US-378]
 from app.services.compagnon import conversations as svc_conversations
 from app.services.context import TenantContext
 from app.services.voix.nettoyage import nettoyer_pour_voix
@@ -106,6 +107,13 @@ def couper(texte: str, plafond: int) -> str:
         return retenu
     mots = texte[:plafond - 1].rsplit(" ", 1)[0].rstrip(" ,;:")
     return mots + "."
+
+
+def couper_et_renvoyer(texte: str, plafond: int) -> str:
+    """[US-378 / CA7] Une réponse coupée se termine en renvoyant à l'écran, sans dépasser le plafond."""
+    if len((texte or "").strip()) <= plafond:
+        return couper(texte, plafond)
+    return f"{couper(texte, plafond - len(FIN_ORALE) - 1)} {FIN_ORALE}"
 
 
 # ── Ce que porte l'échange ──────────────────────────────────────────────────────
@@ -271,7 +279,7 @@ def resumer(ctx: TenantContext, texte_compagnon: str, *, carte: bool = False,
     if not carte and len(texte_compagnon or "") <= plafond and not a_du_markdown(texte_compagnon):
         return ResumeOral(nettoye, ISSUE_COURT)
 
-    repli = repli_proposition(texte_compagnon, plafond) if carte else couper(nettoye, plafond)
+    repli = repli_proposition(texte_compagnon, plafond) if carte else couper_et_renvoyer(nettoye, plafond)
     try:
         brut = _appeler_modele(ctx, texte_compagnon, carte, plafond)
     except LLMIndisponibleError as e:

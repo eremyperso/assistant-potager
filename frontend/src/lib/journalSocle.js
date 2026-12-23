@@ -35,6 +35,21 @@ function noteDe(e) {
   }
 }
 
+/**
+ * [US-365 / CA2] Ce qu'un geste ouvre : SA culture de saison quand le serveur la connaît, sinon sa culture et
+ * sa parcelle, que la fiche cherche dans le plan.
+ */
+function selectionDe(e) {
+  if (!e.culture) return null
+  const base = { culture: e.culture, variete: e.variete || null, parcelle: e.parcelle || null }
+  if (e.serie_id == null) return base
+  return {
+    culture: e.culture, variete: e.variete || null, serieId: e.serie_id, parcelleId: e.serie_parcelle_id,
+    // [US-371 / CA4] Culture terminée : le geste ouvre sa carte bilan.
+    ...(e.bilan_annee != null && { bilan: { annee: e.bilan_annee, id: `${e.serie_id}-${e.serie_parcelle_id}` } }),
+  }
+}
+
 /** Une ligne de geste : récolte, paillage, perte (en rouge)… avec son lieu et la culture qu'elle ouvre. */
 function gesteDe(e) {
   return {
@@ -42,11 +57,13 @@ function gesteDe(e) {
     type: e.type_action,
     titre: phraseEvenement(e),
     detail: lieuDeEvenement(e),
+    // [US-378 / CA12] Le mot et la note d'une fin de culture se lisent au Journal.
+    note: e.type_action === 'fin_culture' ? texteDe(e) : '',
     perte: ACTIONS_PERTE.includes(e.type_action),
     recolte: e.type_action === ACTION_RECOLTE,
     culture: e.culture || null,
     // [US-355 / CA1] La fiche commune s'ouvre sur cette culture ; sa place est retrouvée dans le plan.
-    selection: e.culture ? { culture: e.culture, variete: e.variete || null, parcelle: e.parcelle || null } : null,
+    selection: selectionDe(e),
   }
 }
 

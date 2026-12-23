@@ -78,7 +78,7 @@ import os
 import re
 from datetime import date
 from ipaddress import ip_address
-from typing import Optional
+from typing import Annotated, Literal, Optional
 from urllib.parse import urlencode
 from fastapi import FastAPI, HTTPException, Query, Depends, Request, UploadFile, File, Form
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -86,7 +86,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi import Response
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -116,6 +116,8 @@ from database.models import User, Potager
 from app.services.context import default_context, TenantContext, DEFAULT_POTAGER_ID
 from app.services.compagnon.actions_menees import CANAL_PWA, canal_courant  # [US-261]
 from app.services import auth as svc_auth
+from app.services import bilan_saison as svc_bilan_saison  # [US-367]
+from app.services import cloture_saison as svc_cloture  # [US-374]
 from app.services import email as svc_email
 from app.services import previsions_meteo as svc_previsions_meteo  # [US-182]
 from app.services import liaison_telegram as svc_liaison_telegram
@@ -148,6 +150,7 @@ from app.services import recalage_calendrier as svc_recalage  # [US-070]
 from app.services import etapes_culture as svc_etapes  # [US-320]
 from app.services import geometrie as svc_geometrie  # [US-326]
 from app.services import suivi_culture as svc_suivi  # [US-322]
+from app.services import culture_de_saison as svc_saison  # [US-365]
 from app.services import repartition_rangs as svc_rangs  # [US-198]
 from app.services import rotation as svc_rotation  # [US-163, US-231]
 from app.services import confiance_semis as svc_confiance  # [US-178]
@@ -1608,7 +1611,11 @@ def get_cultures(ctx: TenantContext = Depends(get_current_user_ctx)):
 
 
 @app.get("/cultures/{culture}/calendrier")
-def get_calendrier_culture(culture: str, ctx: TenantContext = Depends(get_current_user_ctx)):
+def get_calendrier_culture(
+    culture: str,
+    variete: Annotated[Optional[str], Query()] = None,
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
     """[US-068 / CA1-CA4, CA8, CA11-CA13] Calendrier cultural d'une culture, tel que
     le lit le potager actif : itinéraires, fenêtres de SA zone, durées communes.
 
@@ -1619,7 +1626,7 @@ def get_calendrier_culture(culture: str, ctx: TenantContext = Depends(get_curren
     jamais une date calculée : des mois et des jours, rien d'autre."""
     db = SessionLocal()
     try:
-        calendrier = svc_calendrier.lire_calendrier(db, culture, ctx.potager_id)
+        calendrier = svc_calendrier.lire_calendrier(db, culture, ctx.potager_id, variete)
         return svc_calendrier.calendrier_en_dict(calendrier)
     finally:
         db.close()
@@ -1647,14 +1654,194 @@ def get_vue_cultures(
         db.close()
 
 
+def _ctx_saisons(db, ctx: TenantContext, potager_id: Optional[int]) -> TenantContext:
+    """[US-367 / CA4] Comme les autres lectures, mais un potager d'un autre jardinier répond 404."""
+    try:
+        return ctx_pour_potager_consulte(db, ctx, potager_id)
+    except HTTPException:
+        raise HTTPException(status_code=404, detail="Potager introuvable")
+
+
+@app.get("/saisons")
+def get_saisons(
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-367 / CA1] Les années qui ont des gestes, chacune avec son résumé
+    (kg, cultures par statut) : sélecteur d'année et comparaison."""
+    db = SessionLocal()
+    try:
+        use_ctx = _ctx_saisons(db, ctx, potager_id)
+        return {"saisons": svc_bilan_saison.resume_des_saisons(db, use_ctx, date_ref)}
+    finally:
+        db.close()
+
+
+_JourDeFin = date   # un champ nommé `date` masquerait le type
+
+
+class ClotureChoix(BaseModel):
+    """[US-374] Une ligne cochée de la revue."""
+    id: str
+    date: Optional[_JourDeFin] = None
+    note: Optional[str] = None  # [US-378 / CA10] longueur contrôlée par le service
+
+
+class ClotureRequest(BaseModel):
+    cultures: list[ClotureChoix] = Field(min_length=1, max_length=200)
+
+
+class DateDeFinRequest(BaseModel):
+    date: _JourDeFin
+
+
+def _ecrire_cloture(ctx: TenantContext, potager_id: Optional[int], action):
+    """[US-374] Les écritures de la clôture : mêmes refus que les autres écritures de gestes."""
+    db = SessionLocal()
+    try:
+        use_ctx = _ctx_saisons(db, ctx, potager_id)
+        try:
+            with tenant_scope(use_ctx.potager_id):
+                return action(db, use_ctx)
+        except PermissionInsuffisanteError as e:
+            raise HTTPException(status_code=403, detail=str(e))
+        except PotagerArchiveError as e:
+            raise HTTPException(status_code=409, detail=str(e))
+        except LookupError:
+            raise HTTPException(status_code=404, detail="Culture ou geste introuvable")
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e))
+    finally:
+        db.close()
+
+
+# [US-374] Déclarées avant `/saisons/{annee}`, qui les lirait comme une année.
+@app.get("/saisons/cloture")
+def get_revue_de_cloture(
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-374 / CA1, CA2] Les cultures à clore, leur dernier geste et la date proposée."""
+    db = SessionLocal()
+    try:
+        return svc_cloture.lire_revue(db, _ctx_saisons(db, ctx, potager_id), date_ref)
+    finally:
+        db.close()
+
+
+@app.post("/saisons/cloture")
+def post_cloture(
+    req: ClotureRequest,
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-374 / CA3, CA4] Clôt les cultures cochées en une confirmation."""
+    choix = [c.model_dump() for c in req.cultures]
+    return _ecrire_cloture(ctx, potager_id, lambda db, u: svc_cloture.clore(db, u, choix, date_ref))
+
+
+@app.post("/saisons/cloture/proposee", status_code=204)
+def post_cloture_proposee(
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-374 / CA6] La proposition spontanée a été montrée : elle ne revient plus."""
+    _ecrire_cloture(ctx, potager_id, lambda db, u: svc_cloture.noter_proposition(db, u))
+
+
+@app.patch("/evenements/{evenement_id}/date-fin")
+def patch_date_de_fin(
+    evenement_id: int,
+    req: DateDeFinRequest,
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-374 / CA5] Corrige la date d'une fin de culture, et rien d'autre."""
+    return _ecrire_cloture(ctx, potager_id, lambda db, u: {
+        "evenement_id": svc_cloture.corriger_date_de_fin(db, u, evenement_id, req.date).id,
+        "date": req.date.isoformat(),
+    })
+
+
+@app.get("/saisons/{annee}")
+def get_saison(
+    annee: int,
+    statut: Optional[Literal["en_cours", "a_clore", "terminee", "vivace"]] = Query(default=None),
+    parcelle_id: int = Query(default=None),
+    famille: str = Query(default=None),
+    culture: str = Query(default=None),
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-367 / CA2, CA5] Synthèse et cultures de saison d'une année, filtrables ;
+    une année sans geste rend une synthèse vide, pas une erreur."""
+    db = SessionLocal()
+    try:
+        use_ctx = _ctx_saisons(db, ctx, potager_id)
+        return svc_bilan_saison.lire_saison(
+            db, use_ctx, annee, date_ref, statut=statut, parcelle_id=parcelle_id,
+            famille=famille, culture=culture,
+        )
+    finally:
+        db.close()
+
+
+@app.get("/saisons/cultures/{culture_id}")
+def get_acces_au_bilan(
+    culture_id: str,
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-371 / CA3] La saison, le statut et le nombre de récoltes d'une culture de saison :
+    ce que la fiche commune lit pour proposer « Voir le bilan »."""
+    db = SessionLocal()
+    try:
+        use_ctx = _ctx_saisons(db, ctx, potager_id)
+        try:
+            return svc_bilan_saison.acces_au_bilan(db, use_ctx, culture_id, date_ref)
+        except LookupError:
+            raise HTTPException(status_code=404, detail="Culture de saison introuvable")
+    finally:
+        db.close()
+
+
+@app.get("/saisons/{annee}/cultures/{culture_id}")
+def get_culture_de_saison(
+    annee: int,
+    culture_id: str,
+    date_ref: date = Query(default=None),
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-367 / CA3, CA5] Une culture de saison : chiffres, étapes, gestes, lot
+    et manière dont chaque geste a été rattaché. 404 si inconnue ou d'une autre saison."""
+    db = SessionLocal()
+    try:
+        use_ctx = _ctx_saisons(db, ctx, potager_id)
+        try:
+            return svc_bilan_saison.culture_de_saison(db, use_ctx, culture_id, date_ref, saison=annee)
+        except LookupError:
+            raise HTTPException(status_code=404, detail="Culture de saison introuvable")
+    finally:
+        db.close()
+
+
 @app.get("/cultures/{culture}/fiche")
 def get_fiche_culture(
     culture: str,
     date_cible: date = Query(default=None, alias="date"),
     potager_id: int = Query(default=None),
+    variete: Annotated[Optional[str], Query()] = None,
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
-    """[US-206 / CA1-CA13] Fiche structurée d'une culture pour la PWA :
+    """[US-376] `variete` : calendrier propre à la variété, repli sur celui de la culture.
+
+    [US-206 / CA1-CA13] Fiche structurée d'une culture pour la PWA :
     identité, attributs de conduite, durées, variétés cultivées, voisinages et
     bioagresseurs — réutilise les mêmes fonctions de lecture que `/fiche` au
     bot (CA10), zéro jeton, zéro appel réseau (CA11).
@@ -1665,7 +1852,7 @@ def get_fiche_culture(
     try:
         use_ctx = ctx_pour_potager_consulte(db, ctx, potager_id)
         fiche = svc_fiche_culture.composer_fiche_pwa(
-            db, culture, use_ctx.potager_id, date_cible or date.today(),
+            db, culture, use_ctx.potager_id, date_cible or date.today(), variete,
         )
         return svc_fiche_culture.fiche_pwa_en_dict(fiche)
     finally:
@@ -1679,6 +1866,7 @@ def get_confiance_culture(
     date_cible: date = Query(default=None, alias="date"),
     parcelle_id: int = Query(default=None),
     itineraire: str = Query(default=None),
+    variete: Annotated[Optional[str], Query()] = None,
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
     """[US-178 / CA9] Confiance d'un semis ou d'une plantation : 1 à 3 étoiles, un
@@ -1693,7 +1881,7 @@ def get_confiance_culture(
     try:
         confiance = svc_confiance.evaluer(
             db, culture, action, date_cible or date.today(),
-            ctx.potager_id, parcelle_id, itineraire,
+            ctx.potager_id, parcelle_id, itineraire, variete=variete,
         )
         return svc_confiance.confiance_en_dict(confiance)
     except svc_confiance.ActionInvalideError as e:
@@ -1704,19 +1892,34 @@ def get_confiance_culture(
 
 @app.get("/plan/suivi")
 def get_suivi_culture(
-    parcelle_id: int = Query(...),
-    culture: str = Query(...),
+    parcelle_id: int = Query(default=None),
+    culture: str = Query(default=None),
     variete: str = Query(default=None),
+    serie_id: int = Query(default=None),
     date_ref: date = Query(default=None),
     potager_id: int = Query(default=None),
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
     """[US-322 / CA4] Le suivi d'une culture en place — origine, localisation, place
     sur le rang, étapes, cumul récolté, notes — en UNE lecture. 404 si la parcelle
-    n'est pas de ce potager ou si la culture n'y est pas en place à la date."""
+    n'est pas de ce potager ou si la culture n'y est pas en place à la date.
+
+    [US-365 / CA1] Avec `serie_id`, la lecture porte sur cette culture de saison, en
+    place ou terminée (`parcelle_id` départage un lot planté sur deux parcelles), et
+    rend en plus `en_place`, `terminee_le` et son `carnet`."""
+    par_serie = isinstance(serie_id, int)
+    if not par_serie and (parcelle_id is None or culture is None):
+        raise HTTPException(status_code=422, detail="parcelle_id et culture sont requis sans serie_id")
     db = SessionLocal()
     try:
         use_ctx = ctx_pour_potager_consulte(db, ctx, potager_id)
+        if par_serie:
+            try:
+                suivi = svc_saison.suivi_serie(db, use_ctx, serie_id, parcelle_id, date_ref)
+            except LookupError:
+                raise HTTPException(status_code=404, detail="Culture de saison introuvable")
+            suivi["carnet"] = [_ligne_historique(e) for e in suivi["carnet"]]
+            return suivi
         try:
             return svc_suivi.suivi_culture(db, use_ctx, parcelle_id, culture, variete, date_ref)
         except LookupError:
@@ -1987,6 +2190,7 @@ def get_confiances_candidates_plan(
     culture: list[str] = Query(default=[]),
     date_cible: date = Query(default=None, alias="date"),
     potager_id: int = Query(default=None),
+    variete: Annotated[Optional[str], Query()] = None,
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
     """[US-180 / CA1, CA3, CA6] Ce que chaque tuile de l'écran Plan peut proposer à
@@ -2002,7 +2206,7 @@ def get_confiances_candidates_plan(
     try:
         use_ctx = ctx_pour_potager_consulte(db, ctx, potager_id)
         confiances = svc_confiance.confiances_du_plan(
-            db, culture, date_cible or date.today(), use_ctx.potager_id,
+            db, culture, date_cible or date.today(), use_ctx.potager_id, variete,
         )
         return {
             "date": (date_cible or date.today()).isoformat(),
@@ -2020,6 +2224,7 @@ def get_calendriers_plan(
     culture: list[str] = Query(default=[]),
     potager_id: int = Query(default=None),
     date_ref: date = Query(default=None),
+    variete: Annotated[Optional[str], Query()] = None,
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
     """[US-176 / CA1, CA2, CA11] Calendrier conseillé de toutes les cultures de
@@ -2035,7 +2240,7 @@ def get_calendriers_plan(
     db = SessionLocal()
     try:
         use_ctx = ctx_pour_potager_consulte(db, ctx, potager_id)
-        corps = svc_calendrier.calendriers_du_plan(db, culture, use_ctx.potager_id)
+        corps = svc_calendrier.calendriers_du_plan(db, culture, use_ctx.potager_id, variete)
         corps["date_ref_effective"] = date_ref_effective.isoformat()
         corps["projections"] = svc_recalage.projections_du_plan(
             db, culture, use_ctx.potager_id, date_ref_effective
@@ -3305,6 +3510,8 @@ def _erreur_compagnon(e: Exception) -> HTTPException:
         return HTTPException(status_code=422, detail=str(e))
     if isinstance(e, svc_gestes_dits.GesteIntrouvableError):
         return HTTPException(status_code=404, detail="Proposition introuvable")
+    if isinstance(e, (svc_gestes_dits.ChoixManquantError, svc_gestes_dits.ChoixInconnuError)):
+        return HTTPException(status_code=422, detail=str(e))   # [US-364 / CA3]
     if isinstance(e, svc_echange_pwa.svc_contexte_ecran.ContexteIntrouvableError):
         # [US-323 / CA2] Sans dire ce qui manque : ni l'existence d'une parcelle, ni d'un potager.
         return HTTPException(status_code=404, detail="Contexte introuvable")
@@ -3338,11 +3545,21 @@ def envoyer_message_compagnon(req: MessageCompagnonRequest, ctx: TenantContext =
         raise _erreur_compagnon(e)
 
 
+class ConfirmerPropositionRequest(BaseModel):
+    """[US-364 / CA3] Le bouton touché quand la carte demande « Quels pâtissons ? »."""
+    choix: Optional[int] = None
+
+
 @app.post("/compagnon/propositions/{proposition_id}/confirmer")
-def confirmer_proposition_compagnon(proposition_id: int, ctx: TenantContext = Depends(get_current_user_ctx)):
-    """[US-270 / CA2] Confirme une carte : sortie atomique de l'attente (US-259), puis écriture."""
+def confirmer_proposition_compagnon(
+    proposition_id: int, req: Optional[ConfirmerPropositionRequest] = None,
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-270 / CA2] Confirme une carte : sortie atomique de l'attente (US-259), puis écriture.
+    [US-364 / CA3] `choix` : la culture désignée au bouton, quand la carte en propose plusieurs."""
     try:
-        return svc_echange_pwa.confirmer(ctx, proposition_id).en_donnees()
+        choix = req.choix if req is not None else None
+        return svc_echange_pwa.confirmer(ctx, proposition_id, choix=choix).en_donnees()
     except Exception as e:
         raise _erreur_compagnon(e)
 
@@ -3633,6 +3850,29 @@ def meteo_history(
     }
 
 
+def _ligne_historique(e) -> dict:
+    """Un événement tel que le Journal et le carnet d'une culture le lisent."""
+    return {
+        "id"         : e.id,
+        "date"       : str(e.date)[:10] if e.date else None,
+        "type_action": e.type_action,
+        "culture"    : e.culture,
+        "variete"    : e.variete,
+        "quantite"   : e.quantite,
+        "unite"      : e.unite,
+        # [US-063] Une mise en godet ne renseigne pas `quantite` : son
+        # compte réel vit dans `nb_plants_godets`. Sans ce champ, le
+        # journal affichait ces événements sans aucune quantité.
+        "nb_plants_godets": e.nb_plants_godets,
+        "parcelle"   : e.parcelle,
+        "traitement" : e.traitement,
+        # [US-354 / CA7] Le Journal regroupe les notes du jour et montre la première
+        # en Kalam : il lui faut le texte du jardinier et le rang.
+        "commentaire": e.commentaire,
+        "rang"       : e.rang,
+    }
+
+
 @app.get("/historique")
 def historique(
     limit     : int  = Query(default=20, le=100),
@@ -3644,6 +3884,7 @@ def historique(
     to_date   : str  = Query(default=None, alias="to"),
     date_ref  : date = Query(default=None),
     potager_id: int = Query(default=None),
+    series    : bool = Query(default=False),
     ctx: TenantContext = Depends(get_current_user_ctx),
 ):
     """
@@ -3652,6 +3893,8 @@ def historique(
     [US-083 / CA7] potager_id optionnel : consulte un potager archivé (non-actif).
     Ex: /historique?culture=tomate&action=recolte&from=2026-05-01&to=2026-05-31&offset=20
     Retourne : { total: int, evenements: [...], date_ref_effective: str }
+    [US-365 / CA2] series=true : chaque événement porte `serie_id` et `serie_parcelle_id`,
+    sa culture de saison (None s'il n'en a pas).
     """
     today = date.today()
     dr = min(date_ref, today) if date_ref else None
@@ -3667,32 +3910,17 @@ def historique(
             limit=limit, offset=offset, action=action, culture=culture,
             parcelle=parcelle, from_date=from_date, to_date=effective_to,
         )
+        lignes = [_ligne_historique(e) for e in events]
+        if series is True:
+            # [US-371 / CA4] `bilan_annee` : la saison de la carte bilan d'une culture terminée.
+            cles, annees = svc_bilan_saison.series_et_bilans(db, use_ctx, events, dr)
+            for ligne in lignes:
+                ligne["serie_id"], ligne["serie_parcelle_id"] = cles.get(ligne["id"], (None, None))
+                ligne["bilan_annee"] = annees.get(ligne["id"])
         return {
             "total": total,
             "date_ref_effective": date_ref_effective.isoformat(),
-            "evenements": [
-                {
-                    "id"         : e.id,
-                    "date"       : str(e.date)[:10] if e.date else None,
-                    "type_action": e.type_action,
-                    "culture"    : e.culture,
-                    "variete"    : e.variete,
-                    "quantite"   : e.quantite,
-                    "unite"      : e.unite,
-                    # [US-063] Une mise en godet ne renseigne pas `quantite` : son
-                    # compte réel vit dans `nb_plants_godets`. Sans ce champ, le
-                    # journal affichait ces événements sans aucune quantité.
-                    "nb_plants_godets": e.nb_plants_godets,
-                    "parcelle"   : e.parcelle,
-                    "traitement" : e.traitement,
-                    # [US-354 / CA7] Le Journal regroupe les notes du jour et montre la première
-                    # en Kalam : il lui faut le texte du jardinier (jusqu'ici lu nulle part) et le
-                    # rang. Lecture seule, aucune migration.
-                    "commentaire": e.commentaire,
-                    "rang"       : e.rang,
-                }
-                for e in events
-            ],
+            "evenements": lignes,
         }
     finally:
         db.close()

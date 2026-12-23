@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { RefreshCw, SlidersHorizontal } from 'lucide-react'
+import Segments from './Segments.jsx'
 import { PERIODES, bornes } from '../lib/periode.js'
 import { jourIso } from '../lib/format.js'
 import { CANAUX, CHOIX_PROVENANCE, choixDeProvenance, nombreFiltresActifs, provenanceDuChoix } from '../lib/filtres.js'
+import { libelleCanal } from '../lib/canaux.js'
 
 const SELECT = 'min-h-[34px] rounded-[9px] border border-border bg-card pl-2.5 pr-7 text-[13px] font-semibold text-txt'
 
@@ -18,25 +20,46 @@ function Selecteurs({ filtres, modeles, surChangement, empile }) {
     <>
       <label className={style}>Provenance
         <select value={choix} onChange={(e) => surChangement({ ...filtres, provenance: provenanceDuChoix(e.target.value) })} className={select}>
-          {choix === 'autre' ? <option value="autre">sélection personnalisée</option> : null}
+          {choix === 'autre' ? <option value="autre">Sélection personnalisée</option> : null}
           {CHOIX_PROVENANCE.map((c) => <option key={c.id} value={c.id}>{c.libelle}</option>)}
         </select>
       </label>
       <label className={style}>Canal
         <select value={filtres.canal} onChange={(e) => surChangement({ ...filtres, canal: e.target.value })} className={select}>
-          <option value="">tous</option>
-          {CANAUX.map((c) => <option key={c} value={c}>{c}</option>)}
+          <option value="">Tous</option>
+          {CANAUX.map((c) => <option key={c} value={c}>{libelleCanal(c)}</option>)}
         </select>
       </label>
       <label className={style}>Modèle
         <select value={filtres.modele} onChange={(e) => surChangement({ ...filtres, modele: e.target.value })} className={`${select} max-w-[16rem]`}>
-          <option value="">tous</option>
+          <option value="">Tous</option>
           {filtres.modele && !modeles.includes(filtres.modele) ? <option value={filtres.modele}>{filtres.modele}</option> : null}
           {modeles.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
       </label>
     </>
   )
+}
+
+/** L'heure de la dernière lecture et le rafraîchissement : à la même place dans toutes les vues. */
+function MiseAJour({ majTexte, enPanne, surRafraichir }) {
+  return (
+    <span className="ml-auto flex items-center gap-1.5 text-xs text-txt2">
+      <span role="status">{enPanne ? <b className="text-[var(--texte-ambre)]">{majTexte}</b> : majTexte}</span>
+      <button type="button" onClick={surRafraichir} aria-label="Rafraîchir" title="Rafraîchir"
+        className="grid h-[34px] w-[34px] place-items-center rounded-[10px] border border-border bg-card text-txt2 hover:bg-card-alt hover:text-txt">
+        <RefreshCw size={17} aria-hidden="true" />
+      </button>
+    </span>
+  )
+}
+
+// Dès 900 px, les commandes s'alignent par le bas : les listes ont leur nom au-dessus.
+const BARRE = 'flex flex-wrap items-center nav:items-end gap-2.5 border-b border-border bg-surface py-2.5 pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] nav:px-6 [@media(max-height:480px)]:py-1'
+
+/** La barre d'une vue sans période ni filtres (Seuils, toujours « maintenant »). */
+export function BarreSansFiltre(props) {
+  return <div className={BARRE}><MiseAJour {...props} /></div>
 }
 
 /**
@@ -64,19 +87,11 @@ export default function BarreOutils({ filtres, modeles, surFiltres, majTexte, en
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5 border-b border-border bg-surface px-4 py-2.5 nav:px-6">
-      <div role="group" aria-label="Période" className="flex max-w-full gap-[3px] overflow-x-auto rounded-[10px] bg-card-alt p-[3px]">
-        {PERIODES.map((p) => (
-          <button key={p.id} type="button" aria-pressed={filtres.periode === p.id} onClick={() => choisirPeriode(p.id)}
-            className={`min-h-[34px] whitespace-nowrap rounded-lg px-[11px] py-[7px] text-[12.5px] font-semibold ${filtres.periode === p.id
-              ? 'bg-card text-txt shadow-[0_1px_3px_rgba(0,0,0,.12)]' : 'text-txt2'}`}>
-            {p.libelle}
-          </button>
-        ))}
-      </div>
+    <div className={BARRE}>
+      <Segments libelle="Période" taille="serre" choix={PERIODES} valeur={filtres.periode} surChoix={choisirPeriode} />
 
       <button type="button" aria-expanded={ouvert} aria-controls="panneau-filtres" onClick={() => setOuvert((o) => !o)}
-        className="flex min-h-[38px] items-center gap-[7px] rounded-[10px] border border-border bg-card px-3 text-[13px] font-semibold nav:hidden">
+        className="flex min-h-[34px] items-center gap-[7px] rounded-[10px] border border-border bg-card px-3 text-[13px] font-semibold hover:bg-card-alt nav:hidden">
         <SlidersHorizontal size={16} className="text-txt2" aria-hidden="true" />
         Filtres
         {actifs ? (
@@ -87,13 +102,7 @@ export default function BarreOutils({ filtres, modeles, surFiltres, majTexte, en
 
       <div className="hidden items-center gap-2 nav:flex"><Selecteurs filtres={filtres} modeles={modeles} surChangement={surFiltres} /></div>
 
-      <span className="ml-auto flex items-center gap-1.5 text-xs text-txt2">
-        <span role="status">{enPanne ? <b className="text-amber">{majTexte}</b> : majTexte}</span>
-        <button type="button" onClick={surRafraichir} aria-label="Rafraîchir"
-          className="grid h-[34px] w-[34px] place-items-center rounded-[10px] border border-border bg-card text-txt2">
-          <RefreshCw size={17} aria-hidden="true" />
-        </button>
-      </span>
+      <MiseAJour majTexte={majTexte} enPanne={enPanne} surRafraichir={surRafraichir} />
 
       {filtres.periode === 'perso' ? (
         <div className="flex w-full flex-wrap items-center gap-2 text-[13px] text-txt2">

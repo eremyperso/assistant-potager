@@ -11,7 +11,7 @@ Ce fichier tient la LECTURE unique qui l'alimente (CA4), `GET /plan/suivi` :
 - l'étape courante et la frise (S4, S8), venues d'US-320 ;
 - 404 pour une culture absente ou une parcelle d'un autre potager.
 """
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
@@ -238,3 +238,28 @@ def test_us322_ca8_la_fiche_decrit_le_suivi():
     assert "## Suivre une culture depuis le plan" in fiche
     for mot in ("origine", "Voir le lot", "récoltés", "Noter"):
         assert mot.lower() in fiche.lower(), mot
+
+
+def test_us322_s9_deux_lots_sur_la_meme_parcelle(db):
+    """Un lot épuisé en cours de plantation : la fiche dit les deux lots, comme la Pépinière."""
+    user, potager = _potager(db)
+    serre = create_parcelle(db, "serre", potager_id=potager.id)
+    serre.est_pepiniere, serre.type_pepiniere = True, "froide"
+    courges = create_parcelle(db, "planche courges", potager_id=potager.id)
+    db.commit()
+    godets = []
+    for numero, godets_obtenus, jour in ((18, 2, datetime(2026, 4, 6, 9)), (23, 5, datetime(2026, 4, 20, 9))):
+        semis = _geste(db, potager, type_action="semis", culture="tomate", variete="cerise", quantite=10,
+                       unite="graines", parcelle_id=serre.id, numero_lot=numero, date=jour)
+        godets.append(_geste(db, potager, type_action="mise_en_godet", culture="tomate", variete="cerise",
+                             nb_plants_godets=godets_obtenus, origine_graines_id=semis.id,
+                             parcelle_id=serre.id, date=jour))
+    _geste(db, potager, type_action="plantation", culture="tomate", variete="cerise", quantite=3,
+           unite="plants", parcelle_id=courges.id, source_evenement_ids=str(godets[0].id),
+           date=datetime(2026, 9, 2, 9))
+
+    suivi = svc_suivi.suivi_culture(db, _ctx(user, potager), courges.id, "tomate", "cerise",
+                                    date_ref=date(2026, 12, 22))
+
+    assert [(x["numero_lot"], x["plants"], x["apres"]) for x in suivi["origine"]["lots"]] == [
+        (18, 2, False), (23, 1, False)]

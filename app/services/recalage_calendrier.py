@@ -44,7 +44,7 @@ récolte. Un mois sans aucun reste neutre.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date as _date, datetime, timedelta
 from typing import Iterable, Optional
 
@@ -73,6 +73,19 @@ ORGANE_VEGETATIF = "végétatif"
 #: calendrier est annuel, une culture pluriannuelle porte une mention (« vivace »)
 #: et n'est de toute façon pas projetée.
 HORIZON_SERIE_JOURS = 365
+
+#: [US-364 / CA6] Comment un geste (récolte, perte, fin) a été rattaché à sa culture.
+#: Le lien écrit au geste d'abord ; les règles d'avant pour les gestes sans lien.
+RATTACHE_ECRIT = "ecrit"
+RATTACHE_PARCELLE = "parcelle"
+RATTACHE_SEULE_PARCELLE = "seule_parcelle"
+RATTACHE_DATE = "date"
+#: Ce qu'un bilan dit d'un rattachement par règle (US-366) ; le lien écrit ne se dit pas.
+LIBELLES_RATTACHEMENT: dict[str, str] = {
+    RATTACHE_PARCELLE: "rattaché par la parcelle",
+    RATTACHE_SEULE_PARCELLE: "rattaché car la culture n'était en place que sur cette parcelle",
+    RATTACHE_DATE: "rattaché par la date",
+}
 
 #: Récolte attendue encore à venir à la date de référence.
 ETAT_A_VENIR = "a_venir"
@@ -335,10 +348,20 @@ def rattacher_recoltes(
     précède. Pour une culture végétative, la récolte est terminale : elle clôt
     sa série, et la suivante est projetée. Une récolte reproductrice s'étale et
     ne clôt rien.
+
+    [US-364 / CA6] Une récolte rattachée à l'écriture (`source_ids` = l'origine
+    de sa série) va à SA série, sans règle de date.
     """
     par_serie: list[list[Geste]] = [[] for _ in series]
     close = [False] * len(series)
+    rang_de = {s.origine.id: i for i, s in enumerate(series)}
     for recolte in sorted(recoltes, key=lambda g: (g.jour, g.id)):
+        liee = next((rang_de[s] for s in recolte.source_ids if s in rang_de), None)
+        if liee is not None:
+            par_serie[liee].append(recolte)
+            if organe == ORGANE_VEGETATIF:
+                close[liee] = True
+            continue
         for i, serie in enumerate(series):
             if not close[i] and serie.origine.jour <= recolte.jour:
                 par_serie[i].append(recolte)
@@ -667,10 +690,13 @@ class TuileLue:
     #: [US-320] Levées, pertes et fins de culture de la tuile — lues par les étapes
     #: seulement : la projection et la phase ne les voient pas (aucun calcul ne change).
     suivis: tuple[Geste, ...] = ()
+    #: [US-364 / CA6] Récolte, perte ou fin → comment elle a été rattachée (`RATTACHE_*`).
+    rattachements: dict[int, str] = field(default_factory=dict)
 
 
 def lire_tuiles(
-    db: Session, cultures: Iterable[str], potager_id: Optional[int], date_ref: _date
+    db: Session, cultures: Iterable[str], potager_id: Optional[int], date_ref: _date,
+    *, toute_histoire: bool = False,
 ) -> tuple[list[TuileLue], dict[int, Geste]]:
     """
     [CA1, CA5, CA8 ; US-194 / CA1, CA7] Les tuiles des cultures demandées et
@@ -682,12 +708,14 @@ def lire_tuiles(
 
     Les événements postérieurs à `date_ref` sont ignorés (US-030) : reculer la
     date de référence replace toute la lecture à cette date (CA8).
+
+    [US-366] `toute_histoire` lève le plancher de deux ans : le bilan de saison lit
+    toutes les séries du potager, en place ou non. Par défaut, rien ne change.
     """
     demandees = {normaliser_culture(c) for c in cultures if c and c.strip()}
     if not demandees:
         return [], {}
 
-    plancher = datetime.combine(date_ref - timedelta(days=2 * HORIZON_SERIE_JOURS), datetime.min.time())
     plafond = datetime.combine(date_ref, datetime.max.time())
     requete = (
         db.query(Evenement)
@@ -695,8 +723,11 @@ def lire_tuiles(
             ACTION_SEMIS, ACTION_GODET, ACTION_PLANTATION, ACTION_RECOLTE,
             ACTION_LEVEE, ACTION_PERTE, ACTION_FIN_CULTURE,   # [US-320] étapes
         ]))
-        .filter(Evenement.date.isnot(None), Evenement.date >= plancher, Evenement.date <= plafond)
+        .filter(Evenement.date.isnot(None), Evenement.date <= plafond)
     )
+    if not toute_histoire:
+        plancher = datetime.combine(date_ref - timedelta(days=2 * HORIZON_SERIE_JOURS), datetime.min.time())
+        requete = requete.filter(Evenement.date >= plancher)
     if potager_id is not None:
         requete = requete.filter(Evenement.potager_id == potager_id)
     bruts = {e.id: e for e in requete.all()}
@@ -730,40 +761,76 @@ def lire_tuiles(
         if g.action in (ACTION_LEVEE, ACTION_PERTE, ACTION_FIN_CULTURE) and g.culture in demandees
     ]
 
-    calendriers: dict[str, object] = {}
+    # [US-364 / CA6] Le lien écrit d'abord : un geste rattaché à une série (son origine) sur
+    # SA parcelle va à cette tuile, quelles que soient sa variété et la règle des parcelles.
+    series_de: dict[tuple[int, str, str], int] = {}
+    tuile_de_serie: dict[tuple[int, int], tuple[int, str, str]] = {}
+    for cle, origines in tuiles.items():
+        series_tuile = construire_series(origines, index)
+        series_de[cle] = len(series_tuile)
+        for serie in series_tuile:
+            tuile_de_serie[(cle[0], serie.origine.id)] = cle
+    lien: dict[int, tuple[int, str, str]] = {}
+    for g in (*recoltes, *suivis):
+        if g.action == ACTION_LEVEE or g.parcelle_id is None:
+            continue
+        cle = next((tuile_de_serie[(g.parcelle_id, s)] for s in g.source_ids
+                    if (g.parcelle_id, s) in tuile_de_serie), None)
+        if cle is not None:
+            lien[g.id] = cle
+
+    calendriers: dict[tuple[str, str], object] = {}
     organes: dict[str, Optional[str]] = {}
     lues: list[TuileLue] = []
     for (parcelle_id, culture, variete), origines in tuiles.items():
-        if culture not in calendriers:
-            lu = svc_calendrier.lire_calendrier(db, culture, potager_id)
-            calendriers[culture] = lu.itineraires[0] if lu.itineraires else None
+        if (culture, variete) not in calendriers:
+            # [US-376] Chaque variété est recalée sur SON calendrier quand elle en a un.
+            lu = svc_calendrier.lire_calendrier(db, culture, potager_id, variete)
+            calendriers[(culture, variete)] = lu.itineraires[0] if lu.itineraires else None
+        if culture not in organes:
             fiches = svc_calendrier.fiches_visibles(db, culture, potager_id)
             organes[culture] = fiches[0].type_organe_recolte if fiches else None
         seules = parcelles_par_culture.get(culture, set()) == {parcelle_id}
+        cle_tuile = (parcelle_id, culture, variete)
         recoltes_tuile = [
             r for r in recoltes
-            if r.culture == culture
-            and (r.parcelle_id == parcelle_id or (r.parcelle_id is None and seules))
-            and (r.variete in ("", variete))
+            if lien.get(r.id) == cle_tuile or (
+                r.id not in lien
+                and r.culture == culture
+                and (r.parcelle_id == parcelle_id or (r.parcelle_id is None and seules))
+                and (r.variete in ("", variete))
+            )
         ]
         # [US-320] Une levée se rattache à son semis (lot ou semis direct) ; une perte ou
         # une fin de culture à la parcelle de la tuile, variété dite ou non précisée.
         ids_origines = {o.id for o in origines}
         suivis_tuile = tuple(
             g for g in suivis
-            if g.culture == culture and (
+            if lien.get(g.id) == cle_tuile or (g.id not in lien and g.culture == culture and (
                 (g.action == ACTION_LEVEE and g.origine_graines_id in ids_origines)
                 or (g.action != ACTION_LEVEE and g.parcelle_id == parcelle_id
                     and g.variete in ("", variete))
-            )
+            ))
         )
+        rattachements: dict[int, str] = {}
+        for g in (*recoltes_tuile, *suivis_tuile):
+            if g.action == ACTION_LEVEE:
+                continue
+            if g.id in lien:
+                rattachements[g.id] = RATTACHE_ECRIT
+            elif series_de[cle_tuile] > 1 and g.action == ACTION_RECOLTE:
+                rattachements[g.id] = RATTACHE_DATE
+            elif g.parcelle_id is None:
+                rattachements[g.id] = RATTACHE_SEULE_PARCELLE
+            else:
+                rattachements[g.id] = RATTACHE_PARCELLE
         lues.append(TuileLue(
             parcelle_id=parcelle_id, culture=culture, variete=variete,
             nom_culture=noms[(parcelle_id, culture, variete)][0],
             nom_variete=noms[(parcelle_id, culture, variete)][1],
             origines=origines, recoltes=recoltes_tuile,
-            itineraire=calendriers[culture], organe=organes[culture],
-            suivis=suivis_tuile,
+            itineraire=calendriers[(culture, variete)], organe=organes[culture],
+            suivis=suivis_tuile, rattachements=rattachements,
         ))
     return lues, index
 

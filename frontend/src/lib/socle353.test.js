@@ -208,7 +208,7 @@ test('[CA10] glissé avec inertie, molette, flèches (Maj = 7 jours), toucher un
 test('[CA10, D3] DateRefPicker et BarreActivitePlan sont retirés', () => {
   assert.equal(existsSync(join(SRC, 'components/DateRefPicker.jsx')), false)
   assert.equal(existsSync(join(SRC, 'components/BarreActivitePlan.jsx')), false)
-  for (const f of ['views/Cultures.jsx', 'views/Stocks.jsx', 'views/Stats.jsx', 'components/OngletLots.jsx',
+  for (const f of ['views/Cultures.jsx', 'views/Saison.jsx', 'views/Stats.jsx', 'components/OngletLots.jsx',
     'components/OngletParcours.jsx', 'components/PageHeader.jsx']) {
     assert.doesNotMatch(lire(f), /DateRefPicker|BarreActivitePlan/, f)
   }
@@ -300,11 +300,11 @@ test('[CA2] barre basse : Accueil, Plan, Noter de 62 px qui déborde de 30 px, P
   assert.match(lire('components/BottomNav.jsx'), /bn-ind \$\{on \? 'actif' : ''\}/)
 })
 
-test('[CA2, Gherkin 1] sur Stocks, « Plus » prend son nom, son icône et la pastille', () => {
+test('[CA2, Gherkin 1] sur Saison (ex-Stocks), « Plus » prend son nom, son icône et la pastille', () => {
   const { secondaires } = barreBasse()
-  const stocks = entreePlus(NAV_OF.stocks, secondaires)
-  assert.equal(stocks.shortLabel, 'Stocks')
-  assert.ok(stocks.Icon)
+  const saison = entreePlus(NAV_OF.saison, secondaires)
+  assert.equal(saison.shortLabel, 'Saison')
+  assert.ok(saison.Icon)
   assert.equal(entreePlus('plan', secondaires), null)
   assert.match(lire('components/BottomNav.jsx'), /rangee \? rangee\.shortLabel : 'Plus'/)
 })

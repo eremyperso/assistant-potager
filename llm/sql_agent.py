@@ -83,6 +83,35 @@ def _action_citee(question: str, action: str) -> bool:
     return False
 
 
+class AbsenceDeDonnee(str):
+    """Réponse « j'ai cherché, il n'y a rien d'enregistré ».
+
+    Rendue avec `confiant=False` comme les autres non-résultats, mais reconnaissable par
+    son type : le routeur la sert telle quelle au lieu de remonter vers un modèle qui
+    improviserait. « Je n'ai pas compris la question » n'en est pas une."""
+
+
+def _absence(culture: str, action: Optional[str] = None) -> AbsenceDeDonnee:
+    fenetre = "sur les 12 derniers mois"  # la fenêtre de `QueryAgent._scoped`
+    if not action:
+        return AbsenceDeDonnee(f"Je n'ai rien d'enregistré pour {culture} {fenetre}.")
+    from app.services.reponses_chiffrees import _accords_action  # import local : cycle
+
+    libelle, accords = _accords_action(action)
+    return AbsenceDeDonnee(
+        f"Je n'ai {accords['aucun']} {libelle} enregistré{accords['e']} pour {culture} {fenetre}.")
+
+
+def _cle_culture(texte: Optional[str]) -> str:
+    """Clé de comparaison d'un nom de culture : sans accents, sans casse, sans pluriel.
+
+    Rien d'approximatif (ni distance d'édition ni sous-chaîne, contrairement à
+    `utils.culture_resolve.resolve_culture`) : en lecture, « pois » ne doit jamais
+    rendre les récoltes de « poire »."""
+    mots = _NON_ALPHANUM.sub(" ", unidecode((texte or "").strip().lower())).split()
+    return " ".join(mot.rstrip("sx") or mot for mot in mots)
+
+
 def _fmt_poids(g: float) -> str:
     return f"{g / 1000:g} kg" if g >= 1000 else f"{g:g} g"
 
@@ -126,6 +155,17 @@ class QueryAgent:
         self.db = db
         self.potager_id = potager_id
 
+    def _ecritures_en_base(self, culture: str) -> list[str]:
+        """Les écritures de cette culture dans les événements du potager. L'intention
+        rend le nom tel que le jardinier l'a tapé (« patisson »), la base porte le nom
+        canonique (« pâtisson »). Sans correspondance : le nom reçu, tel quel."""
+        q = self.db.query(Evenement.culture).filter(Evenement.culture.isnot(None))
+        if self.potager_id is not None:
+            q = q.filter(Evenement.potager_id == self.potager_id)
+        cle = _cle_culture(culture)
+        trouvees = sorted(nom for (nom,) in q.distinct().all() if _cle_culture(nom) == cle)
+        return trouvees or [culture]
+
     def _scoped(self, q):
         """[US-042 / CA3] Applique le scope tenant + la fenêtre temporelle 12 mois
         par défaut à une requête portant sur Evenement."""
@@ -165,6 +205,10 @@ class QueryAgent:
         action     = intent.get("action")
         culture    = intent.get("culture")
         query_type = intent.get("query_type", "quantite")
+        ecritures: list[str] = []
+        if culture:
+            ecritures = self._ecritures_en_base(culture)
+            culture = ecritures[0]
 
         # Le geste est-il seulement dans la question ? La réponse ne commande
         # PAS les mêmes chemins (`_action_citee`) :
@@ -185,17 +229,17 @@ class QueryAgent:
 
         if culture and action:
             if query_type == "date":
-                return self._answer_date(action, culture)
+                return self._answer_date(action, culture, ecritures)
             if query_type == "historique":
                 # « sur quelles parcelles je trouve des tomates ? » arrivait ici
                 # avec `action="observation"` et rendait « Historique
                 # observation de tomate » (02/09/2026). Sans geste cité, on
                 # liste l'historique de la culture, sans lui prêter un geste.
-                return self._answer_history_culture(culture, action if geste_cite else None)
-            return self._answer_quantity(action, culture)
+                return self._answer_history_culture(culture, ecritures, action if geste_cite else None)
+            return self._answer_quantity(action, culture, ecritures)
 
         if culture and not action:
-            return self._answer_history_culture(culture)
+            return self._answer_history_culture(culture, ecritures)
 
         if action and not culture:
             # Un classement « top cultures » sur un geste que personne n'a
@@ -206,7 +250,7 @@ class QueryAgent:
 
         return "Je n'ai pas compris la question. Formulez autrement.", False
 
-    def _answer_quantity(self, action: str, culture: str) -> tuple[str, bool]:
+    def _answer_quantity(self, action: str, culture: str, ecritures: list[str]) -> tuple[str, bool]:
         """Répond à : "Combien de [culture] [action] ?"."""
         q = self._scoped(
             self.db.query(
@@ -214,28 +258,30 @@ class QueryAgent:
                 func.sum(Evenement.quantite).label("total"),
             ).filter(
                 Evenement.type_action == action,
-                Evenement.culture == culture,
+                Evenement.culture.in_(ecritures),
             )
         )
         rows = q.group_by(Evenement.unite).all()
 
-        if not rows or all(r.total is None for r in rows):
-            return f"Aucune donnée enregistrée pour {culture} / {action}.", False
+        if not rows:
+            return _absence(culture, action), False
+        if all(r.total is None for r in rows):
+            return f"{action.capitalize()} de {culture} : c'est noté dans ton carnet, mais sans quantité.", True
 
         total_str = _aggregate([(r.unite, r.total) for r in rows])
         return f"Total {culture} {action} : {total_str}", True
 
-    def _answer_date(self, action: str, culture: str) -> tuple[str, bool]:
+    def _answer_date(self, action: str, culture: str, ecritures: list[str]) -> tuple[str, bool]:
         """Répond à : "À quelle date ai-je [action] de [culture] ?"."""
         q = self._scoped(
             self.db.query(Evenement).filter(
                 Evenement.type_action == action,
-                Evenement.culture == culture,
+                Evenement.culture.in_(ecritures),
             )
         )
         events = q.order_by(Evenement.date.desc()).limit(5).all()
         if not events:
-            return f"Aucune {action} de {culture} enregistrée.", False
+            return _absence(culture, action), False
 
         if len(events) == 1:
             e = events[0]
@@ -252,16 +298,15 @@ class QueryAgent:
             lines.append(f"  • {date_str}{variete_str}{qte_str}")
         return "\n".join(lines), True
 
-    def _answer_history_culture(self, culture: str, action: str | None = None) -> tuple[str, bool]:
+    def _answer_history_culture(self, culture: str, ecritures: list[str], action: str | None = None) -> tuple[str, bool]:
         """Répond à : "Historique de [culture]" ou "Mes [action] de [culture]"."""
-        q = self._scoped(self.db.query(Evenement).filter(Evenement.culture == culture))
+        q = self._scoped(self.db.query(Evenement).filter(Evenement.culture.in_(ecritures)))
         if action:
             q = q.filter(Evenement.type_action == action)
         events = q.order_by(Evenement.date.desc()).limit(5).all()
 
         if not events:
-            label = f"{action} de {culture}" if action else culture
-            return f"Aucun événement enregistré pour {label}.", False
+            return _absence(culture, action), False
 
         label = f"{action} de {culture}" if action else culture
         lines = [f"Historique {label} (5 derniers) :"]

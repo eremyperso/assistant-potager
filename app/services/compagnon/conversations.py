@@ -59,7 +59,7 @@ def noter(
     outils: tuple[str, ...] = (), proposition_id: Optional[int] = None,
     signal: Optional[str] = None, maintenant: Optional[datetime] = None,
     question: Optional[dict] = None, contexte: Optional[dict] = None,
-    messages: Optional[list[dict]] = None,
+    messages: Optional[list[dict]] = None, texte_oral: Optional[str] = None,
 ) -> None:
     """[CA1] Retient un échange : ce qu'a dit le jardinier, ce que le compagnon en a fait.
 
@@ -70,7 +70,9 @@ def noter(
     [US-323 / CA6] `contexte` : ce que le jardinier avait sous les yeux dans la PWA (identifiants
     et noms), pour mesurer l'effet du contexte d'écran sur l'interprétation.
 
-    [US-343 / CA1] `messages` : le tour complet de la boucle à capacités (`compagnon/fil.py`)."""
+    [US-343 / CA1] `messages` : le tour complet de la boucle à capacités (`compagnon/fil.py`).
+
+    [US-378 / CA5] `texte_oral` : le résumé parlé quand l'application l'a écrit ; la lecture le reprend sans modèle."""
     try:
         with _session(ctx.potager_id) as db:
             db.add(EchangeConversation(
@@ -80,6 +82,7 @@ def noter(
                 question=question or None, contexte=contexte or None, cree_le=maintenant or datetime.utcnow(),
                 echange_ref=contexte_appel.echange_courant(),  # [US-307 / CA7]
                 messages=messages or None,  # [US-343 / CA1]
+                texte_oral=texte_oral or None,  # [US-378 / CA5]
             ))
             db.commit()
     except Exception:  # noqa: BLE001 — la mémoire ne casse jamais la réponse
@@ -134,6 +137,25 @@ def recents_avec_id(ctx: TenantContext, maintenant: Optional[datetime] = None) -
         (ligne.id, Echange(ligne.texte_jardinier, ligne.texte_compagnon, _ts(ligne.cree_le), ligne.question or None))
         for ligne in reversed(retenus)
     )
+
+
+def liens_des(ctx: TenantContext, echange_ids: list[int], cle: str) -> dict[int, list[dict]]:
+    """[US-378 / CA4] Les liens rangés avec la réponse de ces échanges (dernier message, clé `cle`)."""
+    if not echange_ids:
+        return {}
+    try:
+        with _session(ctx.potager_id) as db:
+            lignes = (
+                db.query(EchangeConversation.id, EchangeConversation.messages)
+                .filter(EchangeConversation.id.in_(echange_ids),
+                        EchangeConversation.user_id == ctx.user_id,
+                        EchangeConversation.potager_id == ctx.potager_id)
+                .all()
+            )
+    except Exception:  # noqa: BLE001 — l'historique reste lisible sans ses liens
+        log.exception("[US-378] Liens illisibles (user_id=%s potager_id=%s)", ctx.user_id, ctx.potager_id)
+        return {}
+    return {i: m[-1][cle] for i, m in lignes if isinstance(m, list) and m and m[-1].get(cle)}
 
 
 def dernier_id(ctx: TenantContext) -> Optional[int]:

@@ -167,3 +167,10 @@ test('[US-322 / CA1] Échap et Fermer referment le suivi', () => {
   assert.match(composant, /e\.key === 'Escape'/)
   assert.match(composant, /aria-label="Fermer le suivi"/)
 })
+
+test('un lot vide à la date de la plantation est dit « à vérifier »', () => {
+  const o = origine({ origine: { type: 'pepiniere', numero_lot: 18, a_verifier: true, date_plantation: '2026-09-02' } })
+  assert.equal(o.titre, 'Pépinière · lot #18 à vérifier')
+  assert.match(o.detail, /aucun plant disponible dans ce lot le 2 sept/)
+  assert.equal(o.numeroLot, 18)
+})

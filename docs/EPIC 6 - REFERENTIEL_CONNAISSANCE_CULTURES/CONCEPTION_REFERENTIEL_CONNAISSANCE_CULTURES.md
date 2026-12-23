@@ -624,7 +624,7 @@ la base de production avant de la câbler dans un chemin synchrone du bot.
 - Produire les **trois extractions SQL du §7.1** — préalable au chiffrage d'US-160 et US-162.
 - 🔶 Lire les conditions d'utilisation de `data.eppo.int` avant tout import de masse.
 - Ajouter `ÉPIC 6 — Référentiel de connaissance des cultures` à la liste des épics de
-  `.github/agents/Personna PO.agent.md`.
+  `.claude/agents/personna-po.md`.
 - Marquer **US-067 comme absorbée** par US-160, et **recadrer US-140** en US-164 + US-166 dans
   `BACKLOG_US_MULTITENANT.md`.
 - Référencer ce document dans `docs/00_INDEX_NAVIGATION.md` et le citer en source de

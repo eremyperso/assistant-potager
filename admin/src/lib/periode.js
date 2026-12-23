@@ -7,7 +7,7 @@ export const PERIODES = [
   { id: '7j', libelle: '7 jours', jours: 7 },
   { id: '30j', libelle: '30 jours', jours: 30 },
   { id: '90j', libelle: '90 jours', jours: 90 },
-  { id: 'perso', libelle: 'Personnalisée', jours: null },
+  { id: 'perso', libelle: 'Personnalisée', court: 'Dates', jours: null },
 ]
 
 export const PERIODE_DEFAUT = '7j'
@@ -41,3 +41,6 @@ export function nbJours(depuis, jusqu_a) {
 
 /** La vue du jour : celle qui se rafraîchit seule [US-311 / CA5]. */
 export const estVueDuJour = (periode) => periode === 'aujourdhui'
+
+/** Le titre d'un graphique ou d'un tableau sans rien à montrer. */
+export const titreSansAppel = (periode) => (estVueDuJour(periode) ? "Aucun appel aujourd'hui" : 'Aucun appel sur la période')

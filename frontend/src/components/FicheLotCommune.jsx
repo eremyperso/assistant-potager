@@ -12,6 +12,7 @@ import { Pencil, ListChecks, Hourglass, Map as IconeCarte } from 'lucide-react'
 import { GestesDormant } from './BandeauDormants.jsx'   // [US-362]
 import { PuceEtape, PastilleEtape } from './ui/EtapeCulture.jsx'
 import { NoteCarnet, IconeLot } from './ui'
+import EnTeteDeFiche from './ui/EnTeteDeFiche.jsx'
 import {
   stadeDuLot, libelleStadeLot, emplacementDuLot, quantiteDuLot, gestesDeLaFiche, TEXTE_ALERTE,
 } from '../lib/pepiniereSocle.js'
@@ -33,19 +34,13 @@ export default function FicheLotCommune({
   const lieu = emplacementDuLot(lot, parcours)
   const gestes = gestesDeLaFiche(lot)
   const titre = `Lot ${lot.numero_lot != null ? `#${lot.numero_lot}` : ''} · ${majuscule(lot.culture ?? '')}`.replace('Lot  ·', 'Lot ·')
-  const sousTitre = [lot.variete, quantiteDuLot(lot, parcours)].filter(Boolean).join(' · ')
 
   return (
     <article className="@container/fiche flex min-h-0 flex-col gap-3 px-5 pb-6 pt-1" aria-label={titre}>
-      <header className="flex items-center gap-3">
-        <span aria-hidden="true" className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[16px] bg-card-alt text-[28px]">
-          {symboleDeCulture(lot.culture, lot.variete)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="font-serif text-[21px] font-semibold leading-tight text-txt"><IconeLot size={18} className="mr-1.5 inline align-[-2px]" />{titre}</h2>
-          {sousTitre && <p className="text-[13px] text-txt2">{sousTitre}</p>}
-        </div>
-      </header>
+      <EnTeteDeFiche
+        symbole={symboleDeCulture(lot.culture, lot.variete)} titre={majuscule(lot.culture ?? '')} marge="-mx-5 px-5" fermable={false}
+        puces={[lot.numero_lot != null ? `Lot n° ${lot.numero_lot}` : 'Lot', lot.variete, quantiteDuLot(lot, parcours)].filter(Boolean)}
+      />
 
       <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-txt2">
         {etape ? <PuceEtape etape={etape} /> : <span>{libelleStadeLot(stade)}</span>}

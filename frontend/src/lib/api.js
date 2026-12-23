@@ -158,6 +158,17 @@ async function post(path, body) {
   return res.json()
 }
 
+// [US-374] POST répondu par un 204 : mêmes erreurs, aucun corps à lire.
+async function postSansCorps(path, body) {
+  const options = { method: 'POST', headers: headers() }
+  if (body !== undefined) options.body = JSON.stringify(body)
+  const res = await requeteAvecRefresh(path, options)
+  if (!res.ok) {
+    const detail = await res.clone().json().catch(() => ({}))
+    throw new Error(detail?.detail || `Erreur API ${res.status} sur ${path}`)
+  }
+}
+
 // [US-074] PATCH /potagers/{id} — mêmes conventions d'erreur que post()
 async function patch(path, body) {
   const options = { method: 'PATCH', headers: headers() }
@@ -221,27 +232,31 @@ export const api = {
   // [US-083 / CA7] potagerId optionnel : consulte un potager archivé (non-actif)
   plan:       (dateRef, potagerId) => get(`/plan${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-322 / CA4] Le suivi d'une culture en place : une seule lecture.
-  suiviCulture: ({ parcelleId, culture, variete, dateRef, potagerId }) => get(`/plan/suivi${qs({
-    parcelle_id: parcelleId, culture,
+  // [US-365 / CA1] Avec `serieId` : cette culture de saison, en place ou terminée, avec son carnet.
+  suiviCulture: ({ parcelleId, culture, variete, serieId, dateRef, potagerId }) => get(`/plan/suivi${qs({
+    ...(serieId != null ? { serie_id: serieId, ...(parcelleId != null && { parcelle_id: parcelleId }) } : { parcelle_id: parcelleId, culture }),
     ...(variete && { variete }), ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }),
   })}`),
   // [US-176 / CA11] Calendrier conseillé de toutes les cultures de l'écran Plan, en un appel
   // [US-070 / CA8] dateRef : les projections recalées se placent à la date de référence
-  calendriersPlan: (cultures, potagerId, dateRef) => {
+  // [US-376] `variete` : calendrier propre à une variété (fiche d'une seule culture)
+  calendriersPlan: (cultures, potagerId, dateRef, variete) => {
     const p = new URLSearchParams()
     for (const c of cultures) p.append('culture', c)
     if (potagerId) p.append('potager_id', potagerId)
     if (dateRef) p.append('date_ref', dateRef)
+    if (variete) p.append('variete', variete)
     return get(`/plan/calendriers?${p.toString()}`)
   },
   // [US-180 / CA6] Confiance de la semaine de toutes les cultures de l'écran Plan,
   // en un appel et une seule lecture météo : les actions en fenêtre ou à un mois
   // de la date de référence, de la mieux placée à la moins bonne.
-  confiancesPlan: (cultures, potagerId, dateRef) => {
+  confiancesPlan: (cultures, potagerId, dateRef, variete) => {
     const p = new URLSearchParams()
     for (const c of cultures) p.append('culture', c)
     if (potagerId) p.append('potager_id', potagerId)
     if (dateRef) p.append('date', dateRef)
+    if (variete) p.append('variete', variete)
     return get(`/plan/confiances/candidates?${p.toString()}`)
   },
   stats:      (dateRef, potagerId) => get(`/stats${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
@@ -255,14 +270,27 @@ export const api = {
     get(`/cultures/vue${qs({ ...(dateRef && { date: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-206/US-207] Fiche structurée d'une culture — référentiel, variétés
   // cultivées, voisinages, bioagresseurs. `dateRef`/`potagerId` optionnels.
-  ficheCulture: (culture, potagerId, dateRef) =>
-    get(`/cultures/${encodeURIComponent(culture)}/fiche${qs({ ...(potagerId && { potager_id: potagerId }), ...(dateRef && { date: dateRef }) })}`),
+  ficheCulture: (culture, potagerId, dateRef, variete) =>
+    get(`/cultures/${encodeURIComponent(culture)}/fiche${qs({ ...(potagerId && { potager_id: potagerId }), ...(dateRef && { date: dateRef }), ...(variete && { variete }) })}`),
   historique: (params = {}) => get(`/historique${qs(params)}`),
   meteoHistory: (days = 30) => get(`/meteo/history${qs({ days })}`),
   // [US-075/US-076] Météo du jour + prévision 5 jours sur la localisation du
   // potager actif — `{ localisation_manquante: true }` si non renseignée (CA4).
   meteo: () => get('/meteo'),
   activite:     (annee, dateRef, potagerId) => get(`/stats/activite${qs({ annee, ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
+  // [US-368 / CA2, CA8] La vue Saison lit les routes d'US-367 et ne déduit aucun chiffre : les années qui
+  // ont des gestes (sélecteur d'année), puis la synthèse et les cultures d'une année.
+  saisons:      (dateRef, potagerId) => get(`/saisons${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
+  // [US-369] La carte bilan d'une culture de saison : chiffres, étapes, gestes et rattachements.
+  cultureDeSaison: (annee, id, dateRef, potagerId) => get(`/saisons/${annee}/cultures/${encodeURIComponent(id)}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
+  // [US-371 / CA3] La saison, le statut et le nombre de récoltes d'une culture (bouton « Voir le bilan »).
+  accesAuBilan: (id, dateRef, potagerId) => get(`/saisons/cultures/${encodeURIComponent(id)}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
+  // [US-374] La clôture de saison : la revue, ses trois gestes, et la date d'une fin.
+  revueDeCloture:  (dateRef, potagerId) => get(`/saisons/cloture${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
+  cloreCultures:   (cultures, dateRef, potagerId) => post(`/saisons/cloture${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`, { cultures }),
+  cloturePropose:  (potagerId) => postSansCorps(`/saisons/cloture/proposee${qs({ ...(potagerId && { potager_id: potagerId }) })}`),
+  corrigerDateDeFin: (evenementId, date, potagerId) => patch(`/evenements/${evenementId}/date-fin${qs({ ...(potagerId && { potager_id: potagerId }) })}`, { date }),
+  saison:       (annee, dateRef, potagerId) => get(`/saisons/${annee}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   rendement:    (annee, dateRef, potagerId) => get(`/stats/rendement${qs({ annee, ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   // [US-065/US-061] Pépinière lot de semis par lot de semis — lecture distincte de
   // `/godets`, qui reste agrégée par culture + variété pour Stocks, Stats et le bot.
@@ -334,7 +362,8 @@ export const api = {
   enregistrerPlan:       (corps) => post('/plan/edition', corps),
   // [US-320 / E7, US-324 / CA2] « Pas encore » : l'étape n'est pas écrite, son rappel est repoussé de 3 jours.
   pasEncoreEtape:        (serieId, etape) => post('/plan/etapes/pas-encore', { serie_id: serieId, etape }),
-  confirmerProposition:  (id) => post(`/compagnon/propositions/${id}/confirmer`),
+  // [US-364 / CA3] `choix` : le numéro de la culture touchée quand la carte demande « Quels … ? ».
+  confirmerProposition:  (id, choix) => post(`/compagnon/propositions/${id}/confirmer`, choix != null ? { choix } : undefined),
   abandonnerProposition: (id) => post(`/compagnon/propositions/${id}/abandonner`),
   historiqueCompagnon:   () => get('/compagnon/historique'),
   // [US-272 / CA5] L'état réel des cartes et les messages spontanés, relus à intervalle court.

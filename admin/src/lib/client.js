@@ -15,11 +15,14 @@ export class ErreurApi extends Error {
   }
 }
 
+/** Au-delà, la lecture est abandonnée : sans limite, « Chargement… » ne finirait jamais. */
+export const DELAI_MS = 30_000
+
 function lire(stockage, cle) {
   try { return stockage.getItem(cle) || '' } catch { return '' }
 }
 
-export function creerClient({ base = '', stockage, fetchImpl = (...a) => fetch(...a), surSessionExpiree = () => {} }) {
+export function creerClient({ base = '', stockage, fetchImpl = (...a) => fetch(...a), delai = DELAI_MS, surSessionExpiree = () => {} }) {
   const acces = () => lire(stockage, CLE_ACCES)
 
   function ecrireJetons({ access_token, refresh_token } = {}) {
@@ -38,12 +41,13 @@ export function creerClient({ base = '', stockage, fetchImpl = (...a) => fetch(.
 
   async function envoyer(chemin, options = {}) {
     try {
-      return await fetchImpl(`${base}${chemin}`, options)
-    } catch {
-      throw new ErreurApi(0, 'API injoignable')
+      return await fetchImpl(`${base}${chemin}`, { ...options, signal: AbortSignal.timeout(delai) })
+    } catch (e) {
+      throw new ErreurApi(0, e?.name === 'TimeoutError' ? 'Le serveur met trop de temps à répondre.' : 'Le serveur ne répond pas.')
     }
   }
 
+  /** `false` : le jeton est refusé, il faut se reconnecter. Un serveur coupé ou en erreur lève, et ne déconnecte pas. */
   let rafraichissement = null
   function rafraichir() {
     const jeton = lire(stockage, CLE_RAFRAICHISSEMENT)
@@ -55,11 +59,11 @@ export function creerClient({ base = '', stockage, fetchImpl = (...a) => fetch(.
         body: JSON.stringify({ refresh_token: jeton }),
       })
         .then(async (res) => {
+          if (res.status >= 500) throw new ErreurApi(res.status, `Le serveur a répondu par une erreur (${res.status}).`)
           if (!res.ok) return false
           ecrireJetons(await res.json())
           return true
         })
-        .catch(() => false)
         .finally(() => { rafraichissement = null })
     }
     return rafraichissement
@@ -76,10 +80,15 @@ export function creerClient({ base = '', stockage, fetchImpl = (...a) => fetch(.
   }
 
   async function lireReponse(res, chemin) {
-    if (res.ok) return res.json()
+    if (res.ok) {
+      try { return await res.json() } catch (e) {
+        if (e?.name === 'TimeoutError') throw new ErreurApi(0, 'Le serveur met trop de temps à répondre.')
+        throw new ErreurApi(502, 'La réponse du serveur est illisible.')
+      }
+    }
     let detail = ''
     try { const corps = await res.clone().json(); detail = corps?.detail?.message || corps?.detail || '' } catch { /* corps vide */ }
-    throw new ErreurApi(res.status, typeof detail === 'string' && detail ? detail : `Erreur ${res.status} sur ${chemin}`, await code(res))
+    throw new ErreurApi(res.status, typeof detail === 'string' && detail ? detail : `Le serveur a répondu par une erreur (${res.status}).`, await code(res))
   }
 
   /** GET authentifié ; un jeton expiré est rafraîchi une fois, sans redemander le mot de passe. */

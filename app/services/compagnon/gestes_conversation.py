@@ -26,6 +26,7 @@ from datetime import datetime
 from typing import Optional
 
 from app.services import gestes as svc_gestes
+from app.services import rattachement_culture as svc_rattachement
 from app.services import lots_pepiniere as svc_lots
 from app.services import normalisation_gestes as svc_normalisation
 from app.services.compagnon import propositions as svc_propositions
@@ -34,6 +35,7 @@ from app.services.permissions import require_role
 from database.models import Proposition
 from llm.parseur_deterministe import ORIGINE_LLM
 from utils.actions import normalize_action
+from utils.date_utils import parse_date
 from utils.culture_resolve import fusionner_culture_variete, resolve_culture, resolve_variete
 
 log = logging.getLogger("potager")
@@ -47,6 +49,18 @@ _ACTIONS_QUANTITE_OBLIGATOIRE = ("recolte", "semis", "plantation")
 
 class GesteIntrouvableError(Exception):
     """Aucune proposition de ce numéro pour ce jardinier dans ce potager."""
+
+
+class ChoixInconnuError(Exception):
+    """[US-364 / CA3] Le numéro de réponse ne désigne aucune des cultures proposées."""
+
+
+class ChoixManquantError(Exception):
+    """[US-364 / CA3] Le geste attend la réponse à « Quels pâtissons ? » : il ne se confirme pas sans elle."""
+
+    def __init__(self, question: str):
+        self.question = question
+        super().__init__(f"{question} Réponds avec l'un des boutons de la carte.")
 
 
 class GesteDejaTraiteError(Exception):
@@ -155,7 +169,34 @@ def preparer(db, ctx: TenantContext, texte: str, contexte=None) -> Preparation:
         from app.services.compagnon import contexte_ecran as svc_contexte_ecran
 
         items = svc_contexte_ecran.appliquer(items, contexte, texte)
-    return controler(db, ctx, items, texte)
+    preparation = controler(db, ctx, items, texte)
+    return _situer_la_recolte(db, ctx, preparation)
+
+
+def _situer_la_recolte(db, ctx: TenantContext, preparation: Preparation) -> Preparation:
+    """[US-320 / E10] Une récolte dite sans parcelle : la seule parcelle où la culture est
+    encore récoltable est prise d'office, plusieurs font l'objet d'une question — ce que le
+    bot fait par boutons (US-021 / CA8). Le canal MCP a sa propre question, en amont."""
+    if len(preparation.items) != 1:
+        return preparation
+    item = preparation.items[0]
+    if normalize_action(item.get("action")) != "recolte" or item.get("parcelle") or not item.get("culture"):
+        return preparation
+    if item.get(svc_rattachement.CLE_QUESTION):
+        return preparation   # [US-364 / CA3] la carte pose « Quels … ? » par boutons
+    from app.services import parcelles as svc_parcelles
+
+    _, parcelles, sans = svc_parcelles.lieux_de_la_culture(
+        db, ctx, item["culture"], item.get("variete"), recoltable_le=parse_date(item.get("date")).date(),
+    )
+    if len(parcelles) == 1 and not sans:
+        item["parcelle"] = parcelles[0]
+    elif len(parcelles) > 1:
+        return Preparation(precision=(
+            f"Sur quelle parcelle as-tu récolté ? {item['culture'].capitalize()} est en place sur : "
+            f"{', '.join(parcelles)}. Redis ta phrase avec la parcelle."
+        ))
+    return preparation
 
 
 def controler(db, ctx: TenantContext, items: list[dict], texte: str) -> Preparation:
@@ -242,6 +283,10 @@ def controler(db, ctx: TenantContext, items: list[dict], texte: str) -> Preparat
     if refus is not None:
         preparation.precision = refus
         return preparation
+    # [US-364 / CA2, CA3] Récolte, perte ou fin : une seule culture en place complète le geste ;
+    # plusieurs → la question « Quels … ? » est portée par la carte, un bouton par culture.
+    if len(items) == 1:
+        svc_rattachement.question(db, ctx, items[0])
     preparation.items = items
     return preparation
 
@@ -261,6 +306,7 @@ def _refus_de_validation(db, ctx: TenantContext, items: list[dict], texte: str) 
                 quantite=_nombre(item.get("quantite")), unite=item.get("unite"), texte=texte,
                 contexte_semis=item.get("contexte_semis"),
                 origine_graines_id=item.get("origine_graines_id"),
+                date_geste=parse_date(item.get("date")),
             )
         except svc_evenements.EvenementInvalideError as e:
             return str(e)
@@ -383,8 +429,13 @@ def abandonner(ctx: TenantContext, geste_id: int, canal: str = svc_propositions.
     return par_id(ctx, geste_id)
 
 
+def question_de(geste: GesteDit) -> Optional[dict]:
+    """[US-364 / CA3] La question « Quels … ? » que le geste attend encore, ou None."""
+    return svc_rattachement.question_en_attente(geste.items)
+
+
 def confirmer(
-    ctx: TenantContext, geste_id: int, canal: str = svc_propositions.CANAL_PWA,
+    ctx: TenantContext, geste_id: int, canal: str = svc_propositions.CANAL_PWA, choix: Optional[int] = None,
 ) -> tuple[GesteDit, svc_gestes.ResultatEnregistrement]:
     """[CA2] Confirme le geste : il sort de l'attente D'ABORD, puis s'écrit.
 
@@ -393,10 +444,21 @@ def confirmer(
     un geste ne disparaît jamais sans trace —, et le refus est rendu au canal en clair.
 
     [US-272] `canal` : le portail, ou la carte du geste dans Telegram (F1 : le premier l'emporte).
+
+    [US-364 / CA3] `choix` : le numéro du bouton touché quand le geste demande « Quels … ? » —
+    le geste s'écrit rattaché à cette culture. Lève `ChoixManquantError` sans réponse,
+    `ChoixInconnuError` pour un numéro qui ne désigne rien ; rien n'est alors écrit.
     """
     geste = par_id(ctx, geste_id)
     _controler_en_attente(geste)
     require_role(ctx, "editor", "enregistrer d'action")
+    items = [dict(item) for item in geste.items]
+    posee = svc_rattachement.question_en_attente(items)
+    if posee is not None:
+        if choix is None:
+            raise ChoixManquantError(posee["question"])
+        if not svc_rattachement.appliquer_choix(items[0], choix):
+            raise ChoixInconnuError(f"Aucune culture n°{choix} dans « {posee['question']} ».")
 
     with svc_propositions.session_sur(ctx.potager_id) as db:
         sorti = svc_propositions.sortir(
@@ -406,8 +468,9 @@ def confirmer(
         # Un autre clic, un autre onglet ou Telegram a confirmé entre-temps.
         autre = par_id(ctx, geste_id)
         raise GesteDejaTraiteError(autre.etat, autre.traite_canal or autre.canal, autre.traite_le)
+    if posee is not None:
+        _retenir_items(ctx, geste.id, items)   # [US-364] la carte confirmée dit la culture choisie
 
-    items = [dict(item) for item in geste.items]
     try:
         with svc_propositions.session_sur(ctx.potager_id) as db:
             resultat = svc_gestes.enregistrer_gestes(db, ctx, items, geste.texte)
@@ -418,6 +481,18 @@ def confirmer(
         ecrits = len(resultat.enregistres)
         _rouvrir(ctx, geste.id, geste.items[ecrits:])
     return par_id(ctx, geste_id), resultat
+
+
+def _retenir_items(ctx: TenantContext, geste_id: int, items: list[dict]) -> None:
+    """[US-364 / CA3] Le geste complété par le choix (parcelle, variété) remplace celui qui posait la question."""
+    with svc_propositions.session_sur(ctx.potager_id) as db:
+        ligne = _requete(db, ctx).filter(Proposition.id == int(geste_id)).first()
+        if ligne is None:
+            return
+        contenu = dict(ligne.contenu or {})
+        contenu["items"] = items
+        ligne.contenu = contenu
+        db.commit()
 
 
 def _rouvrir(ctx: TenantContext, geste_id: int, items_restants: list[dict]) -> None:

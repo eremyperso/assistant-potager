@@ -321,6 +321,7 @@ def _ligne_statistique(entree: dict) -> dict:
         "nature": "reproductrice (la récolte ne retire pas le pied)" if reproductrice
                   else "végétative (la récolte retire le pied)",
         "pieds_plantes": entree["plants_plantes"], "pieds_perdus": entree["plants_perdus"],
+        "pieds_termines": entree["plants_termines"],   # [US-363] menés au bout, pas perdus
         "unite": entree["unite"],
     }
     if reproductrice:

@@ -29,6 +29,8 @@ export default function PageHeader({ view, onGo, compact = false }) {
   const onglets = entete?.onglets ?? nav.subnav
   const ongletActif = entete?.actif ?? view
   const choisirOnglet = entete?.onChoisir ?? onGo
+  // Un sélecteur à pastilles (les années de « Ma saison ») sous la ligne de contexte, comme la maquette.
+  const selecteur = entete?.selecteur
   // [US-083 / CA7] Réouvre Paramètres sur le potager consulté — seul chemin vers
   // « Zone sensible » (désarchiver) une fois qu'on n'est plus sur son potager actif.
   const [parametresOuvert, setParametresOuvert] = useState(false)
@@ -89,6 +91,19 @@ export default function PageHeader({ view, onGo, compact = false }) {
           {nav.title}
         </h1>
         {sousTitre && !compact && <p className="mt-[3px] text-[13px] text-txt2 first-letter:uppercase">{sousTitre}</p>}
+
+        {selecteur && (
+          <div role="group" aria-label={selecteur.libelle} className={`inline-flex gap-1 rounded-full bg-card-alt p-[3px] ${compact ? 'mt-2' : 'mt-2.5'}`}>
+            {selecteur.items.map((it) => (
+              <button
+                key={it.id} type="button" aria-pressed={it.id === selecteur.actif} onClick={() => selecteur.onChoisir(it.id)}
+                className={`min-h-[34px] rounded-full px-3.5 text-[13px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${it.id === selecteur.actif ? 'bg-surface text-txt shadow-sm' : 'text-txt2'}`}
+              >
+                {it.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {onglets && (
           <div className={compact ? 'mt-2' : 'mt-3'}>

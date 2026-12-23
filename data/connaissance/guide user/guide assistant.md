@@ -307,9 +307,9 @@ L'icône apparaît sur votre écran d'accueil. Vous pouvez maintenant l'ouvrir d
 Le tableau de bord est conçu **pour le pouce** sur téléphone, et s'étale en largeur sur grand écran.
 
 - **L'anatomie d'une page** : toutes les pages se lisent de la même façon, de haut en bas. Un **en-tête** (le nom de la page et son sous-titre), le **Mot de Gaston** (une ou deux phrases sur ce que Gaston sait de CET écran, avec une à trois actions ; la croix le masque pour la session), puis la **barre d'outils** — la date, la recherche, **Filtrer** (réduit à son icône sur un écran étroit) et le menu **⋯** —, et enfin le contenu. Les trois premières bandes restent en place ; seul le contenu défile. Le Tableau de bord n'a pas de barre d'outils.
-- **Les écrans de consultation** : Tableau de bord (vue d'ensemble et statistiques), Plan, Cultures (Au potager et Catalogue), Pépinière (Parcours, Semer et Lots), Stocks (avec les Récoltes par saison) et Journal. En bandeau haut sur ordinateur. Sur téléphone, la barre d'onglets basse porte **Accueil**, **Plan**, **Pépinière** et **Plus**, qui ouvre Cultures, Stocks et Journal.
+- **Les écrans de consultation** : Tableau de bord (vue d'ensemble et statistiques), Plan, Cultures (Au potager et Catalogue), Pépinière (Parcours, Semer et Lots), Saison (la saison d'un coup d'œil, avec la comparaison des saisons) et Journal. En bandeau haut sur ordinateur. Sur téléphone, la barre d'onglets basse porte **Accueil**, **Plan**, **Pépinière** et **Plus**, qui ouvre Cultures, Saison et Journal.
 - **Noter, seule porte vers Gaston** : un seul bouton rond, **Noter**, ouvre Gaston, déjà renseigné (section 17.6 quater). Tout passe par lui, ou par l'action d'un Mot de Gaston.
-- **Le menu ⋯ de la barre d'outils** : **Exporter en CSV** et **Exporter en JSON** (sur les écrans qui exportent : Stocks, Journal), puis **Aide de la vue**, qui ouvre l'aide de l'écran où vous êtes. Les exports ne sont plus en ligne dans la page : ils reprennent exactement ce qui est à l'écran, filtres appliqués.
+- **Le menu ⋯ de la barre d'outils** : **Exporter en CSV** et **Exporter en JSON** (sur l'écran qui exporte : Journal), puis **Aide de la vue**, qui ouvre l'aide de l'écran où vous êtes. Les exports ne sont plus en ligne dans la page : ils reprennent exactement ce qui est à l'écran, filtres appliqués.
 - **Le plan vu du dessus** : la Vue plan dessine chaque parcelle à sa place, à l'échelle, et chaque rang en segments colorés selon l'étape de la culture (hachuré : prévu ; pastille orange : à confirmer). Toucher une culture ouvre sa **fiche commune** — la même depuis le Plan, Cultures, les Stocks, le Journal et le Tableau de bord — et un bouton « Noter » ; une parcelle sans position est listée « à placer ». Toucher le nom d'une parcelle ouvre son détail dans le Plan — en place, caractéristiques (modifiables), rotation, entretien — et la bascule « Plan | Liste » montre les mêmes parcelles en liste : l'ancien onglet « Parcelles » n'existe plus.
 - **Un écran annoncé mais pas encore disponible** : Rotation. Il reste visible, grisé, plutôt qu'un lien mort — en attendant, `/rotation` répond depuis Telegram.
 - **La règle des temps**, ouverte par le bouton date « Aujourd'hui » de la barre d'outils, pour remonter dans le temps (section 4.4).
@@ -323,7 +323,7 @@ C'est la fonction la plus puissante du tableau de bord, et la plus facile à man
 Dans la barre d'outils, un bouton affiche **« Aujourd'hui »**. Touchez-le : la **règle des temps** s'ouvre sous la barre, et vous choisissez n'importe quelle date passée. Les écrans se recalculent alors comme si vous étiez ce jour-là.
 
 - Le bouton **change de couleur (ambre)** pour vous rappeler en permanence que vous n'êtes plus « en direct ».
-- La date **vous suit d'un écran à l'autre** : réglée sur le Plan, elle reste active sur Stocks et Pépinière.
+- La date **vous suit d'un écran à l'autre** : réglée sur le Plan, elle reste active sur Saison et Pépinière.
 - Elle **survit à un rechargement** de page.
 - Les dates futures ne sont pas sélectionnables.
 - Pour revenir au présent, rouvrez la règle des temps et touchez **« Aujourd'hui »**.
@@ -344,7 +344,7 @@ Le **filtre par culture**, lui, ne suit pas : il est propre à chaque écran et 
 
 Chaque écran a sa section ici, et son **Aide de la vue** (menu ⋯) l'ouvre. Tous suivent l'anatomie de la section 4.3.
 
-**Tableau de bord.** La vue d'ensemble de votre potager : ce qui demande votre œil aujourd'hui, la « Météo · 3 jours » (le jour de gel en ambre) et les dernières notes du carnet. Une section vide disparaît. Il n'a ni barre d'outils ni personnalisation : il se range de lui-même.
+**Tableau de bord.** La vue d'ensemble de votre potager : ce qui demande votre œil aujourd'hui, la « Météo · 3 jours » (le jour de gel en ambre), la carte de la saison (kilos récoltés, cultures menées, cultures à clore) qui ouvre « Ma saison », et les dernières notes du carnet. Une section vide disparaît. Il n'a ni barre d'outils ni personnalisation : il se range de lui-même.
 
 **Plan.** Le potager vu du dessus, parcelle par parcelle. La **règle des temps** (bouton « Aujourd'hui ») remonte dans le passé ; toucher une culture ouvre sa fiche commune, toucher une parcelle son détail.
 
@@ -354,9 +354,13 @@ Chaque écran a sa section ici, et son **Aide de la vue** (menu ⋯) l'ouvre. To
 
 **Fiche commune d'une culture.** Deux onglets : **Suivi** (la frise des étapes, le carnet de la culture avec ses récoltes, gestes et notes, l'origine) et **Référence** (calendrier, espacement, rotation, variétés). Son bouton **Noter** ouvre Gaston sur cette culture ; sur une levée due, il s'appelle **Noter la levée**.
 
+## 4.5 bis Les écrans : pépinière, saison et journal
+
 **Pépinière.** Trois onglets : **Parcours** (la carte du parcours de vos lots : semis, godets, endurcissement, mise en terre), **Semer** (le bon moment pour semer : une tuile par culture dont la fenêtre est ouverte ; son bouton **Semer** ouvre Gaston avec « Semer l'oignon blanc de Paris en pépinière froide » prêt à envoyer) et **Lots** (le registre des lots : En cours, À régler, Terminés). Toucher un lot ouvre sa fiche, avec son bouton **Noter**.
 
-**Stocks.** Les stocks par variété, avec les **Récoltes par saison**. Le menu ⋯ exporte en CSV ou en JSON ce qui est à l'écran.
+**Saison.** « Ma saison » remplace l'ancien écran Stocks. Un cadre donne les **kilos récoltés** dans l'année (les pièces et les bottes sont comptées à part, jamais converties en kg) et mène à « Comparer les saisons » : la courbe des kilos par saison, puis les cultures de l'année choisie face à la précédente, en kg seulement, ou en pièces et bottes (salades, radis, choux…) avec le bouton au-dessus du tableau ; chaque culture donne son total et se **déplie** pour montrer ses variétés, qui ouvrent leur bilan. Dessous, les cultures sont rangées par statut : **À clore** (sans fin notée, en tête quand il y en a), **En cours**, **Vivaces** et **Terminées** ; sur une saison passée, une culture non finie au 31 décembre est dans « Continuent en… ». On groupe par culture, par parcelle ou par famille botanique, et on choisit l'année en haut. **Toucher une carte** ouvre le bilan de la culture : ses étapes datées, l'entonnoir de pépinière (graines, godets, plantés, perdus) quand elle vient d'un lot, ce qu'elle a donné (kilos, pièces et bottes à part, rendement quand il est connu) et ce qui manque à son histoire. Le carnet de la culture suit dans la même carte, mois par mois. On atteint aussi ce bilan par « Voir le bilan » sur la fiche d'une culture ou après une fin de culture, depuis le Journal, depuis le pied de liste de Cultures et depuis le détail d'une parcelle (« Cette saison sur cette parcelle »).
+
+**Ce que l'application remarque.** Dans le bilan d'une culture, l'encart « À vérifier » dit ce qui cloche ou ressort : fin non notée ou notée très tard, godets perdus, récolte incomplète, première récolte en avance ou en retard, rendement en hausse ou en baisse, même famille deux années de suite au même endroit. En haut de la vue Saison, Gaston signale les cultures à clore. L'assistant ne donne un conseil que s'il a une fiche sur la culture.
 
 **Journal.** Tous vos gestes et notes, filtrables par type, culture et date. Il a son propre filtre de date. Le menu ⋯ exporte exactement ce qui est affiché.
 
@@ -724,7 +728,7 @@ L'état *indéterminé* n'est jamais présenté comme un lot en cours : une info
 
 Des plants mis en godet sans qu'aucun semis ne leur soit rattaché — achetés, donnés, ou repiqués sans qu'on précise leur origine — forment un lot à part, par culture et par variété. Il se comporte comme les autres pour la plantation, mais n'affiche ni date de semis ni taux de réussite, faute de point de départ connu.
 
-### 8.8 Consulter la pépinière
+## 8.8 Consulter la pépinière
 
 ```
 Liste des godets
@@ -752,6 +756,18 @@ Les tomates se mettent en godet 15 à 20 jours après le semis
 - Votre correction ne vaut que pour **votre potager** ; une mise à jour du calendrier général ne l'efface jamais.
 - Rien n'est deviné : tant que le délai n'est pas renseigné, `/calendrier` affiche **« non renseigné »**, et l'application n'annonce aucune échéance de repiquage — elle ne le déduit ni de la levée, ni du délai avant plantation.
 - Il n'existe que pour une culture qui se sème en pépinière : sur une culture semée en place, la commande est refusée.
+
+**Une variété peut avoir son propre calendrier.** Écrivez son nom juste après celui de la culture, pour lire comme pour corriger :
+
+```
+/calendrier courge pleine de Naples
+/calendrier duree tomate cœur de bœuf recolte 90
+/calendrier fenetre laitue merveille d'hiver recolte mars-avril
+```
+
+- Une variété sans calendrier propre suit celui de sa culture.
+- Les délais que vous ne précisez pas pour la variété restent ceux de la culture.
+- Le nom est reconnu si la variété a déjà un calendrier, ou si vous l'avez déjà notée dans votre potager. Majuscules et accents ne comptent pas.
 
 ---
 
@@ -947,7 +963,7 @@ Culture et variété sont rapprochées de ce que vous utilisez déjà : si vous 
 Vos notes ne dorment pas dans un coin. Elles **remontent dans le tableau de bord**, sous forme d'une petite icône de bulle de dialogue :
 
 - Si la note concerne une parcelle → l'icône apparaît **sur la parcelle**, dans l'écran Plan.
-- Si la note concerne une culture sans parcelle précise → l'icône apparaît **sur la culture**, dans l'écran Stocks.
+- Si la note concerne une culture sans parcelle précise → l'icône apparaît **sur la culture**, dans la fiche de cette culture.
 - Cas malin : si vous notez quelque chose sur une culture et une variété précises **sans dire la parcelle**, et que cette variété n'est cultivée qu'à un seul endroit, l'assistant la rattache tout seul à la bonne parcelle.
 
 Un badge indique le nombre de notes (plafonné à « 10+ »). Un clic déplie un aperçu, paginé par blocs de trois. Les notes figurent aussi au journal, avec leur catégorie.
@@ -1159,11 +1175,21 @@ Une culture n'y figure **que tant qu'il en reste des pieds**. Entièrement réco
 
 Ou : *« bilan du potager »*, *« stats tomates »*, *« bilan courgettes cette saison »*, *« synthèse semis »*.
 
-`/stats` seul donne le bilan de saison, séparé entre cultures **végétatives** (dont on mange les feuilles, tiges, racines) et **reproductrices** (dont on mange les fruits ou graines), suivi des **semis en cours** et de l'état de la **pépinière**.
+`/stats` seul donne l'état chiffré du potager, séparé entre cultures **végétatives** (dont on mange les feuilles, tiges, racines) et **reproductrices** (dont on mange les fruits ou graines), suivi des **semis en cours** et de l'état de la **pépinière**.
 
 `/stats <culture>` descend au détail **par variété** : ce qui a été planté, ce qui reste, ce qui a été récolté et depuis quand — plus les semis et les godets de cette culture, avec ce qu'il reste de chaque lot. C'est la façon de savoir laquelle de deux variétés a le mieux donné, information qu'un total par culture noie forcément.
 
 Tout y est recalculé à la demande depuis les gestes enregistrés : aucune valeur n'est figée.
+
+**Le bilan d'une saison** se demande avec `/bilan`, qui ne mélange pas les années :
+
+```
+/bilan
+/bilan tomate
+/bilan tomate 2025
+```
+
+`/bilan` seul donne la saison en cours : cultures par statut, kilos récoltés (et ceux de l'année d'avant), ce qui a le plus donné, les pertes et les cultures à clore. `/bilan <culture>` détaille chaque culture de saison, parcelle par parcelle : statut, récolte, rendement quand il est connu, pieds plantés. Un bouton ouvre la carte bilan dans l'application. Gaston et un assistant relié répondent avec les mêmes chiffres quand vous leur demandez le bilan d'une culture ou ce qui a le mieux marché.
 
 ### 15.3 Le journal
 
@@ -1173,7 +1199,7 @@ Tout y est recalculé à la demande depuis les gestes enregistrés : aucune vale
 
 Les **10 derniers événements** enregistrés, du plus récent au plus ancien. Pratique pour vérifier ce que vous venez de saisir.
 
-Pour aller plus loin — filtrer par type de geste, par culture ou par date, remonter page par page, exporter en tableur — passez par l'écran **Journal** du tableau de bord. L'export se trouve dans le menu **⋯** de la barre d'outils (Exporter en CSV, Exporter en JSON) ; il reprend exactement ce qui est à l'écran, filtres appliqués : ce qui est exporté est donc ce qui a été relu. Les Stocks s'exportent au même endroit.
+Pour aller plus loin — filtrer par type de geste, par culture ou par date, remonter page par page, exporter en tableur — passez par l'écran **Journal** du tableau de bord. L'export se trouve dans le menu **⋯** de la barre d'outils (Exporter en CSV, Exporter en JSON) ; il reprend exactement ce qui est à l'écran, filtres appliqués : ce qui est exporté est donc ce qui a été relu.
 
 ## 15.4 Poser une question libre
 
@@ -1243,6 +1269,39 @@ Dans l'application web, écrivez votre question dans le panneau de Gaston puis a
 - **Rien n'est modifié.** L'analyse ne fait que lire : aucun geste enregistré, aucune proposition, aucune parcelle changée. Elle peut finir par des **pistes** (« pailler les pieds »), qui sont des suggestions ; pour en mener une, dites-la au compagnon, qui vous la propose et attend votre confirmation.
 - **Les chiffres sont ceux de vos données**, avec leur source ; ce qui n'a pas pu être lu est dit. Jamais de dose ni de produit de traitement.
 - **Elle prend plus de temps** qu'une question ordinaire. Elle s'arrête à une limite de lectures et le dit (*« Analyse arrêtée à sa limite : elle est partielle »*) : elle rend alors ce qu'elle a déjà lu.
+
+## 15 bis. Le bilan de saison
+
+Ce que votre saison a donné, culture par culture, calculé depuis vos gestes.
+
+### 15 bis.1 La vue Saison
+
+Ouvrez « Ma saison » dans la barre du haut sur ordinateur, ou dans « Plus » sur téléphone. Choisissez l'année en haut ; celle en cours est proposée. Le premier cadre donne les kilos récoltés, avec les pièces et les bottes à part : elles ne sont jamais converties en kilos. Les cultures sont ensuite rangées par statut, et groupées au choix par culture, par parcelle ou par famille botanique.
+
+- **À clore** : aucune fin notée et plus de nouvelles (30 jours après la dernière récolte pour une culture arrachée à la cueillette, 60 jours après le dernier geste sinon).
+- **En cours** : la culture vit encore.
+- **Vivaces** : thym, ciboulette, rhubarbe… jamais à clore.
+- **Terminées** : fin notée, ou tous les pieds récoltés ou perdus.
+
+Sur une saison passée, une culture non finie au 31 décembre est dans « Continuent en… ».
+
+### 15 bis.2 La carte bilan d'une culture
+
+Touchez une carte : étapes datées, entonnoir de pépinière (graines, godets, plantés, perdus) quand elle vient d'un lot, récoltes, rendement quand il est connu, puis le carnet mois par mois. L'encart « À vérifier » dit ce qui manque ou ressort. La mention « récolte rattachée par la parcelle » signale un geste qui ne disait pas de quelle plantation il venait : il a été relié d'après la parcelle et la date. La même carte s'ouvre par « Voir le bilan » depuis la fiche d'une culture, après une fin de culture, depuis le Journal, Cultures ou le détail d'une parcelle.
+
+### 15 bis.3 Comparer les saisons
+
+Le lien « Comparer les saisons » du cadre des kilos montre la courbe des kilos par saison, puis les cultures de l'année choisie face à la précédente, en kilos ou en pièces et bottes. Chaque culture se déplie pour montrer ses variétés.
+
+### 15 bis.4 Clore les cultures à clore
+
+« Passer en revue » liste les cultures sans fin notée, cochées, avec leur dernier geste et une date proposée. Changez la date, décochez ce qui pousse encore, ajoutez au besoin une note, puis confirmez une seule fois. Rien n'est enregistré pour une culture décochée. Une fin de culture n'est pas une perte : les pieds sont comptés terminés. Un lecteur du potager ne peut pas clore.
+
+### 15 bis.5 Depuis Telegram
+
+`/bilan` donne la saison en cours, `/bilan courgette` détaille une culture par parcelle, `/bilan 2025` porte sur une autre année. Vous pouvez aussi demander à Gaston : « que veut dire à clore ? » ou « fais le point sur ma saison ».
+
+---
 
 ## 16. Cultures, familles, rotation et associations
 
@@ -1632,7 +1691,9 @@ Tout le reste s'enregistre **sans commande**, en dictant ou en écrivant la phra
 | `/plan` | Plan d'occupation de toutes les parcelles |
 | `/plan <parcelle>` | Détail d'une parcelle — ex. `/plan nord` |
 | `/plan <date>` | Plan à une date passée — ex. `/plan 15/05/2026` |
-| `/stats` | Bilan de saison : stock, semis en cours, pépinière |
+| `/bilan` | Bilan de la saison en cours, avec un bouton vers l'application |
+| `/bilan <culture> [année]` | Bilan d'une culture, parcelle par parcelle |
+| `/stats` | Stock, semis en cours, pépinière |
 | `/stats <culture>` | Détail par variété d'une culture |
 | `/stats <culture> <date>` | Détail à une date passée |
 | `/historique` | Les 10 derniers événements |

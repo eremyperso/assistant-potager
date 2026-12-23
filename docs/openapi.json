@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Les bons gestes 🌿",
-    "version": "3.130.0"
+    "version": "3.155.0"
   },
   "paths": {
     "/auth/register": {
@@ -1439,6 +1439,22 @@
               "type": "string",
               "title": "Culture"
             }
+          },
+          {
+            "name": "variete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variete"
+            }
           }
         ],
         "responses": {
@@ -1466,7 +1482,7 @@
     "/cultures/vue": {
       "get": {
         "summary": "Get Vue Cultures",
-        "description": "[US-204 / CA1-CA10] Lecture unique de l'écran Cultures : pour chaque\nculture du référentiel visible par le potager (et celles hors référentiel\nplantées quand même), présence au potager, calendrier de la zone,\nconfiance du moment et fenêtre utile — une seule requête, une seule\nlecture météo, aucune règle recalculée côté front (CA7).",
+        "description": "[US-204 / CA1-CA10] Lecture unique de l'écran Cultures : pour chaque\nculture du référentiel visible par le potager (et celles hors référentiel\nplantées quand même), présence au potager, calendrier de la zone\net fenêtre utile (sans confiance : US-361) — une seule requête, une seule\nlecture météo, aucune règle recalculée côté front (CA7).",
         "operationId": "get_vue_cultures_cultures_vue_get",
         "security": [
           {
@@ -1516,10 +1532,245 @@
         }
       }
     },
+    "/saisons": {
+      "get": {
+        "summary": "Get Saisons",
+        "description": "[US-367 / CA1] Les années qui ont des gestes, chacune avec son résumé\n(kg, cultures par statut) : sélecteur d'année et comparaison.",
+        "operationId": "get_saisons_saisons_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date_ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date Ref"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/saisons/{annee}": {
+      "get": {
+        "summary": "Get Saison",
+        "description": "[US-367 / CA2, CA5] Synthèse et cultures de saison d'une année, filtrables ;\nune année sans geste rend une synthèse vide, pas une erreur.",
+        "operationId": "get_saison_saisons__annee__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "annee",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Annee"
+            }
+          },
+          {
+            "name": "statut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "en_cours",
+                    "a_clore",
+                    "terminee",
+                    "vivace"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statut"
+            }
+          },
+          {
+            "name": "parcelle_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "title": "Parcelle Id"
+            }
+          },
+          {
+            "name": "famille",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Famille"
+            }
+          },
+          {
+            "name": "culture",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Culture"
+            }
+          },
+          {
+            "name": "date_ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date Ref"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/saisons/{annee}/cultures/{culture_id}": {
+      "get": {
+        "summary": "Get Culture De Saison",
+        "description": "[US-367 / CA3, CA5] Une culture de saison : chiffres, étapes, gestes, lot\net manière dont chaque geste a été rattaché. 404 si inconnue ou d'une autre saison.",
+        "operationId": "get_culture_de_saison_saisons__annee__cultures__culture_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "annee",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Annee"
+            }
+          },
+          {
+            "name": "culture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Culture Id"
+            }
+          },
+          {
+            "name": "date_ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date Ref"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cultures/{culture}/fiche": {
       "get": {
         "summary": "Get Fiche Culture",
-        "description": "[US-206 / CA1-CA13] Fiche structurée d'une culture pour la PWA :\nidentité, attributs de conduite, durées, variétés cultivées, voisinages et\nbioagresseurs — réutilise les mêmes fonctions de lecture que `/fiche` au\nbot (CA10), zéro jeton, zéro appel réseau (CA11).\n\nToujours 200 : une culture inconnue du référentiel rend `fiche_absente`\nà vrai, jamais une 404 ni une culture voisine proposée (CA8).",
+        "description": "[US-376] `variete` : calendrier propre à la variété, repli sur celui de la culture.\n\n[US-206 / CA1-CA13] Fiche structurée d'une culture pour la PWA :\nidentité, attributs de conduite, durées, variétés cultivées, voisinages et\nbioagresseurs — réutilise les mêmes fonctions de lecture que `/fiche` au\nbot (CA10), zéro jeton, zéro appel réseau (CA11).\n\nToujours 200 : une culture inconnue du référentiel rend `fiche_absente`\nà vrai, jamais une 404 ni une culture voisine proposée (CA8).",
         "operationId": "get_fiche_culture_cultures__culture__fiche_get",
         "security": [
           {
@@ -1553,6 +1804,22 @@
             "schema": {
               "type": "integer",
               "title": "Potager Id"
+            }
+          },
+          {
+            "name": "variete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variete"
             }
           }
         ],
@@ -1634,6 +1901,22 @@
               "type": "string",
               "title": "Itineraire"
             }
+          },
+          {
+            "name": "variete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variete"
+            }
           }
         ],
         "responses": {
@@ -1661,7 +1944,7 @@
     "/plan/suivi": {
       "get": {
         "summary": "Get Suivi Culture",
-        "description": "[US-322 / CA4] Le suivi d'une culture en place — origine, localisation, place\nsur le rang, étapes, cumul récolté, notes — en UNE lecture. 404 si la parcelle\nn'est pas de ce potager ou si la culture n'y est pas en place à la date.",
+        "description": "[US-322 / CA4] Le suivi d'une culture en place — origine, localisation, place\nsur le rang, étapes, cumul récolté, notes — en UNE lecture. 404 si la parcelle\nn'est pas de ce potager ou si la culture n'y est pas en place à la date.\n\n[US-365 / CA1] Avec `serie_id`, la lecture porte sur cette culture de saison, en\nplace ou terminée (`parcelle_id` départage un lot planté sur deux parcelles), et\nrend en plus `en_place`, `terminee_le` et son `carnet`.",
         "operationId": "get_suivi_culture_plan_suivi_get",
         "security": [
           {
@@ -1672,7 +1955,7 @@
           {
             "name": "parcelle_id",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "integer",
               "title": "Parcelle Id"
@@ -1681,7 +1964,7 @@
           {
             "name": "culture",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "title": "Culture"
@@ -1694,6 +1977,15 @@
             "schema": {
               "type": "string",
               "title": "Variete"
+            }
+          },
+          {
+            "name": "serie_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "title": "Serie Id"
             }
           },
           {
@@ -1992,6 +2284,22 @@
               "type": "integer",
               "title": "Potager Id"
             }
+          },
+          {
+            "name": "variete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variete"
+            }
           }
         ],
         "responses": {
@@ -2057,6 +2365,22 @@
               "type": "string",
               "format": "date",
               "title": "Date Ref"
+            }
+          },
+          {
+            "name": "variete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variete"
             }
           }
         ],
@@ -2986,6 +3310,1219 @@
         }
       }
     },
+    "/admin/pilotage/cout": {
+      "get": {
+        "summary": "Admin Pilotage Cout",
+        "description": "[US-313] Coût de la période et du mois, projection de fin de mois, jardiniers actifs, coût par\njardinier (médiane, P95), coût d'un échange par canal, lignes non chiffrées, version de grille.",
+        "operationId": "admin_pilotage_cout_admin_pilotage_cout_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "depuis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Premier jour (inclus) ; défaut : 7 jours glissants",
+              "title": "Depuis"
+            },
+            "description": "Premier jour (inclus) ; défaut : 7 jours glissants"
+          },
+          {
+            "name": "jusqu_a",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Dernier jour (inclus) ; défaut : aujourd'hui",
+              "title": "Jusqu A"
+            },
+            "description": "Dernier jour (inclus) ; défaut : aujourd'hui"
+          },
+          {
+            "name": "provenance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond",
+              "title": "Provenance"
+            },
+            "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond"
+          },
+          {
+            "name": "canal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Canal"
+            }
+          },
+          {
+            "name": "modele",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Modele"
+            }
+          },
+          {
+            "name": "appel_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Appel Type"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pilotage/fiabilite": {
+      "get": {
+        "summary": "Admin Pilotage Fiabilite",
+        "description": "[US-314] Taux de succès, de quota et d'erreur, latences (succès / échecs), par modèle et par\ntype d'appel, grille heure × jour des quotas, vingt derniers échecs.",
+        "operationId": "admin_pilotage_fiabilite_admin_pilotage_fiabilite_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "depuis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Premier jour (inclus) ; défaut : 7 jours glissants",
+              "title": "Depuis"
+            },
+            "description": "Premier jour (inclus) ; défaut : 7 jours glissants"
+          },
+          {
+            "name": "jusqu_a",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Dernier jour (inclus) ; défaut : aujourd'hui",
+              "title": "Jusqu A"
+            },
+            "description": "Dernier jour (inclus) ; défaut : aujourd'hui"
+          },
+          {
+            "name": "provenance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond",
+              "title": "Provenance"
+            },
+            "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond"
+          },
+          {
+            "name": "canal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Canal"
+            }
+          },
+          {
+            "name": "modele",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Modele"
+            }
+          },
+          {
+            "name": "appel_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Appel Type"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pilotage/derives": {
+      "get": {
+        "summary": "Admin Pilotage Derives",
+        "description": "[US-315] Taille des appels et appels par échange, par version de l'application.",
+        "operationId": "admin_pilotage_derives_admin_pilotage_derives_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type_courbe",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Type d'appel de la courbe ; défaut : agent",
+              "title": "Type Courbe"
+            },
+            "description": "Type d'appel de la courbe ; défaut : agent"
+          },
+          {
+            "name": "depuis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Premier jour (inclus) ; défaut : 7 jours glissants",
+              "title": "Depuis"
+            },
+            "description": "Premier jour (inclus) ; défaut : 7 jours glissants"
+          },
+          {
+            "name": "jusqu_a",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Dernier jour (inclus) ; défaut : aujourd'hui",
+              "title": "Jusqu A"
+            },
+            "description": "Dernier jour (inclus) ; défaut : aujourd'hui"
+          },
+          {
+            "name": "provenance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond",
+              "title": "Provenance"
+            },
+            "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond"
+          },
+          {
+            "name": "canal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Canal"
+            }
+          },
+          {
+            "name": "modele",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Modele"
+            }
+          },
+          {
+            "name": "appel_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Appel Type"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pilotage/potagers": {
+      "get": {
+        "summary": "Admin Pilotage Potagers",
+        "description": "[US-319 / CA1, CA3] Tous les potagers (ceux sans appel à zéro), le bandeau, la règle d'usage élevé.",
+        "operationId": "admin_pilotage_potagers_admin_pilotage_potagers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "depuis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Premier jour (inclus) ; défaut : 7 jours glissants",
+              "title": "Depuis"
+            },
+            "description": "Premier jour (inclus) ; défaut : 7 jours glissants"
+          },
+          {
+            "name": "jusqu_a",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Dernier jour (inclus) ; défaut : aujourd'hui",
+              "title": "Jusqu A"
+            },
+            "description": "Dernier jour (inclus) ; défaut : aujourd'hui"
+          },
+          {
+            "name": "provenance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond",
+              "title": "Provenance"
+            },
+            "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond"
+          },
+          {
+            "name": "canal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Canal"
+            }
+          },
+          {
+            "name": "modele",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Modele"
+            }
+          },
+          {
+            "name": "appel_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Appel Type"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pilotage/utilisateurs": {
+      "get": {
+        "summary": "Admin Pilotage Utilisateurs",
+        "description": "[US-319 / CA2, CA8] Tous les comptes (e-mail, potagers, inscription) et les tâches automatiques.",
+        "operationId": "admin_pilotage_utilisateurs_admin_pilotage_utilisateurs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "depuis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Premier jour (inclus) ; défaut : 7 jours glissants",
+              "title": "Depuis"
+            },
+            "description": "Premier jour (inclus) ; défaut : 7 jours glissants"
+          },
+          {
+            "name": "jusqu_a",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Dernier jour (inclus) ; défaut : aujourd'hui",
+              "title": "Jusqu A"
+            },
+            "description": "Dernier jour (inclus) ; défaut : aujourd'hui"
+          },
+          {
+            "name": "provenance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond",
+              "title": "Provenance"
+            },
+            "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond"
+          },
+          {
+            "name": "canal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Canal"
+            }
+          },
+          {
+            "name": "modele",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Modele"
+            }
+          },
+          {
+            "name": "appel_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Appel Type"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pilotage/potagers/{cible_id}": {
+      "get": {
+        "summary": "Admin Pilotage Fiche Potager",
+        "description": "[US-319 / CA5] La fiche d'un potager.",
+        "operationId": "admin_pilotage_fiche_potager_admin_pilotage_potagers__cible_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cible_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cible Id"
+            }
+          },
+          {
+            "name": "depuis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Premier jour (inclus) ; défaut : 7 jours glissants",
+              "title": "Depuis"
+            },
+            "description": "Premier jour (inclus) ; défaut : 7 jours glissants"
+          },
+          {
+            "name": "jusqu_a",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Dernier jour (inclus) ; défaut : aujourd'hui",
+              "title": "Jusqu A"
+            },
+            "description": "Dernier jour (inclus) ; défaut : aujourd'hui"
+          },
+          {
+            "name": "provenance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond",
+              "title": "Provenance"
+            },
+            "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond"
+          },
+          {
+            "name": "canal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Canal"
+            }
+          },
+          {
+            "name": "modele",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Modele"
+            }
+          },
+          {
+            "name": "appel_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Appel Type"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pilotage/utilisateurs/{cible_id}": {
+      "get": {
+        "summary": "Admin Pilotage Fiche Utilisateur",
+        "description": "[US-319 / CA6] La fiche d'un jardinier, répartie entre ses potagers.",
+        "operationId": "admin_pilotage_fiche_utilisateur_admin_pilotage_utilisateurs__cible_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cible_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cible Id"
+            }
+          },
+          {
+            "name": "depuis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Premier jour (inclus) ; défaut : 7 jours glissants",
+              "title": "Depuis"
+            },
+            "description": "Premier jour (inclus) ; défaut : 7 jours glissants"
+          },
+          {
+            "name": "jusqu_a",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Dernier jour (inclus) ; défaut : aujourd'hui",
+              "title": "Jusqu A"
+            },
+            "description": "Dernier jour (inclus) ; défaut : aujourd'hui"
+          },
+          {
+            "name": "provenance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond",
+              "title": "Provenance"
+            },
+            "description": "usage, mesure, test, fond, historique (séparées par une virgule) ; défaut : usage et fond"
+          },
+          {
+            "name": "canal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Canal"
+            }
+          },
+          {
+            "name": "modele",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Modele"
+            }
+          },
+          {
+            "name": "appel_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Appel Type"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pilotage/seuils": {
+      "get": {
+        "summary": "Admin Pilotage Seuils",
+        "description": "[US-316 / CA10, US-317 / CA7] Les seuils (valeur, activation, état courant, alerte ouverte), les\nalertes ouvertes, les 50 dernières alertes, les canaux joignables et les interrupteurs de\nconfiguration. Aucun contenu de jardinier.",
+        "operationId": "admin_pilotage_seuils_admin_pilotage_seuils_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "etats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "false : ne mesure pas chaque seuil (lecture légère)",
+              "default": true,
+              "title": "Etats"
+            },
+            "description": "false : ne mesure pas chaque seuil (lecture légère)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pilotage/seuils/{seuil_id}": {
+      "patch": {
+        "summary": "Admin Pilotage Modifier Seuil",
+        "description": "[US-316 / CA10] Active ou désactive un seuil, change sa valeur (qui le valide), sa comparaison, sa fenêtre ou sa gravité.",
+        "operationId": "admin_pilotage_modifier_seuil_admin_pilotage_seuils__seuil_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "seuil_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Seuil Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeuilPilotageMiseAJour"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/stats": {
       "get": {
         "summary": "Stats",
@@ -3446,6 +4983,16 @@
             }
           },
           {
+            "name": "date_ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date Ref"
+            }
+          },
+          {
             "name": "potager_id",
             "in": "query",
             "required": false,
@@ -3463,6 +5010,124 @@
                 "schema": {}
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pepiniere/lots/{numero}/cloture": {
+      "post": {
+        "summary": "Cloturer Pepiniere Lot",
+        "description": "[US-362] Clôture un lot, confirmée sur sa carte du Parcours : 404 lot inconnu, 409 clôture impossible.",
+        "operationId": "cloturer_pepiniere_lot_pepiniere_lots__numero__cloture_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "numero",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Numero"
+            }
+          },
+          {
+            "name": "date_geste",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date Geste"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pepiniere/lots/{numero}/gestes/{evenement_id}": {
+      "delete": {
+        "summary": "Annuler Geste Pepiniere Lot",
+        "description": "[US-362] « Annuler » après une clôture ou une mise en terre : seul un geste de ce lot part.",
+        "operationId": "annuler_geste_pepiniere_lot_pepiniere_lots__numero__gestes__evenement_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "numero",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Numero"
+            }
+          },
+          {
+            "name": "evenement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Evenement Id"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -3672,7 +5337,7 @@
     "/compagnon/propositions/{proposition_id}/confirmer": {
       "post": {
         "summary": "Confirmer Proposition Compagnon",
-        "description": "[US-270 / CA2] Confirme une carte : sortie atomique de l'attente (US-259), puis écriture.",
+        "description": "[US-270 / CA2] Confirme une carte : sortie atomique de l'attente (US-259), puis écriture.\n[US-364 / CA3] `choix` : la culture désignée au bouton, quand la carte en propose plusieurs.",
         "operationId": "confirmer_proposition_compagnon_compagnon_propositions__proposition_id__confirmer_post",
         "security": [
           {
@@ -3690,6 +5355,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmerPropositionRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4348,7 +6030,7 @@
     "/historique": {
       "get": {
         "summary": "Historique",
-        "description": "[US-027] Retourne les événements paginés avec filtres optionnels.\n[US-030] date_ref optionnel (YYYY-MM-DD) : borne haute, prioritaire sur to_date.\n[US-083 / CA7] potager_id optionnel : consulte un potager archivé (non-actif).\nEx: /historique?culture=tomate&action=recolte&from=2026-05-01&to=2026-05-31&offset=20\nRetourne : { total: int, evenements: [...], date_ref_effective: str }",
+        "description": "[US-027] Retourne les événements paginés avec filtres optionnels.\n[US-030] date_ref optionnel (YYYY-MM-DD) : borne haute, prioritaire sur to_date.\n[US-083 / CA7] potager_id optionnel : consulte un potager archivé (non-actif).\nEx: /historique?culture=tomate&action=recolte&from=2026-05-01&to=2026-05-31&offset=20\nRetourne : { total: int, evenements: [...], date_ref_effective: str }\n[US-365 / CA2] series=true : chaque événement porte `serie_id` et `serie_parcelle_id`,\nsa culture de saison (None s'il n'en a pas).",
         "operationId": "historique_historique_get",
         "security": [
           {
@@ -4440,6 +6122,16 @@
             "schema": {
               "type": "integer",
               "title": "Potager Id"
+            }
+          },
+          {
+            "name": "series",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Series"
             }
           }
         ],
@@ -4664,6 +6356,68 @@
           }
         ]
       }
+    },
+    "/saisons/cultures/{culture_id}": {
+      "get": {
+        "summary": "Get Acces Au Bilan",
+        "description": "[US-371 / CA3] La saison, le statut et le nombre de récoltes d'une culture de saison :\nce que la fiche commune lit pour proposer « Voir le bilan ».",
+        "operationId": "get_acces_au_bilan_saisons_cultures__culture_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "culture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Culture Id"
+            }
+          },
+          {
+            "name": "date_ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date Ref"
+            }
+          },
+          {
+            "name": "potager_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "title": "Potager Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4705,6 +6459,24 @@
           "audio"
         ],
         "title": "Body_transcrire_dictee_compagnon_voix_transcrire_post"
+      },
+      "ConfirmerPropositionRequest": {
+        "properties": {
+          "choix": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choix"
+          }
+        },
+        "type": "object",
+        "title": "ConfirmerPropositionRequest",
+        "description": "[US-364 / CA3] Le bouton touché quand la carte demande « Quels pâtissons ? »."
       },
       "ContexteEcranRequest": {
         "properties": {
@@ -4751,6 +6523,17 @@
               }
             ],
             "title": "Rang"
+          },
+          "numero_lot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Lot"
           }
         },
         "type": "object",
@@ -5777,6 +7560,68 @@
           "avis"
         ],
         "title": "RetourRequest"
+      },
+      "SeuilPilotageMiseAJour": {
+        "properties": {
+          "actif": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actif"
+          },
+          "valeur": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valeur"
+          },
+          "comparaison": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparaison"
+          },
+          "fenetre_jours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fenetre Jours"
+          },
+          "gravite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gravite"
+          }
+        },
+        "type": "object",
+        "title": "SeuilPilotageMiseAJour",
+        "description": "[US-316 / CA10] Ce que la vue « Seuils » peut changer : activation, valeur, comparaison, fenêtre, gravité."
       },
       "SupprimerPotagerRequest": {
         "properties": {

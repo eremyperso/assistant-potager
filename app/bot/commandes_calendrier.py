@@ -48,10 +48,18 @@ def _decouper_correction(jetons: list[str], est_cle, parser) -> "tuple[list[str]
 
 def _formater_calendrier(calendrier, itineraire_cible: "str | None" = None) -> str:
     """Rendu Telegram d'un calendrier — aucune date calculée, aucune valeur empruntée."""
+    titre = f"📅 *{_md(calendrier.culture)}*"
+    if calendrier.variete:
+        titre += f" {_md(calendrier.variete)}"
     lignes = [
-        f"📅 *{_md(calendrier.culture)}* — calendrier cultural",
+        f"{titre} — calendrier cultural",
         f"Zone : {_md(svc_calendrier.libelle_zone(calendrier.zone, calendrier.zone_origine, calendrier.zone_altitude))}",
     ]
+    # [US-376] Le repli se dit : le jardinier sait de quoi viennent les périodes lues.
+    if calendrier.variete and not calendrier.variete_propre:
+        lignes.append("_Pas de calendrier propre à cette variété : voici celui de la culture._")
+    elif calendrier.varietes and not calendrier.variete:
+        lignes.append(f"Variétés avec leur calendrier : {_md(', '.join(calendrier.varietes))}")
     itineraires = calendrier.itineraires
     if itineraire_cible:
         cle = svc_calendrier.normaliser_itineraire(itineraire_cible)
@@ -105,9 +113,10 @@ def _formater_calendrier(calendrier, itineraire_cible: "str | None" = None) -> s
 # ──────────────────────────────────────────────────────────────────────────────
 def _nom_ecart(ecart) -> str:
     """« courgette », ou « chou-fleur — culture d'hiver » hors itinéraire standard."""
+    nom = f"{ecart.culture} {ecart.variete}" if ecart.variete else ecart.culture
     if svc_calendrier.normaliser_itineraire(ecart.itineraire) == svc_calendrier.ITINERAIRE_PAR_DEFAUT:
-        return ecart.culture
-    return f"{ecart.culture} — {ecart.itineraire}"
+        return nom
+    return f"{nom} — {ecart.itineraire}"
 
 
 def _resume_differences(ecart) -> str:
@@ -297,10 +306,10 @@ async def cmd_calendrier(update, ctx) -> None:
     """
     USAGE = (
         "*Usage :*\n"
-        "  /calendrier <culture>\n"
+        "  /calendrier <culture> [variété]\n"
         "  /calendrier zone [océanique|continental|méditerranéen|montagnard|auto]\n"
-        "  /calendrier fenetre <culture> [itinéraire] <pepiniere|pleine\\_terre|plantation|recolte> <mois-mois|aucune>\n"
-        "  /calendrier duree <culture> [itinéraire] <levee|recolte|repiquage|plantation-recolte|semis-godet> <jours|aucune>\n"
+        "  /calendrier fenetre <culture> [variété] [itinéraire] <pepiniere|pleine\\_terre|plantation|recolte> <mois-mois|aucune>\n"
+        "  /calendrier duree <culture> [variété] [itinéraire] <levee|recolte|repiquage|plantation-recolte|semis-godet> <jours|aucune>\n"
         "  /calendrier maj [culture]\n\n"
         "Exemples :\n"
         "  /calendrier tomate\n"
@@ -381,13 +390,13 @@ async def cmd_calendrier(update, ctx) -> None:
                 )
                 return
             jetons_culture, cle, valeur = decoupe
-            culture, itineraire = svc_calendrier.separer_culture_itineraire(
+            culture, variete, itineraire = svc_calendrier.separer_culture_variete_itineraire(
                 db, jetons_culture, tenant_ctx.potager_id
             )
             try:
                 if est_fenetre:
                     zone, avant, apres = svc_calendrier.corriger_fenetre(
-                        db, tenant_ctx, culture, cle, valeur, itineraire=itineraire
+                        db, tenant_ctx, culture, cle, valeur, itineraire=itineraire, variete=variete
                     )
                     libelle = (
                         f"{svc_calendrier.LIBELLES_PHASES[svc_calendrier.normaliser_phase(cle)]} "
@@ -395,7 +404,7 @@ async def cmd_calendrier(update, ctx) -> None:
                     )
                 else:
                     avant, apres = svc_calendrier.corriger_duree(
-                        db, tenant_ctx, culture, cle, valeur, itineraire=itineraire
+                        db, tenant_ctx, culture, cle, valeur, itineraire=itineraire, variete=variete
                     )
                     libelle = svc_calendrier.LIBELLES_ETAPES[svc_calendrier.normaliser_etape(cle)]
             except svc_calendrier.CultureInconnueError:
@@ -418,7 +427,7 @@ async def cmd_calendrier(update, ctx) -> None:
                 f"'{avant}' → '{apres}' (potager_id={tenant_ctx.potager_id})"
             )
             await update.message.reply_text(
-                f"✅ *{_md(culture)}* — {_md(itineraire)}\n"
+                f"✅ *{_md(' '.join(p for p in (culture, variete) if p))}* — {_md(itineraire)}\n"
                 f"{_md(libelle)} : *{_md(avant)}* → *{_md(apres)}*\n"
                 "_Correction propre à votre potager._",
                 parse_mode="Markdown",
@@ -432,10 +441,10 @@ async def cmd_calendrier(update, ctx) -> None:
         if not jetons:
             await update.message.reply_text(USAGE, parse_mode="Markdown")
             return
-        culture, itineraire = svc_calendrier.separer_culture_itineraire(
+        culture, variete, itineraire = svc_calendrier.separer_culture_variete_itineraire(
             db, list(jetons), tenant_ctx.potager_id
         )
-        calendrier = svc_calendrier.lire_calendrier(db, culture, tenant_ctx.potager_id)
+        calendrier = svc_calendrier.lire_calendrier(db, culture, tenant_ctx.potager_id, variete)
         log.info(
             f"[US-068] /calendrier '{culture}' : connue={calendrier.culture_connue} "
             f"renseigne={calendrier.renseigne} zone={calendrier.zone} ({calendrier.zone_origine}), 0 jeton"

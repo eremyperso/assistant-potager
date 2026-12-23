@@ -14,7 +14,7 @@ export const AIDE_PAR_VUE = Object.freeze({
     titre: 'Tableau de bord',
     section: 'Tableau de bord',
     points: [
-      'La vue d’ensemble : ce qui demande votre œil aujourd’hui, la Météo · 3 jours (le jour de gel en ambre) et les dernières notes du carnet.',
+      'La vue d’ensemble : ce qui demande votre œil aujourd’hui, la carte de la saison (kilos, cultures à clore), la Météo · 3 jours (le jour de gel en ambre) et les dernières notes du carnet.',
       'Une section vide disparaît ; il n’y a ni barre d’outils ni personnalisation.',
       'Toucher une ligne ouvre la fiche de la culture.',
     ],
@@ -59,14 +59,16 @@ export const AIDE_PAR_VUE = Object.freeze({
     ],
     question: 'Comment suivre mes lots de pépinière ?',
   },
-  stocks: {
-    titre: 'Stocks',
-    section: 'Stocks',
+  // [US-368 / CA10] La vue Saison remplace Stocks (D6).
+  saison: {
+    titre: 'Ma saison',
+    section: 'Saison',
     points: [
-      'Les stocks par variété, avec les Récoltes par saison.',
-      'Le menu ⋯ exporte en CSV ou en JSON ce qui est à l’écran, filtres appliqués.',
+      'Le cadre des kilos : ce que vous avez récolté dans l’année ; les pièces et les bottes sont comptées à part, jamais converties en kg. « Comparer les saisons » le met en regard des années passées, culture par culture ; « Voir le bilan » y mène aussi depuis une fiche, le Journal et une parcelle.',
+      'Les cultures sont rangées par statut : À clore (sans fin notée ; « Passer en revue » les clôt ensemble), En cours, Vivaces et Terminées. Sur une saison passée, une culture non finie au 31 décembre est dans « Continuent en… ».',
+      'Grouper par culture, par parcelle ou par famille botanique ; la recherche trouve une culture, une variété ou une parcelle.',
     ],
-    question: 'Comment lire mes stocks ?',
+    question: 'Comment lire ma saison ?',
   },
   journal: {
     titre: 'Journal',

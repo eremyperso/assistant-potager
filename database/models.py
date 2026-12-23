@@ -149,6 +149,9 @@ class Potager(Base):
     angle_deg          = Column(Float, nullable=True)
     orientation_nord   = Column(String(2), nullable=True)
 
+    # [US-374 / migration_v84] La clôture de saison n'est proposée d'elle-même qu'une fois (D8).
+    cloture_proposee_le = Column(DateTime, nullable=True)
+
 
 class PotagerMembre(Base):
     """[US-040] Appartenance d'un utilisateur à un potager, avec son rôle."""
@@ -489,9 +492,9 @@ class ReferentielSource(Base):
 class ItineraireCultural(Base):
     """
     [US-068 / CA1] Itinéraire cultural d'une culture — « standard », « culture
-    précoce », « culture d'hiver »… Une CONDUITE, jamais une variété : aucune
-    source réutilisable ne descend au cultivar, et une variété hérite de
-    l'itinéraire sous lequel elle est conduite.
+    précoce », « culture d'hiver »… Une CONDUITE, portée soit par la culture
+    (`variete` vide), soit par une de ses VARIÉTÉS (US-376, qui abroge « jamais
+    une variété » d'US-068) : une variété sans calendrier propre lit celui de sa culture.
 
     Table à part plutôt que colonnes sur `culture_config` : une culture porte
     plusieurs itinéraires, chacun avec ses fenêtres (par zone) et ses durées.
@@ -512,6 +515,10 @@ class ItineraireCultural(Base):
     nom           = Column(String, nullable=False)
     # [CA12] Casse/accents indifférents — même stratégie que les autres noms.
     nom_normalise = Column(String, nullable=False)
+    # [US-376] Variété à laquelle ce calendrier est propre ; chaîne vide = calendrier de la
+    # CULTURE, repli de toute variété qui n'en a pas. Jamais NULL : l'unicité partielle en dépend.
+    variete            = Column(String, nullable=False, default="", server_default="")
+    variete_normalisee = Column(String, nullable=False, default="", server_default="")
     potager_id    = Column(Integer, ForeignKey("potagers.id"), nullable=True, index=True)
     source_id     = Column(Integer, ForeignKey("referentiel_source.id"), nullable=False, index=True)
     # [US-279 / CA2] Copie personnalisée seulement : empreinte du partagé copié,
@@ -796,6 +803,7 @@ Index(
 Index(
     "uq_itineraire_cultural_partage",
     ItineraireCultural.culture_id,
+    ItineraireCultural.variete_normalisee,
     ItineraireCultural.nom_normalise,
     unique=True,
     sqlite_where=ItineraireCultural.potager_id.is_(None),
@@ -804,6 +812,7 @@ Index(
 Index(
     "uq_itineraire_cultural_local",
     ItineraireCultural.culture_id,
+    ItineraireCultural.variete_normalisee,
     ItineraireCultural.nom_normalise,
     ItineraireCultural.potager_id,
     unique=True,

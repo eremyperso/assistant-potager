@@ -23,24 +23,52 @@ Toujours répondre en français, quelle que soit la langue utilisée dans les me
 
 ## Carnet de travail (NON NÉGOCIABLE, toute session)
 
-Le suivi vit dans **`docs/CARNET_DE_TRAVAIL.md`**, par US : étapes avant la suite de l'implémentation, points et
-actions ouverts, vérifications en cours, arbitrages attendus, pense-bêtes.
+Deux fichiers, deux usages :
 
-1. **Le lire** à la reprise d'un chantier, et dès que le porteur demande où l'on en est, quoi faire ensuite ou ce qui
-   reste : répondre d'après lui, vérifié contre le dépôt.
-2. **Le mettre à jour de sa propre initiative**, sans attendre qu'on le demande, à chaque avancée : étape franchie,
-   mesure faite (chiffres, volume), verdict de relecture, défaut ou piste découverts, décision du porteur, commit.
+- **`docs/CARNET_DE_TRAVAIL.md`** = **L'ESSENTIEL** seul, 60 lignes au plus, pour le porteur. **C'est le seul fichier
+  lu systématiquement.**
+- **`docs/CARNET_AGENT.md`** = détail par US (ma mémoire de travail). **Jamais lu en entier** : `grep -n "^## \|^### "`
+  puis lecture de la seule section de l'US en cours.
+- **`docs/CARNET_HISTORIQUE.md`** = archives. Recherche ciblée uniquement, jamais lu en entier.
+
+1. **Lire** L'ESSENTIEL à la reprise d'un chantier, et dès que le porteur demande où l'on en est, quoi faire ensuite ou
+   ce qui reste : répondre d'après lui, vérifié contre le dépôt. Ouvrir `CARNET_AGENT.md` seulement pour l'US travaillée.
+2. **Mettre à jour de sa propre initiative**, sans attendre qu'on le demande, à chaque avancée : étape franchie,
+   décision du porteur, défaut ou piste découverts, commit.
 3. Chaque élément nouveau est classé : **à traiter maintenant** (sous son US), **à décider ou vérifier** (`[?]`),
    **plus tard** (proposer une US, sinon un pense-bête 💡). Ne rien laisser seulement dans la conversation.
 4. **Terminer toute synthèse d'étape** par ce qu'il reste à faire avant de passer à la suite.
-5. Rester court : une ligne par point, le détail dans les documents liés. Marquer ce qui n'est pas vérifié.
+5. **Ce qui entre dans `CARNET_AGENT.md`** : seulement ce qui n'est ni dans git, ni dans `PATCH_NOTES.md`, ni dans le
+   code, ni dans la mémoire : un arbitrage en attente, un piège, la prochaine étape. **15 lignes au plus par US.**
+   Les journaux de mesures, listes de résultats et chronologies vont dans le dossier de l'US ou de l'épic ; le carnet
+   n'en garde que le lien. Marquer ce qui n'est pas vérifié.
+6. **L'ESSENTIEL** (en tête de `CARNET_DE_TRAVAIL.md`) : un tableau « Où on en est » (sujet, état, prochain pas), puis
+   🔴 bloquants, 🟠 à décider par le porteur, 🟡 à vérifier à l'écran ou sur Telegram, ⚪ plus tard, et l'état du dépôt
+   (non poussé, non commité). À **chaque mise à jour du carnet**, le mettre à jour dans la même foulée : un point résolu
+   en sort, un point nouveau y entre. Une ligne par point, en français courant (pas de numéros d'échanges ni de chemins
+   de fichiers). Ne jamais y écrire comme un fait ce qui n'est pas vérifié : « à vérifier ». Jamais archivé.
+7. **Archivage (automatique, sans attendre que tout soit clos)**. Se vérifie à chaque mise à jour et à chaque reprise.
+   - **Clôture d'une US** (livrée, vérifiée) : sa section de `CARNET_AGENT.md` est archivée **tout de suite**.
+   - **Section sans mise à jour depuis plus de 7 jours** (date la plus récente qu'elle mentionne) : archivée, même si
+     des points restent ouverts. Avant : chaque point encore ouvert est **remonté dans L'ESSENTIEL** (🟠 🟡 ⚪) ou dans
+     « Pense-bêtes » ; ce qui n'a plus d'intérêt est abandonné et dit comme tel dans l'archive.
+   - **Procédure** : copier la section telle quelle dans `docs/CARNET_HISTORIQUE.md` (date d'archivage + identifiant
+     `us-NNN`), puis la remplacer dans `CARNET_AGENT.md` par une ligne :
+     `US-012 | Clôturée le 08/12/2026 | résumé du résultat | [détail](CARNET_HISTORIQUE.md#us-012)`.
+     Ne supprimer l'original qu'après avoir vérifié la copie ; pas de doublon.
+   - Date absente ou statut ambigu : ne pas archiver, signaler `[?]`.
+   - Une section archivée qui reprend du travail devient une nouvelle entrée active, avec lien vers l'historique.
+   - Un 💡 encore valable est déplacé dans « Pense-bêtes » avant archivage.
+
+**Principe :** l'ESSENTIEL dit où l'on en est ; `CARNET_AGENT.md` ne garde que ce qu'il faut pour reprendre ; tout le
+reste vit dans git, PATCH_NOTES, les dossiers d'US et l'historique.
 
 ## Règles d'exécution des agents (NON NÉGOCIABLES)
 
-Ces règles s'appliquent à chaque invocation d'un agent défini dans `.github/agents/`.
+Ces règles s'appliquent à chaque invocation d'un agent défini dans `.claude/agents/` (appel : `@agent-<nom>`, ex. `@agent-orchestrateur-us-jira US-066` ; liste via `/agents`).
 
 1. **Lire le fichier agent avant toute action** : avant d'exécuter le rôle d'un
-   sous-agent, lire intégralement son fichier `.github/agents/*.agent.md`.
+   sous-agent, lire intégralement son fichier `.claude/agents/<nom>.md`.
 2. **Patch Notes Writer — checklist obligatoire** : à l'étape Documentation, les
    deux fichiers suivants DOIVENT être modifiés sans exception :
    - `PATCH_NOTES.md` — nouvelle entrée insérée EN HAUT

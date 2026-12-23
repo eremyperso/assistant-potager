@@ -1,10 +1,11 @@
 import { entier, jourCourt } from '../lib/format.js'
 import { descriptionCellule } from '../lib/fiabilite.js'
+import { partAmbre } from '../lib/couleurs.js'
 
 const HEURES = Array.from({ length: 24 }, (_, h) => h)
 
-/** L'intensité d'une cellule : la teinte « quota » de la maquette (--serie-2, ambre), de 18 % à 100 %. */
-const fond = (n, maximum) => (n === 0 ? undefined : { background: `color-mix(in srgb, var(--serie-2) ${Math.round(18 + (82 * n) / maximum)}%, transparent)` })
+/** L'intensité d'une cellule : la couleur du quota (la même que dans le graphique des issues), plus ou moins dense. */
+const fond = (n, maximum) => (n === 0 ? undefined : { background: `color-mix(in srgb, var(--issue-quota) ${partAmbre(n, maximum)}%, transparent)` })
 
 /**
  * La grille heure × jour des appels en quota [US-314 / CA5] : une ligne par jour, une colonne par heure.
@@ -17,13 +18,15 @@ export default function GrilleChaleur({ jours, cellules, titre }) {
   return (
     <div className="@container">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[320px] border-separate border-spacing-[2px] text-[10.5px] tabular-nums" aria-label={titre}>
+        <table className="w-full min-w-[300px] table-fixed border-separate border-spacing-[2px] text-[10.5px] tabular-nums" aria-label={titre}>
+          {/* Colonnes fixes : les 24 heures ont la même largeur, quels que soient les nombres écrits dedans. */}
+          <colgroup><col className="w-[74px]" />{HEURES.map((h) => <col key={h} />)}<col className="w-[38px]" /></colgroup>
           <thead>
             <tr>
               <td />
               {HEURES.map((h) => (
                 <th key={h} scope="col" className="p-0 text-center font-semibold text-txt2">
-                  <span aria-hidden="true" className={h % 6 === 0 ? '' : 'invisible'}>{h}</span>
+                  <span aria-hidden="true" className={h % 6 === 0 ? '' : 'invisible @3xl:visible'}>{h}</span>
                   <span className="sr-only">{h} h</span>
                 </th>
               ))}

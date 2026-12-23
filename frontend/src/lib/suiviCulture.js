@@ -147,10 +147,29 @@ export function frise(s) {
 }
 
 /** [S9] L'origine : pépinière (lot), achat, ou semis direct. */
+export const lignesDeLots = (lots) => (lots ?? []).map((l) => ({
+  numeroLot: l.numero_lot,
+  titre: `Pépinière · lot #${l.numero_lot}`,
+  precision: [
+    `${l.plants} ${l.plants > 1 ? 'plants' : 'plant'}`,
+    l.date_semis ? `semé le ${dateLisible(l.date_semis)}` : null,
+    l.apres ? 'après la mise en terre : date à vérifier' : null,
+  ].filter(Boolean).join(' · '),
+}))
+
 export function origine(s) {
   const o = s?.origine
   if (!o) return null
   if (o.type === 'pepiniere') {
+    // Lien écrit sur la plantation mais lot vide ce jour-là : ne pas l'affirmer.
+    if (o.a_verifier) {
+      return {
+        type: o.type,
+        titre: `Pépinière · lot #${o.numero_lot} à vérifier`,
+        detail: `aucun plant disponible dans ce lot${o.date_plantation ? ` le ${dateLisible(o.date_plantation)}` : ''}`,
+        numeroLot: o.numero_lot ?? null,
+      }
+    }
     const details = [
       o.date_semis ? `semé le ${dateLisible(o.date_semis)}` : null,
       o.godets ? `${o.godets} godets` : null,
@@ -161,6 +180,8 @@ export function origine(s) {
       titre: o.numero_lot != null ? `Pépinière · lot #${o.numero_lot}` : 'Pépinière',
       detail: details.join(' · '),
       numeroLot: o.numero_lot ?? null,
+      // Plusieurs lots sur la même parcelle : une ligne par lot.
+      ...((o.lots?.length ?? 0) > 1 && { lots: lignesDeLots(o.lots) }),
     }
   }
   if (o.type === 'achat') {

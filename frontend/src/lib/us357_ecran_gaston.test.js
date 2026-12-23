@@ -173,7 +173,7 @@ test('une issue sans carte confirmée, ou avec une erreur, est un échec', () =>
 test('[CA6] aucune écriture sans Confirmer : une seule route d’écriture, appelée par le bouton', () => {
   // Le panneau n'appelle `confirmerProposition` qu'à travers `confirmerEnSerie`, lui-même lancé par `onConfirmer`.
   assert.equal((PANNEAU.match(/api\.confirmerProposition/g) ?? []).length, 1)
-  assert.match(PANNEAU, /confirmerEnSerie\(cartes, \(carte\) => api\.confirmerProposition\(carte\.id\)/)
+  assert.match(PANNEAU, /confirmerEnSerie\(cartes, \(carte\) => api\.confirmerProposition\(carte\.id[,)]/)
   // La carte n'appelle rien d'elle-même : un bouton « Confirmer » seulement.
   assert.doesNotMatch(A_ENREGISTRER, /api\./)
   assert.doesNotMatch(A_ENREGISTRER, /fetch\(/)
@@ -271,7 +271,8 @@ test('[CA4] bulle de Gaston : fond alt, coin bas-gauche à 5 px, 88 % ; bulle du
 test('[CA5] la carte : bord vert de 1,5 px, titre sur fond brand-soft, boutons de 40 px', () => {
   assert.match(A_ENREGISTRER, /border-\[1\.5px\] border-brand/)
   assert.match(A_ENREGISTRER, /bg-brand-soft[^"]*text-brand-deep">\{TITRE_CARTE\}/)
-  assert.equal((A_ENREGISTRER.match(/min-h-\[40px\]/g) ?? []).length, 2)
+  // [US-364] Corriger, Confirmer, et les boutons de choix « Quels … ? » : tous à 40 px.
+  assert.equal((A_ENREGISTRER.match(/min-h-\[40px\]/g) ?? []).length, 4)  // [US-371] « Voir le bilan »
   assert.match(A_ENREGISTRER, /Corriger/)
   assert.match(A_ENREGISTRER, /Confirmer/)
 })
@@ -331,4 +332,16 @@ test('[CA1] Gaston est hébergé par le panneau partagé : plein écran sur mobi
   assert.match(lire('components/PanneauPartage.jsx'), /fixed inset-0/)
   // Le bouton Noter flottant est masqué tant que Gaston est ouvert.
   assert.match(app, /gastonOuvert=\{gastonOuvert\}/)
+})
+
+test('[US-364 / CA3] « Quels pâtissons ? » : la question de la seule ligne en attente et ses choix', async () => {
+  const { questionDeCarte } = await import('./carteAEnregistrer.js')
+  const choix = { question: 'Quels pâtissons ?', options: [{ numero: 1, libelle: 'Parcelle 17 · 3 pieds' }] }
+  const carte = { id: 7, etat: 'en_attente', choix }
+  assert.deepEqual(questionDeCarte([carte]), { carte, question: 'Quels pâtissons ?', options: choix.options })
+  assert.equal(questionDeCarte([{ id: 8, etat: 'en_attente', choix: null }]), null)
+  assert.equal(questionDeCarte([{ ...carte, etat: 'confirmee' }]), null)
+  // Chaque bouton confirme avec SA culture, par le chemin existant.
+  assert.match(A_ENREGISTRER, /onConfirmer\?\.\(\[\{ \.\.\.question\.carte, choixRetenu: option\.numero \}\]\)/)
+  assert.match(PANNEAU, /api\.confirmerProposition\(carte\.id, carte\.choixRetenu\)/)
 })

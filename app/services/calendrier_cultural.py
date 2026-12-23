@@ -60,6 +60,7 @@ from app.services import referentiel_sources as svc_sources
 from app.services.context import TenantContext
 from app.services.permissions import require_potager_non_archive, require_role
 from database.models import (
+    Evenement,
     CultureConfig,
     DureeCulturale,
     FenetreCulturale,
@@ -663,6 +664,12 @@ class Calendrier:
     itineraires: list[ItineraireLu] = field(default_factory=list)
     #: [US-193 / CA7] Altitude du potager, rappelée quand la zone est déduite.
     zone_altitude: Optional[float] = None
+    #: [US-376] Variété demandée ; `variete_propre` : elle a son calendrier, sinon
+    #: les itinéraires ci-dessus sont ceux de la culture (repli).
+    variete: str = ""
+    variete_propre: bool = False
+    #: [US-376] Variétés de la culture qui ont un calendrier visible du potager.
+    varietes: list[str] = field(default_factory=list)
 
     @property
     def renseigne(self) -> bool:
@@ -704,8 +711,34 @@ def fiches_visibles(db: Session, culture: str, potager_id: Optional[int]) -> lis
     return sorted(fiches, key=lambda c: (c.potager_id is not None, c.id))
 
 
+def normaliser_variete(nom: Optional[str]) -> str:
+    """[US-376] Clé d'une variété : casse, accents, espaces et ponctuation indifférents.
+    Un rapprochement ÉCRIT : « noire plate d'Égypte » = « Noire plate d egypte », rien d'approchant."""
+    return re.sub(r"[^a-z0-9]", "", unidecode(nom or "").lower())
+
+
+def varietes_avec_calendrier(db: Session, fiches: list[CultureConfig], potager_id: Optional[int]) -> list[str]:
+    """[US-376] Variétés qui ont un calendrier propre, visibles du potager, par ordre alphabétique."""
+    if not fiches:
+        return []
+    requete = db.query(ItineraireCultural.variete_normalisee, ItineraireCultural.variete).filter(
+        ItineraireCultural.culture_id.in_([f.id for f in fiches]),
+        ItineraireCultural.variete_normalisee != "",
+    )
+    if potager_id is not None:
+        requete = requete.filter(
+            or_(ItineraireCultural.potager_id.is_(None), ItineraireCultural.potager_id == potager_id)
+        )
+    else:
+        requete = requete.filter(ItineraireCultural.potager_id.is_(None))
+    noms: dict[str, str] = {}
+    for cle, nom in requete.order_by(ItineraireCultural.id).all():
+        noms.setdefault(cle, nom)
+    return sorted(noms.values(), key=normaliser_variete)
+
+
 def itineraires_visibles(
-    db: Session, fiches: list[CultureConfig], potager_id: Optional[int]
+    db: Session, fiches: list[CultureConfig], potager_id: Optional[int], variete: Optional[str] = None
 ) -> dict[str, ItineraireCultural]:
     """
     [CA11] Itinéraires lus par un potager, par nom normalisé : le personnalisé
@@ -714,7 +747,9 @@ def itineraires_visibles(
     if not fiches:
         return {}
     requete = db.query(ItineraireCultural).filter(
-        ItineraireCultural.culture_id.in_([f.id for f in fiches])
+        ItineraireCultural.culture_id.in_([f.id for f in fiches]),
+        # [US-376] Un calendrier de variété ne se mêle jamais à celui de la culture.
+        ItineraireCultural.variete_normalisee == normaliser_variete(variete),
     )
     if potager_id is not None:
         requete = requete.filter(
@@ -779,7 +814,9 @@ def _ordre_itineraire(nom_normalise: str) -> tuple[int, str]:
     return (0 if nom_normalise == ITINERAIRE_PAR_DEFAUT else 1, nom_normalise)
 
 
-def lire_calendrier(db: Session, culture: str, potager_id: Optional[int]) -> Calendrier:
+def lire_calendrier(
+    db: Session, culture: str, potager_id: Optional[int], variete: Optional[str] = None
+) -> Calendrier:
     """
     [CA1-CA4, CA6, CA8, CA12, CA13] Calendrier d'une culture tel que le lit un
     potager — zéro jeton, zéro écriture, ne lève jamais pour une donnée absente.
@@ -788,7 +825,10 @@ def lire_calendrier(db: Session, culture: str, potager_id: Optional[int]) -> Cal
     - un itinéraire personnalisé remplace le partagé de même nom (CA11) ;
     - seules les fenêtres RENSEIGNÉES pour cette zone sont restituées : aucune
       n'est empruntée à une autre zone (CA13) ;
-    - une culture sans itinéraire en porte un implicite, « standard », vide (CA1).
+    - une culture sans itinéraire en porte un implicite, « standard », vide (CA1) ;
+    - [US-376] `variete` : si elle a son calendrier, ses itinéraires sont lus, avec
+      SES fenêtres en bloc (jamais mêlées à celles de la culture) et les durées de
+      la culture pour les étapes qu'elle ne renseigne pas ; sinon, calendrier de la culture.
     """
     zone, origine, altitude = zone_et_altitude_du_potager(db, potager_id)
     fiches = fiches_visibles(db, culture, potager_id)
@@ -797,8 +837,12 @@ def lire_calendrier(db: Session, culture: str, potager_id: Optional[int]) -> Cal
             culture=culture, culture_connue=False, zone=zone, zone_origine=origine, zone_altitude=altitude,
         )
 
-    retenus = itineraires_visibles(db, fiches, potager_id)
-    ids = [it.id for it in retenus.values()]
+    de_la_culture = itineraires_visibles(db, fiches, potager_id)
+    de_la_variete = (
+        itineraires_visibles(db, fiches, potager_id, variete) if normaliser_variete(variete) else {}
+    )
+    retenus = de_la_variete or de_la_culture
+    ids = [it.id for it in (*de_la_culture.values(), *de_la_variete.values())]
     fenetres_par_it: dict[int, list[FenetreCulturale]] = {i: [] for i in ids}
     durees_par_it: dict[int, list[DureeCulturale]] = {i: [] for i in ids}
     if ids:
@@ -817,6 +861,12 @@ def lire_calendrier(db: Session, culture: str, potager_id: Optional[int]) -> Cal
         it = retenus[nom_normalise]
         fenetres = fenetres_par_it[it.id]
         durees = {d.etape: d for d in durees_par_it[it.id]}
+        if de_la_variete:
+            base = de_la_culture.get(nom_normalise) or de_la_culture.get(ITINERAIRE_PAR_DEFAUT)
+            if base is not None:
+                durees = {**{d.etape: d for d in durees_par_it[base.id]}, **durees}
+                if not any(f.zone_climatique == zone for f in fenetres):
+                    fenetres = fenetres_par_it[base.id]
         fenetres_zone = {f.phase: f for f in fenetres if f.zone_climatique == zone}
         etapes = [ETAPE_LEVEE, ETAPE_RECOLTE]
         if _passe_par_pepiniere(fenetres, list(durees.values())):
@@ -867,7 +917,8 @@ def lire_calendrier(db: Session, culture: str, potager_id: Optional[int]) -> Cal
         lus.append(_itineraire_implicite())
     return Calendrier(
         culture=culture, culture_connue=True, zone=zone, zone_origine=origine, itineraires=lus,
-        zone_altitude=altitude,
+        zone_altitude=altitude, variete=(variete or "").strip(), variete_propre=bool(de_la_variete),
+        varietes=varietes_avec_calendrier(db, fiches, potager_id),
     )
 
 
@@ -896,6 +947,9 @@ def calendrier_en_dict(calendrier: Calendrier) -> dict:
         "zone_climatique_origine": calendrier.zone_origine,
         "zone_altitude": calendrier.zone_altitude,
         "renseigne": calendrier.renseigne,
+        "variete": calendrier.variete,
+        "variete_propre": calendrier.variete_propre,
+        "varietes": calendrier.varietes,
         "itineraires": [
             {
                 "nom": it.nom,
@@ -931,7 +985,9 @@ def _duree_en_dict(duree: Optional[DureeLue]) -> Optional[dict]:
     }
 
 
-def calendriers_du_plan(db: Session, cultures: Iterable[str], potager_id: Optional[int]) -> dict:
+def calendriers_du_plan(
+    db: Session, cultures: Iterable[str], potager_id: Optional[int], variete: Optional[str] = None
+) -> dict:
     """
     [US-176 / CA1-CA9, CA11] Calendrier conseillé de TOUTES les cultures d'un
     écran Plan, en une seule lecture groupée — jamais une requête par tuile.
@@ -953,7 +1009,8 @@ def calendriers_du_plan(db: Session, cultures: Iterable[str], potager_id: Option
     attributions: list[str] = []
     resultat: dict[str, dict] = {}
     for nom in dict.fromkeys(c for c in cultures if c and c.strip()):
-        calendrier = lire_calendrier(db, nom, potager_id)
+        # [US-376] `variete` : la fiche d'UNE culture demande le calendrier d'une de ses variétés.
+        calendrier = lire_calendrier(db, nom, potager_id, variete)
         it = calendrier.itineraires[0] if calendrier.itineraires else None
         if it is None:
             resultat[nom] = {
@@ -1017,8 +1074,68 @@ def separer_culture_itineraire(
     return " ".join(jetons), ITINERAIRE_PAR_DEFAUT
 
 
+def _varietes_cultivees(db: Session, culture: str, potager_id: Optional[int]) -> list[str]:
+    """[US-376] Variétés notées au moins une fois pour cette culture dans CE potager."""
+    if potager_id is None:
+        return []
+    cle = normaliser_culture(culture)
+    lignes = (
+        db.query(Evenement.culture, Evenement.variete)
+        .filter(Evenement.potager_id == potager_id, Evenement.variete.isnot(None))
+        .distinct()
+        .all()
+    )
+    return sorted({v.strip() for c, v in lignes if c and v.strip() and normaliser_culture(c) == cle})
+
+
+def separer_variete(
+    db: Session, culture: str, reste: str, potager_id: Optional[int]
+) -> tuple[str, str]:
+    """
+    [US-376] « batavia culture d'automne » → (« Batavia », « culture d'automne »), sur le plus
+    long préfixe de mots. Sont reconnues : les variétés qui ont un calendrier, puis celles que
+    le potager cultive — sans quoi la PREMIÈRE correction d'une variété créerait un itinéraire
+    à son nom. Un itinéraire existant de ce nom prime sur une variété seulement cultivée.
+    """
+    fiches = fiches_visibles(db, culture, potager_id)
+    connues = {normaliser_variete(v): v for v in varietes_avec_calendrier(db, fiches, potager_id)}
+    if normaliser_itineraire(reste) not in itineraires_visibles(db, fiches, potager_id):
+        for cultivee in _varietes_cultivees(db, culture, potager_id):
+            connues.setdefault(normaliser_variete(cultivee), cultivee)
+    jetons = reste.split()
+    for longueur in range(len(jetons), 0, -1):
+        variete = connues.get(normaliser_variete(" ".join(jetons[:longueur])))
+        if variete is not None:
+            return variete, " ".join(jetons[longueur:]).strip() or ITINERAIRE_PAR_DEFAUT
+    return "", reste
+
+
+def separer_culture_variete_itineraire(
+    db: Session, jetons: list[str], potager_id: Optional[int]
+) -> tuple[str, str, str]:
+    """
+    [US-376] « courge pleine de Naples » → (« courge », « pleine de Naples », « standard »).
+
+    Une culture suivie d'une variété QUI A UN CALENDRIER prime sur une culture portant le
+    nom complet : les anciennes cultures-variétés restent en base et masqueraient le
+    calendrier. Sinon, découpage habituel.
+    """
+    for longueur in range(len(jetons) - 1, 0, -1):
+        culture = " ".join(jetons[:longueur])
+        fiches = fiches_visibles(db, culture, potager_id)
+        if not fiches:
+            continue
+        variete, itineraire = separer_variete(db, culture, " ".join(jetons[longueur:]), potager_id)
+        avec_calendrier = {normaliser_variete(v) for v in varietes_avec_calendrier(db, fiches, potager_id)}
+        if variete and normaliser_variete(variete) in avec_calendrier:
+            return culture, variete, itineraire
+    culture, reste = separer_culture_itineraire(db, jetons, potager_id)
+    variete, itineraire = separer_variete(db, culture, reste, potager_id)
+    return culture, variete, itineraire
+
+
 def _itineraire_personnalise(
-    db: Session, potager_id: int, culture: str, nom_itineraire: str
+    db: Session, potager_id: int, culture: str, nom_itineraire: str, variete: Optional[str] = None
 ) -> ItineraireCultural:
     """
     [CA11] L'itinéraire personnalisé du potager, créé à la première correction.
@@ -1032,6 +1149,7 @@ def _itineraire_personnalise(
     if not fiches:
         raise CultureInconnueError(culture)
     cle = normaliser_itineraire(nom_itineraire)
+    cle_variete = normaliser_variete(variete)
     ids = [f.id for f in fiches]
 
     local = (
@@ -1039,6 +1157,7 @@ def _itineraire_personnalise(
         .filter(
             ItineraireCultural.culture_id.in_(ids),
             ItineraireCultural.nom_normalise == cle,
+            ItineraireCultural.variete_normalisee == cle_variete,
             ItineraireCultural.potager_id == potager_id,
         )
         .first()
@@ -1052,11 +1171,19 @@ def _itineraire_personnalise(
         .filter(
             ItineraireCultural.culture_id.in_(ids),
             ItineraireCultural.nom_normalise == cle,
+            ItineraireCultural.variete_normalisee == cle_variete,
             ItineraireCultural.potager_id.is_(None),
         )
         .first()
     )
+    # [US-376] Première correction d'une variété qui n'a rien : elle part des FENÊTRES de sa
+    # culture (ce que le jardinier voyait) ; les durées continuent d'être héritées.
+    modele = partage
+    if modele is None and cle_variete:
+        modele = itineraires_visibles(db, fiches, potager_id).get(cle)
     local = ItineraireCultural(
+        variete=(variete or "").strip() if cle_variete else "",
+        variete_normalisee=cle_variete,
         culture_id=partage.culture_id if partage is not None else fiches[0].id,
         nom=partage.nom if partage is not None else (nom_itineraire.strip() or ITINERAIRE_PAR_DEFAUT),
         nom_normalise=cle,
@@ -1065,9 +1192,12 @@ def _itineraire_personnalise(
     )
     db.add(local)
     db.flush()
-    if partage is not None:
-        fenetres = db.query(FenetreCulturale).filter(FenetreCulturale.itineraire_id == partage.id).all()
-        durees = db.query(DureeCulturale).filter(DureeCulturale.itineraire_id == partage.id).all()
+    if modele is not None:
+        fenetres = db.query(FenetreCulturale).filter(FenetreCulturale.itineraire_id == modele.id).all()
+        durees = (
+            db.query(DureeCulturale).filter(DureeCulturale.itineraire_id == modele.id).all()
+            if modele is partage else []
+        )
         for f in fenetres:
             db.add(FenetreCulturale(
                 itineraire_id=local.id, zone_climatique=f.zone_climatique, phase=f.phase,
@@ -1104,6 +1234,7 @@ def corriger_fenetre(
     phase: str,
     valeur,
     itineraire: str = ITINERAIRE_PAR_DEFAUT,
+    variete: Optional[str] = None,
 ) -> tuple[str, str, str]:
     """
     [CA10, CA11] Corrige une fenêtre, pour la zone du potager et pour lui seul.
@@ -1119,7 +1250,7 @@ def corriger_fenetre(
     _verifier_ecriture(db, ctx, "corriger le calendrier d'une culture")
 
     zone, _ = zone_du_potager(db, ctx.potager_id)
-    avant = lire_calendrier(db, culture, ctx.potager_id)
+    avant = lire_calendrier(db, culture, ctx.potager_id, variete)
     if not avant.culture_connue:
         raise CultureInconnueError(culture)
     cle = normaliser_itineraire(itineraire)
@@ -1127,7 +1258,7 @@ def corriger_fenetre(
     fenetre_avant = it_avant.fenetre(phase) if it_avant is not None else None
     affichage_avant = fenetre_avant.affichage if fenetre_avant is not None else "aucune"
 
-    local = _itineraire_personnalise(db, ctx.potager_id, culture, itineraire)
+    local = _itineraire_personnalise(db, ctx.potager_id, culture, itineraire, variete)
     ligne = (
         db.query(FenetreCulturale)
         .filter(
@@ -1169,6 +1300,7 @@ def corriger_duree(
     etape: str,
     valeur,
     itineraire: str = ITINERAIRE_PAR_DEFAUT,
+    variete: Optional[str] = None,
 ) -> tuple[str, str]:
     """
     [CA3, CA4, CA10, CA11] Corrige une durée — commune à toutes les zones, mais
@@ -1184,7 +1316,7 @@ def corriger_duree(
     valeurs = parser_duree(valeur)
     _verifier_ecriture(db, ctx, "corriger le calendrier d'une culture")
 
-    avant = lire_calendrier(db, culture, ctx.potager_id)
+    avant = lire_calendrier(db, culture, ctx.potager_id, variete)
     if not avant.culture_connue:
         raise CultureInconnueError(culture)
     cle = normaliser_itineraire(itineraire)
@@ -1192,7 +1324,7 @@ def corriger_duree(
     duree_avant = it_avant.duree(etape) if it_avant is not None else None
     affichage_avant = duree_avant.affichage if duree_avant is not None else affichage_absent(etape)
 
-    local = _itineraire_personnalise(db, ctx.potager_id, culture, itineraire)
+    local = _itineraire_personnalise(db, ctx.potager_id, culture, itineraire, variete)
     if etape in (ETAPE_REPIQUAGE, ETAPE_PLANTATION_RECOLTE, ETAPE_SEMIS_GODET) and valeurs is not None:
         fenetres = db.query(FenetreCulturale).filter(FenetreCulturale.itineraire_id == local.id).all()
         # [US-177 / CA3] Même garde que le repiquage, sur l'autre phase : une
@@ -1277,6 +1409,8 @@ class EcartReferentiel:
     #: Des fenêtres d'autres zones diffèrent aussi : elles seront remplacées
     #: avec le reste (CA5), sans être détaillées.
     autres_zones: bool
+    #: [US-376] Variété de la copie ; vide pour le calendrier de la culture.
+    variete: str = ""
 
 
 @dataclass(frozen=True)
@@ -1317,6 +1451,7 @@ def _homologue_partage(db: Session, local: ItineraireCultural) -> Optional[Itine
         .filter(
             ItineraireCultural.culture_id.in_(ids),
             ItineraireCultural.nom_normalise == local.nom_normalise,
+            ItineraireCultural.variete_normalisee == local.variete_normalisee,
             ItineraireCultural.potager_id.is_(None),
         )
         .order_by(ItineraireCultural.id)
@@ -1383,6 +1518,7 @@ def _ecart(db: Session, local: ItineraireCultural, zone: str) -> Optional[EcartR
         itineraire=local.nom,
         differences=differences,
         autres_zones=autres_zones,
+        variete=local.variete,
     )
 
 
@@ -1504,15 +1640,17 @@ def garder_version_locale(db: Session, ctx: TenantContext, itineraire_id: int) -
 # Écriture du PARTAGÉ — réservée à l'import du référentiel (CA9)
 # ═════════════════════════════════════════════════════════════════════════════
 def itineraire_partage(
-    db: Session, fiche: CultureConfig, nom: str, source_id: Optional[int]
+    db: Session, fiche: CultureConfig, nom: str, source_id: Optional[int], variete: Optional[str] = None
 ) -> tuple[ItineraireCultural, bool]:
     """Itinéraire PARTAGÉ d'une fiche, créé s'il manque. Retourne (itinéraire, créé)."""
     cle = normaliser_itineraire(nom)
+    cle_variete = normaliser_variete(variete)
     existant = (
         db.query(ItineraireCultural)
         .filter(
             ItineraireCultural.culture_id == fiche.id,
             ItineraireCultural.nom_normalise == cle,
+            ItineraireCultural.variete_normalisee == cle_variete,
             ItineraireCultural.potager_id.is_(None),
         )
         .first()
@@ -1522,6 +1660,7 @@ def itineraire_partage(
     itineraire = ItineraireCultural(
         culture_id=fiche.id, nom=(nom or ITINERAIRE_PAR_DEFAUT).strip(),
         nom_normalise=cle, potager_id=None, source_id=source_id,
+        variete=(variete or "").strip() if cle_variete else "", variete_normalisee=cle_variete,
     )
     db.add(itineraire)
     db.flush()

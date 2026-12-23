@@ -107,7 +107,9 @@ function LigneGeste({ g, onOuvrir }) {
         {g.detail && (
           <small className="flex items-center gap-[3px] text-[12.5px] text-txt2">{/lot #/.test(g.detail) && <IconeLot />}{g.detail}</small>
         )}
+        {g.note && <small className="note-carnet-texte mt-0.5 block break-words">{g.note}</small>}
       </span>
+      {g.selection?.bilan && <span className="shrink-0 self-center whitespace-nowrap text-[12px] font-bold text-brand-text">Bilan</span>}
       {onOuvrir && <ChevronRight size={16} aria-hidden="true" className="shrink-0 self-center text-txt3" />}
     </>
   )
@@ -164,7 +166,11 @@ export default function Journal({ refresh }) {
   const { potagerId } = usePotager()
   const { dateRef } = useDateRef()
   const { annoncer } = useNavigation()
-  const { ouvrirCulture } = useFiches()   // [US-355 / CA1] un geste ouvre la fiche commune de sa culture
+  const { ouvrirCulture, ouvrirBilan } = useFiches()   // [US-355 / CA1] un geste ouvre la fiche commune de sa culture
+  // [US-371 / CA4] Celui d'une culture terminée ouvre sa carte bilan.
+  const ouvrir = (s) => (s.bilan
+    ? ouvrirBilan({ ...s.bilan, culture: s.culture, variete: s.variete })
+    : ouvrirCulture(s))
   const [data, setData] = useState({ total: 0, evenements: [] })
   const [semaine, setSemaine] = useState([])
   const [loading, setLoading] = useState(true)
@@ -196,7 +202,8 @@ export default function Journal({ refresh }) {
   async function charger(pg = page) {
     setLoading(true); setError(null)
     try {
-      const params = { limit: PAGE_SIZE, offset: pg * PAGE_SIZE }
+      // [US-365 / CA2] `series` : chaque geste arrive avec sa culture de saison, celle que sa ligne ouvre.
+      const params = { limit: PAGE_SIZE, offset: pg * PAGE_SIZE, series: true }
       const categorie = CATEGORIE_PAR_LABEL[etat.action]
       // [US-232 / CA8] Les gestes reçus du lien priment sur la catégorie du menu : ils SONT le filtre.
       if (etat.gestes) params.action = etat.gestes
@@ -286,7 +293,7 @@ export default function Journal({ refresh }) {
               <h3 className="mx-0.5 mb-1.5 text-[11.5px] font-bold uppercase tracking-[.06em] text-txt2">{j.label}</h3>
               <div className="overflow-hidden rounded-[14px] border border-border bg-card">
                 {j.gestes.map((g) => (
-                  <LigneGeste key={g.cle} g={g} onOuvrir={g.selection ? () => ouvrirCulture(g.selection) : null} />
+                  <LigneGeste key={g.cle} g={g} onOuvrir={g.selection ? () => ouvrir(g.selection) : null} />
                 ))}
                 {j.notes && <GroupeDeNotes notes={j.notes} />}
               </div>

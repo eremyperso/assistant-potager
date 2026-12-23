@@ -8,8 +8,9 @@
 // Tout se calcule dans `lib/planParcelles.js` ; aucune lecture ici : le plan a déjà servi
 // `GET /plan` (parcelle, vocabulaires, gestes de sol).
 import { useState, useEffect, useMemo } from 'react'
-import { Copy, Check, X } from 'lucide-react'
+import { Copy, Check, X, Wheat } from 'lucide-react'
 import { api } from '../lib/api.js'
+import { useNavigation } from '../context/NavigationContext.jsx'
 import {
   detailDeParcelle,
   carteSol,
@@ -679,6 +680,7 @@ function DetailParcelleInterne({
   onFermer, onCulture, onVoirCulture, onLot, onPepiniere, onJournalSol, onNoter, onAjuster, onRetirer, onParcelleMaj, ancre,
 }) {
   const { id, nom } = parcelle
+  const { aller } = useNavigation()
   const detail = useMemo(() => detailDeParcelle(parcelle, vocabulaires), [parcelle, vocabulaires])
   const sol = useMemo(() => carteSol(parcelle, { dateRef, gestesSol }), [parcelle, dateRef, gestesSol])
   const obs = useObservations(`parcelle:${id}`, { parcelleId: id })
@@ -776,6 +778,14 @@ function DetailParcelleInterne({
             </>
           )}
         </div>
+
+        {/* [US-371 / CA5] La saison de cette parcelle. */}
+        {!pepiniere && (
+          <button type="button" onClick={() => aller('saison', { parcelle: nom })}
+            className={`flex min-h-[42px] w-full items-center gap-1.5 border-t border-border-soft px-2.5 text-left text-[12.5px] font-bold text-brand-text ${FOCUS}`}>
+            <Wheat size={15} aria-hidden="true" />Cette saison sur cette parcelle ›
+          </button>
+        )}
       </div>
     </>
   )

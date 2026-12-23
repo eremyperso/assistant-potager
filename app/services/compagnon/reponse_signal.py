@@ -24,7 +24,7 @@ from typing import Optional, Sequence
 from unidecode import unidecode
 
 from app.services.compagnon.redaction_signal import (
-    GENRE_CANICULE, GENRE_GEL, GENRE_LEVEE, GENRE_METTRE_EN_TERRE, GENRE_RECOLTE, GENRE_REPIQUER,
+    GENRE_CANICULE, GENRE_FIN, GENRE_GEL, GENRE_LEVEE, GENRE_METTRE_EN_TERRE, GENRE_RECOLTE, GENRE_REPIQUER,
     GENRE_SECHERESSE, SignalARediger,
 )
 
@@ -39,6 +39,7 @@ CODE_LEVEE = "levee"
 CODE_REPIQUAGE = "repiquage"
 CODE_PLANTATION = "plantation"
 CODE_RECOLTE = "recolte"
+CODE_FIN = "fin"
 
 #: Les boutons d'un sujet : le geste à proposer, et « plus tard », qui n'écrit rien.
 _BOUTONS: dict[str, tuple[tuple[str, str], ...]] = {
@@ -49,6 +50,7 @@ _BOUTONS: dict[str, tuple[tuple[str, str], ...]] = {
     GENRE_REPIQUER: (("🪴 Noter le repiquage", CODE_REPIQUAGE),),
     GENRE_METTRE_EN_TERRE: (("🌿 Noter la mise en terre", CODE_PLANTATION),),
     GENRE_RECOLTE: (("🧺 Noter une récolte", CODE_RECOLTE),),
+    GENRE_FIN: (("✅ Noter la fin", CODE_FIN), ("⏳ Pas encore", CODE_PLUS_TARD)),
 }
 #: Le geste qu'un « oui » accepte, sujet par sujet : celui de la question posée.
 _GESTE_DU_OUI: dict[str, str] = {
@@ -59,6 +61,7 @@ _GESTE_DU_OUI: dict[str, str] = {
     GENRE_REPIQUER: CODE_REPIQUAGE,
     GENRE_METTRE_EN_TERRE: CODE_PLANTATION,
     GENRE_RECOLTE: CODE_RECOLTE,
+    GENRE_FIN: CODE_FIN,
 }
 #: Au-delà, les boutons d'un message groupé deviendraient un écran.
 NB_SIGNAUX_A_BOUTONS = 4
@@ -144,6 +147,8 @@ def phrase_du_geste(signal: SignalARediger, code: str, quantite: Optional[int] =
         return f"mise en godet de {culture} du lot {numero}"
     if code == CODE_PLANTATION and numero is not None and culture:
         return f"plantation de {culture} du lot {numero}"
+    if code == CODE_FIN and culture:
+        return f"fin de culture de {culture} sur {parcelle}" if parcelle else f"fin de culture de {culture}"
     if code == CODE_RECOLTE and culture:
         return f"récolte de {culture} sur {parcelle}" if parcelle else f"récolte de {culture}"
     return None

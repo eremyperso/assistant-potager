@@ -1,3 +1,215 @@
+## [v3.163.2] — 2026-12-23
+
+### 🐛 Corrections
+- Affiche dans « Ma saison » les pieds restants après une perte (« 3 pieds sur 4 »).
+
+## [v3.163.1] — 2026-12-23
+
+### 🔧 Améliorations techniques
+- Ajoute au guide utilisateur un chapitre « Le bilan de saison » : vue Saison, carte bilan, comparaison, cultures à clore et clôture (US-375).
+- Permet à Gaston d'expliquer « à clore », « rattachée par la parcelle » et où voir les récoltes de l'année (US-375).
+- Supprime des fiches d'aide les dernières mentions de l'ancien écran Stocks (US-375).
+
+## [v3.163.0] — 2026-12-23
+
+### 🚀 Nouveautés
+- Place chaque lien du bilan sous la partie qu'il concerne dans le compagnon de l'application, et ouvre le bilan d'une culture depuis sa ligne « À regarder » (US-378).
+- Lit à voix haute un résumé du bilan écrit par l'application, en phrases complètes, sans appel au modèle (US-378).
+- Permet d'ajouter une note à chaque culture cochée de la revue de clôture, relue dans le carnet, le bilan et le Journal (US-378).
+- Ajoute « Tout décocher » à la revue des cultures à clore (US-378).
+
+### 🐛 Corrections
+- Termine par « Le détail est à l'écran. » une réponse coupée pour la lecture à voix haute (US-378).
+
+## [v3.162.3] — 2026-12-23
+
+### 🔧 Améliorations techniques
+- Retire « Encore en place », « Annuler » et « Remettre à clore » de la revue : la case à cocher suffit, une culture non cochée reste « à clore » (US-374).
+
+### 💾 Base de données
+- Retire la table `clotures_ecartees` de `migration_v84.sql` et de son rollback, avant toute mise en production (US-374).
+
+## [v3.162.2] — 2026-12-23
+
+### 🐛 Corrections
+- Permet de dicter la fin d’une culture semée sans quantité, qui répondait « rien à terminer » (US-374).
+- Garde dans la revue les cultures « encore en place », avec « Remettre à clore » (US-374).
+
+## [v3.162.1] — 2026-12-23
+
+### 🔧 Améliorations techniques
+- Aligne l'écran « Cultures à clore » sur la maquette de la clôture assistée : date, mot écrit au carnet et sa raison sur chaque ligne, effet annoncé avant la confirmation, récapitulatif après (US-374).
+- Supprime le choix « Finie / Récoltée », désormais déduit de la culture (US-374).
+- Ajoute « Annuler » sur une culture dite « encore en place » (US-374).
+
+### 🐛 Corrections
+- Permet de clore une culture semée sans quantité : la clôture répondait « rien à terminer » (US-374).
+- Lie la fin de culture à son semis et enregistre « Récoltée en entier », comme l’écran l’annonce (US-374).
+
+## [v3.162.0] — 2026-12-23
+
+### 🚀 Nouveautés
+- Propose de clore ensemble les cultures sans fin notée, avec pour chacune une date (dernière récolte, sinon dernier geste) modifiable, et les enregistre en une confirmation (US-374).
+- Ouvre cette revue une fois par potager au premier affichage de la vue Saison, puis depuis la colonne « À clore », le mot de Gaston, la carte bilan et le lien que donne Gaston (US-374).
+- Retire de la proposition une culture dite « encore en place », jusqu'au prochain geste noté sur elle (US-374).
+- Permet de corriger la date d'une fin de culture depuis le bilan quand elle est signalée comme notée tard (US-374).
+- Ajoute le lien vers la revue au message spontané de fin d'année (US-374).
+
+### 🔧 Améliorations techniques
+- Ajoute les routes `/saisons/cloture` et `PATCH /evenements/{id}/date-fin` (US-374).
+- Met à jour les fiches `recoltes-et-pertes.md` et `statistiques-et-bilans.md` et deux questions de mesure (US-099).
+
+### 💾 Base de données
+- Ajoute `migration_v84.sql` et son rollback : colonne `potagers.cloture_proposee_le` et table `clotures_ecartees`.
+
+## [v3.161.0] — 2026-12-22
+
+### 🚀 Nouveautés
+- Signale ce qui cloche ou ressort d'une saison (fin non notée ou notée tard, pertes en pépinière, récolte incomplète, écart au calendrier, rendement, même famille deux années de suite) sur la carte bilan, dans `/bilan` et auprès de Gaston (US-373).
+- Affiche un mot de Gaston en haut de la vue Saison : cultures à clore, sinon fin notée tard (US-373).
+- Prévient, si les messages spontanés sont activés, des cultures sans fin notée à partir de novembre et propose de noter la fin après une dernière récolte (US-373).
+- Accompagne un bilan de culture d'un conseil tiré des fiches agronomiques, ou dit qu'il n'y en a pas (US-373).
+
+### 🔧 Améliorations techniques
+- Ajoute quatre seuils réglables dans `.env` (`SIGNAL_*`), valeurs de départ à mesurer (US-373).
+- Met à jour la fiche `statistiques-et-bilans.md`, les deux guides et deux questions de mesure (US-099).
+
+## [v3.160.0] — 2026-12-22
+
+### 🚀 Nouveautés
+- Ajoute la commande `/bilan [culture] [année]` : la synthèse d'une saison ou le bilan d'une culture, avec un bouton vers la carte bilan (US-372).
+- Permet de demander le bilan de saison à Gaston et aux assistants IA, avec des chiffres calculés par l'application et le lien vers la carte (US-372).
+- Regroupe « Comparer les saisons » par culture, à déplier par variété, avec une vue en kg seuls et une vue en pièces et bottes, sans pieds ni rendement (US-370).
+
+### 🔧 Améliorations techniques
+- Ajoute la capacité `voir_bilan_saison`, que le prompt MCP « Bilan de saison d'une culture » appelle désormais (US-372).
+- Renomme au menu `/stats` en « Stocks, semis et pépinière en chiffres » : il ne porte pas sur une saison (US-372).
+- Met à jour la fiche `statistiques-et-bilans.md`, les deux guides, SETUP et deux questions de mesure (US-099).
+
+## [v3.159.0] — 2026-12-22
+
+### 🚀 Nouveautés
+- Refait « Comparer les saisons » : la courbe des kilos par saison avec la moyenne et l'écart, puis, pour l’année choisie et la précédente, un tableau des cultures (en kg avec le rendement par pied, ou en pièces et bottes) que l’on cherche, filtre et trie, chacune ouvrant son bilan (US-370).
+- Ajoute au Tableau de bord la carte de la saison (kilos, cultures menées, cultures à clore) (US-371).
+- Ajoute les accès au bilan depuis Cultures, la fiche d'une culture, le Journal et le détail d'une parcelle, avec un filtre de parcelle retirable dans la vue Saison (US-371).
+- Propose « Voir le bilan » après une fin de culture, dans l'application comme dans Telegram (US-371).
+
+### 🐛 Corrections
+- Corrige le carnet illisible sur la carte bilan d'une culture plantée il y a plus d'un an (US-370).
+- La fiche d'une culture n'affirme plus un lot d'origine qui était vide le jour de la plantation : elle l'affiche « à vérifier ».
+
+### 🔧 Améliorations techniques
+- Ajoute la comparaison par culture et variété à la synthèse de saison, la route `GET /saisons/cultures/{id}` et le champ `bilan_annee` de `GET /historique?series=true` (US-370, US-371).
+
+### 🐛 Corrections
+- Une plantation, une vente ou une perte ne puise plus dans un lot qui n'avait pas encore de godets à sa date ; les ventes sont prises en compte pour choisir le lot d'une plantation.
+- Avertit quand une plantation dépasse les godets disponibles : elle est enregistrée, l'excédent reste sans lot.
+- La fiche d'une culture et la carte bilan listent tous les lots d'origine de la parcelle.
+
+## [v3.158.0] — 2026-12-20
+
+### 🚀 Nouveautés
+- Ajoute la carte bilan d'une culture : toucher une carte de la vue Saison ouvre, dans le panneau partagé, ses étapes datées, l'entonnoir de pépinière (graines, godets, plantés, perdus), sa récolte (kilos, pièces et bottes à part, rendement, durées) et ce qui manque ou a été deviné, dit en clair (US-369).
+- Met la carte bilan à la maquette « Saison - Bilan EPIC 22 » : en-tête de la fiche (vignette, culture, variété et pieds), parcelle et origine sur deux lignes (le lot en une ligne avec « Voir le lot › »), statut à la date, cadre de récolte, « Son parcours » avec les pastilles des étapes (une étape non notée est dite), encadré « À vérifier », puis le carnet dans la carte, mois repliés à l'ouverture, chaque geste menant au Journal sur son jour (US-369).
+- La parcelle s'ouvre au Plan, à la date de la culture seulement pour une saison passée (US-369).
+- Met la vue Saison à la maquette : les années en pastilles dans le bandeau du haut, le total « 38 kg récoltés en 2026 » avec l'icône panier, « Grouper » (trois icônes) sous le total, la colonne « À clore » cerclée d'orange sur ordinateur, tablette et mobile, les titres de colonnes figés au défilement sur ordinateur et la barre des points figée sur mobile ; le titre de colonne n'est plus doublé à côté des points (US-368).
+- Harmonise l'en-tête des fiches de culture (carte bilan, fiche du Plan et des Cultures, fiche d'un lot de la Pépinière) : vignette ronde cerclée de vert, nom en grand, variété et quantité en puces ; le cerclage n'était jamais dessiné (US-369).
+- Retire de la carte bilan le lien « Ouvrir la fiche de la culture », qui revenait sur elle-même (US-369).
+
+### 🔧 Améliorations techniques
+- Ajoute `ailleurs` (parcelle et pieds) à `pepiniere` dans `GET /saisons/{annee}/cultures/{id}` pour écrire « 4 ici, 3 parcelle 17 » (US-369).
+- Ajoute `CarteBilan.jsx`, `lib/carteBilan.js` (22 tests) et `ouvrirBilan` dans `useFiches`  (US-369).
+- Met à jour la fiche `statistiques-et-bilans.md`, les deux guides et une question de mesure (US-099).
+
+## [v3.157.0] — 2026-12-20
+
+### 🚀 Nouveautés
+- Ajoute la vue « Saison » (« Ma saison »), qui remplace l'écran Stocks : un cadre des kilos récoltés (pièces et bottes à part, jamais converties) et les cultures de l'année rangées en colonnes À clore, En cours, Vivaces et Terminées (US-368).
+- Permet de choisir l'année, de grouper par culture, par parcelle ou par famille botanique, et de chercher une culture, une variété ou une parcelle ; une saison passée montre « Continuent en… » pour les cultures non finies au 31 décembre (US-368).
+- Renomme l'entrée « Stocks » en « Saison » (nouvelle icône, même place) ; l'ancienne adresse `?vue=stocks` y mène (US-368).
+
+### 🔧 Améliorations techniques
+- Lit uniquement `GET /saisons` et `GET /saisons/{annee}` (US-367) ; supprime `views/Stocks.jsx` et adapte les tests qui le lisaient (US-368).
+- Met à jour l'aide de la vue, les deux guides, les fiches `statistiques-et-bilans.md` et `stock-plants-calcul.md` et leurs questions de mesure (US-099).
+
+## [v3.156.0] — 2026-12-18
+
+### 🚀 Nouveautés
+- Ajoute trois lectures du bilan de saison pour la PWA : les années qui ont des gestes avec leur résumé (kg, cultures par statut), la synthèse d'une année avec ses cultures filtrables par statut, parcelle, famille et culture, et le détail d'une culture de saison avec ses gestes et la manière dont chacun a été rattaché (US-367).
+
+### 🔧 Améliorations techniques
+- Ajoute `GET /saisons`, `GET /saisons/{annee}` et `GET /saisons/{annee}/cultures/{id}`, avec `date_ref` et `potager_id` ; un potager d'un autre jardinier répond 404, une culture inconnue ou d'une autre saison aussi, une année sans geste rend une synthèse vide (US-367).
+- Ajoute `resume_des_saisons` et `lire_saison` à `app/services/bilan_saison.py` ; les routes restent des adaptateurs sans logique (US-367).
+- Régénère `docs/openapi.json` (en retard depuis la v3.130.0) et met à jour la fiche `calendrier-cultural.md` (US-367).
+
+## [v3.155.0] — 2026-12-17
+
+### 🚀 Nouveautés
+- Ajoute le calcul du bilan de saison : chaque culture, de son origine à sa fin, avec son statut (en cours, à clore, terminée), ses chiffres (pépinière, pieds, kg, pièces et bottes à part, rendement, durées) et ce qui manque, nommé (US-366).
+
+### 🔧 Améliorations techniques
+- Ajoute le service `app/services/bilan_saison.py` (`saisons_disponibles`, `cultures_de_saison`, `synthese_de_saison`, `culture_de_saison`), en lecture seule et sans appel de modèle, socle des routes d'US-367 et des écrans de l'ÉPIC 22 (US-366).
+- Ajoute l'option `toute_histoire` à `lire_tuiles` et `culture_de_saison.lire_saisons` pour lire toutes les séries du potager ; Plan, fiche et statistiques ne changent pas (US-366).
+- Mesure le bilan à environ 0,4 s sur le potager de dev le plus chargé : la table dédiée n'est pas nécessaire (US-366). Pas de migration.
+
+## [v3.154.1] — 2026-12-17
+
+### 🐛 Corrections
+- La question posée quand une récolte, une perte ou une fin de culture peut viser plusieurs parcelles s'écrit « Quelle parcelle ? » au lieu de « Quels pâtissons ? ». Quand les choix sont sur la même parcelle (deux variétés, deux semis), elle garde le nom de la culture (US-364).
+
+### 🔧 Améliorations techniques
+- Met à jour la fiche d'aide `recoltes-et-pertes.md` et ses questions de mesure (US-099).
+
+## [v3.154.0] — 2026-12-17
+
+### 🚀 Nouveautés
+- Garde la fiche d'une culture terminée, avec « Terminée le 13 décembre », la parcelle où elle était, ses étapes datées et tout son carnet (US-365).
+
+### 🐛 Corrections
+- Corrige le Journal, où toucher un geste d'une culture terminée ouvrait la même culture encore en place sur une autre parcelle (US-365).
+
+### 🔧 Améliorations techniques
+- Ajoute `GET /plan/suivi?serie_id=` (suivi et carnet d'une culture de saison) et `GET /historique?series=true` (culture de saison de chaque geste), sans migration (US-365).
+- Met à jour les fiches d'aide `parcelles-et-plan.md` et `journal-et-corrections.md` (US-099).
+
+## [v3.153.0] — 2026-12-17
+
+### 🚀 Nouveautés
+- Relie chaque récolte, perte et fin de culture à la plantation (ou au semis) qu'elle concerne. Si une seule culture correspond, aucune question n'est posée (US-364).
+- Demande « Quels pâtissons ? » avec un bouton par culture en place (parcelle, variété, date, nombre de pieds) quand plusieurs correspondent. La question est la même dans le bot, dans Gaston, sur la carte Telegram et dans l'assistant MCP (US-364).
+- Relie aussi à leur culture les soins (arrosage, paillage, traitement…) et les notes, sans jamais poser de question (US-364).
+
+### 🔧 Améliorations techniques
+- Le suivi des cultures et la fiche se fient d'abord à ce lien, puis aux règles d'avant. Chaque rattachement garde sa provenance (lien écrit, parcelle, seule parcelle, date), qui servira au bilan de saison (US-364).
+- Une perte ou une récolte reliée est retirée de sa propre ligne du Plan, sans répartition au prorata (US-364).
+- Met à jour la fiche d'aide `recoltes-et-pertes.md` (US-099). Pas de migration.
+
+## [v3.152.1] — 2026-12-16
+
+### 🐛 Corrections
+- Refuse une récolte datée après la fin de culture sur la parcelle, tant que la culture n'y a pas été replantée. Une récolte du jour de la fin, ou notée en retard avec sa date, reste possible (US-320).
+- Ne propose plus une parcelle où la culture est terminée quand l'application demande « dans quelle parcelle ? » (US-320).
+- Gaston demande sur quelle parcelle quand une récolte est dite sans parcelle et que la culture est en place sur plusieurs (US-320).
+- Corrige les questions sur une culture écrite sans accent (« patisson » pour pâtisson), qui ne trouvaient rien.
+- Quand rien n'est enregistré pour la culture demandée, l'application le dit au lieu de laisser le modèle composer une réponse.
+- Corrige le bot qui restait bloqué sur « Tapez Confirmer ou Annuler » après une correction refusée ou une suppression en erreur.
+
+### 🔧 Améliorations techniques
+- Ajoute le cahier de tests « Récolte et fin de culture » et met à jour la fiche d'aide `recoltes-et-pertes.md` (US-099).
+
+## [v3.152.0] — 2026-12-15
+
+### 🚀 Nouveautés
+- Ajoute le calendrier propre à une variété : une variété peut avoir ses périodes et ses délais, et reprend ceux de sa culture pour ce qu'elle ne précise pas (US-376).
+- Ajoute la liste « Variété » sur la fiche d'une culture, dès qu'une de ses variétés a son calendrier (US-376).
+- Ajoute la lecture et la correction d'une variété avec `/calendrier <culture> <variété>`, pour le potager seulement (US-376).
+- Améliore les dates recalées du plan, les lots de pépinière et les rappels, qui suivent le calendrier de la variété notée (US-376).
+
+### 🔧 Améliorations techniques
+- Ajoute le champ `variete` au référentiel des cultures et y découpe les noms qui contenaient une variété (courge, potiron, hubbard, pâtisson, potimarron, butternut…) (US-376).
+- **Migration v83 à jouer avant l'import du référentiel** : colonnes `variete` et `variete_normalisee` sur `itineraire_cultural` (US-376).
+- Met à jour `/help`, le guide utilisateur et la fiche d'aide `calendrier-et-zone-climatique.md` (US-099).
+
 ## [v3.151.0] — 2026-12-13
 
 ### 🚀 Nouveautés

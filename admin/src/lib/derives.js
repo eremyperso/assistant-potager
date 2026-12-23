@@ -3,7 +3,7 @@
 // versions choisies (le choix n'existe que sur l'écran) et décide de le mettre en évidence.
 import { entier, euro, nombre, pourcent } from './format.js'
 import { ecart, SENS } from './ecart.js'
-import { libelleCanal } from './cout.js'
+import { libelleCanal } from './canaux.js'
 
 /** [CA7] Les lignes sans version d'application. */
 export const LIBELLE_SANS_VERSION = 'avant suivi des versions'
@@ -13,7 +13,10 @@ export const libelleVersion = (version) => (version === null || version === unde
 export const TYPE_PAR_DEFAUT = 'agent'
 
 /** [CA6] Ce que la vue dit de la provenance. */
-export const CONSEIL_MESURE = "Pour une comparaison propre, filtrez la provenance sur « mesure » : une campagne rejouée sur le même jeu de phrases isole l'effet de la version."
+export const CONSEIL_MESURE = "Pour une comparaison propre, réglez la provenance sur « Mesures » : une campagne rejouée sur le même jeu de phrases isole l'effet de la version."
+
+/** [CA5] La règle de l'échantillon faible, dite une fois par tableau. */
+export const noteEchantillon = (derives) => `Échantillon faible : moins de ${derives.seuil_echantillon} appels ou échanges, écart jamais mis en évidence.`
 
 /** Les types d'appel proposés pour la courbe : ceux qui ont des appels mesurés, `agent` en premier. */
 export function typesDisponibles(derives) {
@@ -28,11 +31,11 @@ export const periodeSansAppel = (derives) => derives.versions.length === 0
 // ── CA1 : tableau par version et par type ──────────────────────────────────────────────────────
 
 export const COLONNES_VERSION_TYPE = [
-  { id: 'type', libelle: "Type d'appel" },
-  { id: 'appels', libelle: 'Appels' },
-  { id: 'entree_mediane', libelle: 'Entrée, médiane' },
-  { id: 'entree_p95', libelle: 'Entrée, P95' },
-  { id: 'sortie_mediane', libelle: 'Sortie, médiane' },
+  { id: 'type', libelle: "Type d'appel", mono: true, texte: true },
+  { id: 'appels', libelle: 'Appels', effectif: true },
+  { id: 'entree_mediane', libelle: "Jetons d'entrée, médiane" },
+  { id: 'entree_p95', libelle: "Jetons d'entrée, P95" },
+  { id: 'sortie_mediane', libelle: 'Jetons de sortie, médiane' },
   { id: 'cache', libelle: 'Taux de cache' },
 ]
 
@@ -63,17 +66,19 @@ export function modeleCourbe(derives) {
     const [, m, j] = p.split('-').map(Number)
     return { cle: p, libelle: `${j}/${m}` }
   })
-  const valeurs = c.valeurs.map((v) => v ?? 0)
+  const valeurs = c.valeurs   // `null` : aucun appel mesuré ce jour-là, ce n'est pas une médiane de zéro
   const reperes = c.reperes
     .map((r) => ({ index: c.points.indexOf(r.date), libelle: r.version }))
     .filter((r) => r.index >= 0)
   return {
     modele: {
       mode: 'total', pas: 'jour', points, cache: [],
-      series: [{ cle: 'mediane', libelle: `médiane des jetons d'entrée, type ${c.appel_type}`, valeurs, total: valeurs.reduce((a, b) => a + b, 0) }],
+      sansLegende: true,
+      series: [{ cle: 'mediane', libelle: `médiane des jetons d'entrée, type ${c.appel_type}`, valeurs, total: valeurs.reduce((a, b) => a + (b ?? 0), 0) }],
       total: valeurs,
     },
     reperes,
+    joursSansMesure: c.valeurs.some((v) => v === null),
     sansAppel: c.valeurs.every((v) => v === null),
   }
 }
@@ -81,12 +86,12 @@ export function modeleCourbe(derives) {
 // ── CA3 : par version et par canal ─────────────────────────────────────────────────────────────
 
 export const COLONNES_VERSION_CANAL = [
-  { id: 'canal', libelle: 'Canal' },
-  { id: 'echanges', libelle: 'Échanges' },
-  { id: 'appels_mediane', libelle: 'Appels / échange, médiane' },
-  { id: 'appels_p95', libelle: 'Appels / échange, P95' },
-  { id: 'entree', libelle: 'Entrée / échange, médiane' },
-  { id: 'cout', libelle: 'Coût / échange, médian' },
+  { id: 'canal', libelle: 'Canal', texte: true },
+  { id: 'echanges', libelle: 'Échanges', effectif: true },
+  { id: 'appels_mediane', libelle: 'Appels par échange, médiane' },
+  { id: 'appels_p95', libelle: 'Appels par échange, P95' },
+  { id: 'entree', libelle: "Jetons d'entrée par échange, médiane" },
+  { id: 'cout', libelle: 'Coût par échange, médian' },
 ]
 
 const decimal = (v) => (v === null || v === undefined ? '—' : nombre(v, Number.isInteger(v) ? 0 : 1))
@@ -169,5 +174,5 @@ export function comparer(derives, a, b, appelType) {
       ajouter({ id: `cout_echange_${canal}`, libelle: `Coût par échange, médian · ${nom}`, avant: CA.cout_par_echange_mediane_micro_eur, apres: CB.cout_par_echange_mediane_micro_eur, format: euro, sens: SENS.MAUVAISE, faible })
     }
   }
-  return { lignes, sansDonnees: lignes.length === 0, auMoinsUneEnEvidence: lignes.some((l) => l.enEvidence) }
+  return { lignes, sansDonnees: lignes.length === 0, toutesFaibles: lignes.length > 0 && lignes.every((l) => l.faible), auMoinsUneEnEvidence: lignes.some((l) => l.enEvidence) }
 }

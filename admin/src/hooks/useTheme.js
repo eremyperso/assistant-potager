@@ -5,6 +5,9 @@ const lire = () => { try { return localStorage.getItem('theme') || 'light' } cat
 
 function appliquer(theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark')
+  // La barre du téléphone prend la couleur du bandeau, claire ou sombre.
+  const bandeau = getComputedStyle(document.documentElement).getPropertyValue('--header-from').trim()
+  if (bandeau) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bandeau)
   try { localStorage.setItem('theme', theme) } catch { /* préférence non gardée */ }
 }
 

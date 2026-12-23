@@ -98,10 +98,12 @@ def theme_coupe(db: Session, ctx: TenantContext) -> bool:
     return proactivite.lire(db, ctx).mode("rappels") == regles.MODE_COUPE
 
 
-def _jours_du_referentiel(db: Session, culture: str, potager_id: int, etape: str) -> Optional[int]:
+def _jours_du_referentiel(
+    db: Session, culture: str, potager_id: int, etape: str, variete: Optional[str] = None
+) -> Optional[int]:
     """Borne haute de la durée de l'étape (`DureeCulturale`) ; None si le référentiel n'en sait rien."""
     try:
-        calendrier = cal.lire_calendrier(db, culture, potager_id)
+        calendrier = cal.lire_calendrier(db, culture, potager_id, variete)
     except LookupError:
         return None
     itineraire = calendrier.itineraires[0] if calendrier.itineraires else None
@@ -140,7 +142,7 @@ def proposer_pour_evenement(
         if theme_coupe(db, ctx) or existe_pour(db, ctx, CIBLE_EVENEMENT, evenement.id):
             return None
         etape, formule = regle
-        jours = _jours_du_referentiel(db, evenement.culture, ctx.potager_id, etape)
+        jours = _jours_du_referentiel(db, evenement.culture, ctx.potager_id, etape, evenement.variete)
         if jours is None:
             return None
         depart = evenement.date.date() if evenement.date else aujourd_hui

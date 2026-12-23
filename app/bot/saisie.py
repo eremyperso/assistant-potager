@@ -8,6 +8,7 @@ from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton
 from telegram.ext import ContextTypes
 from database.db import SessionLocal
 from utils.actions import normalize_action
+from utils.date_utils import parse_date
 from utils.parcelles import create_parcelle, get_all_parcelles, resolve_parcelle
 from llm.parseur_deterministe import ORIGINE_LLM
 from llm.passerelle import LLMIndisponibleError, MESSAGE_REPLI_IA
@@ -15,6 +16,7 @@ from utils.culture_resolve import fusionner_culture_variete, resolve_culture, re
 from app.services.context import current_context
 from app.services import parcelles as svc_parcelles
 from app.services import lots_pepiniere as svc_lots  # [US-209]
+from app.services import rattachement_culture as svc_rattachement  # [US-364]
 from app.services.permissions import require_role, PermissionInsuffisanteError
 from .noyau import MENU_KEYBOARD, _md, log
 from .etat import (
@@ -685,7 +687,7 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
         try:
             varietes_stock = [
                 v for v in calcul_stock_par_variete(db_tmp, culture, potager_id=current_context().potager_id)
-                if (v["plants_plantes"] - v["plants_perdus"]) > 0
+                if (v["plants_plantes"] - v["plants_perdus"] - v.get("plants_termines", 0)) > 0
                 and v["variete"] != "Variété non précisée"
             ]
         finally:
@@ -696,7 +698,7 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
             _RECOLTE_PENDING[user_id] = {"item": item_r, "texte": texte, "ts": _time.time()}
             buttons = [
                 [InlineKeyboardButton(
-                    f"🌿 {v['variete']} ({int(v['plants_plantes'] - v['plants_perdus'])} plants)",
+                    f"🌿 {v['variete']} ({int(v['plants_plantes'] - v['plants_perdus'] - v.get('plants_termines', 0))} plants)",
                     callback_data=f"recolte_var:{v['variete']}"
                 )]
                 for v in varietes_stock
@@ -989,6 +991,15 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
                          len(jardin_actif), culture, update.effective_user.id)
                 return
 
+    # [US-320 / E10] Une récolte sur une culture terminée est refusée ICI, avant de demander
+    # la quantité ou la parcelle. La validation centrale reste l'autorité à l'écriture.
+    refus_fin = _refus_recolte_apres_fin(items)
+    if refus_fin:
+        log.warning(f"❌ RÉCOLTE APRÈS FIN DE CULTURE : {refus_fin} | texte={texte!r}")
+        if msg: await msg.edit_text(f"❌ {refus_fin}")
+        else:   await message.reply_text(f"❌ {refus_fin}", reply_markup=MENU_KEYBOARD)
+        return
+
     # [US-224] CA9 AVANT la question de parcelle (CA8) : CA8 fait `return` quand la
     # parcelle manque, et le callback `action_parcelle:` réaffiche le récapitulatif
     # sans repasser par ici — un semis ou une plantation sans quantité s'écrivait
@@ -1087,6 +1098,29 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
     finally:
         db_tmp.close()
 
+    # [US-364 / CA2, CA3] Récolte, perte ou fin de culture : rattachée à SA culture de saison.
+    # Une seule en place → le geste est complété (parcelle, variété) et la question de parcelle
+    # ne se pose plus ; plusieurs → « Quels pâtissons ? », un bouton par culture, qui enregistre.
+    if len(items) == 1 and normalize_action(items[0].get("action")) in svc_rattachement.ACTIONS_AVEC_QUESTION:
+        db_tmp = SessionLocal()
+        try:
+            posee = svc_rattachement.question(db_tmp, current_context(), items[0])
+        finally:
+            db_tmp.close()
+        if posee is not None:
+            buttons = [
+                [InlineKeyboardButton(o["libelle"], callback_data=f"action_rattacher:{o['numero']}")]
+                for o in posee["options"]
+            ]
+            buttons.append([InlineKeyboardButton("❌ Annuler", callback_data="action_cancel")])
+            log.info("[US-364 / CA3] « %s » (%d choix) — user_id=%s", posee["question"], len(posee["options"]), user_id)
+            await message.reply_text(
+                _build_action_summary(items) + f"\n\n*{_md(posee['question'])}*",
+                parse_mode="Markdown",
+                reply_markup=InlineKeyboardMarkup(buttons),
+            )
+            return
+
     # [CA8/CA11] Parcelle absente sur action simple → sélection intelligente
     if len(items) == 1 and not items[0].get("parcelle"):
         action_type = items[0].get("type_action") or items[0].get("action") or ""
@@ -1098,7 +1132,13 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
             try:
                 if action_type not in _ACTIONS_SOURCE and culture:
                     # Actions sur culture déjà en place → chercher les parcelles où elle a été plantée
-                    parcelles_culture = _get_parcelles_avec_culture(db_tmp, culture, variete)
+                    # [US-320 / E10] Une récolte ne se propose que là où la culture n'est
+                    # pas terminée à sa date.
+                    jour_recolte = (
+                        parse_date(items[0].get("date")).date()
+                        if normalize_action(action_type) == "recolte" else None
+                    )
+                    parcelles_culture = _get_parcelles_avec_culture(db_tmp, culture, variete, jour_recolte)
                 else:
                     parcelles_culture = []
 
@@ -1202,3 +1242,33 @@ async def cmd_vendre(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         "unite":    "plants",
     }
     await _parse_and_save(update, texte_synth, pre_parsed_items=[item])
+
+
+def _refus_recolte_apres_fin(items: list[dict]) -> "str | None":
+    """[US-320 / E10] Le motif pour lequel une récolte de `items` tombe après une fin de
+    culture, ou None. Les autres refus gardent leur traitement habituel, plus loin."""
+    from app.services.evenements import (
+        CultureTermineeError, EvenementInvalideError, valider_evenement,
+    )
+
+    recoltes = [i for i in items if normalize_action(i.get("action")) == "recolte" and i.get("culture")]
+    if not recoltes:
+        return None
+    db = SessionLocal()
+    try:
+        ctx = current_context()
+        for item in recoltes:
+            nom = item.get("parcelle")
+            parcelle = resolve_parcelle(db, nom, potager_id=ctx.potager_id) if nom else None
+            try:
+                valider_evenement(
+                    db, ctx, action="recolte", culture=item["culture"], variete=item.get("variete"),
+                    parcelle=parcelle, date_geste=parse_date(item.get("date")),
+                )
+            except CultureTermineeError as e:
+                return str(e)
+            except EvenementInvalideError:
+                continue
+    finally:
+        db.close()
+    return None

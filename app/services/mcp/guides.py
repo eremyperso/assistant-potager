@@ -111,10 +111,12 @@ PROMPTS: dict[str, dict] = {
         "description": "Rendement, pertes et déroulé d'une culture sur la saison.",
         "arguments": [{"nom": "culture", "description": "La culture à analyser (tomate, fève…).", "obligatoire": True}],
         "texte": (
-            "Fais le bilan de saison de ma culture « {culture} ». Appelle voir_statistiques pour cette culture "
-            "(rendement, pertes) et consulter_carnet pour le déroulé (semis, plantation, récoltes). Dis ce qui a bien "
-            "marché, ce qui a moins bien marché, et ce que je pourrais changer l'an prochain, en t'appuyant sur "
-            "chercher_connaissance pour les conseils. Cite les sources. N'enregistre rien."
+            "Fais le bilan de saison de ma culture « {culture} ». Appelle voir_bilan_saison avec cette culture (et la "
+            "saison que je précise, sinon l'année en cours) : il donne les chiffres, les statuts, les manques et le "
+            "lien vers la carte bilan. Recopie ses chiffres tels quels, n'en calcule aucun. Dis ce qui a bien marché, "
+            "ce qui a moins bien marché, et ce que je pourrais changer l'an prochain, en t'appuyant sur "
+            "chercher_connaissance pour les conseils. Cite les sources. Quand aucune fiche ne couvre un point, dis que "
+            "tu n'as pas de fiche et ne donne pas de conseil. N'enregistre rien."
         ),
     },
 }

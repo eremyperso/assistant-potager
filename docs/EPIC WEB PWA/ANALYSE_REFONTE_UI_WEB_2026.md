@@ -2,8 +2,8 @@
 
 > Document de cadrage du chantier de refonte. Les §1 à §6 décrivent l'analyse et les
 > arbitrages produit ; le **§7 tient à jour le découpage en lots et la répartition des US**
-> (rédigées via `.github/agents/Personna PO.agent.md`, implémentées via
-> `.github/agents/Orchestrateur-US.agent.md`).
+> (rédigées via `.claude/agents/personna-po.md`, implémentées via
+> `.claude/agents/orchestrateur-us-jira.md`).
 >
 > **Dernière mise à jour (20/08/2026)** : lots A (US-052, US-053), A bis (US-054,
 > US-055) et A ter (US-056, US-057) implémentés. **Le Lot B est quasi clos** : sur ses US,

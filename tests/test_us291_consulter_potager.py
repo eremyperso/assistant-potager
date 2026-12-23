@@ -23,6 +23,7 @@ RACINE = Path(__file__).resolve().parents[1]
 LECTURES = (
     "lister_potagers", "voir_plan", "voir_pepiniere", "voir_stock", "consulter_carnet",
     "voir_statistiques", "voir_meteo", "voir_calendrier", "voir_echeances", "chercher_connaissance",
+    "voir_bilan_saison",  # [US-372]
 )
 AUJOURD_HUI = date.today()
 

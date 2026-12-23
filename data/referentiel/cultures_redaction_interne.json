@@ -33,6 +33,10 @@
     "      en pépinière seulement ; jamais déduite de la levée ni de repiquage. Livrée",
     "      vide : une valeur est écrite par un humain, jamais par un modèle de langage.",
     "      Les durées sont COMMUNES à toutes les zones : on ne les répète pas par zone.",
+    "  variete (facultatif, US-376) : absent ou null = calendrier de la CULTURE ; un nom ('Batavia') = calendrier propre à",
+    "      cette variété. Elle prend alors SES fenêtres en bloc ; ses durées laissées à null sont celles de la culture.",
+    "      Une variété sans bloc lit le calendrier de sa culture. Le nom doit s'écrire comme on le dicte (casse, accents,",
+    "      espaces et ponctuation indifférents).",
     "  itineraire : 'standard' par défaut. Pour une conduite de plus ('culture d'hiver'),",
     "      dupliquer le bloc de la culture et changer ce nom.",
     "Une valeur mal formée est refusée et signalée au compte rendu ; ses voisines sont",
@@ -248,6 +252,7 @@
   "cultures_calendriers": [
     {
       "culture": "tomate",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "5-11",
@@ -285,6 +290,7 @@
     },
     {
       "culture": "haricot",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "5-9",
@@ -322,6 +328,7 @@
     },
     {
       "culture": "courgette",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6-8",
@@ -359,6 +366,7 @@
     },
     {
       "culture": "chou",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "5",
@@ -396,6 +404,7 @@
     },
     {
       "culture": "chou",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -433,6 +442,7 @@
     },
     {
       "culture": "chou",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -470,6 +480,7 @@
     },
     {
       "culture": "carotte",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "20",
@@ -507,6 +518,7 @@
     },
     {
       "culture": "carotte",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -544,6 +556,7 @@
     },
     {
       "culture": "carotte",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -581,6 +594,7 @@
     },
     {
       "culture": "concombre",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "5-7",
@@ -618,6 +632,7 @@
     },
     {
       "culture": "cornichon",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6-8",
@@ -655,6 +670,7 @@
     },
     {
       "culture": "poivron",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "8-10",
@@ -692,6 +708,7 @@
     },
     {
       "culture": "ail",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -729,6 +746,7 @@
     },
     {
       "culture": "ail",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -766,6 +784,7 @@
     },
     {
       "culture": "ail",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -803,6 +822,7 @@
     },
     {
       "culture": "blette",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "12-20",
@@ -840,6 +860,7 @@
     },
     {
       "culture": "salade",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "7-10",
@@ -877,6 +898,7 @@
     },
     {
       "culture": "salade",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -914,6 +936,7 @@
     },
     {
       "culture": "laitue",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "7-10",
@@ -951,6 +974,7 @@
     },
     {
       "culture": "laitue",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -988,6 +1012,7 @@
     },
     {
       "culture": "épinard",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "15",
@@ -1025,6 +1050,7 @@
     },
     {
       "culture": "épinard",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -1062,6 +1088,7 @@
     },
     {
       "culture": "épinard",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -1099,6 +1126,7 @@
     },
     {
       "culture": "mâche",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6-8",
@@ -1136,6 +1164,7 @@
     },
     {
       "culture": "mâche",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -1173,6 +1202,7 @@
     },
     {
       "culture": "betterave",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "10",
@@ -1210,6 +1240,7 @@
     },
     {
       "culture": "betterave",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -1247,6 +1278,7 @@
     },
     {
       "culture": "radis",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "3-7",
@@ -1284,6 +1316,7 @@
     },
     {
       "culture": "radis",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -1321,6 +1354,7 @@
     },
     {
       "culture": "radis",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -1358,6 +1392,7 @@
     },
     {
       "culture": "navet",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "5-6",
@@ -1395,6 +1430,7 @@
     },
     {
       "culture": "navet",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -1432,6 +1468,7 @@
     },
     {
       "culture": "panais",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "13",
@@ -1469,6 +1506,7 @@
     },
     {
       "culture": "panais",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -1506,6 +1544,7 @@
     },
     {
       "culture": "panais",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -1543,6 +1582,7 @@
     },
     {
       "culture": "oignon",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "15-20",
@@ -1580,6 +1620,7 @@
     },
     {
       "culture": "oignon",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -1617,6 +1658,7 @@
     },
     {
       "culture": "échalote",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "14-28",
@@ -1654,6 +1696,7 @@
     },
     {
       "culture": "échalote",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -1691,6 +1734,7 @@
     },
     {
       "culture": "poireau",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "9-12",
@@ -1728,6 +1772,7 @@
     },
     {
       "culture": "poireau",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -1765,6 +1810,7 @@
     },
     {
       "culture": "poireau",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -1802,6 +1848,7 @@
     },
     {
       "culture": "céleri",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "7-10",
@@ -1839,6 +1886,7 @@
     },
     {
       "culture": "céleri",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -1876,6 +1924,7 @@
     },
     {
       "culture": "brocoli",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "8-10",
@@ -1913,6 +1962,7 @@
     },
     {
       "culture": "brocoli",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -1950,6 +2000,7 @@
     },
     {
       "culture": "chou-fleur",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6-8",
@@ -1987,6 +2038,7 @@
     },
     {
       "culture": "chou-fleur",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -2024,6 +2076,7 @@
     },
     {
       "culture": "chou-fleur",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -2061,6 +2114,7 @@
     },
     {
       "culture": "artichaut",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "7-15",
@@ -2098,6 +2152,7 @@
     },
     {
       "culture": "artichaut",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -2135,6 +2190,7 @@
     },
     {
       "culture": "pomme de terre",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "10-20",
@@ -2172,6 +2228,7 @@
     },
     {
       "culture": "pomme de terre",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -2209,6 +2266,7 @@
     },
     {
       "culture": "patate douce",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -2246,6 +2304,7 @@
     },
     {
       "culture": "aubergine",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "8",
@@ -2283,6 +2342,7 @@
     },
     {
       "culture": "melon",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6-8",
@@ -2320,6 +2380,7 @@
     },
     {
       "culture": "pastèque",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6-8",
@@ -2357,10 +2418,11 @@
     },
     {
       "culture": "fraise",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "28-42",
-        "recolte": null,
+        "recolte": "vivace",
         "repiquage": null,
         "plantation_recolte": null,
         "semis_godet": null
@@ -2394,6 +2456,7 @@
     },
     {
       "culture": "asperge",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "15-30",
@@ -2431,6 +2494,7 @@
     },
     {
       "culture": "roquette",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "5-10",
@@ -2468,6 +2532,7 @@
     },
     {
       "culture": "roquette",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -2505,6 +2570,7 @@
     },
     {
       "culture": "mesclun",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "15",
@@ -2542,6 +2608,7 @@
     },
     {
       "culture": "mesclun",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -2579,6 +2646,7 @@
     },
     {
       "culture": "mesclun",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -2616,6 +2684,7 @@
     },
     {
       "culture": "cresson",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "10-20",
@@ -2653,6 +2722,7 @@
     },
     {
       "culture": "chou de Bruxelles",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "5",
@@ -2690,6 +2760,7 @@
     },
     {
       "culture": "chou de Bruxelles",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -2727,6 +2798,7 @@
     },
     {
       "culture": "chou frisé",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6-10",
@@ -2764,6 +2836,7 @@
     },
     {
       "culture": "chou rouge",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6-9",
@@ -2801,6 +2874,7 @@
     },
     {
       "culture": "chou rouge",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -2838,6 +2912,7 @@
     },
     {
       "culture": "chou-rave",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "8",
@@ -2875,6 +2950,7 @@
     },
     {
       "culture": "endive",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "5-12",
@@ -2912,6 +2988,7 @@
     },
     {
       "culture": "chicorée",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "4-5",
@@ -2949,6 +3026,7 @@
     },
     {
       "culture": "chicorée",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -2986,6 +3064,7 @@
     },
     {
       "culture": "oseille",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "15",
@@ -3023,6 +3102,7 @@
     },
     {
       "culture": "épinard perpétuel",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -3060,6 +3140,7 @@
     },
     {
       "culture": "persil racine",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "28",
@@ -3097,6 +3178,7 @@
     },
     {
       "culture": "scorsonère",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "8-10",
@@ -3134,6 +3216,7 @@
     },
     {
       "culture": "salsifis",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "5-15",
@@ -3171,6 +3254,7 @@
     },
     {
       "culture": "salsifis",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -3208,6 +3292,7 @@
     },
     {
       "culture": "rutabaga",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6",
@@ -3245,6 +3330,7 @@
     },
     {
       "culture": "topinambour",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -3282,6 +3368,7 @@
     },
     {
       "culture": "céleri-rave",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "15-20",
@@ -3319,6 +3406,7 @@
     },
     {
       "culture": "céleri-rave",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -3355,7 +3443,8 @@
       }
     },
     {
-      "culture": "oignon blanc",
+      "culture": "oignon",
+      "variete": "blanc",
       "itineraire": "standard",
       "durees": {
         "levee": "15-20",
@@ -3392,7 +3481,8 @@
       }
     },
     {
-      "culture": "oignon blanc",
+      "culture": "oignon",
+      "variete": "blanc",
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -3430,10 +3520,11 @@
     },
     {
       "culture": "ciboulette",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "10-15",
-        "recolte": "60-90",
+        "recolte": "vivace",
         "repiquage": null,
         "plantation_recolte": null,
         "semis_godet": null
@@ -3466,7 +3557,8 @@
       }
     },
     {
-      "culture": "ail rose",
+      "culture": "ail",
+      "variete": "rose",
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -3504,6 +3596,7 @@
     },
     {
       "culture": "petit pois",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6-9",
@@ -3541,6 +3634,7 @@
     },
     {
       "culture": "petit pois",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -3578,6 +3672,7 @@
     },
     {
       "culture": "petit pois",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -3615,6 +3710,7 @@
     },
     {
       "culture": "fève",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "10",
@@ -3652,6 +3748,7 @@
     },
     {
       "culture": "fève",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -3689,6 +3786,7 @@
     },
     {
       "culture": "fève",
+      "variete": null,
       "itineraire": "culture d'hiver",
       "durees": {
         "levee": null,
@@ -3726,6 +3824,7 @@
     },
     {
       "culture": "haricot grimpant",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "5-9",
@@ -3763,6 +3862,7 @@
     },
     {
       "culture": "pois gourmand",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6-9",
@@ -3800,6 +3900,7 @@
     },
     {
       "culture": "pois gourmand",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -3837,6 +3938,7 @@
     },
     {
       "culture": "potiron",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -3874,6 +3976,7 @@
     },
     {
       "culture": "pâtisson",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "8",
@@ -3911,6 +4014,7 @@
     },
     {
       "culture": "persil",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "15",
@@ -3948,6 +4052,7 @@
     },
     {
       "culture": "basilic",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "6-8",
@@ -3985,10 +4090,11 @@
     },
     {
       "culture": "thym",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "18-24",
-        "recolte": "365",
+        "recolte": "vivace",
         "repiquage": "60",
         "plantation_recolte": null,
         "semis_godet": null
@@ -4022,6 +4128,7 @@
     },
     {
       "culture": "romarin",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "18-24",
@@ -4059,6 +4166,7 @@
     },
     {
       "culture": "coriandre",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "15",
@@ -4096,6 +4204,7 @@
     },
     {
       "culture": "aneth",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "20",
@@ -4133,10 +4242,11 @@
     },
     {
       "culture": "menthe",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "14-21",
-        "recolte": "150",
+        "recolte": "vivace",
         "repiquage": null,
         "plantation_recolte": null,
         "semis_godet": null
@@ -4170,10 +4280,11 @@
     },
     {
       "culture": "estragon",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "15",
-        "recolte": null,
+        "recolte": "vivace",
         "repiquage": null,
         "plantation_recolte": null,
         "semis_godet": null
@@ -4207,6 +4318,7 @@
     },
     {
       "culture": "sarriette",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "14-21",
@@ -4244,6 +4356,7 @@
     },
     {
       "culture": "cerfeuil",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "8-15",
@@ -4281,6 +4394,7 @@
     },
     {
       "culture": "capucine",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "7-12",
@@ -4318,6 +4432,7 @@
     },
     {
       "culture": "bourrache",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "7-10",
@@ -4355,6 +4470,7 @@
     },
     {
       "culture": "souci",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "9-13",
@@ -4392,6 +4508,7 @@
     },
     {
       "culture": "framboise",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -4429,6 +4546,7 @@
     },
     {
       "culture": "groseille",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -4466,6 +4584,7 @@
     },
     {
       "culture": "cassis",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -4503,10 +4622,11 @@
     },
     {
       "culture": "rhubarbe",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "10-25",
-        "recolte": "540",
+        "recolte": "vivace",
         "repiquage": null,
         "plantation_recolte": null,
         "semis_godet": null
@@ -4539,7 +4659,8 @@
       }
     },
     {
-      "culture": "pâtisson panaché",
+      "culture": "pâtisson",
+      "variete": "panaché",
       "itineraire": "standard",
       "durees": {
         "levee": "8",
@@ -4576,7 +4697,8 @@
       }
     },
     {
-      "culture": "pâtisson verruqueux",
+      "culture": "pâtisson",
+      "variete": "verruqueux",
       "itineraire": "standard",
       "durees": {
         "levee": "8",
@@ -4614,6 +4736,7 @@
     },
     {
       "culture": "citrouille",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "8",
@@ -4650,7 +4773,8 @@
       }
     },
     {
-      "culture": "citrouille de Touraine",
+      "culture": "citrouille",
+      "variete": "de Touraine",
       "itineraire": "standard",
       "durees": {
         "levee": "8",
@@ -4687,7 +4811,8 @@
       }
     },
     {
-      "culture": "courge spaghetti",
+      "culture": "courge",
+      "variete": "spaghetti",
       "itineraire": "standard",
       "durees": {
         "levee": "8",
@@ -4724,7 +4849,8 @@
       }
     },
     {
-      "culture": "rouge vif d'Étampes",
+      "culture": "potiron",
+      "variete": "rouge vif d'Étampes",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -4761,7 +4887,8 @@
       }
     },
     {
-      "culture": "jaune gros de Paris",
+      "culture": "potiron",
+      "variete": "jaune gros de Paris",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -4798,7 +4925,8 @@
       }
     },
     {
-      "culture": "bleu de Hongrie",
+      "culture": "potiron",
+      "variete": "bleu de Hongrie",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -4835,7 +4963,8 @@
       }
     },
     {
-      "culture": "blanc de Corné",
+      "culture": "potiron",
+      "variete": "blanc de Corné",
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -4872,7 +5001,8 @@
       }
     },
     {
-      "culture": "noir du Brésil",
+      "culture": "potiron",
+      "variete": "noir du Brésil",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -4909,7 +5039,8 @@
       }
     },
     {
-      "culture": "Atlantic Giant",
+      "culture": "potiron",
+      "variete": "Atlantic Giant",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -4946,7 +5077,8 @@
       }
     },
     {
-      "culture": "galeuse d'Eysines",
+      "culture": "potiron",
+      "variete": "galeuse d'Eysines",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -4984,6 +5116,7 @@
     },
     {
       "culture": "giraumon",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -5020,7 +5153,8 @@
       }
     },
     {
-      "culture": "bonnet turc",
+      "culture": "giraumon",
+      "variete": "bonnet turc",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -5057,7 +5191,8 @@
       }
     },
     {
-      "culture": "potimarron Red Curry",
+      "culture": "potimarron",
+      "variete": "Red Curry",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -5094,7 +5229,8 @@
       }
     },
     {
-      "culture": "potimarron à gros fruits",
+      "culture": "potimarron",
+      "variete": "à gros fruits",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -5131,7 +5267,8 @@
       }
     },
     {
-      "culture": "courge longue de Nice",
+      "culture": "courge",
+      "variete": "longue de Nice",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -5168,7 +5305,8 @@
       }
     },
     {
-      "culture": "courge musquée de Provence",
+      "culture": "courge",
+      "variete": "musquée de Provence",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -5205,7 +5343,8 @@
       }
     },
     {
-      "culture": "courge pleine de Naples",
+      "culture": "courge",
+      "variete": "pleine de Naples",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -5242,49 +5381,13 @@
       }
     },
     {
-      "culture": "courge sucrine du Berry",
+      "culture": "courge",
+      "variete": "sucrine du Berry",
       "itineraire": "standard",
       "durees": {
         "levee": null,
         "recolte": null,
         "repiquage": null,
-        "plantation_recolte": null,
-        "semis_godet": null
-      },
-      "fenetres": {
-        "oceanique": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
-          "plantation": null,
-          "recolte": null
-        },
-        "continental": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
-          "plantation": null,
-          "recolte": null
-        },
-        "mediterraneen": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
-          "plantation": null,
-          "recolte": null
-        },
-        "montagnard": {
-          "semis_pepiniere": null,
-          "semis_pleine_terre": null,
-          "plantation": null,
-          "recolte": null
-        }
-      }
-    },
-    {
-      "culture": "musqué de Provence",
-      "itineraire": "standard",
-      "durees": {
-        "levee": "4-8",
-        "recolte": "90-145",
-        "repiquage": "21-28",
         "plantation_recolte": null,
         "semis_godet": null
       },
@@ -5317,6 +5420,7 @@
     },
     {
       "culture": "hubbard",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -5353,7 +5457,8 @@
       }
     },
     {
-      "culture": "hubbard vert verruqueux",
+      "culture": "hubbard",
+      "variete": "vert verruqueux",
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -5390,7 +5495,8 @@
       }
     },
     {
-      "culture": "hubbard Navajo",
+      "culture": "hubbard",
+      "variete": "Navajo",
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -5427,7 +5533,8 @@
       }
     },
     {
-      "culture": "hubbard bleu",
+      "culture": "hubbard",
+      "variete": "bleu",
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -5464,7 +5571,8 @@
       }
     },
     {
-      "culture": "hubbard Golden",
+      "culture": "hubbard",
+      "variete": "Golden",
       "itineraire": "standard",
       "durees": {
         "levee": null,
@@ -5501,7 +5609,8 @@
       }
     },
     {
-      "culture": "butternut Waltham",
+      "culture": "butternut",
+      "variete": "Waltham",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -5538,7 +5647,8 @@
       }
     },
     {
-      "culture": "butternut Ponca",
+      "culture": "butternut",
+      "variete": "Ponca",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -5575,7 +5685,8 @@
       }
     },
     {
-      "culture": "Neck Pumpkin",
+      "culture": "courge",
+      "variete": "Neck Pumpkin",
       "itineraire": "standard",
       "durees": {
         "levee": "4-8",
@@ -5613,6 +5724,7 @@
     },
     {
       "culture": "fenouil",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "8-10",
@@ -5650,6 +5762,7 @@
     },
     {
       "culture": "fenouil",
+      "variete": null,
       "itineraire": "culture d'automne",
       "durees": {
         "levee": null,
@@ -5687,6 +5800,7 @@
     },
     {
       "culture": "courge",
+      "variete": null,
       "itineraire": "standard",
       "durees": {
         "levee": "7-13",

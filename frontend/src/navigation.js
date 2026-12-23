@@ -2,7 +2,7 @@ import {
   Home,
   Leaf,
   Sprout,
-  Package,
+  Wheat,
   ScrollText,
   BarChart3,
   Layers,
@@ -88,12 +88,15 @@ export const NAV = [
     sub: 'Châssis froid et serre chaude, lot par lot',
   },
   {
-    id: 'stocks',
-    label: 'Stocks',
-    shortLabel: 'Stocks',
-    Icon: Package,
-    title: 'Stocks',
-    sub: 'Toutes les cultures de la saison, regroupées par famille botanique',
+    // [US-368 / CA1, D5, D6] « Stocks » devient « Saison » (nouvelle icône : l'épi), à la même place : la barre du
+    // haut sur ordinateur, « Plus » sur mobile. L'ancienne adresse (`stocks`) arrive ici (`VUES_REDIRIGEES`).
+    // La ligne de contexte (« Au 13 décembre ») est déclarée par la vue.
+    id: 'saison',
+    label: 'Saison',
+    shortLabel: 'Saison',
+    Icon: Wheat,
+    title: 'Ma saison',
+    sub: 'Ce que vous avez récolté, ce qui est en cours, ce qui reste à clore',
   },
   {
     // [US-053 / CA5] Renommage « Historique » → « Journal » côté interface.
@@ -113,7 +116,7 @@ export const NAV_OF = {
   'plan-vue': 'plan',
   cultures: 'cultures',
   pepiniere: 'pepiniere',
-  stocks: 'stocks',
+  saison: 'saison',
   journal: 'journal',
 }
 
@@ -128,11 +131,11 @@ export const NOTER = Object.freeze({ id: 'noter', label: 'Noter, avec Gaston', s
 
 /**
  * [US-325 / CA1, arbitrage P1 du 13/11/2026] La barre basse mobile : Accueil, Plan, **Noter** au
- * centre, Pépinière, puis « Plus », qui ouvre Cultures, Stocks et Journal. La navigation de
+ * centre, Pépinière, puis « Plus », qui ouvre Cultures, Saison et Journal. La navigation de
  * bureau (`NAV`, bandeau haut) ne change pas (CA4).
  */
 export const NAV_MOBILE = Object.freeze(['bord', 'plan', NOTER.id, 'pepiniere'])
-export const NAV_MOBILE_PLUS = Object.freeze(['cultures', 'stocks', 'journal'])
+export const NAV_MOBILE_PLUS = Object.freeze(['cultures', 'saison', 'journal'])
 
 /** Les entrées de la barre basse : `principales` (dont l'action Noter) et celles de « Plus ». */
 export function barreBasse() {

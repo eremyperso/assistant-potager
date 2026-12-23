@@ -34,14 +34,17 @@ const TEXTE = (v) => {
 }
 // Idempotent : l'intention est validée deux fois (adresse, puis coquille) et `true` doit rester `true`.
 const OUI = (v) => (v === true || String(v ?? '').trim().toLowerCase() === 'oui' ? true : null)
+const STATUT_SAISON = (v) => (['a_clore', 'en_cours', 'vivace', 'terminee'].includes(v) ? v : null)
+const CULTURE_DE_SAISON = (v) => (/^\d+-\d+$/.test(String(v ?? '').trim()) ? String(v).trim() : null)
 const DATE_ISO = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '').trim()) ? String(v).trim() : null)
 
 /**
  * [US-330 / CA1, CA5] Les anciennes vues qui n'existent plus et la vue qui les remplace : l'onglet
- * « Parcelles » (`plan`) est fondu dans le Plan (`plan-vue`). Un lien, une intention ou une adresse
+ * « Parcelles » (`plan`) est fondu dans le Plan (`plan-vue`) ; [US-368 / CA1] l'écran « Stocks » devient la vue
+ * « Saison » (`saison`). Un lien, une intention ou une adresse
  * qui visent l'ancien nom arrivent au Plan, avec la même parcelle.
  */
-export const VUES_REDIRIGEES = Object.freeze({ plan: 'plan-vue' })
+export const VUES_REDIRIGEES = Object.freeze({ plan: 'plan-vue', stocks: 'saison' })
 
 /** La vue réellement ouverte pour un nom de vue donné (l'identité hors redirection). */
 export const vueRedirigee = (vue) => VUES_REDIRIGEES[vue] ?? vue
@@ -50,6 +53,10 @@ export const INTENTIONS = Object.freeze({
   // [US-334] `editeur=oui` : le plan s'ouvre sur l'éditeur (sortie de l'assistant « Premier potager »). Lecture seule : l'éditeur n'écrit qu'à « Enregistrer ».
   'plan-vue': Object.freeze({ parcelle: ENTIER, editeur: OUI }),
   cultures: Object.freeze({ culture: TEXTE }),
+  // [US-368 / CA1] L'ancienne adresse `?vue=stocks` (redirigée) arrive à la vue Saison.
+  // [US-371] `statut` : la colonne à montrer ; `parcelle` : le filtre de parcelle (son nom) ; `bilan` :
+  // la carte à ouvrir (« série-parcelle »), avec son `annee` (bouton du bot après une fin de culture).
+  saison: Object.freeze({ annee: ENTIER, statut: STATUT_SAISON, parcelle: TEXTE, bilan: CULTURE_DE_SAISON, revue: OUI }),
   // [US-362] `dormant` : le lot dormant à montrer dans le Parcours (« Voir le lot » du Mot de Gaston).
   pepiniere: Object.freeze({ onglet: TEXTE, emplacement: TEXTE, lot: TEXTE, dormant: TEXTE }),
   // [US-232 / CA8] « Tout voir » ouvre le Journal filtré sur UNE parcelle et sur

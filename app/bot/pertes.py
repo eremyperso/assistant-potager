@@ -8,6 +8,7 @@ from database.db import SessionLocal
 from utils.tts import send_voice_reply
 from app.services.context import current_context
 from app.services import evenements as svc_evenements
+from app.services import rattachement_culture as svc_rattachement  # [US-364]
 from .noyau import AFTER_RECORD_KEYBOARD, _md, log
 from .etat import (
     _PERTE_PENDING,
@@ -70,6 +71,29 @@ async def _save_perte_item(update: Update, item: dict, texte: str, ctx=None) -> 
     perte est enregistrée mais le geste reste « en attente » et l'application
     le réaffiche après chaque rafraîchissement (même défaut qu'INC-003).
     """
+    # [US-364 / CA3] Une perte au potager qui peut viser plusieurs cultures en place : on demande
+    # laquelle (« Quels pâtissons ? ») avant d'écrire ; le bouton enregistre la perte rattachée.
+    if item.get("action") == "perte" and not item.get(svc_rattachement.CLE_CHOIX):
+        db = SessionLocal()
+        try:
+            posee = svc_rattachement.question(db, current_context(), item)
+        finally:
+            db.close()
+        if posee is not None:
+            import time as _time_rat
+            _PERTE_PENDING[update.effective_user.id] = {
+                "item": item, "texte": texte, "godets": [], "jardin_varietes": [], "ts": _time_rat.time(),
+            }
+            buttons = [[InlineKeyboardButton(o["libelle"], callback_data=f"perte_rattacher:{o['numero']}")]
+                       for o in posee["options"]]
+            buttons.append([InlineKeyboardButton("❌ Annuler", callback_data="perte_cancel")])
+            await update.effective_message.reply_text(
+                f"🥀 Perte de *{item.get('quantite') or '?'} {_md(item.get('culture') or '')}* — {_md(posee['question'])}",
+                parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(buttons),
+            )
+            log.info("[US-364 / CA3] Perte : « %s » (%d choix)", posee["question"], len(posee["options"]))
+            return
+
     db = SessionLocal()
     try:
         event = svc_evenements.creer_evenement_perte(db, current_context(), item, texte)
@@ -156,6 +180,16 @@ async def _handle_perte_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
     if data == "perte_cancel":
         _PERTE_PENDING.pop(user_id, None)
         await query.edit_message_text("❌ Annulé.", reply_markup=None)
+        return
+
+    # [US-364 / CA3] La culture touchée : la perte s'écrit rattachée à elle.
+    if data.startswith("perte_rattacher:"):
+        _PERTE_PENDING.pop(user_id, None)
+        if not svc_rattachement.appliquer_choix(item, data[len("perte_rattacher:"):]):
+            await query.edit_message_text("⏱ Ce choix n'est plus valable. Redites la perte.", reply_markup=None)
+            return
+        await query.edit_message_text(f"✅ {_md(item.get('parcelle') or '')}", parse_mode="Markdown", reply_markup=None)
+        await _save_perte_item(update, item, texte, ctx)
         return
 
     # ── ÉTAPE 1 : contexte choisi → maintenant sélection variété ────────────

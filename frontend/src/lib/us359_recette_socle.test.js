@@ -55,7 +55,7 @@ test('[CA5] chaque vue qui a une barre d’outils a son aide, avec sa section du
     assert.ok(a.titre && a.section && a.question, vue)
     assert.ok(a.points.length >= 2, vue)
   }
-  for (const vue of ['stats', 'plan-vue', 'cultures', 'pepiniere', 'stocks', 'journal']) {
+  for (const vue of ['stats', 'plan-vue', 'cultures', 'pepiniere', 'saison', 'journal']) {
     assert.ok(aideDeLaVue(vue), vue)
   }
   assert.equal(aideDeLaVue('inconnue'), null)
@@ -63,7 +63,7 @@ test('[CA5] chaque vue qui a une barre d’outils a son aide, avec sa section du
 
 test('[CA5] « Aide de la vue » est la dernière entrée du menu ⋯, après les exports', () => {
   const ouvrir = () => {}
-  const barre = barreAvecAide(barreEffective('stocks', { menu: { exporterCsv: () => {}, exporterJson: () => {} } }), 'stocks', ouvrir)
+  const barre = barreAvecAide(barreEffective('saison', { menu: { exporterCsv: () => {}, exporterJson: () => {} } }), 'saison', ouvrir)
   assert.deepEqual(entreesMenu(barre.menu).map((e) => e.id), ['csv', 'json', 'separateur', 'aide'])
   // Une vue sans export a quand même son aide : le menu ne contient qu'elle, sans séparateur.
   const seule = barreAvecAide(barreEffective('plan-vue', {}), 'plan-vue', ouvrir)
@@ -103,7 +103,7 @@ test('[CA4] les deux copies du guide décrivent la navigation d’aujourd’hui'
     const g = lireRacine(chemin)
     for (const motif of [
       /L'anatomie d'une page/, /Noter, seule porte vers Gaston/, /règle des temps/, /Le menu ⋯ de la barre d'outils/,
-      /\*\*Suivi\*\*[^]*\*\*Référence\*\*/, /Cultures · Catalogue/, /Ajouter à mon potager/, /Récoltes par saison/,
+      /\*\*Suivi\*\*[^]*\*\*Référence\*\*/, /Cultures · Catalogue/, /Ajouter à mon potager/, /Comparer les saisons/,
       /Trois onglets : \*\*Parcours\*\*/, /Mode sombre/,
     ]) assert.match(g, motif, `${chemin} : ${motif}`)
   }

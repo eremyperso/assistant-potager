@@ -337,3 +337,25 @@ class TestIssue77RechercheCulturesAccentuees:
 def test_reponse_modele_non_objet_ne_propose_rien(reponse_modele):
     """Le modèle répond un JSON valide qui n'est pas un objet : ni plantage, ni candidat au hasard."""
     assert _call_find_candidates_with_groq("fin du lot de radis", reponse_modele, None) == []
+
+
+# ── [US-320] /corriger retrouve une fin de culture ────────────────────────────
+
+@pytest.mark.parametrize("action_modele", ["fin_culture", "fin de culture", "culture terminée", "arrachage"])
+def test_fin_de_culture_retrouvee(action_modele, db):
+    db.add(_make_event(400, "fin_culture", "poivron"))
+    db.add(_make_event(401, "recolte", "poivron"))
+    db.commit()
+
+    groq_json = {"action": action_modele, "culture": "poivron"}
+    results = _call_find_candidates_with_groq("la culture de poivron est close", groq_json, db)
+
+    assert [e.id for e in results] == [400]
+
+
+def test_consigne_de_recherche_propose_fin_culture():
+    from app.bot import _find_candidates
+
+    with patch("app.bot.passerelle.appeler_chat", return_value=MagicMock(texte="null")) as appel:
+        _find_candidates("peu importe")
+    assert "fin_culture" in appel.call_args.kwargs["prompt_fixe"]

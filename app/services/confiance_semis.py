@@ -750,8 +750,11 @@ def evaluer(
     itineraire: Optional[str] = None,
     lecture_meteo: Optional[svc_previsions.LecturePrevision] = None,
     pepinieres: Optional[list[Parcelle]] = None,
+    variete: Optional[str] = None,
 ) -> Confiance:
     """
+    [US-376] `variete` : ses fenêtres si elle a son calendrier, sinon celles de la culture.
+
     [CA1-CA8] Confiance d'une action sur une culture, à une date, pour un potager.
 
     Lecture seule, sans appel LLM (CA2) et sans écriture (CA11). `lecture_meteo`
@@ -760,7 +763,7 @@ def evaluer(
     pour `pepinieres` (US-220), lues une fois pour tout l'écran.
     """
     return _evaluer(db, culture, action, date_cible, potager_id, parcelle_id,
-                    itineraire, lecture_meteo, pepinieres, pepiniere_forcee=None)
+                    itineraire, lecture_meteo, pepinieres, pepiniere_forcee=None, variete=variete)
 
 
 def _evaluer(
@@ -774,13 +777,14 @@ def _evaluer(
     lecture_meteo: Optional[svc_previsions.LecturePrevision],
     pepinieres: Optional[list[Parcelle]],
     pepiniere_forcee: Optional[Parcelle],
+    variete: Optional[str] = None,
 ) -> Confiance:
     """`evaluer`, avec `pepiniere_forcee` pour les évaluations par type (US-220 / CA3)."""
     action_demandee = normaliser_action(action)
     parcelle = _parcelle(db, potager_id, parcelle_id)
     action_retenue, avertissements = _action_effective(action_demandee, parcelle)
 
-    calendrier = cal.lire_calendrier(db, culture, potager_id)
+    calendrier = cal.lire_calendrier(db, culture, potager_id, variete)
     itineraire_lu = _itineraire_retenu(calendrier, itineraire)
     if itineraire_lu is None:
         return _sans_score(culture, calendrier.culture_connue, action_retenue, date_cible,
@@ -837,7 +841,7 @@ def _evaluer(
     # fonction, donc aucun écran ne peut en afficher une troisième version.
     par_pepiniere = tuple(
         _evaluer(db, culture, action_retenue, date_cible, potager_id, None, itineraire,
-                 lecture_meteo, pepinieres, pepiniere_forcee=p)
+                 lecture_meteo, pepinieres, pepiniere_forcee=p, variete=variete)
         for p in representants
     )
     confiance = Confiance(
@@ -978,6 +982,7 @@ def confiances_de_culture(
     potager_id: Optional[int],
     lecture_meteo: Optional[svc_previsions.LecturePrevision] = None,
     pepinieres: Optional[list[Parcelle]] = None,
+    variete: Optional[str] = None,
 ) -> ConfiancesCulture:
     """
     [US-180 / CA1, CA3] Les actions PERTINENTES pour cette culture à cette date.
@@ -994,7 +999,7 @@ def confiances_de_culture(
         pepinieres = _pepinieres(db, potager_id)
     evaluations = [
         evaluer(db, culture, action, date_cible, potager_id,
-                lecture_meteo=lecture_meteo, pepinieres=pepinieres)
+                lecture_meteo=lecture_meteo, pepinieres=pepinieres, variete=variete)
         for action in ACTIONS_DE_TUILE
     ]
     candidates = [
@@ -1017,6 +1022,7 @@ def confiances_du_plan(
     cultures: Iterable[str],
     date_cible: date,
     potager_id: Optional[int],
+    variete: Optional[str] = None,
 ) -> dict[str, ConfiancesCulture]:
     """
     [US-180 / CA6] Toutes les tuiles de l'écran Plan en UNE lecture : une seule
@@ -1026,7 +1032,7 @@ def confiances_du_plan(
     lecture = _lire_meteo(db, potager_id)
     pepinieres = _pepinieres(db, potager_id)
     return {
-        nom: confiances_de_culture(db, nom, date_cible, potager_id, lecture, pepinieres)
+        nom: confiances_de_culture(db, nom, date_cible, potager_id, lecture, pepinieres, variete)
         for nom in dict.fromkeys(c for c in cultures if c and c.strip())
     }
 

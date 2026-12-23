@@ -8,10 +8,12 @@ import { useEffect, useRef, useState } from 'react'
  * Sert au Parcours (un stade à la fois) et au registre des Lots (un filtre à la fois) sur mobile : « les
  * mêmes points que le Parcours ». `pages` : `[{ cle, libelle, contenu }]`.
  *
+ * `barreCollante` : la barre des points reste en haut quand on fait défiler la colonne (Saison, d'après la maquette).
+ *
  * Structure seulement — aucune donnée, aucune règle. La largeur d'une colonne est celle du pager (un
  * conteneur), jamais celle de l'écran.
  */
-export default function PagerAimante({ pages, actif, onChange, etiquette = 'Colonnes', className = '' }) {
+export default function PagerAimante({ pages, actif, onChange, etiquette = 'Colonnes', className = '', barreCollante = false }) {
   const piste = useRef(null)
   const minuterie = useRef(null)
   const image = useRef(0)
@@ -95,7 +97,7 @@ export default function PagerAimante({ pages, actif, onChange, etiquette = 'Colo
   const courante = pages[vu] || pages[index]
   return (
     <div className={`min-w-0 max-w-full ${className}`}>
-      <div className="mb-2 flex items-center gap-2.5">
+      <div className={barreCollante ? 'sticky top-0 z-10 -mx-4 mb-2 flex items-center gap-2.5 border-b border-border bg-bg px-4 py-2' : 'mb-2 flex items-center gap-2.5'}>
         <span className="min-w-0 flex-1 truncate text-[12.5px] font-bold text-txt" aria-live="polite">{courante?.libelle}</span>
         <div role="tablist" aria-label={etiquette} className="flex shrink-0 items-center">
           {pages.map((p, i) => (

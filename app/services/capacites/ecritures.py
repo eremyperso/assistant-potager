@@ -22,6 +22,8 @@ from datetime import date
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
+
+from utils.date_utils import parse_date
 from unidecode import unidecode
 
 from app.config import FRONTEND_URL
@@ -265,7 +267,7 @@ def requalifier_mise_en_terre(db: Session, potager_id: int, item: dict) -> bool:
         culture = resoudre_culture(db, potager_id, item["culture"])
         if culture is None:
             return False
-        calendrier = svc_calendrier.calendrier_en_dict(svc_calendrier.lire_calendrier(db, culture, potager_id))
+        calendrier = svc_calendrier.calendrier_en_dict(svc_calendrier.lire_calendrier(db, culture, potager_id, item.get("variete")))
         phases = {f["phase"] for i in calendrier["itineraires"] for f in i["fenetres"]}
         if "plantation" in phases or "semis_pleine_terre" not in phases:
             return False
@@ -322,10 +324,24 @@ def _parcelle_de_la_culture(db: Session, ctx, item: dict, arguments: dict) -> Op
         return None
     if item.get("variete") and _est_la_culture_mal_ecrite(item["culture"], item["variete"]):
         item["variete"] = None
-    nom, parcelles, sans = svc_parcelles.lieux_de_la_culture(db, ctx, item["culture"], item.get("variete"))
+    # [US-364 / CA3] Des cultures de saison en place : la carte les propose par boutons
+    # (« Quels pâtissons ? ») ou le geste s'y rattache d'office — pas de question en texte.
+    from app.services import rattachement_culture as svc_rattachement
+
+    sonde = dict(item)
+    posee = svc_rattachement.question(db, ctx, sonde)
+    if posee is not None and (arguments or {}).get("sans_parcelle") and any(
+            o["series"] == svc_rattachement.SANS_PARCELLE for o in posee["options"]):
+        item[svc_rattachement.CLE_CHOIX] = svc_rattachement.SANS_PARCELLE   # « Sans parcelle » répondu
+        return None
+    if posee is not None or sonde.get(svc_rattachement.CLE_CHOIX):
+        return None
+    # [US-320 / E10] Une récolte ne se propose pas sur une parcelle où la culture est terminée.
+    filtre = {"recoltable_le": parse_date(item.get("date")).date()} if item["action"] == "recolte" else {}
+    nom, parcelles, sans = svc_parcelles.lieux_de_la_culture(db, ctx, item["culture"], item.get("variete"), **filtre)
     if not parcelles and not sans and item.get("variete"):
         # Variété absente du carnet : la culture, elle, y est.
-        nom, parcelles, sans = svc_parcelles.lieux_de_la_culture(db, ctx, item["culture"])
+        nom, parcelles, sans = svc_parcelles.lieux_de_la_culture(db, ctx, item["culture"], **filtre)
     if not parcelles:
         return None
     item["culture"] = nom
@@ -420,6 +436,18 @@ def _proposer_geste(db: Session, appel: AppelCapacite) -> dict:
                                      client=None if _du_compagnon(appel.appelant) else client)
     svc_deux_canaux.apres_creation(geste.id, ctx.potager_id)  # [CA9] la carte part aussi dans Telegram
     log.info("[US-292] Geste proposé par %s : proposition=%s potager=%s", client, geste.id, ctx.potager_id)
+    posee = svc_gestes_dits.question_de(geste)
+    if posee is not None:
+        # [US-364 / CA3] « Quels pâtissons ? » : la réponse se donne au bouton de la carte, ou ici.
+        return {
+            "proposition": geste.id, "etat": geste.etat, "expire_le": geste.expire_le.isoformat(),
+            "recapitulatif": [_recapitulatif(i) for i in items], "question": posee["question"],
+            "choix": [{"numero": o["numero"], "libelle": o["libelle"]} for o in posee["options"]],
+            "a_afficher": posee["question"] + " " + " / ".join(o["libelle"] for o in posee["options"]),
+            "a_faire": (a_faire_pour(appel.appelant) if _du_compagnon(appel.appelant) else
+                        "Pose cette question au jardinier avec ces choix, puis appelle confirmer_proposition "
+                        "avec `choix` = le numéro qu'il désigne."),
+        }
     return {
         "proposition": geste.id, "etat": geste.etat, "expire_le": geste.expire_le.isoformat(),
         "recapitulatif": [_recapitulatif(i) for i in items], "stock": " ".join(effets),
@@ -562,9 +590,12 @@ def _confirmer_proposition(db: Session, appel: AppelCapacite) -> dict:
         if _destructrice(proposition.commande):
             raise RefusCapacite(f"{TEXTE_DESTRUCTION} {lien_vers_la_carte()}", "destruction")
     try:
-        resultat = svc_echange.confirmer(ctx, ident, canal=canal_de(appel.appelant))
+        resultat = svc_echange.confirmer(ctx, ident, canal=canal_de(appel.appelant),
+                                         choix=_entier(appel.arguments, "choix"))   # [US-364 / CA3]
     except svc_gestes_dits.GesteIntrouvableError:
         raise RefusCapacite(f"Aucune proposition {ident} dans ce potager.", "introuvable")
+    except (svc_gestes_dits.ChoixManquantError, svc_gestes_dits.ChoixInconnuError) as erreur:
+        raise RefusCapacite(str(erreur), "choix")
     except svc_gestes_dits.GesteDejaTraiteError as erreur:
         raise _deja_traitee(erreur)
     except svc_echange.NonConfirmableDansLaPwaError:
@@ -651,7 +682,11 @@ enregistrer_capacite(Capacite(
         "traitée (ici, dans l'application ou dans Telegram) n'est pas refaite. Une suppression ne se "
         "confirme jamais ici : le lien vers l'application est rendu."
     ),
-    proprietes=dict(_PROPOSITION), requis=("proposition",), executer=_confirmer_proposition,
+    proprietes={**_PROPOSITION, "choix": {
+        "type": "integer", "minimum": 1,
+        "description": "Quand la proposition demande « Quels … ? » : le numéro de la culture désignée par le jardinier.",
+    }},
+    requis=("proposition",), executer=_confirmer_proposition,
     ecriture=True, idempotent=False, potager_de=potager_de_la_proposition,
 ))
 enregistrer_capacite(Capacite(

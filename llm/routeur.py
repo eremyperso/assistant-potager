@@ -1012,6 +1012,7 @@ def repondre_avec_cascade(
     # créerait un cycle (même raison que `_regle_par_catalogue` ci-dessus).
     from app.services import cache_questions, connaissance
     from app.services.questions import repondre_question_detaille
+    from llm.sql_agent import AbsenceDeDonnee
 
     debut = time.monotonic()
     jeton_mesure = passerelle.demarrer_mesure_cascade()
@@ -1075,7 +1076,9 @@ def repondre_avec_cascade(
             # 30/08/2026, 1 087 jetons pour quatre formulations). Seule l'absence
             # de TOUTE famille matchée — `chiffree is None` — ou un agent SQL qui
             # n'a lui-même pas su répondre justifie encore la remontée.
-            if chiffree is not None or confiant:
+            # [Révision du 16/12] L'agent SQL qui a cherché et n'a rien trouvé suit la
+            # même règle (`AbsenceDeDonnee`) : le modèle, sans la donnée, l'inventait.
+            if chiffree is not None or confiant or isinstance(texte, AbsenceDeDonnee):
                 etage_resolveur = ETAGE_DONNEE
             else:
                 log.info(f"↪️ ROUTEUR REMONTÉE : donnée non exploitable → raisonnement (1 saut) : '{question[:80]}'")

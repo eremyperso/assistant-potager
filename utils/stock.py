@@ -17,7 +17,7 @@ Cette logique est centralisée ici pour être partagée entre bot.py et main.py.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date as _date, datetime
+from datetime import date as _date, datetime, timedelta
 from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
@@ -44,6 +44,8 @@ LABEL_VARIETE_NON_PRECISEE = "Variété non précisée"
 
 #: [US-320] Gestes qui retirent des pieds du jardin : la perte, et la fin de culture,
 #: dont la quantité est le reste de la ligne au moment où elle est dite.
+#: [US-363] Les deux retirent des pieds, mais ne se comptent pas ensemble : la perte
+#: alimente `plants_perdus`, la fin de culture `plants_termines`.
 ACTIONS_RETRAIT_PIEDS: tuple[str, ...] = ("perte", "fin_culture")
 
 
@@ -139,8 +141,11 @@ class StockCulture:
     # Plantations
     plants_plantes:      float = 0.0
 
-    # Pertes (tous types)
+    # Pertes (gestes `perte` seulement)
     plants_perdus:       float = 0.0
+
+    # [US-363] Pieds menés au bout de leur cycle (gestes `fin_culture`)
+    plants_termines:     float = 0.0
 
     # Récoltes en pièces (nombre de plants) — déduction de stock
     nb_recoltes:         int   = 0
@@ -156,8 +161,8 @@ class StockCulture:
     def stock_plants(self) -> float:
         """
         [US-002 / CA1 & CA2] [US-036 / CA6]
-        - végétatif    : stock = plantations - pertes - récoltes (pièces uniquement)
-        - reproducteur : stock = plantations - pertes  (récoltes indépendantes)
+        - végétatif    : stock = plantations - pertes - terminés - récoltes (pièces uniquement)
+        - reproducteur : stock = plantations - pertes - terminés  (récoltes indépendantes)
         - inconnu      : même logique que végétatif (conservateur)
 
         Le pool "poids" (rendement) n'intervient JAMAIS dans ce calcul, pour
@@ -165,9 +170,10 @@ class StockCulture:
         pesée (US-036).
         """
         if self.type_organe == "reproducteur":
-            return max(0.0, self.plants_plantes - self.plants_perdus)
+            return max(0.0, self.plants_plantes - self.plants_perdus - self.plants_termines)
         # végétatif ou inconnu
-        return max(0.0, self.plants_plantes - self.plants_perdus - self.recoltes_total)
+        return max(0.0, self.plants_plantes - self.plants_perdus - self.plants_termines
+                   - self.recoltes_total)
 
     @property
     def is_reproducteur(self) -> bool:
@@ -275,17 +281,20 @@ def calcul_stock_cultures(
     # [US-320] Une fin de culture porte le reste de sa ligne : elle sort du stock
     # exactement comme une perte (ACTIONS_RETRAIT_PIEDS).
     _q_pertes = (
-        db.query(Evenement.culture, func.sum(Evenement.quantite))
+        db.query(Evenement.culture, Evenement.type_action, func.sum(Evenement.quantite))
         .filter(Evenement.type_action.in_(ACTIONS_RETRAIT_PIEDS))
         .filter(Evenement.culture.isnot(None))
-        .group_by(Evenement.culture)
+        .group_by(Evenement.culture, Evenement.type_action)
     )
     if potager_id is not None:
         _q_pertes = _q_pertes.filter(Evenement.potager_id == potager_id)
     if cutoff is not None:
         _q_pertes = _q_pertes.filter(Evenement.date <= cutoff)
     pertes_raw = _q_pertes.all()
-    pertes: Dict[str, float] = {c: (q or 0) for c, q in pertes_raw}
+    pertes: Dict[str, float] = {}
+    termines: Dict[str, float] = {}   # [US-363]
+    for c, action, q in pertes_raw:
+        (termines if action == "fin_culture" else pertes)[c] = q or 0
 
     # ── 3. Récoltes par (culture, unite) — séparées en 2 pools ──────────────
     # [US-036] pool "pièces" (déduction de stock) vs pool "poids" (rendement) :
@@ -344,6 +353,7 @@ def calcul_stock_cultures(
             type_organe       = type_organe,
             plants_plantes    = total_plants,
             plants_perdus     = pertes.get(culture, 0.0),
+            plants_termines   = termines.get(culture, 0.0),
             nb_recoltes       = rec[0],
             recoltes_total    = rec[1],
             unite_recolte     = rec[2],
@@ -371,6 +381,17 @@ def _fmt_qte_unite(valeur: float, unite: str) -> float | int:
 quantite_lisible = _fmt_qte_unite
 
 
+def _details_sorties(perdus: float, termines: float, unite: str) -> list[str]:
+    """[US-363 / CA4] « perdu N » ne compte que les pertes. Dès qu'il y a des pieds
+    terminés, « perdu 0 » est dit aussi : la culture finie n'est pas une culture ratée."""
+    details: list[str] = []
+    if perdus > 0 or termines > 0:
+        details.append(f"perdu {_fmt_qte_unite(perdus, unite)}")
+    if termines > 0:
+        details.append(f"terminé {_fmt_qte_unite(termines, unite)}")
+    return details
+
+
 def format_stock_ligne_telegram(s: StockCulture) -> str:
     """
     [US-002 / CA3] [US-036] [US-037 / CA9] Formate une ligne de stock pour /stats Telegram.
@@ -389,8 +410,7 @@ def format_stock_ligne_telegram(s: StockCulture) -> str:
         # Stock = plantes vivantes ; rendement = poids cumulé (pool "poids")
         base = f"• {s.culture} : *{stock} {unite} actifs*"
         details = [f"planté {_fmt_qte_unite(s.plants_plantes, unite)}"]
-        if s.plants_perdus > 0:
-            details.append(f"perdu {_fmt_qte_unite(s.plants_perdus, unite)}")
+        details += _details_sorties(s.plants_perdus, s.plants_termines, unite)
 
         if s.rendement_total > 0:
             r_val  = round(s.rendement_total, 2)
@@ -404,8 +424,7 @@ def format_stock_ligne_telegram(s: StockCulture) -> str:
         # Végétatif : récolte en pièces réduit le stock ; le poids (s'il existe) est un rendement à part
         base = f"• {s.culture} : *{stock} {unite}*"
         details = [f"planté {_fmt_qte_unite(s.plants_plantes, unite)}"]
-        if s.plants_perdus > 0:
-            details.append(f"perdu {_fmt_qte_unite(s.plants_perdus, unite)}")
+        details += _details_sorties(s.plants_perdus, s.plants_termines, unite)
         if s.recoltes_total > 0:
             details.append(f"récolté {_fmt_qte_unite(s.recoltes_total, unite)}")
         base += f" ({', '.join(details)})"
@@ -788,6 +807,7 @@ def format_stock_stats_json(stocks: Dict[str, StockCulture]) -> dict:
             "type_organe"        : s.type_organe or "inconnu",
             "plants_plantes"     : _fmt_qte_unite(s.plants_plantes, s.unite),
             "plants_perdus"      : _fmt_qte_unite(s.plants_perdus, s.unite),
+            "plants_termines"    : _fmt_qte_unite(s.plants_termines, s.unite),
             "stock_plants"       : _fmt_qte_unite(s.stock_plants, s.unite),
             "unite"              : s.unite,
         }
@@ -808,7 +828,8 @@ def stock_actif_variete(v: dict) -> int:
     plantés moins pertes, et moins récoltes déjà prélevées si la culture n'est pas
     reproductrice (une récolte reproductrice ne retire pas le plant du jardin).
     Partagé entre l'affichage bot.py et le garde-fou de quantité de `valider_evenement`."""
-    plants = (v.get("plants_plantes") or 0) - (v.get("plants_perdus") or 0)
+    plants = ((v.get("plants_plantes") or 0) - (v.get("plants_perdus") or 0)
+              - (v.get("plants_termines") or 0))
     if v.get("type_organe") != "reproducteur":
         plants -= (v.get("recoltes_total") or 0)
     return max(0, int(plants))
@@ -830,7 +851,7 @@ def calcul_stock_par_variete(
     (nb_recoltes_poids/rendement_total/unite_rendement, sert au rendement).
 
     Champs de chaque dict :
-      variete, plants_plantes, plants_perdus, nb_recoltes, recoltes_total,
+      variete, plants_plantes, plants_perdus, plants_termines, nb_recoltes, recoltes_total,
       unite_recolte, nb_recoltes_poids, rendement_total, unite_rendement,
       unite_plant, type_organe, date_premiere_plantation, date_derniere_recolte
     """
@@ -882,10 +903,10 @@ def calcul_stock_par_variete(
 
     # ── 2. Pertes par variété ────────────────────────────────────────────────
     _q_pertes = (
-        db.query(Evenement.variete, func.sum(Evenement.quantite))
+        db.query(Evenement.variete, Evenement.type_action, func.sum(Evenement.quantite))
         .filter(func.lower(Evenement.culture) == culture_lower)
         .filter(Evenement.type_action.in_(ACTIONS_RETRAIT_PIEDS))   # [US-320]
-        .group_by(Evenement.variete)
+        .group_by(Evenement.variete, Evenement.type_action)
     )
     if potager_id is not None:
         _q_pertes = _q_pertes.filter(Evenement.potager_id == potager_id)
@@ -893,9 +914,11 @@ def calcul_stock_par_variete(
         _q_pertes = _q_pertes.filter(Evenement.date <= cutoff)
     pertes_raw = _q_pertes.all()
     pertes: Dict[Optional[str], float] = {}
-    for v, q in pertes_raw:
+    termines: Dict[Optional[str], float] = {}   # [US-363]
+    for v, action, q in pertes_raw:
         vk = _norm_variete(v)
-        pertes[vk] = pertes.get(vk, 0.0) + (q or 0)
+        cible = termines if action == "fin_culture" else pertes
+        cible[vk] = cible.get(vk, 0.0) + (q or 0)
 
     # ── 3. Récoltes brutes par variété (agrégation Python pour gérer multi-unités) ──
     _q_recoltes = (
@@ -1034,6 +1057,7 @@ def calcul_stock_par_variete(
             "variete":                  vkey if vkey is not None else LABEL_VARIETE_NON_PRECISEE,
             "plants_plantes":           p["total"],
             "plants_perdus":            pertes.get(vkey, 0.0),
+            "plants_termines":          termines.get(vkey, 0.0),
             "nb_recoltes":              r["nb"],
             "recoltes_total":           r["total"],
             "unite_recolte":            r["unite"],
@@ -1182,9 +1206,10 @@ def calcul_stock_varietes(
         parcelles_var = _parcelles_par_variete(db, culture, date_ref, potager_id)
         for v in calcul_stock_par_variete(db, culture, date_ref, potager_id=potager_id):
             if v["type_organe"] == "reproducteur":
-                stock_actuel = max(0.0, v["plants_plantes"] - v["plants_perdus"])
+                stock_actuel = max(0.0, v["plants_plantes"] - v["plants_perdus"] - v["plants_termines"])
             else:
-                stock_actuel = max(0.0, v["plants_plantes"] - v["plants_perdus"] - v["recoltes_total"])
+                stock_actuel = max(0.0, v["plants_plantes"] - v["plants_perdus"]
+                                   - v["plants_termines"] - v["recoltes_total"])
             unite_v = v["unite_plant"] or "plants"
             etat = "potager" if v["variete"] in varietes_avec_plantation else "semis"
 
@@ -1204,6 +1229,7 @@ def calcul_stock_varietes(
                 "unite":             unite_v,
                 "stock_actuel":      _fmt_qte_unite(stock_actuel, unite_v),
                 "plants_perdus":     _fmt_qte_unite(v["plants_perdus"], unite_v),
+                "plants_termines":   _fmt_qte_unite(v["plants_termines"], unite_v),
                 "vendu":             None,
                 "rendement_total":   round(v["rendement_total"], 3) if v["rendement_total"] else 0.0,
                 "unite_rendement":   v["unite_rendement"],
@@ -1260,6 +1286,7 @@ def calcul_stock_varietes(
             "unite":             unite_v,
             "stock_actuel":      stock_actuel,
             "plants_perdus":     g.get("nb_pertes_godet", 0),
+            "plants_termines":   0,
             "vendu":             g.get("nb_vendus", 0),
             "rendement_total":   0.0,
             "unite_rendement":   "",
@@ -1711,93 +1738,78 @@ def calcul_godets_par_culture(
     return sorted(result, key=lambda x: ("" if x["variete"] is None else x["variete"]))
 
 
+def godets_disponibles(
+    db: Session, culture: str, variete: Optional[str], potager_id: Optional[int] = None,
+    jour: Optional[_date] = None,
+) -> tuple[list[tuple[int, int, Optional[int]]], bool]:
+    """Les godets de cette culture ET variété encore disponibles au `jour` (aujourd'hui par défaut),
+    lus sur le même calcul que la Pépinière (plantations, ventes, pertes, clôtures, dates).
+
+    Retourne ([(id de mise en godet, plants disponibles de son lot, n° de lot)], du plus ancien au
+    plus récent, chaque lot compté une fois ; et s'il existe des godets de cette variété à la date)."""
+    jour = jour or _date.today()
+    cv = _cle_cv(culture, variete)
+    lots = {}
+    for lot in calcul_lots_pepiniere(db, date_ref=jour, potager_id=potager_id):
+        if _cle_cv(lot["culture"], lot["variete"]) == cv:
+            lots[lot["semis_id"]] = lot
+    q = (
+        db.query(Evenement.id, Evenement.culture, Evenement.variete, Evenement.origine_graines_id,
+                 Evenement.nb_plants_godets)
+        .filter(Evenement.type_action == "mise_en_godet")
+        .filter(Evenement.nb_plants_godets > 0)
+        .filter(Evenement.date < datetime.combine(jour + timedelta(days=1), datetime.min.time()))
+    )
+    if potager_id is not None:
+        q = q.filter(Evenement.potager_id == potager_id)
+    godets: dict = {}
+    for g in q.order_by(Evenement.date.asc(), Evenement.id.asc()).all():
+        if _cle_cv(g.culture, g.variete) == cv:
+            godets.setdefault(g.origine_graines_id if g.origine_graines_id in lots else None, []).append(g)
+    # Le reste d'un lot est dans ses godets les plus récents : les plus anciens sont sortis d'abord.
+    disponibles = []
+    for semis_id, liste in godets.items():
+        lot = lots.get(semis_id)
+        if lot is None:
+            continue
+        sortis = sum(int(g.nb_plants_godets) for g in liste) - lot["stock_residuel_godet"]
+        for g in liste:
+            reste = int(g.nb_plants_godets) - max(0, sortis)
+            sortis -= int(g.nb_plants_godets)
+            if reste > 0:
+                disponibles.append((g.id, reste, lot["numero_lot"]))
+    return disponibles, bool(godets)
+
+
 def _find_plantation_sources(
     db: Session,
     culture: str,
     variete: str | None,
     quantite: float,
     potager_id: Optional[int] = None,
+    jour: Optional[_date] = None,
 ) -> tuple[str | None, str | None]:
     """
-    [US-029 CA5/CA7/CA8] Trouve la variété héritée et les IDs de godets sources pour une plantation.
+    [US-029 CA7/CA8] Les godets d'où vient une plantation, à la date du geste.
 
-    - Si variete=None et 1 seule variété active en godet → hérite la variété (CA5)
     - Allocation FIFO : consomme les lots les plus anciens en premier (CA8)
     - Si plusieurs lots nécessaires → IDs séparés par ";" dans source_evenement_ids (CA7)
+    - Seuls comptent les godets qui existent au `jour` du geste et qui ne sont ni plantés,
+      ni vendus, ni perdus, ni clôturés.
 
-    Retourne (variete_resolue, source_evenement_ids_str).
-    Retourne (None, None) si la variété est ambiguë (plusieurs variétés, menu inline requis).
+    Retourne (variete, source_evenement_ids_str) ; (None, None) sans variété : une plantation
+    sans variété est un évènement à part, jamais rattaché aux godets (décision PO du 07/10/2026).
     """
-    import logging as _log
-    _logger = _log.getLogger("potager")
-
-    culture_lower = culture.lower()
-
-    # Charger tous les godets pour cette culture, FIFO (plus ancien d'abord)
-    _q_godet_events = (
-        db.query(Evenement.id, Evenement.variete, Evenement.nb_plants_godets, Evenement.date)
-        .filter(Evenement.type_action == "mise_en_godet")
-        .filter(func.lower(Evenement.culture) == culture_lower)
-        .filter(Evenement.culture.isnot(None))
-        .filter(Evenement.nb_plants_godets.isnot(None))
-    )
-    if potager_id is not None:
-        _q_godet_events = _q_godet_events.filter(Evenement.potager_id == potager_id)
-    godet_events = _q_godet_events.order_by(Evenement.date.asc().nullsfirst(), Evenement.id.asc()).all()
-
-    if not godet_events:
-        return (variete, None)
-
-    # Calculer les consommations déjà enregistrées via source_evenement_ids
-    _q_plant_linked = (
-        db.query(Evenement.source_evenement_ids, Evenement.quantite)
-        .filter(Evenement.type_action == "plantation")
-        .filter(func.lower(Evenement.culture) == culture_lower)
-        .filter(Evenement.source_evenement_ids.isnot(None))
-    )
-    if potager_id is not None:
-        _q_plant_linked = _q_plant_linked.filter(Evenement.potager_id == potager_id)
-    plant_linked = _q_plant_linked.all()
-    consumed: dict[int, float] = {}
-    for src_ids_str, p_qte in plant_linked:
-        for part in (src_ids_str or "").split(";"):
-            try:
-                gid = int(part.strip())
-                consumed[gid] = consumed.get(gid, 0.0) + float(p_qte or 0)
-            except ValueError:
-                pass
-
-    # Stock résiduel par godet
-    residuel: dict[int, float] = {
-        g.id: max(0.0, float(g.nb_plants_godets) - consumed.get(g.id, 0.0))
-        for g in godet_events
-    }
-
-    # Plantation sans variété : évènement à part, jamais rattaché aux godets et
-    # jamais dotée d'une variété déduite (décision PO du 07/10/2026, qui
-    # remplace l'héritage silencieux d'US-029 CA5). Seuls culture ET variété
-    # identiques relient une plantation à la pépinière.
     if not (variete or "").strip():
         return (None, None)
-
-    # Allocation FIFO sur les godets de la variété (CA8)
-    godets_variete = [
-        g for g in godet_events
-        if g.variete == variete and residuel.get(g.id, 0.0) > 0
-    ]
-
-    if not godets_variete:
-        return (variete, None)  # variété connue mais plus de stock godet actif
-
-    remaining   = float(quantite)
+    disponibles, _ = godets_disponibles(db, culture, variete, potager_id, jour)
+    restant = float(quantite)
     source_ids: list[str] = []
-    for g in godets_variete:
-        if remaining <= 0:
+    for godet_id, plants, _numero in disponibles:
+        if restant <= 0:
             break
-        if residuel[g.id] > 0:
-            source_ids.append(str(g.id))
-            remaining -= residuel[g.id]
-
+        source_ids.append(str(godet_id))
+        restant -= plants
     return (variete, ";".join(source_ids) if source_ids else None)
 
 
@@ -2304,12 +2316,20 @@ def calcul_lots_pepiniere(
                 lot["sorties_datees"].append({**trace, "date": quand, "id": ev_id, "quantite": pris})
         return quantite - pris
 
+    def _dispo_au(cle: tuple, quand) -> int:
+        """Plants en godet du lot à la date du geste : un lot ne fournit rien avant d'exister."""
+        lot = lots[cle]
+        obtenus = sum(n for d, _i, nature, n, _p in lot["_mouvements"]
+                      if nature == "godet" and (quand is None or d is None or d.date() <= quand.date()))
+        return max(0, obtenus - lot["_sorties"])
+
     def _allouer_fifo(culture, variete, quantite: int, champ: str, quand=None, ev_id=None, origine=None, trace=None) -> int:
         restant = quantite
         for cle in _candidats(culture, variete):
             if restant <= 0:
                 break
-            restant = _allouer(cle, restant, champ, quand, ev_id, origine, trace)
+            part = min(restant, _dispo_au(cle, quand))
+            restant -= part - _allouer(cle, part, champ, quand, ev_id, origine, trace)
         return restant
 
     # 3a. Plantations — rattachement explicite via source_evenement_ids (US-029),
@@ -2341,7 +2361,7 @@ def calcul_lots_pepiniere(
         _q_noms = _q_noms.filter(Parcelle.potager_id == potager_id)
     _noms_parcelles = {pid_: nom_ for pid_, nom_ in _q_noms.all()} if _q_noms is not None else {}
 
-    for culture_p, variete_p, qte_p, src_ids, _date_p, id_p, origine_p, parcelle_p in plantations:
+    def _planter(culture_p, variete_p, qte_p, src_ids, _date_p, id_p, origine_p, parcelle_p) -> None:
         restant   = int(qte_p or 0)
         trace_p   = {"nature": "plantation", "parcelle": _noms_parcelles.get(parcelle_p)}
         cles_vues: List[tuple] = []
@@ -2361,10 +2381,7 @@ def calcul_lots_pepiniere(
         # évènement à part, jamais rattaché à la pépinière (décision PO du
         # 07/10/2026 : un plant de « tomate » n'est pas pris au lot « jaune »).
         if restant > 0 and (variete_p or "").strip():
-            for cle in lots_par_cv.get(_cle_cv(culture_p, variete_p), []):
-                if restant <= 0:
-                    break
-                restant = _allouer(cle, restant, "nb_plantes", _date_p, id_p, origine_p, trace_p)
+            _allouer_fifo(culture_p, variete_p, restant, "nb_plantes", _date_p, id_p, origine_p, trace_p)
 
     # 3b. Ventes et pertes en godet — imputées FIFO, sauf si elles citent leur lot (US-209).
     _q_sorties = (
@@ -2385,9 +2402,7 @@ def calcul_lots_pepiniere(
         _q_sorties = _q_sorties.filter(Evenement.potager_id == potager_id)
     if cutoff is not None:
         _q_sorties = _q_sorties.filter(Evenement.date <= cutoff)
-    for culture_s, variete_s, action_s, qte_s, _date_s, lot_cite_s, id_s, origine_s in _q_sorties.order_by(
-        Evenement.date.asc(), Evenement.id.asc()
-    ).all():
+    def _sortir(culture_s, variete_s, action_s, qte_s, _date_s, lot_cite_s, id_s, origine_s) -> None:
         champ = "nb_vendus" if action_s == "vendu" else "nb_pertes_godet"
         trace_s = {"nature": "vente" if action_s == "vendu" else "perte", "parcelle": None}   # [US-242]
         restant_s = int(qte_s or 0)
@@ -2397,6 +2412,13 @@ def calcul_lots_pepiniere(
             restant_s = _allouer(("semis", lot_cite_s), restant_s, champ, _date_s, id_s, origine_s, trace_s)
         if restant_s > 0:
             _allouer_fifo(culture_s, variete_s, restant_s, champ, _date_s, id_s, origine_s, trace_s)
+
+    # Plantations, ventes et pertes rejouées ENSEMBLE, dans l'ordre des dates : une
+    # vente de juin vide son lot avant la plantation de septembre.
+    gestes = [(p[4], p[5], _planter, p) for p in plantations]
+    gestes += [(x[4], x[6], _sortir, x) for x in _q_sorties.all()]
+    for _quand, _id, appliquer, ligne in sorted(gestes, key=lambda g: (g[0] or datetime.min, g[1])):
+        appliquer(*ligne)
 
     # ── 3b'. Déplacements [US-211 / CA6] ────────────────────────────────────
     # Un déplacement ne touche à aucun stock : il ne fait que dire où est le lot. Il
@@ -2884,6 +2906,8 @@ def format_variete_bloc_telegram(v: dict) -> str:
     unite_plant      = v["unite_plant"] or "plants"
     plants_plantes   = _fmt_qte_unite(v["plants_plantes"], unite_plant)
     plants_perdus    = _fmt_qte_unite(v["plants_perdus"], unite_plant)
+    plants_termines  = _fmt_qte_unite(v.get("plants_termines", 0), unite_plant)
+    sorties          = _details_sorties(plants_perdus, plants_termines, unite_plant)
     recoltes_total   = v["recoltes_total"]
     nb_recoltes_poids = v.get("nb_recoltes_poids", 0)
     rendement_total  = v.get("rendement_total", 0.0)
@@ -2906,11 +2930,11 @@ def format_variete_bloc_telegram(v: dict) -> str:
 
     if is_repr:
         # [CA4] Reproducteur : plants actifs + détails si perte + rendement (pool poids) + date
-        stock = max(0, plants_plantes - plants_perdus)
+        stock = max(0, plants_plantes - plants_perdus - plants_termines)
         base  = f"  • {stock} {unite_plant} actifs"
         # Détails entre parenthèses uniquement si le stock diffère du total planté (perte)
-        if plants_perdus > 0:
-            base += f" (planté {plants_plantes}, perdu {plants_perdus})"
+        if sorties:
+            base += f" ({', '.join([f'planté {plants_plantes}'] + sorties)})"
         if rendement_total > 0:
             r_val  = round(rendement_total, 2)
             base  += f" · {r_val} {unite_rendement} récoltés ({nb_recoltes_poids} fois)"
@@ -2918,13 +2942,11 @@ def format_variete_bloc_telegram(v: dict) -> str:
         lines.append(base)
     else:
         # [CA4][US-036] Végétatif : récolte en pièces destructive + rendement (poids) optionnel
-        stock = max(0, plants_plantes - plants_perdus - int(recoltes_total))
+        stock = max(0, plants_plantes - plants_perdus - plants_termines - int(recoltes_total))
         base  = f"  • {stock} {unite_plant}"
         # Détails uniquement si stock != plants_plantes (perte ou récolte destructive)
-        if plants_perdus > 0 or recoltes_total > 0:
-            details = [f"planté {plants_plantes}"]
-            if plants_perdus > 0:
-                details.append(f"perdu {plants_perdus}")
+        if sorties or recoltes_total > 0:
+            details = [f"planté {plants_plantes}"] + sorties
             if recoltes_total > 0:
                 details.append(f"récolté {int(recoltes_total)}")
             base += f" ({', '.join(details)})"

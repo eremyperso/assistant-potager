@@ -27,7 +27,7 @@ export const LIBELLE_JUGEMENT = { favorable: 'favorable', defavorable: 'défavor
  * @returns {{texte: string, jugement: string, libelle: string, delta: number|null}}
  */
 export function ecart(actuel, precedent, { sens = SENS.NEUTRE, mode = 'relatif', decimales = 0 } = {}) {
-  const indisponible = { texte: 'n/d', jugement: 'indisponible', libelle: '', delta: null }
+  const indisponible = { texte: 'non comparable', jugement: 'indisponible', libelle: '', delta: null }
   if (actuel === null || actuel === undefined || precedent === null || precedent === undefined) return indisponible
 
   if (mode === 'points') {

@@ -58,6 +58,7 @@ ORDRE_METIER: tuple[str, ...] = (
     "deplacer",
     "vendre",
     # Consultation
+    "bilan",
     "stats",
     "historique",
     "plan",
@@ -98,7 +99,8 @@ DESCRIPTIONS: dict[str, str] = {
     "corriger":    "Corriger ou supprimer un événement",
     "deplacer":    "Déplacer une culture vers une autre parcelle",  # [US-287]
     "vendre":      "Enregistrer une vente de plants",
-    "stats":       "Bilan chiffré de la saison",
+    "bilan":       "Bilan de la saison ou d'une culture",  # [US-372]
+    "stats":       "Stocks, semis et pépinière en chiffres",
     "historique":  "Vos 10 derniers événements",
     "plan":        "Plan d'occupation de vos parcelles",
     "lot":         "Un lot de pépinière, ou la liste des lots",  # [US-209]
@@ -346,7 +348,7 @@ FORMES_DICTABLES: tuple[FormeCommande, ...] = (
         confirmation=False,
     ),
     FormeCommande(
-        "stats", None, "Afficher le bilan chiffré",
+        "stats", None, "Afficher les statistiques",
         (
             Argument("culture", TYPE_CULTURE, "Quelle culture ?", obligatoire=False),
             Argument("date", TYPE_DATE, "À quelle date ?", obligatoire=False),
@@ -669,6 +671,10 @@ MOTIFS_EXCLUSION_INTERPRETEUR: dict[str, str] = {
         "Son équivalent naturel EST la question elle-même : une question dictée "
         "est déjà aiguillée par le routeur (US-093). En faire une commande "
         "créerait deux entrées vers le même chemin."
+    ),
+    "bilan": (
+        "[US-372] Seule la forme fixe « /bilan » est reconnue : une demande en phrase se répond par Gaston "
+        "(capacité `voir_bilan_saison`), jamais par un motif sur la formulation."
     ),
     "approfondir": (
         "[US-273] Une analyse coûte plusieurs appels au modèle : elle se lance par un geste délibéré "

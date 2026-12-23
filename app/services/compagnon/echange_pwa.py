@@ -34,11 +34,13 @@ from typing import Any, Optional
 
 from sqlalchemy import or_
 
+from app.services import bilan_saison as svc_bilan_saison  # [US-371]
 from app.services import interpreteur_commandes as svc_interpreteur
 from app.services.permissions import require_role  # [US-332]
 from app.services.agent import executeurs as svc_executeurs
 from app.services.compagnon import contexte_ecran as svc_contexte_ecran
 from app.services.compagnon import conversations as svc_conversations
+from app.services.compagnon import fil as svc_fil  # [US-378]
 from app.services.compagnon import corrections as svc_corrections
 from app.services.compagnon import decisions as svc_decisions
 from app.services.compagnon import deux_canaux as svc_deux_canaux
@@ -166,6 +168,8 @@ def carte_de_geste(geste: svc_gestes_dits.GesteDit, avertissements: Optional[lis
         "items": geste.items, "phrase": geste.texte, "etat": geste.etat, "cree_le": _iso(geste.cree_le),
         "expire_le": _iso(geste.expire_le), "confirmable": geste.en_attente,
         "motif_non_confirmable": None, "avertissements": avertissements or [],
+        # [US-364 / CA3] « Quels pâtissons ? » : un bouton par culture, qui confirme avec elle.
+        "choix": svc_gestes_dits.question_de(geste),
     }
 
 
@@ -236,6 +240,7 @@ def historique(ctx: TenantContext) -> dict:
     """[CA3] Les échanges récents (les mêmes que lit le bot), les cartes en cours et les messages
     spontanés du compagnon [US-271 / CA3]."""
     echanges = svc_conversations.recents_avec_id(ctx)
+    liens = svc_conversations.liens_des(ctx, [i for i, _ in echanges], svc_fil.CLE_LIENS)  # [US-378 / CA4]
     return {
         # [US-271 / CA3] Ce que le compagnon a dit de lui-même, rangé avec la conversation.
         "spontanes": svc_distribution.messages_du_jardinier(ctx),
@@ -243,7 +248,8 @@ def historique(ctx: TenantContext) -> dict:
             {"jardinier": e.texte, "compagnon": e.resume,
              "ts": datetime.utcfromtimestamp(e.ts).isoformat() + "Z",
              # [US-303 / CA8] ▶ sur une réponse ancienne : sa lecture se demande par cet identifiant.
-             "echange_id": echange_id}
+             "echange_id": echange_id,
+             **({"liens": liens[echange_id]} if echange_id in liens else {})}
             for echange_id, e in echanges
         ],
         "cartes": cartes_en_cours(ctx),
@@ -689,9 +695,12 @@ class ResultatConfirmation:
     avertissements: list[str] = field(default_factory=list)
     #: [US-324 / CA5] Ce qui a changé sur le plan (« La fève passe à « Levé » sur le plan. »).
     annonce: Optional[str] = None
+    #: [US-371 / CA6] Les cartes bilan à proposer après une fin de culture.
+    bilans: list[dict] = field(default_factory=list)
 
     def en_donnees(self) -> dict:
         return {
+            "bilans": self.bilans,
             "carte": self.carte, "texte": self.texte, "enregistres": self.enregistres,
             "erreur": self.erreur, "avertissements": self.avertissements, "annonce": self.annonce,
         }
@@ -705,7 +714,9 @@ def _est_un_geste_dit(ctx: TenantContext, proposition_id: int) -> bool:
         return False
 
 
-def confirmer(ctx: TenantContext, proposition_id: int, canal: str = CANAL) -> ResultatConfirmation:
+def confirmer(
+    ctx: TenantContext, proposition_id: int, canal: str = CANAL, choix: Optional[int] = None,
+) -> ResultatConfirmation:
     """[US-270 / CA2] Confirme une carte : sortie atomique de l'attente, puis écriture (règles d'US-259).
 
     [US-289] Une commande ou un plan qui a un exécuteur de service s'exécute ici de la même façon ;
@@ -718,7 +729,7 @@ def confirmer(ctx: TenantContext, proposition_id: int, canal: str = CANAL) -> Re
     """
     if not _est_un_geste_dit(ctx, proposition_id):
         return _confirmer_commande(ctx, _commande_par_id(ctx, proposition_id), canal)
-    geste, resultat = svc_gestes_dits.confirmer(ctx, proposition_id, canal=canal)
+    geste, resultat = svc_gestes_dits.confirmer(ctx, proposition_id, canal=canal, choix=choix)   # [US-364]
     svc_deux_canaux.reecrire(geste.id)  # [US-272 / CA3] sans effet si le geste est revenu en attente
     enregistres = [{"event_id": eid, "resume": svc_gestes_dits.resume(item)} for item, eid in resultat.enregistres]
     if resultat.complet:
@@ -727,6 +738,7 @@ def confirmer(ctx: TenantContext, proposition_id: int, canal: str = CANAL) -> Re
             carte=carte_de_geste(geste), texte=texte, enregistres=enregistres,
             avertissements=resultat.avertissements,
             annonce=svc_noter.annonce_apres_confirmation([item for item, _ in resultat.enregistres]),
+            bilans=_bilans_apres_fin(ctx, [eid for _, eid in resultat.enregistres]),
         )
     texte = f"❌ {resultat.erreur}"
     if enregistres:
@@ -737,6 +749,16 @@ def confirmer(ctx: TenantContext, proposition_id: int, canal: str = CANAL) -> Re
         carte=carte_de_geste(geste), texte=texte, enregistres=enregistres, erreur=resultat.erreur,
         avertissements=resultat.avertissements,
     )
+
+
+def _bilans_apres_fin(ctx: TenantContext, evenement_ids: list[int]) -> list[dict]:
+    """[US-371 / CA6] Le geste est déjà écrit : une lecture du bilan qui échoue ne doit rien casser."""
+    try:
+        with svc_propositions.session_sur(ctx.potager_id) as db:
+            return svc_bilan_saison.bilans_apres_fin(db, ctx, evenement_ids)
+    except Exception:
+        log.exception("[US-371] Lecture du bilan après la fin de culture impossible")
+        return []
 
 
 def abandonner(ctx: TenantContext, proposition_id: int, canal: str = CANAL) -> ResultatConfirmation:

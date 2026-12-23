@@ -144,7 +144,8 @@ test('[CA1] la place d’une culture se retrouve dans le plan ; ailleurs vaut mi
     ],
   }
   assert.deepEqual(resoudreSelection(plan, { culture: 'Fève' }), { parcelleId: 1, parcelle: 'Planche centrale', variete: 'Aguadulce', rang: 5 })
-  assert.equal(resoudreSelection(plan, { culture: 'fève', parcelle: 'Planche est' }).parcelleId, 1)
+  // [US-365 / CA2] une parcelle connue ne se remplace jamais par une autre
+  assert.equal(resoudreSelection(plan, { culture: 'fève', parcelle: 'Planche est' }), null)
   assert.equal(resoudreSelection(plan, { culture: 'tomate' }), null)
 })
 
@@ -296,8 +297,8 @@ test('[CA8] une action de mot qui porte une phrase la transmet à Gaston ; rien 
 
 // ── Câblage (par la source) ─────────────────────────────────────────────────────────────────────
 
-test('[CA1] les cinq vues ouvrent la même fiche : Tableau de bord, Plan, Cultures, Stocks, Journal', () => {
-  for (const f of ['../views/Dashboard.jsx', '../views/Stocks.jsx', '../views/Journal.jsx', '../views/Cultures.jsx']) {
+test('[CA1] les cinq vues ouvrent la même fiche : Tableau de bord, Plan, Cultures, Saison, Journal', () => {
+  for (const f of ['../views/Dashboard.jsx', '../views/Saison.jsx', '../views/Journal.jsx', '../views/Cultures.jsx']) {
     const src = source(f)
     assert.match(src, /useFiches\(\)/, f)
     assert.doesNotMatch(src, /aller\('cultures', \{ culture/, f)

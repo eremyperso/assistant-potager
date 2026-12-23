@@ -11,7 +11,7 @@ import {
   depuisRecherche, versRecherche, versParametresApi, nombreFiltresActifs, perimetreParDefaut,
   pourListeDeModeles, FILTRES_DEFAUT, choixDeProvenance, provenanceDuChoix, CHOIX_PROVENANCE,
 } from './filtres.js'
-import { VUES, vueDepuisFragment, VUE_DEFAUT } from './navigation.js'
+import { VUES, vueDepuisFragment, lieuDepuisFragment, versFragment, VUE_DEFAUT } from './navigation.js'
 import { creerClient, ErreurApi, CLE_ACCES, CLE_RAFRAICHISSEMENT } from './client.js'
 import { ecart, SENS } from './ecart.js'
 import { rafraichissementAutomatique, INTERVALLE_MS, mentionAge } from './rafraichissement.js'
@@ -103,7 +103,7 @@ test('filtres : la liste des modèles ignore le filtre de modèle et regarde tou
 
 // ── Sélecteur de provenance (maquette d'US-318) ─────────────────────────────────────────────
 test("provenance : un seul choix, qui retombe sur le filtre de l'API", () => {
-  assert.deepEqual(CHOIX_PROVENANCE.map((c) => c.libelle), ['usage, fond', 'mesure', 'test', 'historique', 'toutes'])
+  assert.deepEqual(CHOIX_PROVENANCE.map((c) => c.libelle), ['Usage réel', 'Mesures', 'Tests', 'Historique', 'Toutes'])
   assert.deepEqual(provenanceDuChoix('defaut'), [])
   assert.deepEqual(provenanceDuChoix('mesure'), ['mesure'])
   assert.equal(provenanceDuChoix('toutes').length, 5)
@@ -197,6 +197,34 @@ test('client : la connexion enregistre les jetons sous les clés du jardinier', 
   assert.equal(s.getItem(CLE_RAFRAICHISSEMENT), 'r')
 })
 
+test('client : une coupure pendant le renouvellement du jeton ne déconnecte pas', async () => {
+  for (const panne of [async () => { throw new TypeError('fetch failed') }, async () => reponse(503, {})]) {
+    const s = stockage({ [CLE_ACCES]: 'vieux', [CLE_RAFRAICHISSEMENT]: 'r1' })
+    let prevenu = false
+    const client = creerClient({
+      stockage: s, surSessionExpiree: () => { prevenu = true },
+      fetchImpl: async (url) => (url === '/auth/refresh' ? panne() : reponse(401, { detail: { code: 'token_expired' } })),
+    })
+    await assert.rejects(client.appeler('/auth/me'), (e) => e.statut === 0 || e.statut === 503)
+    assert.equal(prevenu, false)
+    assert.equal(s.getItem(CLE_RAFRAICHISSEMENT), 'r1')
+  }
+})
+
+test('client : une requête sans réponse est abandonnée, une réponse illisible est dite en français', async () => {
+  const attente = (url, { signal }) => new Promise((_, non) => { const t = setTimeout(() => {}, 5000); signal.addEventListener('abort', () => { clearTimeout(t); non(signal.reason) }) })
+  await assert.rejects(creerClient({ stockage: stockage(), fetchImpl: attente, delai: 20 }).moi(), (e) => e.statut === 0 && /trop de temps/.test(e.message))
+  const html = async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token <') } })
+  await assert.rejects(creerClient({ stockage: stockage(), fetchImpl: html }).moi(), (e) => e instanceof ErreurApi && /illisible/.test(e.message))
+})
+
+test('adresse : la liste et la fiche ouverte se retrouvent, une adresse abîmée retombe sur la liste', () => {
+  for (const f of ['#/cout', '#/potagers', '#/potagers/12', '#/potagers/jardiniers', '#/potagers/jardiniers/7']) assert.equal(versFragment(lieuDepuisFragment(f)), f)
+  assert.deepEqual(lieuDepuisFragment('#/potagers/jardiniers/7'), { vue: 'potagers', onglet: 'utilisateurs', id: 7 })
+  for (const f of ['#/potagers/abc', '#/potagers/-1', '#/potagers/1e9', '#/potagers/../x']) assert.equal(lieuDepuisFragment(f).id, null)
+  assert.equal(versFragment(lieuDepuisFragment('#/cout/12')), '#/cout')
+})
+
 // ── Écarts [US-312 / CA1] ─────────────────────────────────────────────────────────────────────
 test('écart : +38 % de jetons d\'entrée est défavorable, et le dit en toutes lettres', () => {
   const e = ecart(2_310_000, 1_674_000, { sens: SENS.MAUVAISE })
@@ -211,10 +239,10 @@ test('écart : le taux de cache se compare en points, une baisse est défavorabl
   assert.equal(e.jugement, 'defavorable')
 })
 
-test('écart : un volume reste neutre, et sans période précédente l\'écart est « n/d »', () => {
+test('écart : un volume reste neutre, et sans période précédente l\'écart est « non comparable »', () => {
   assert.equal(ecart(412, 368).jugement, 'neutre')
   assert.equal(ecart(412, 368).texte, `+12${NBSP}%`)
-  assert.equal(ecart(5, 0).texte, 'n/d')
+  assert.equal(ecart(5, 0).texte, 'non comparable')
   assert.equal(ecart(null, 3).jugement, 'indisponible')
   assert.equal(ecart(0, 0).texte, `0${NBSP}%`)
 })

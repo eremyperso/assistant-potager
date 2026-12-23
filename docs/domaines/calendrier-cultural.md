@@ -31,7 +31,7 @@ Le modèle — `app/services/calendrier_cultural.py` (seul point de lecture/écr
 
 | Table | Rôle |
 |---|---|
-| `itineraire_cultural` | une CONDUITE (« standard », « culture d'hiver »), jamais une variété |
+| `itineraire_cultural` | une CONDUITE (« standard », « culture d'hiver ») de la culture, ou d'une de ses VARIÉTÉS (US-376) |
 | `fenetre_culturale` | une par (itinéraire, zone, phase), au mois ; absente = vide |
 | `duree_culturale` | une par (itinéraire, étape), en jours ou mention libre, COMMUNE à toutes les zones (physiologie, pas latitude) |
 
@@ -197,7 +197,7 @@ Un seul module — `app/services/recalage_calendrier.py` :
 |---|---|
 | `construire_series` / `semis_chaine` | séries : semis de la parcelle, ou chaînage plantation → godet → semis |
 | `ancrer_serie` | [US-177] D'OÙ part la projection — règle à UN seul endroit : le SEMIS (durée `recolte`) prime toujours ; à défaut seulement, la PLANTATION (durée `plantation_recolte`) |
-| `rattacher_recoltes` | plus ancienne série ouverte ; en végétatif la récolte CLÔT la série (CA6, CA10) |
+| `rattacher_recoltes` | [US-364] la série du lien écrit d'abord ; sans lien, plus ancienne série ouverte ; en végétatif la récolte CLÔT la série (CA6, CA10) |
 | `projeter_serie` | fourchettes, état, mois de la frise (CA7) |
 
 ⚠️ Rien n'est deviné (CA11) : semis sans filière connue, durée `recolte` non
@@ -490,6 +490,57 @@ servie à côté, inchangée (CA10).
   (`JOURS_A_LIBERER_MAX`).
 - `lire_tuiles` lit en plus `levee`, `perte`, `fin_culture` dans `TuileLue.suivis`
   — ni la projection ni la phase ne les lisent.
+- **[US-364] Rattachement écrit au geste** (`app/services/rattachement_culture.py`) : à
+  l'écriture d'une récolte, perte, fin de culture, d'un soin ou d'une note,
+  `source_evenement_ids` reçoit l'id de l'origine de la série (= `serie_id`), et le geste
+  la parcelle et la variété de sa culture ; une fin cite toutes les séries qu'elle termine
+  (« 12;15 »). Plusieurs cultures en place pour une récolte/perte/fin → question
+  « Quels … ? » par boutons, posée par le canal (bot `action_rattacher:`/`perte_rattacher:`,
+  carte `choix` de la PWA et `cmp:ok:<code>:<n>`, `choix` de `confirmer_proposition`) ;
+  soins et notes : jamais de question. À l'écriture, jamais de refus : ambigu sans réponse
+  = sans lien. `lire_tuiles` suit le lien d'abord (tuile = parcelle du geste + série),
+  sinon les règles d'avant, et marque chaque geste dans `TuileLue.rattachements`
+  (`RATTACHE_ECRIT` / `_PARCELLE` / `_SEULE_PARCELLE` / `_DATE`, libellés pour US-366).
+  L'occupation retire une perte ou une récolte rattachée de SA ligne, sans prorata.
+  Plantation : la colonne garde ses godets (US-029) ; aucun lien ancien n'est réécrit.
+
+**Culture de saison, fiche d'une culture terminée** (US-365,
+`app/services/culture_de_saison.py`) : une culture de saison = (`serie_id`, `parcelle_id`).
+`GET /historique?series=true` étiquette chaque geste de la sienne ;
+`GET /plan/suivi?serie_id=&parcelle_id=` rend son suivi, en place ou non (`en_place`,
+`terminee_le`) et son `carnet`. Attribution : lien US-364 d'abord, sinon les tuiles de
+`lire_tuiles` découpées aux fins de culture ; même horizon de 365 jours par défaut.
+
+**Routes du bilan** (US-367, `app/api/main.py`, adaptateurs sans logique ; filtres et résumés dans
+`bilan_saison.resume_des_saisons` / `lire_saison`) : `GET /saisons` (années avec gestes : kg, cultures par statut),
+`GET /saisons/{annee}` (synthèse + cultures ; filtres `statut`, `parcelle_id`, `famille`, `culture` ; synthèse non
+filtrée), `GET /saisons/{annee}/cultures/{id}` (404 si inconnue ou d'une autre saison). Toutes : `date_ref`,
+`potager_id` (potager d'un autre jardinier → 404, pas 403). Année sans geste : synthèse vide, 200.
+
+**Signaux du bilan** (US-373, `app/services/bilan_signaux.py`) : calculés sans modèle à la fin de `lire_bilan`, seuils `SIGNAL_*`
+de `.env`. « à clore » n'est rendu que dans la saison où la culture l'est. La rotation reprend les antécédents d'US-231. Le conseil
+(`bilan_reponse._conseils`) n'est donné au modèle que si la culture a une fiche agronomique ; son texte est gardé sans chiffre.
+
+**Bilan de saison** (US-366, `app/services/bilan_saison.py`, seul endroit où il est calculé,
+lecture seule) : `lire_bilan` lit TOUTE l'histoire du potager (`lire_tuiles(…, toute_histoire=True)`,
+`culture_de_saison.lire_saisons(…, toute_histoire=True)` ; par défaut, plancher et horizon
+inchangés) et rend chaque culture de saison (id `"<serie_id>-<parcelle_id>"`) avec origine, statut,
+étapes, chiffres (pépinière du lot via `calcul_lots_pepiniere`, pieds, récolte en kg et pièces à
+part, rendement si le dénominateur est connu, durées, écart au calendrier recalé), gestes et
+manière dont chacun est rattaché, données manquantes nommées. Saison = année civile ; une culture
+appartient aux années où elle est en terre ; les kg comptent à la date des gestes.
+Statut : **terminée** (fin notée, ou ligne soldée par pertes et, en végétatif, récoltes en
+pièces), **à clore** (sans fin : 30 j après la dernière récolte d'une végétative, 60 j sans geste
+sinon, sauf récolte attendue encore à venir — seuils `SEUIL_A_CLORE_*` à mesurer), **vivace**
+(US-377 : le référentiel porte la mention « vivace » en `durees.recolte` ; l'entrée sans variété vaut pour
+toutes les variétés ; jamais « à clore » sans fin notée, « terminée » dès qu'une fin l'est ; la récolte ne
+solde pas les pieds ; `plantee_en` donne l'année de plantation en information ; la synthèse expose
+`par_statut.vivace` et la liste `vivaces`, distincts de `a_clore` ; référentiel : ciboulette, thym, menthe,
+rhubarbe, estragon, fraise), **en cours**.
+En mode `toute_histoire`, une récolte qu'une série végétative close par sa 1re récolte (règle de
+projection US-070) laisserait orpheline va à la série en terre la plus récente.
+Coût (CA9, 17/12/2026) : ~0,4 s sur le potager de dev le plus chargé ; 80 % en `lire_calendrier`,
+une fois par couple (culture, variété).
 
 **Geste `fin_culture`** (`utils/actions.py` ; « arraché » y a quitté la perte,
 arbitrage du 12/11/2026). `evenements.preparer_fin_culture` relit à la
@@ -501,7 +552,43 @@ fin), jamais par la répartition au prorata. Plusieurs parcelles sans parcelle
 dite → `FinCultureAmbigueError` ; rien en place → `FinCultureRefuseeError` ; un
 nombre inférieur au reste d'une ligne unique → reste une `perte`.
 
+**Récolte après une fin de culture** (US-320 / E10) :
+`evenements.fins_de_culture_opposables` dit, par parcelle et à la date de la récolte,
+si la culture y est encore récoltable. Une fin vaut à partir du lendemain ; une
+plantation ou un semis en pleine terre postérieur rouvre le cycle. Le refus
+(`CultureTermineeError`) vit dans `valider_evenement`, **seulement si l'appelant
+passe `date_geste`** : tout nouveau chemin d'écriture d'une récolte doit la passer.
+Les listes de parcelles d'une récolte passent `recoltable_le`.
+
 **Levée en pleine terre** : `resoudre_lot_levee` retombe sur
 `semis_pleine_terre_pour_levee` quand aucun lot de pépinière ne correspond (ou
 quand la parcelle dite est de pleine terre). Le nombre de levés y est
 facultatif ; en pépinière il reste obligatoire (US-212).
+
+## Calendrier propre à une variété [US-376]
+
+Abroge « une conduite, jamais une variété » (US-068). `itineraire_cultural.variete` / `variete_normalisee`
+(migration v83) ; chaîne vide = calendrier de la culture, comme tout l'existant.
+
+- `lire_calendrier(db, culture, potager_id, variete)` : variété sans calendrier → celui de la culture ;
+  variété avec calendrier → ses fenêtres EN BLOC pour la zone (aucune n'est empruntée à la culture tant qu'elle
+  en a une), et les durées de la culture pour les étapes qu'elle ne renseigne pas.
+- Rapprochement du nom : `normaliser_variete` (casse, accents, espaces, ponctuation), jamais de ressemblance.
+- Manifeste : champ facultatif `variete` sur une entrée de `cultures_calendriers`.
+- `/calendrier` (`separer_variete`) reconnaît les variétés ayant un calendrier PUIS celles cultivées dans le potager :
+  sans les secondes, la première correction créerait un itinéraire au nom de la variété. Un itinéraire existant prime.
+- Culture + variété AYANT un calendrier prime sur une culture du nom complet (`separer_culture_variete_itineraire`) :
+  « courge pleine de Naples » reste en `culture_config` depuis la migration v13.
+- Toute requête directe sur `ItineraireCultural` DOIT filtrer `variete_normalisee`, sinon une variété se
+  mêle au calendrier de sa culture.
+- Suivent la variété : recalage du plan, confiance de semis (API et fiche), proposition de contexte, lots de
+  pépinière, levée et rappels, fiche culture, `/calendrier`. Restent PAR CULTURE : bande « bon moment pour semer »,
+  veilleur, écran Cultures, frise conseillée des tuiles, `/semer`.
+
+## Clôture de saison assistée (US-374)
+
+`app/services/cloture_saison.py`, sans écriture propre : la fin passe par `creer_evenement_confirme`, la date par
+`corriger_evenement`. Garde-fou : une fin retire TOUTE la ligne (culture, variété, parcelle) du Plan ; la revue refuse
+donc de clore une ligne qui porte une autre culture non cochée ou en cours, et vise la variété exacte, vide comprise
+(`parsed["_ligne_exacte"]`). Une culture décochée n'est pas mémorisée : elle reste « à clore ».
+Proposition unique : `potagers.cloture_proposee_le`.

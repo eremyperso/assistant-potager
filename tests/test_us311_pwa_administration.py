@@ -276,12 +276,14 @@ class TestCA10Maquette:
     def test_us311_ca10_un_seul_jeton_ajoute_a_l_identite(self):
         css = _lire(ADMIN / "src" / "index.css")
         valeurs = re.findall(r"--([a-z0-9-]+)\s*:\s*([^;]+);", css)
-        nouvelles = {nom for nom, valeur in valeurs if not valeur.strip().startswith("var(")}
+        # Un alias (`var`) ou un mélange de jetons existants (`color-mix`) n'est pas une teinte nouvelle.
+        derive = re.compile(r"(var\(|color-mix\(in srgb, var\(--[a-z0-9-]+\) \d+%, var\(--[a-z0-9-]+\)\)$)")
+        nouvelles = {nom for nom, valeur in valeurs if not derive.match(valeur.strip())}
         assert nouvelles == {"brand-soft-strong"}
 
     def test_us311_ca10_les_series_sont_des_alias_des_teintes_de_l_application(self):
         css = _lire(ADMIN / "src" / "index.css")
-        for serie, teinte in (("1", "blue"), ("2", "amber"), ("3", "god"), ("4", "violet"), ("5", "sem")):
+        for serie, teinte in (("1", "blue"), ("2", "god"), ("3", "violet"), ("4", "sem"), ("5", "ink")):
             assert f"--serie-{serie}: var(--{teinte});" in css
         assert "--serie-autres: var(--txt3);" in css and "--serie-cache: var(--brand-soft-strong);" in css
 
@@ -298,8 +300,10 @@ class TestCA10Maquette:
 
     def test_us311_ca10_la_coquille_a_la_barre_d_outils_de_la_maquette(self):
         barre = _lire(ADMIN / "src" / "components" / "BarreOutils.jsx")
-        for attendu in ("Période", "Filtres", "Provenance", "Canal", "Modèle", "Rafraîchir", "aria-pressed"):
+        for attendu in ("Période", "Filtres", "Provenance", "Canal", "Modèle", "Rafraîchir", "<Segments"):
             assert attendu in barre
+        # La période passe par le sélecteur partagé, qui annonce le choix actif.
+        assert "aria-pressed" in _lire(ADMIN / "src" / "components" / "Segments.jsx")
 
     def test_us311_ca10_aucune_page_ne_defile_horizontalement_mais_defile_verticalement(self):
         css = _lire(ADMIN / "src" / "index.css")

@@ -64,6 +64,20 @@ export function emplacementDeFiche(suivi, selection) {
 }
 
 /**
+ * [US-365 / CA3] Une culture de saison qui n'est plus en place : « Terminée le 13 décembre » et la parcelle où
+ * elle était, à la place de « Pas encore placé ». `null` pour une culture en place ou sans date de fin.
+ * `aLiberer` : soldée sans fin de culture, son rang reste à libérer.
+ */
+export function finDeFiche(suivi) {
+  if (!suivi?.terminee_le || suivi.en_place !== false) return null
+  return {
+    texte: `Terminée le ${jourEnLettres(suivi.terminee_le)}`,
+    parcelle: suivi.parcelle || null,
+    aLiberer: Boolean(suivi.etapes?.a_liberer),
+  }
+}
+
+/**
  * L'étape courante en puce : « Levé · depuis le 20 octobre », ou, quand elle est due, l'état prévu en orange
  * (« Levée prévue aujourd'hui »). Sans étape : « Aucune étape notée ».
  */
@@ -217,9 +231,9 @@ export const phraseAjouter = (nom, article) => `Ajouter ${article || nom.toLower
  * `{ parcelleId, parcelle, rang, variete }` ou `null` quand la culture n'a pas de place en ce moment.
  */
 export function resoudreSelection(plan, selection) {
-  const trouvee = chercherDansLePlan(plan, selection)
-  // Un geste d'une parcelle qui ne porte plus la culture : la même culture ailleurs vaut mieux que « pas placée ».
-  return trouvee ?? (selection?.parcelle ? chercherDansLePlan(plan, { ...selection, parcelle: null }) : null)
+  // [US-365 / CA2] Une parcelle connue ne se remplace jamais par une autre : « la même culture ailleurs » est
+  // une autre culture.
+  return chercherDansLePlan(plan, selection)
 }
 
 function chercherDansLePlan(plan, selection) {

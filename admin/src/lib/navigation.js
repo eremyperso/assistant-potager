@@ -15,11 +15,25 @@ export const VUES = [
 ]
 export const VUE_DEFAUT = 'consommation'
 
-export function vueDepuisFragment(fragment) {
-  const id = String(fragment || '').replace(/^#\/?/, '').split('?')[0]
-  return VUES.some((v) => v.id === id) ? id : VUE_DEFAUT
+/**
+ * Le lieu ouvert : `#/cout`, et dans « Potagers et jardiniers » la liste et la fiche : `#/potagers/12`,
+ * `#/potagers/jardiniers`, `#/potagers/jardiniers/7`. Un numéro, jamais un nom ni une adresse e-mail.
+ * Ce qui n'est pas reconnu retombe sur la liste, ou sur la vue par défaut.
+ */
+export function lieuDepuisFragment(fragment) {
+  const [id, ...reste] = String(fragment || '').replace(/^#\/?/, '').split('?')[0].split('/')
+  const vue = VUES.some((v) => v.id === id) ? id : VUE_DEFAUT
+  if (vue !== 'potagers') return { vue, onglet: null, id: null }
+  const jardiniers = reste[0] === 'jardiniers'
+  const numero = jardiniers ? reste[1] : reste[0]
+  return { vue, onglet: jardiniers ? 'utilisateurs' : 'potagers', id: /^\d{1,15}$/.test(numero || '') ? Number(numero) : null }
 }
 
-export const versFragment = (vue) => `#/${vue}`
+export const vueDepuisFragment = (fragment) => lieuDepuisFragment(fragment).vue
+
+export function versFragment({ vue, onglet = null, id = null }) {
+  if (vue !== 'potagers') return `#/${vue}`
+  return ['#', vue, onglet === 'utilisateurs' ? 'jardiniers' : null, id].filter((x) => x !== null).join('/')
+}
 
 export const vue = (id) => VUES.find((v) => v.id === id) || VUES[0]

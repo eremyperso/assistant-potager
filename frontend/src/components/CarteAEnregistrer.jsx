@@ -6,15 +6,21 @@
 // rien d'elle-même — « Confirmer » appelle `onConfirmer(cartes)`, que l'écran exécute proposition
 // par proposition par le chemin existant (`lib/carteAEnregistrer.confirmerEnSerie`). Aucune écriture
 // sans ce geste.
-import { Check, Pencil } from 'lucide-react'
+import { Check, Pencil, Wheat } from 'lucide-react'
+import { useFiches } from '../hooks/useFiches.jsx'
 import CarteProposition from './CarteProposition.jsx'
 import { etatCarte } from '../lib/compagnon.js'
-import { cartesAConfirmer, carteACorriger, carteEnAttente, TITRE_CARTE } from '../lib/carteAEnregistrer.js'
+import { cartesAConfirmer, carteACorriger, carteEnAttente, questionDeCarte, TITRE_CARTE } from '../lib/carteAEnregistrer.js'
 
 export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, onConfirmer, onAbandonner }) {
   const enAttente = carteEnAttente(cartes)
   const aConfirmer = cartesAConfirmer(cartes)
   const aCorriger = carteACorriger(cartes)
+  // [US-364 / CA3] « Quels pâtissons ? » : un bouton par culture remplace « Confirmer ».
+  const question = questionDeCarte(cartes)
+  // [US-371 / CA6] Les cultures dont la fin vient d'être notée proposent leur carte bilan.
+  const { ouvrirBilan } = useFiches()
+  const bilans = cartes.flatMap((c) => c.bilans ?? [])
 
   return (
     <section
@@ -28,8 +34,35 @@ export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, 
         {cartes.map((carte) => <CarteProposition key={carte.id} carte={carte} />)}
       </ul>
 
+      {bilans.length > 0 && (
+        <div className="flex flex-col gap-1.5 px-3 pb-3">
+          {bilans.map((b) => (
+            <button key={b.id} type="button" onClick={() => ouvrirBilan({ annee: b.annee, id: b.id, culture: b.culture, variete: b.variete })}
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border-[1.5px] border-brand bg-card px-3.5 text-[13px] font-semibold text-brand-text hover:bg-brand-soft">
+              <Wheat size={14} aria-hidden="true" />Voir le bilan{bilans.length > 1 ? ` : ${[b.culture, b.parcelle].filter(Boolean).join(' · ')}` : ''}
+            </button>
+          ))}
+        </div>
+      )}
+
       {enAttente && (
         <div className="flex flex-col gap-2 px-3 pb-3">
+          {question && (
+            <div className="flex flex-col gap-1.5" role="group" aria-label={question.question} data-question="rattachement">
+              <p className="text-[13px] font-semibold text-txt">{question.question}</p>
+              {question.options.map((option) => (
+                <button
+                  key={option.numero}
+                  type="button"
+                  disabled={occupe}
+                  onClick={() => onConfirmer?.([{ ...question.carte, choixRetenu: option.numero }])}
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-full border-[1.5px] border-brand bg-card px-3.5 text-[13px] font-semibold text-brand-text hover:bg-brand-soft disabled:opacity-40"
+                >
+                  {option.libelle}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex gap-2">
             <button
               type="button"
@@ -40,7 +73,7 @@ export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, 
               <Pencil size={14} aria-hidden="true" />
               Corriger
             </button>
-            <button
+            {!question && <button
               type="button"
               disabled={occupe || aConfirmer.length === 0}
               onClick={() => onConfirmer?.(aConfirmer)}
@@ -48,7 +81,7 @@ export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, 
             >
               <Check size={14} aria-hidden="true" />
               Confirmer
-            </button>
+            </button>}
           </div>
           <button
             type="button"

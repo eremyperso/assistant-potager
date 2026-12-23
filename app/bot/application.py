@@ -62,6 +62,7 @@ from .commandes_analyse import cmd_approfondir  # [US-273]
 from .commandes_carnet import cmd_carnet, _carnet_cb
 from .commandes_rappels import cmd_rappel, cmd_rappels, _rappel_cb
 from .mode_test import cmd_reset_test  # [US-288]
+from .bilan import cmd_bilan
 from .commandes_stats import (
     cmd_ask,
     cmd_historique,
@@ -191,6 +192,7 @@ def _construire_application() -> "Application":
     _enregistrer_commande(app, "help",       cmd_help)
     _enregistrer_commande(app, "version",    cmd_version)  # [US-008]
     _enregistrer_commande(app, "stats",      cmd_stats)
+    _enregistrer_commande(app, "bilan",      cmd_bilan)  # [US-372]
     _enregistrer_commande(app, "historique", cmd_historique)
     _enregistrer_commande(app, "ask",        cmd_ask)
     _enregistrer_commande(app, "approfondir", cmd_approfondir)  # [US-273]

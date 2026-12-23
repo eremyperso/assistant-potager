@@ -26,7 +26,8 @@ export function useSession() {
       setCompte(moi)
       setEtat(moi.administrateur ? 'ok' : 'reserve')
     } catch (e) {
-      setEtat(e.statut === 0 ? 'hors_ligne' : 'connexion')
+      // Serveur coupé ou en erreur : la session n'est pas en cause, on ne redemande pas le mot de passe.
+      setEtat(e.statut === 401 || e.statut === 403 ? 'connexion' : 'hors_ligne')
     }
   }, [client])
 

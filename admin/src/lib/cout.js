@@ -4,6 +4,9 @@
 // que sur l'appareil, l'API ne le connaît pas).
 import { euro, entier, nombre, pourcent, jourBref } from './format.js'
 import { grouperAutres, libellePas } from './consommation.js'
+import { libelleCanal, libelleSerie } from './canaux.js'
+
+export { libelleCanal }
 
 /** « Ventiler par » du graphique de coût [CA3]. */
 export const DIMENSIONS_COUT = [
@@ -11,10 +14,6 @@ export const DIMENSIONS_COUT = [
   { id: 'appel_type', libelle: 'Type' },
   { id: 'canal', libelle: 'Canal' },
 ]
-
-/** Libellés de canaux de l'application, pour le tableau « coût d'un échange ». */
-export const LIBELLES_CANAL = { telegram: 'Telegram', pwa: 'Application', mcp: 'Assistants (MCP)', fond: 'Tâches de fond', outil: 'Outils', inconnu: 'Inconnu' }
-export const libelleCanal = (canal) => LIBELLES_CANAL[canal] || canal
 
 /** « 1 nov. – 10 nov. » */
 const fenetre = (m) => `${jourBref(m.depuis)} – ${jourBref(m.jusqu_a)}`
@@ -37,7 +36,7 @@ export function chiffresCles(cout) {
 }
 
 /** [CA2] La définition, affichée sous le bandeau. */
-export const DEFINITION_ACTIF = 'Un jardinier actif est un utilisateur ayant au moins une ligne de provenance « usage » sur la période.'
+export const DEFINITION_ACTIF = "Un jardinier est actif s'il a au moins un appel sur la période, hors tâches de fond, mesures et tests."
 
 /** [CA9] La mention de périmètre du coût. */
 export const MENTION_TARIF = 'Coût estimé au tarif public, hors palier gratuit.'
@@ -62,10 +61,10 @@ export function texteGrille(cout) {
 
 /** Le graphique de coût par jour, ventilé [CA3]. Un pas sans ligne chiffrée vaut zéro ici : le graphique
  *  montre des euros, et le nombre d'appels non chiffrés est signalé à part (CA7). */
-export function modeleGraphiqueCout(serie) {
+export function modeleGraphiqueCout(serie, dimension = '') {
   const points = serie.points.map((p) => ({ cle: p, libelle: libellePas(p, serie.pas) }))
   const utiles = serie.series.map((s) => ({
-    cle: s.cle, libelle: String(s.cle).replace(/^mistral\//, ''),
+    cle: s.cle, libelle: libelleSerie(s.cle, dimension),
     valeurs: s.valeurs.map((v) => v || 0), total: s.total || 0,
   })).filter((s) => s.total > 0)
   const grandTotal = utiles.reduce((a, s) => a + s.total, 0)
@@ -94,9 +93,9 @@ export function lignesEchanges(cout) {
 export const COLONNES_ECHANGES = [
   { id: 'echanges', libelle: 'Échanges' },
   { id: 'mediane', libelle: 'Coût médian' },
-  { id: 'p95', libelle: 'P95' },
-  { id: 'maximum', libelle: 'Maximum' },
-  { id: 'appels', libelle: 'Appels médians' },
+  { id: 'p95', libelle: 'Coût P95' },
+  { id: 'maximum', libelle: 'Coût maximum' },
+  { id: 'appels', libelle: 'Appels par échange, médiane' },
 ]
 
 /** [CA5] Les potagers les plus coûteux. */
@@ -116,7 +115,7 @@ export function lignesPotagers(ventilation) {
 export const COLONNES_POTAGERS = [
   { id: 'cout', libelle: 'Coût' },
   { id: 'appels', libelle: 'Appels' },
-  { id: 'part', libelle: 'Part du total' },
+  { id: 'part', libelle: 'Part du coût' },
 ]
 
 // ── CA6 : la marge d'un abonnement ──────────────────────────────────────────────────────────────

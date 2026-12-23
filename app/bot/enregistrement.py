@@ -19,6 +19,7 @@ from app.services import parcelles as svc_parcelles
 from app.services import avertissements_plantation as svc_avertissements  # noqa: F401 — exposé par la façade (tests US-167)
 from app.services import gestes as svc_gestes
 from app.services import contexte_semis as svc_contexte_semis
+from app.services import rattachement_culture as svc_rattachement  # [US-364]
 from app.services.permissions import require_role, PermissionInsuffisanteError
 from datetime import date
 from .noyau import (
@@ -30,6 +31,7 @@ from .noyau import (
 from .etat import _ACTION_PENDING, _ACTION_TIMEOUT
 from .normalisation import _normalize_items, _parser_items
 from .commandes_rappels import proposer_rappel
+from .bilan import proposer_bilan  # [US-371]
 
 
 # ── PARSING MULTI-LIGNES ─────────────────────────────────────────────────────────
@@ -48,6 +50,7 @@ async def _parse_multi(update, lignes: list, msg=None):
     log.info(f"📋 MULTI-LIGNES    : {len(lignes)} phrases à traiter séparément")
     total_saved = []
     avertissements: list[str] = []  # [US-167]
+    refus: list[str] = []  # [US-320 / E10] dits au jardinier, jamais avalés
 
     for i, ligne in enumerate(lignes, 1):
         log.info(f"  [{i}/{len(lignes)}] Traitement : {ligne}")
@@ -93,6 +96,10 @@ async def _parse_multi(update, lignes: list, msg=None):
                 event = svc_evenements.creer_evenement_ligne(db, current_context(), parsed, ligne)
                 log.info(f"  💾 DB SAVE : id={event.id} | action={event.type_action} | culture={event.culture} | parcelle_id={event.parcelle_id} | date={event.date}")
                 total_saved.append((parsed, event.id))
+        except svc_evenements.CultureTermineeError as e:
+            db.rollback()
+            log.warning(f"  [{i}] Récolte après fin de culture : {e}")
+            refus.append(f"❌ {e}")
         except Exception as e:
             db.rollback()
             log.error(f"  [{i}] Erreur DB : {e}")
@@ -101,7 +108,9 @@ async def _parse_multi(update, lignes: list, msg=None):
 
     # Récapitulatif global
     if not total_saved:
-        if msg: await msg.edit_text("❌ Aucune action reconnue.")
+        txt = "\n\n".join(refus) or "❌ Aucune action reconnue."
+        if msg: await msg.edit_text(txt)
+        elif refus: await update.message.reply_text(txt)
         return
 
     lines_out = [f"✅ *{len(total_saved)} action(s) enregistrée(s)*\n"]
@@ -114,6 +123,9 @@ async def _parse_multi(update, lignes: list, msg=None):
     recap = "\n".join(lines_out)
     if msg:   await msg.edit_text(recap, parse_mode="Markdown")
     else:     await update.message.reply_text(recap, parse_mode="Markdown")
+
+    if refus:
+        await update.message.reply_text("\n\n".join(refus))
 
     # [US-167 / CA1-CA3] Avertissement de rotation/association (calculé plus
     # haut, avant l'écriture) — après la confirmation d'enregistrement
@@ -140,9 +152,10 @@ async def _parse_multi(update, lignes: list, msg=None):
     # des requêtes sur Evenement/Parcelle pour cette logique.
 
 
-def _get_parcelles_avec_culture(db, culture: str, variete: str | None) -> list:
-    """Retourne les parcelles distinctes où cette culture a été plantée ou semée en pleine terre."""
-    return svc_parcelles.parcelles_avec_culture(db, current_context(), culture, variete)
+def _get_parcelles_avec_culture(db, culture: str, variete: str | None, recoltable_le=None) -> list:
+    """Retourne les parcelles distinctes où cette culture a été plantée ou semée en pleine terre.
+    [US-320 / E10] `recoltable_le` : sans celles où la culture est terminée ce jour-là."""
+    return svc_parcelles.parcelles_avec_culture(db, current_context(), culture, variete, recoltable_le)
 
 
 def _ligne_contexte_semis(p: dict) -> "str | None":
@@ -194,7 +207,8 @@ def _preparer_contexte_semis(items: list[dict], texte: str) -> None:
                     if item.get("parcelle") else None
                 )
                 proposition = svc_contexte_semis.proposer_contexte(
-                    db, item.get("culture"), current_context().potager_id, parcelle
+                    db, item.get("culture"), current_context().potager_id, parcelle,
+                    variete=item.get("variete"),
                 )
             if proposition is None:
                 item.pop("_contexte_propose", None)
@@ -562,6 +576,10 @@ async def _do_save_items(update: Update, items: list[dict], texte: str, msg=None
     # [US-268 / CA1] Au plus un rappel proposé, après le compte rendu ; rien n'est écrit sans le clic.
     await proposer_rappel(update, saved_items)
 
+    # [US-371 / CA6] Après une fin de culture : un bouton vers sa carte bilan.
+    if any(normalize_action(p.get("action")) == "fin_culture" for p, _ in saved_items):
+        await proposer_bilan(update.effective_message, current_context(), [i for _, i in saved_items])
+
     await update.effective_message.reply_text(
         "_Que voulez-vous faire ensuite ?_",
         parse_mode="Markdown",
@@ -642,6 +660,16 @@ async def _action_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> 
             reply_markup=_boutons_confirmation(pending["items"], pending.get("geste_file")),
         )
         return
+
+    # [US-364 / CA3] « Quels pâtissons ? » : le bouton touché désigne la culture et ENREGISTRE
+    # (la question portait déjà le récapitulatif) — on continue vers la sauvegarde.
+    if data.startswith("action_rattacher:"):
+        numero = data[len("action_rattacher:"):]
+        if not pending["items"] or not svc_rattachement.appliquer_choix(pending["items"][0], numero):
+            _ACTION_PENDING.pop(user_id, None)
+            await query.edit_message_text("⏱ Ce choix n'est plus valable. Redites le geste.", reply_markup=None)
+            return
+        log.info("[US-364 / CA3] Culture choisie (%s) — user_id=%s", numero, user_id)
 
     # [US-224 / CA25] La date du dépôt corrigée d'un bouton — et le récapitulatif
     # se réaffiche plutôt que d'enregistrer : corriger n'est pas confirmer.

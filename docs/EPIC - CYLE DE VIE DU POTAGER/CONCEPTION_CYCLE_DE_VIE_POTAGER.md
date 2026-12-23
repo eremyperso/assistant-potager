@@ -3,7 +3,7 @@
 ## Création, sélection, switch et archivage d'un potager en contexte multi-tenant
 
 > Document de conception — associé développeur senior.
-> Destiné à alimenter la rédaction d'US par l'agent PO (`.github/agents/Personna PO.agent.md`).
+> Destiné à alimenter la rédaction d'US par l'agent PO (`.claude/agents/personna-po.md`).
 > **Suivi d'avancement de l'épic : §7.2** — US rédigées le 2026-08-20 (`backlog/US-080` → `US-088`).
 > S'inscrit dans la lignée de `REFLEXION_STRATEGIQUE_multi_utilisateurs.md` (§5.2 auth, §7 trajectoire)
 > et complète `BACKLOG_US_MULTITENANT.md` (US-058, US-112, US-114 déjà cadrées mais partielles).
@@ -334,7 +334,7 @@ initialement proposé (US-150 → US-157) figure en §7.4.
 
 **Positionnement dans la trajectoire** : postérieur à US-046 (potager actif) et US-048 (invitations),
 antérieur à la facturation Stripe/freemium. Les US sont regroupées dans un épic dédié,
-**ÉPIC 5 — Cycle de vie du potager**, déclaré dans `.github/agents/Personna PO.agent.md` à la suite
+**ÉPIC 5 — Cycle de vie du potager**, déclaré dans `.claude/agents/personna-po.md` à la suite
 des quatre épics de `BACKLOG_US_MULTITENANT.md`.
 
 > **Numéro d'épic** : le numéro 3 est déjà pris par `ÉPIC 3 — Fiabilité & maîtrise du coût`

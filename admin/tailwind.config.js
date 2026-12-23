@@ -8,6 +8,8 @@ import base from '../frontend/tailwind.config.js'
 /** @type {import('tailwindcss').Config} */
 export default {
   ...base,
+  // Au doigt, pas de survol qui reste collé après un appui.
+  future: { ...base.future, hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     ...base.theme,

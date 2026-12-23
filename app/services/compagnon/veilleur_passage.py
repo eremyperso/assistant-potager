@@ -27,6 +27,7 @@ from typing import Callable, Iterable, Optional, TypeVar
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from app.services import bilan_saison as svc_bilan
 from app.services import calendrier_cultural as cal
 from app.services import echeances_lots as svc_echeances
 from app.services import previsions_meteo as svc_previsions
@@ -171,13 +172,15 @@ def cultures_en_place(db: Session, potager_id: int) -> tuple[veilleur.CultureEnP
     return tuple(cultures)
 
 
-def _duree_levee_max(db: Session, culture: str, potager_id: int, cache: dict) -> Optional[int]:
+def _duree_levee_max(
+    db: Session, culture: str, potager_id: int, cache: dict, variete: Optional[str] = None
+) -> Optional[int]:
     """Borne haute de la levée (`DureeCulturale`), lue une fois par culture ; None si inconnue."""
-    cle = _cle_culture(culture)
+    cle = (_cle_culture(culture), cal.normaliser_variete(variete))
     if cle not in cache:
         duree = None
         try:
-            calendrier = cal.lire_calendrier(db, culture, potager_id)
+            calendrier = cal.lire_calendrier(db, culture, potager_id, variete)
             itineraire = calendrier.itineraires[0] if calendrier.itineraires else None
             lue = itineraire.duree(cal.ETAPE_LEVEE) if itineraire else None
             if lue is not None and lue.jours_min is not None:
@@ -219,7 +222,7 @@ def lots_de_pepiniere(db: Session, ctx: TenantContext, ref: date) -> tuple[veill
             action=action, echeance_du=du, echeance_au=au,
             levee_notee=lot.get("nb_leves") is not None,
             graines_en_attente=int(graines_restantes(lot) or 0),
-            duree_levee_max_jours=_duree_levee_max(db, culture, ctx.potager_id, cache) if culture else None,
+            duree_levee_max_jours=_duree_levee_max(db, culture, ctx.potager_id, cache, lot.get("variete")) if culture else None,
         ))
     return tuple(sortie)
 
@@ -231,6 +234,7 @@ def fenetres_de_semis(db: Session, potager_id: int) -> tuple[veilleur.FenetreSem
         db.query(CultureConfig.nom, FenetreCulturale.phase, FenetreCulturale.mois_debut, FenetreCulturale.mois_fin)
         .join(ItineraireCultural, ItineraireCultural.culture_id == CultureConfig.id)
         .join(FenetreCulturale, FenetreCulturale.itineraire_id == ItineraireCultural.id)
+        .filter(ItineraireCultural.variete_normalisee == "")   # [US-376] fenêtres de la CULTURE
         .filter(FenetreCulturale.phase.in_(PHASES_SEMIS))
         .filter(FenetreCulturale.zone_climatique == zone)
         .filter(
@@ -268,6 +272,21 @@ def journal_recent(db: Session, potager_id: int, depuis: date) -> tuple[veilleur
     )
 
 
+def cultures_sans_fin(db: Session, ctx: TenantContext, ref: date) -> tuple[veilleur.CultureSansFin, ...]:
+    """[US-373 / CA5] Les cultures de saison sans fin notée qui peuvent faire un message."""
+    sortie = []
+    for c in svc_bilan.lire_bilan(db, ctx, ref).cultures:
+        a_clore = c.statut == svc_bilan.STATUT_A_CLORE
+        derniere = c.recolte.get("derniere")
+        soldee = c.fin if (not c.fin_notee and c.fin is not None and derniere == c.fin.isoformat()) else None
+        if a_clore or soldee is not None:
+            sortie.append(veilleur.CultureSansFin(
+                id=c.id, culture=c.culture, parcelle=c.parcelle, variete=c.variete,
+                a_clore=a_clore, soldee_le=soldee,
+            ))
+    return tuple(sortie)
+
+
 def _sans_casser(db: Session, quoi: str, potager_id: int, lire: Callable[[], T], defaut: T) -> T:
     """Une lecture en échec prive les détecteurs de ses données, pas des autres."""
     try:
@@ -286,6 +305,11 @@ def lire_etat(
     pid = potager.id
     ctx = TenantContext(user_id=None, potager_id=pid)
     ref = maintenant.date()
+    journal = _sans_casser(
+        db, "journal", pid, lambda: journal_recent(db, pid, ref - timedelta(days=JOURS_DE_JOURNAL)), (),
+    )
+    # [US-373] Le bilan de saison relit toute l'histoire : seulement quand un message peut en sortir.
+    bilan_utile = ref.month >= veilleur.MOIS_DE_CLOTURE or any(g.type_action == "recolte" for g in journal)
     return veilleur.EtatPotager(
         potager_id=pid,
         maintenant=maintenant,
@@ -293,9 +317,8 @@ def lire_etat(
         previsions=jours_prevus(lecture_meteo),
         lots=_sans_casser(db, "lots", pid, lambda: lots_de_pepiniere(db, ctx, ref), ()),
         fenetres_semis=_sans_casser(db, "fenêtres", pid, lambda: fenetres_de_semis(db, pid), ()),
-        journal=_sans_casser(
-            db, "journal", pid, lambda: journal_recent(db, pid, ref - timedelta(days=JOURS_DE_JOURNAL)), (),
-        ),
+        journal=journal,
+        sans_fin=_sans_casser(db, "fins", pid, lambda: cultures_sans_fin(db, ctx, ref), ()) if bilan_utile else (),
         rappels=_sans_casser(db, "rappels", pid, lambda: rappels_echus(db, pid, maintenant), ()),
     )
 

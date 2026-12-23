@@ -11,6 +11,7 @@ potagers, en plus des fiches propres au potager courant.
 """
 from typing import Optional
 
+from datetime import date
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -272,9 +273,11 @@ def creer_culture_config(db: Session, ctx: TenantContext, nom: str, type_organe:
     return cfg
 
 
-def parcelles_avec_culture(db: Session, ctx: TenantContext, culture: str, variete: Optional[str]) -> list[Parcelle]:
+def parcelles_avec_culture(db: Session, ctx: TenantContext, culture: str, variete: Optional[str],
+                           recoltable_le: Optional[date] = None) -> list[Parcelle]:
     """Parcelles actives distinctes où `culture` (+ variété optionnelle) a été plantée
-    ou semée en pleine terre. Réutilise la condition de localisation d'evenements.py."""
+    ou semée en pleine terre. Réutilise la condition de localisation d'evenements.py.
+    [US-320 / E10] `recoltable_le` : sans les parcelles où la culture est terminée ce jour-là."""
     from app.services.evenements import _cond_localisation_culture
 
     q = (
@@ -290,11 +293,16 @@ def parcelles_avec_culture(db: Session, ctx: TenantContext, culture: str, variet
     )
     if variete:
         q = q.filter(Evenement.variete == variete)
-    return q.distinct().all()
+    trouvees = q.distinct().all()
+    if recoltable_le is None:
+        return trouvees
+    from app.services.evenements import fins_de_culture_opposables
+    fins = fins_de_culture_opposables(db, ctx.potager_id, culture, variete, recoltable_le)
+    return [p for p in trouvees if fins.get(p.id) is None]
 
 
-def lieux_de_la_culture(db: Session, ctx: TenantContext, culture: str,
-                        variete: Optional[str] = None) -> tuple[Optional[str], list[str], bool]:
+def lieux_de_la_culture(db: Session, ctx: TenantContext, culture: str, variete: Optional[str] = None,
+                        recoltable_le: Optional[date] = None) -> tuple[Optional[str], list[str], bool]:
     """[US-342] Où `culture` est en place : (son nom au carnet, les parcelles actives, vrai s'il y en a aussi sans
     parcelle). La règle des parcelles est celle de Telegram (`parcelles_avec_culture`) ; « haricots » retrouve
     « haricot ». Les mises en place sans parcelle ne se distinguent pas entre elles : un seul lieu « sans parcelle »."""
@@ -313,11 +321,15 @@ def lieux_de_la_culture(db: Session, ctx: TenantContext, culture: str,
     if not noms:
         return None, [], False
     nom = culture if culture in noms else sorted(noms)[0]
-    parcelles = parcelles_avec_culture(db, ctx, nom, variete)
+    parcelles = parcelles_avec_culture(db, ctx, nom, variete, recoltable_le)
     sans = db.query(Evenement.id).filter(
         Evenement.potager_id == ctx.potager_id, Evenement.culture == nom, Evenement.parcelle_id.is_(None),
         or_(Evenement.type_action == "plantation",
             and_(Evenement.type_action == "semis", Evenement.contexte_semis == "pleine_terre")))
     if variete:
         sans = sans.filter(Evenement.variete == variete)
-    return nom, sorted(p.nom for p in parcelles), sans.first() is not None
+    sans_parcelle = sans.first() is not None
+    if sans_parcelle and recoltable_le is not None:
+        from app.services.evenements import fins_de_culture_opposables
+        sans_parcelle = fins_de_culture_opposables(db, ctx.potager_id, nom, variete, recoltable_le).get(None) is None
+    return nom, sorted(p.nom for p in parcelles), sans_parcelle

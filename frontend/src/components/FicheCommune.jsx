@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   X, Pencil, MapPin, Sprout, ShoppingBag, ShoppingBasket,
+  Wheat, ChevronRight,
 } from 'lucide-react'
 import { api } from '../lib/api.js'
+import { useFiches } from '../hooks/useFiches.jsx'
+import { proposeLeBilan } from '../lib/accesBilan.js'
 import { useDateRef } from '../context/AppContext.jsx'
 import { usePotager } from '../context/PotagerContext.jsx'
 import { useNavigation } from '../context/NavigationContext.jsx'
@@ -13,7 +16,7 @@ import { sujetCulture } from '../lib/ouvertureGaston.js'  // [US-358]
 import { origine, contexteNoter, nomEvenement, dateLisible, ETAT_A_VENIR } from '../lib/suiviCulture.js'
 import {
   ONGLETS, ONGLET_SUIVI, ONGLET_REFERENCE, enteteDeFiche, emplacementDeFiche, etapeDeFiche, libelleDuBoutonNoter,
-  friseDeFiche, carnetDeCulture, phraseOrigine, resoudreSelection,
+  friseDeFiche, carnetDeCulture, phraseOrigine, resoudreSelection, finDeFiche,
 } from '../lib/ficheCommune.js'
 import CarnetCulture, { kilosDe, kilosLisibles } from './CarnetCulture.jsx'
 import { MOIS_COURTS } from '../lib/calendrierAnnee.js'
@@ -22,6 +25,7 @@ import ApiError from './ApiError.jsx'
 import ReferenceCulture from './ReferenceCulture.jsx'
 import { Frise } from './SuiviCulture.jsx'
 import { PuceEtape, IconeLot } from './ui'
+import EnTeteDeFiche from './ui/EnTeteDeFiche.jsx'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
 const TITRE_BLOC = 'mb-2 mt-5 text-[11.5px] font-bold uppercase tracking-[.06em] text-txt2'
@@ -76,6 +80,36 @@ const friseGrisee = () => ETAPES_SANS_SUIVI.map((cle) => ({
  * `publier` : le Plan relaie la culture choisie à la barre basse « Noter » (US-325). `onVoirAuPlan` : le Plan ouvre
  * lui-même la parcelle ; `sansLienPlace` : le Plan affiche déjà le retour vers la parcelle ; ailleurs, « Voir au plan → » referme la fiche et ouvre le Plan sur la parcelle.
  */
+/** [US-371 / CA3] « Voir le bilan » : le serveur dit la saison, le statut et les récoltes de la culture. */
+function AccesAuBilan({ selection, suivi, dateRef, potagerId }) {
+  const { ouvrirBilan } = useFiches()
+  const serie = suivi?.serie_id ?? suivi?.etapes?.serie_id ?? selection.serieId
+  const parcelle = selection.parcelleId ?? suivi?.parcelle_id
+  const id = serie != null && parcelle != null ? `${serie}-${parcelle}` : null
+  const [acces, setAcces] = useState(null)
+  useEffect(() => {
+    let annule = false
+    setAcces(null)
+    if (id) api.accesAuBilan(id, dateRef, potagerId).then((r) => { if (!annule) setAcces(r) }).catch(() => {})
+    return () => { annule = true }
+  }, [id, dateRef, potagerId])
+  if (!proposeLeBilan(acces)) return null
+  return (
+    <button
+      type="button"
+      onClick={() => ouvrirBilan({ annee: acces.annee, id: acces.id, culture: selection.culture, variete: selection.variete })}
+      className="mt-3 flex min-h-[54px] w-full items-center gap-2.5 rounded-[14px] border border-brand bg-brand-soft px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+    >
+      <Wheat size={18} aria-hidden="true" className="shrink-0 text-brand-text" />
+      <span className="min-w-0 flex-1">
+        <b className="block text-[13.5px] text-brand-text">Voir le bilan</b>
+        <small className="block text-[12px] text-txt2">Ce que la culture a donné cette saison</small>
+      </span>
+      <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-txt2" />
+    </button>
+  )
+}
+
 export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET_SUIVI, publier = false, onVoirAuPlan = null, onLot = null, onFermer = null, sansLienPlace = false }) {
   const { dateRef } = useDateRef()
   const { potagerId, potagerActif } = usePotager()
@@ -100,6 +134,19 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
     setChargement(true)
     setErreur(null)
     setCarnetEchoue(false)
+    // [US-365 / CA2, CA4] Une culture de saison : UNE lecture rend son suivi et son carnet, sans rien chercher au plan.
+    if (selection.serieId != null) {
+      try {
+        const s = await api.suiviCulture({ serieId: selection.serieId, parcelleId: selection.parcelleId, dateRef, potagerId })
+        setSel({ ...selection, culture: s.culture, variete: s.variete, parcelleId: s.parcelle_id, parcelle: s.parcelle })
+        setSuivi(s)
+        setEvenements(s.carnet || [])
+      } catch (e) {
+        setErreur(e?.message || 'Lecture impossible')
+      }
+      setChargement(false)
+      return
+    }
     let cible = selection
     if (selection.parcelleId === undefined) {
       try {
@@ -113,7 +160,7 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
     const place = cible.parcelleId != null
     const params = {
       culture: cible.culture, limit: 100,
-      ...(cible.parcelle && place && { parcelle: cible.parcelle }),
+      ...(cible.parcelle && { parcelle: cible.parcelle }),   // [US-365 / CA4] jamais les gestes d'une autre parcelle
       ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }),
     }
     const [s, h] = await Promise.allSettled([
@@ -128,7 +175,7 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
     setCarnetEchoue(h.status === 'rejected')
     setChargement(false)
   }
-  useEffect(() => { charger() }, [selection.parcelleId, selection.culture, selection.variete, dateRef, potagerId])   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { charger() }, [selection.serieId, selection.parcelleId, selection.culture, selection.variete, dateRef, potagerId])   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!chargement) titre.current?.focus() }, [chargement])
 
   // [US-325 / CA3] Le plan relaie la culture lue à la barre basse « Noter ».
@@ -143,9 +190,11 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
 
   const t = enteteDeFiche(suivi, sel)
   const place = emplacementDeFiche(suivi, sel)
+  const fin = finDeFiche(suivi)   // [US-365 / CA3]
   const courante = etapeDeFiche(suivi)
   const etapes = suivi ? friseDeFiche(suivi) : friseGrisee()
-  const carnet = carnetDeCulture(evenements || [], { variete: sel.variete })
+  // Le carnet d'une culture de saison est déjà le sien : aucun filtre de variété ne s'y ajoute.
+  const carnet = carnetDeCulture(evenements || [], { variete: selection.serieId != null ? null : sel.variete })
   // Récolte cumulée : le total du serveur, le nombre et la dernière date lus dans le carnet ; masquée à zéro.
   const recoltes = carnet.filter((l) => l.type === 'recolte').sort((x, y) => String(y.iso).localeCompare(String(x.iso)))
   const totalServeur = suivi?.recolte?.quantite ? `${String(suivi.recolte.quantite).replace('.', ',')} ${suivi.recolte.unite}` : null
@@ -178,30 +227,33 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
   }
 
   return (
-    <article aria-label={`Fiche : ${t.titre}${sel.variete ? ` ${sel.variete}` : ''}`} className="relative p-4 pb-6 text-txt">
+    <article aria-label={`Fiche : ${t.titre}${sel.variete ? ` ${sel.variete}` : ''}`} className="relative px-4 pb-6 pt-0 text-txt">
       {onFermer && (
-        <button
-          type="button" onClick={onFermer} aria-label="Fermer la fiche"
-          className={`absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-card-alt text-txt2 ${FOCUS}`}
-        >
-          <X size={16} aria-hidden="true" />
-        </button>
-      )}
-      {/* En-tête : emoji 52 px, nom en Lora 21 px, « variété · quantité » */}
-      <div className="flex items-start gap-3 pr-11">
-        <span aria-hidden="true" className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] bg-card-alt text-[28px]">{t.emoji}</span>
-        <div className="min-w-0 flex-1">
-          <h2 ref={titre} tabIndex={-1} className="font-serif text-[21px] font-semibold leading-tight focus:outline-none">{t.titre}</h2>
-          {t.sousTitre && <p className="mt-0.5 text-[12.5px] text-txt2">{t.sousTitre}</p>}
+        <div className="sticky top-0 z-30 h-0">
+          <button
+            type="button" onClick={onFermer} aria-label="Fermer la fiche"
+            className={`absolute -right-1 top-3 grid h-9 w-9 place-items-center rounded-full bg-card-alt text-txt2 ${FOCUS}`}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
-      </div>
+      )}
+      {/* En-tête, l'étiquette de la culture : vignette ronde de 64 px cerclée de vert, nom en Lora 30 px, variété et quantité en puces */}
+      <EnTeteDeFiche symbole={t.emoji} titre={t.titre} titreRef={titre} puces={t.sousTitre ? t.sousTitre.split(' · ') : []} fermable={!!onFermer} />
 
       {/* Où et d'où : l'emplacement (→ Plan) et l'origine (→ fiche du lot s'il y en a un). */}
       <div className="mt-3.5 overflow-hidden rounded-[14px] border border-border bg-card">
-        {place.place
+        {fin
+          ? <LigneIdentite Icone={MapPin} intitule="Emplacement" valeur={fin.texte} precision={fin.parcelle} lien={place.place ? place.lien : null} onClick={place.place ? voirAuPlan : null} />
+          : place.place
           ? <LigneIdentite Icone={MapPin} intitule="Emplacement" valeur={place.texte} lien={place.lien} onClick={voirAuPlan} />
           : <LigneIdentite Icone={MapPin} intitule="Emplacement" valeur="Pas encore placé" lien="Placer →" onClick={voirAuPlan} pointille />}
-        {(orig || texteOrigine) && (
+        {orig?.lots?.length ? orig.lots.map((l) => (
+          <LigneIdentite
+            key={l.numeroLot} Icone={IconeLot} teinte="text-[color:var(--parcelle-pep-t)]"
+            intitule="Origine" valeur={l.titre} precision={l.precision}
+            lien="Voir le lot →" onClick={() => ouvrirLot(l.numeroLot)} />
+        )) : (orig || texteOrigine) && (
           <LigneIdentite
             Icone={orig?.type === 'pepiniere' ? IconeLot : orig?.type === 'achat' ? ShoppingBag : Sprout}
             teinte={orig?.type === 'pepiniere' ? 'text-[color:var(--parcelle-pep-t)]' : 'text-txt2'}
@@ -241,7 +293,7 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
       </div>
 
       {/* Actions : une principale selon le statut, deux au plus à côté ; toutes ouvrent Gaston, sauf « Placer ». */}
-      {ecrire && (() => {
+      {ecrire && (!fin || fin.aLiberer) && (() => {
         const placer = !place.place
         const termine = courante.cle === 'terminee'
         const enRecolte = courante.cle === 'en_recolte'
@@ -262,6 +314,9 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
           </div>
         )
       })()}
+
+      {/* [US-371 / CA3] Une culture terminée, à clore ou déjà récoltée ouvre sa carte bilan. */}
+      <AccesAuBilan selection={selection} suivi={suivi} dateRef={dateRef} potagerId={potagerId} />
 
       {/* Suivi / Référence : deux onglets soulignés, l'actif porte le trait vert. */}
       <div role="tablist" aria-label="Fiche" className="mt-4 flex gap-[3px] rounded-xl bg-card-alt p-[3px]">
@@ -287,7 +342,8 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
       {referenceOuverte && (
         <div role="tabpanel" id={`fiche-corps-${ONGLET_REFERENCE}`} aria-labelledby={`fiche-onglet-${ONGLET_REFERENCE}`} hidden={onglet !== ONGLET_REFERENCE} className="mt-4">
           <ReferenceCulture
-            culture={sel.culture} dateRef={dateRef} potagerId={potagerId}
+            key={`${sel.culture}-${sel.variete || ''}`}
+            culture={sel.culture} varieteInitiale={sel.variete || ''} dateRef={dateRef} potagerId={potagerId}
             parcelleId={sel.parcelleId ?? null} ecran="cultures"
             onOuvrirLot={ouvrirLot}
           />

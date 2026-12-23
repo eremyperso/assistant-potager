@@ -2,7 +2,8 @@
 // (coûts, parts, médiane, usage élevé, bandeau) est côté API ; ici, du texte et un tri.
 
 import { euro, entier, pourcent, nombre, jourBref } from './format.js'
-import { libelleCanal } from './cout.js'
+import { libelleCanal } from './canaux.js'
+import { libelleIssue } from './vocabulaire.js'
 import { libellePas } from './consommation.js'
 
 export const ONGLETS = [
@@ -45,13 +46,13 @@ export function chiffresBandeau(b) {
   return [
     { id: 'potagers', libelle: 'Potagers existants', texte: entier(b.potagers_existants), note: `${entier(actifsP)} actif${actifsP > 1 ? 's' : ''} sur la période` },
     { id: 'jardiniers', libelle: 'Jardiniers inscrits', texte: entier(b.jardiniers_inscrits), note: `${entier(actifsJ)} actif${actifsJ > 1 ? 's' : ''} sur la période` },
-    { id: 'mediane', libelle: 'Coût médian par jardinier actif', texte: euro(b.cout_median_par_jardinier_micro_eur), note: actifsJ ? 'sur la période' : 'aucun jardinier actif' },
-    { id: 'p95', libelle: 'Coût P95 par jardinier actif', texte: euro(b.cout_p95_par_jardinier_micro_eur), note: 'sur la période' },
-    { id: 'decile', libelle: 'Part du coût du premier décile', texte: pc(b.part_cout_premier_decile), note: 'jardiniers actifs les plus coûteux' },
+    { id: 'mediane', libelle: 'Coût médian par jardinier actif', texte: euro(b.cout_median_par_jardinier_micro_eur), note: actifsJ ? '' : 'aucun jardinier actif' },
+    { id: 'p95', libelle: 'Coût P95 par jardinier actif', texte: euro(b.cout_p95_par_jardinier_micro_eur) },
+    { id: 'decile', libelle: 'Part du coût des 10 % les plus coûteux', texte: pc(b.part_cout_premier_decile), note: 'parmi les jardiniers actifs' },
   ]
 }
 
-export const DEFINITION_ACTIF = 'Un potager ou un jardinier actif a au moins une ligne de provenance « usage » sur la période.'
+export const DEFINITION_ACTIF = "Un potager ou un jardinier est actif s'il a au moins un appel sur la période, hors tâches de fond, mesures et tests."
 
 /** [CA7] Le signalement « usage élevé » et sa règle (affichée par l'écran). */
 export const regleUsageElevee = (b) => b.regle_usage_eleve
@@ -62,13 +63,13 @@ const COLONNES_COMMUNES = [
   { id: 'appels', libelle: 'Appels' },
   { id: 'echanges', libelle: 'Échanges' },
   { id: 'jetons', libelle: 'Jetons entrée / sortie' },
-  { id: 'echec', libelle: 'Taux d’échec' },
-  { id: 'dernier', libelle: 'Dernier appel' },
-  { id: 'canaux', libelle: 'Canaux' },
+  { id: 'echec', libelle: "Taux d'échec" },
+  { id: 'dernier', libelle: 'Dernier appel', texte: true, insecable: true },
+  { id: 'canaux', libelle: 'Canaux', texte: true },
   { id: 'part', libelle: 'Part du coût' },
 ]
 export const COLONNES_POTAGERS = [{ id: 'membres', libelle: 'Membres' }, ...COLONNES_COMMUNES]
-export const COLONNES_JARDINIERS = [{ id: 'potagers', libelle: 'Potagers' }, { id: 'inscrit', libelle: 'Inscrit le' }, ...COLONNES_COMMUNES]
+export const COLONNES_JARDINIERS = [{ id: 'potagers', libelle: 'Potagers' }, { id: 'inscrit', libelle: 'Inscrit le', texte: true, insecable: true }, ...COLONNES_COMMUNES]
 
 const libelleCanaux = (canaux) => (canaux.length ? canaux.map(libelleCanal).join(', ') : '—')
 
@@ -83,6 +84,12 @@ function cellulesCommunes(l) {
     dernier: jour(l.dernier_appel),
     canaux: libelleCanaux(l.canaux),
   }
+}
+
+/** Sépare les lignes sans appel, repliées sous le tableau ; quand aucune n'a d'appel, tout reste visible. */
+export function separerSansAppel(lignes) {
+  const actives = lignes.filter((l) => l.appels > 0)
+  return actives.length ? { visibles: actives, repliees: lignes.length - actives.length } : { visibles: lignes, repliees: 0 }
 }
 
 /** Les notes d'une ligne : « usage élevé » (avec la règle dans le bandeau), « aucun appel ». */
@@ -114,7 +121,7 @@ function modeleUneSerie(graphique, cle, libelle) {
   const valeurs = graphique[cle].map((v) => v || 0)
   const points = graphique.points.map((p) => ({ cle: p, libelle: libellePas(p, graphique.pas) }))
   const total = valeurs.reduce((a, v) => a + v, 0)
-  return { mode: 'empile', pas: graphique.pas, points, series: [{ cle, libelle, valeurs, total, part: total ? 1 : null }], total: valeurs, cache: [] }
+  return { mode: 'empile', sansLegende: true, pas: graphique.pas, points, series: [{ cle, libelle, valeurs, total, part: total ? 1 : null }], total: valeurs, cache: [] }
 }
 export const modeleCout = (graphique) => modeleUneSerie(graphique, 'cout_micro_eur', 'Coût')
 export const modeleAppels = (graphique) => modeleUneSerie(graphique, 'appels', 'Appels')
@@ -135,7 +142,7 @@ export function lignesRepartition(lignes, canal = false) {
 }
 
 export const COLONNES_PARTAGE = [
-  { id: 'role', libelle: 'Rôle' },
+  { id: 'role', libelle: 'Rôle', texte: true },
   { id: 'appels', libelle: 'Appels' },
   { id: 'cout', libelle: 'Coût' },
   { id: 'part', libelle: 'Part de la consommation' },
@@ -150,10 +157,10 @@ export function lignesPartage(lignes) {
   }))
 }
 
-/** « ok 12 · erreur 2 » — les issues de la période, dans l'ordre de l'API. */
+/** « succès 12 · erreur 2 » — les issues de la période, dans l'ordre de l'API. */
 export function texteIssues(issues) {
   const paires = Object.entries(issues)
-  return paires.length ? paires.map(([i, n]) => `${i} ${entier(n)}`).join(' · ') : 'aucun appel'
+  return paires.length ? paires.map(([i, n]) => `${libelleIssue(i).toLowerCase()} ${entier(n)}`).join(' · ') : 'aucun appel'
 }
 
 /** Le coût médian d'un échange et le nombre d'échanges de la fiche. */

@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Optional, Sequence
 
+from app.config import FRONTEND_URL
 from app.services.compagnon import distributeur as regles
 from app.services.context import TenantContext
 
@@ -38,6 +39,8 @@ GENRE_LEVEE = "levee"
 GENRE_SEMIS = "semis"
 GENRE_BILAN = "bilan"
 GENRE_RAPPEL = "rappel"
+GENRE_CLOTURE = "cloture"             # [US-373]
+GENRE_FIN = "fin_culture"             # [US-373]
 
 #: La question qui clôt un sujet. Elle est choisie par le code, et le modèle la reprend
 #: telle quelle : la réponse du jardinier s'y lit sans ambiguïté (`reponse_signal`).
@@ -49,6 +52,7 @@ QUESTIONS: dict[str, str] = {
     GENRE_METTRE_EN_TERRE: "C'est fait ?",
     GENRE_RECOLTE: "Tu as commencé à récolter ?",
     GENRE_LEVEE: "Ça a germé ?",
+    GENRE_FIN: "Je note la fin de culture ?",
 }
 
 #: Au-delà, la rédaction coûterait cher pour un texte que le gabarit dit aussi bien.
@@ -215,6 +219,11 @@ def gabarit(signal: SignalARediger, aujourd_hui: date) -> str:
                     for r in d.get("recoltes") or []]
         if recoltes:
             texte += " Récoltes : " + ", ".join(recoltes) + "."
+    elif genre == GENRE_CLOTURE:
+        n = d.get("nb") or 0
+        texte = f"🗂️ {nombre(n)} culture{'s n’ont' if n > 1 else ' n’a'} pas de fin notée."
+    elif genre == GENRE_FIN:
+        texte = f"🧺 Après ta dernière récolte de {_culture(d)} sur {_lieu(d)}, il ne reste plus de pied."
     elif genre == GENRE_RAPPEL:
         texte = f"⏰ Rappel : {d.get('objet') or 'tu m’avais demandé de te faire signe'}."
     else:
@@ -317,6 +326,9 @@ def composer(
             corps, redige = candidat, True
         else:
             log.info("[US-267 / CA6] Rédaction écartée (%s) → gabarit", motif)
+    # [US-374 / CA7] Le parcours de clôture est à un appui : le lien est écrit par l'application, jamais par le modèle.
+    if any(s.genre == GENRE_CLOTURE for s in signaux):
+        corps += f"\n\nPasser en revue : {FRONTEND_URL.rstrip('/')}/?vue=saison&revue=oui&potager={ctx.potager_id}"
     morceaux = [entete(resume, prenom, potager), corps, pied_bascules(bascules)]
     texte = "\n\n".join(m for m in morceaux if m)
     if len(texte) > LONGUEUR_MESSAGE_MAX:

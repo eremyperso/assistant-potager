@@ -43,13 +43,13 @@ export function EcranHorsLigne({ surReessai }) {
   return (
     <Cadre>
       <WifiOff className="mx-auto text-txt3" size={30} aria-hidden="true" />
-      <h1 className="mt-3 font-serif text-xl font-semibold text-txt">Pas de connexion</h1>
+      <h1 className="mt-3 font-serif text-xl font-semibold text-txt">Serveur injoignable</h1>
       <p className="mt-2 text-sm text-txt2">
-        Pilotage s'ouvre hors ligne, mais n'a aucune donnée à montrer : les chiffres
-        ne sont jamais gardés sur l'appareil.
+        Vérifiez votre connexion, puis réessayez. Sans le serveur, il n'y a aucune donnée à montrer :
+        les chiffres ne sont jamais gardés sur l'appareil.
       </p>
       <button type="button" onClick={surReessai}
-        className="mt-5 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-deep">
+        className="mt-5 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-surface hover:bg-brand-deep">
         Réessayer
       </button>
     </Cadre>
@@ -69,7 +69,7 @@ export function EcranConnexion({ surConnexion }) {
     try {
       await surConnexion(email.trim(), motDePasse)
     } catch (e) {
-      setErreur(e.statut === 0 ? "L'API est injoignable." : e.message || 'Connexion impossible.')
+      setErreur(e.statut === 0 ? 'Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.' : e.message || 'La connexion a échoué. Réessayez.')
       setEnvoi(false)
     }
   }
@@ -82,16 +82,16 @@ export function EcranConnexion({ surConnexion }) {
         <label className="block text-sm text-txt2">
           Adresse e-mail
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-txt focus:border-brand focus:outline-none" />
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-txt" />
         </label>
         <label className="block text-sm text-txt2">
           Mot de passe
           <input type="password" autoComplete="current-password" required value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-txt focus:border-brand focus:outline-none" />
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-txt" />
         </label>
-        {erreur ? <p role="alert" className="text-sm text-red">{erreur}</p> : null}
+        {erreur ? <p role="alert" className="text-sm text-[var(--texte-rouge)]">{erreur}</p> : null}
         <button type="submit" disabled={envoi}
-          className="w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-deep disabled:opacity-60">
+          className="w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-surface hover:bg-brand-deep disabled:opacity-60">
           {envoi ? 'Connexion…' : 'Se connecter'}
         </button>
       </form>

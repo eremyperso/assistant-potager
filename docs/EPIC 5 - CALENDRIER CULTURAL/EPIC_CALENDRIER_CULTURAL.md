@@ -184,7 +184,7 @@ pendant ou après, son CA8 prévoyant la cascade de dégradés `recalé → cons
 
 - ~~Trancher la **source du référentiel**~~ — levé par US-068 (voir le tableau des risques).
 - Ajouter `ÉPIC 5 — Calendrier cultural` à la liste des épics définis de
-  `.github/agents/Personna PO.agent.md`, pour que le Milestone GitHub soit assigné
+  `.claude/agents/personna-po.md`, pour que le Milestone GitHub soit assigné
   automatiquement aux prochaines US du périmètre.
 - Référencer ce document dans `docs/00_INDEX_NAVIGATION.md`.
 - Positionner US-068, US-069 et US-070 en `Todo` sur le kanban (`python tools/us_tracker.py`).

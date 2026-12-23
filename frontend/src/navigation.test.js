@@ -55,8 +55,8 @@ test('CA4 — une mémoire étrangère au Plan est ignorée', () => {
 // ── CA7 : les autres activités ne changent pas ───────────────────────────────
 
 test("CA7 — les sections gardent leur ordre et leur entrée", () => {
-  assert.deepEqual(NAV.map((n) => n.id), ['bord', 'plan', 'cultures', 'pepiniere', 'stocks', 'journal'])
-  for (const id of ['cultures', 'pepiniere', 'stocks', 'journal', 'bord']) {
+  assert.deepEqual(NAV.map((n) => n.id), ['bord', 'plan', 'cultures', 'pepiniere', 'saison', 'journal'])
+  for (const id of ['cultures', 'pepiniere', 'saison', 'journal', 'bord']) {
     assert.equal(vueDeSection(id), id)
     assert.equal(vueDeSection(id, { [id]: 'stats' }), id, `${id} ne mémorise pas`)
   }
@@ -76,12 +76,12 @@ test('une section inconnue retombe sur la vue par défaut', () => {
 import { NOTER, NAV_MOBILE, NAV_MOBILE_PLUS, barreBasse } from './navigation.js'
 import { readFileSync as lireFichier } from 'node:fs'
 
-test('[US-325 / CA1, P1] la barre basse : Accueil, Plan, Noter, Pépinière, puis Plus (Cultures, Stocks, Journal)', () => {
+test('[US-325 / CA1, P1] la barre basse : Accueil, Plan, Noter, Pépinière, puis Plus (Cultures, Saison, Journal)', () => {
   assert.deepEqual([...NAV_MOBILE], ['bord', 'plan', 'noter', 'pepiniere'])
-  assert.deepEqual([...NAV_MOBILE_PLUS], ['cultures', 'stocks', 'journal'])
+  assert.deepEqual([...NAV_MOBILE_PLUS], ['cultures', 'saison', 'journal'])
   const { principales, secondaires } = barreBasse()
   assert.deepEqual(principales.map((e) => e.shortLabel), ['Accueil', 'Plan', 'Noter', 'Pépinière'])
-  assert.deepEqual(secondaires.map((e) => e.label), ['Cultures', 'Stocks', 'Journal'])
+  assert.deepEqual(secondaires.map((e) => e.label), ['Cultures', 'Saison', 'Journal'])
   // Toutes les sections restent atteignables depuis le téléphone.
   const atteintes = [...principales, ...secondaires].filter((e) => !e.action).map((e) => e.id).sort()
   assert.deepEqual(atteintes, NAV.map((n) => n.id).sort())
@@ -95,7 +95,7 @@ test('[US-325 / CA2] « Noter » est une action, jamais une section ni une vue',
 })
 
 test('[US-325 / CA4] la navigation de bureau ne change pas', () => {
-  assert.deepEqual(NAV.map((n) => n.id), ['bord', 'plan', 'cultures', 'pepiniere', 'stocks', 'journal'])
+  assert.deepEqual(NAV.map((n) => n.id), ['bord', 'plan', 'cultures', 'pepiniere', 'saison', 'journal'])
 })
 
 test('[US-325 / CA2, CA5] le bouton : 44 px, aria-label, focus visible, jamais aria-current ; masqué en lecture seule', () => {

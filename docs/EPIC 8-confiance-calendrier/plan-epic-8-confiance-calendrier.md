@@ -177,7 +177,7 @@ Aucun nouvel appel LLM n'est introduit par l'épic. C'est une condition de la De
 
 ## 12. À faire au démarrage
 
-- Trancher le numéro d'épic (collision « ÉPIC 5 ») et l'ajouter à `Personna PO.agent.md`.
+- Trancher le numéro d'épic (collision « ÉPIC 5 ») et l'ajouter à `personna-po.md`.
 - Pousser US-070 et US-176 sur la branche de référence.
 - Renseigner `rusticite_min_c` au bot (`/culture rusticite <culture> <valeur>`) pour les cultures du potager
   de production — travail de saisie, pas de développement.

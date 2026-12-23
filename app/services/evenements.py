@@ -18,7 +18,7 @@ cache : quel que soit le chemin emprunté pour enregistrer un geste, les
 réponses que ce geste contredit tombent avec lui.
 """
 import logging
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from sqlalchemy import func, or_, and_, select
@@ -387,6 +387,26 @@ class UniteImplantationRefuseeError(EvenementInvalideError):
             geste, attendu = "perte de godet", "des plants (« 2 plants »)"
         super().__init__(
             f"Un {geste} ne se compte pas en {refusee} : il se compte en {attendu}."
+        )
+
+
+class CultureTermineeError(EvenementInvalideError):
+    """[US-320 / E10] Une récolte datée après la fin de culture, là où la culture n'a pas
+    été replantée ni ressemée depuis. `parcelle_nom` None : terminée partout."""
+
+    def __init__(self, culture: str, fin, jour, parcelle_nom: Optional[str] = None,
+                 ailleurs: Optional[list[str]] = None):
+        self.culture = culture
+        self.fin = fin
+        self.parcelle_nom = parcelle_nom
+        self.ailleurs = ailleurs or []
+        ou = f"sur « {parcelle_nom} »" if parcelle_nom else "partout où elle était en place,"
+        suite = f" Elle est encore en place sur : {', '.join(self.ailleurs)}." if self.ailleurs else ""
+        super().__init__(
+            f"La culture « {culture} » est terminée {ou} depuis le {fin:%d/%m/%Y} : "
+            f"une récolte du {jour:%d/%m/%Y} ne peut pas y être notée.{suite} "
+            "Si la récolte a eu lieu avant, précisez sa date ; "
+            "si la culture a été replantée, notez d'abord la plantation."
         )
 
 
@@ -1033,6 +1053,39 @@ def lignes_en_place(
     return lignes
 
 
+def _fins_sans_quantite(
+    db: Session, ctx: TenantContext, culture: str, parsed: dict, parcelle_obj: Optional[Parcelle],
+) -> Optional[tuple[Optional[Parcelle], list[dict]]]:
+    """[US-374] Les cultures de saison de `culture` non terminées et sans aucune quantité (semis « à la volée ») :
+    la même sortie que `preparer_fin_culture`, avec le lien à chaque semis. None s'il n'y en a pas."""
+    from app.services import bilan_saison as svc_bilan
+    from utils.culture_resolve import normaliser_culture
+
+    jour = parse_date(parsed.get("date")).date()
+    variete = (parsed.get("variete") or "").strip().lower()
+    trouvees = [
+        c for c in svc_bilan.lire_bilan(db, ctx, jour).cultures
+        if c.cle_culture == normaliser_culture(culture) and c.fin is None and c.en_terre_le <= jour
+        and (not variete or (c.variete or "").strip().lower() == variete)
+        and (parcelle_obj is None or c.parcelle_id == parcelle_obj.id)
+        and not c.en_terre.get("pieds_plantes") and not (c.en_terre.get("semis") or {}).get("quantite")
+    ]
+    if not trouvees:
+        return None
+    lieux = sorted({c.parcelle or "Non localisé" for c in trouvees})
+    if len(lieux) > 1:
+        raise FinCultureAmbigueError(culture, lieux)
+    parsed["culture"] = trouvees[0].culture
+    if parcelle_obj is None:
+        parcelle_obj = db.get(Parcelle, trouvees[0].parcelle_id)
+    series: dict[Optional[str], list[str]] = {}
+    for c in trouvees:
+        series.setdefault(c.variete or None, []).append(str(c.serie_id))
+    return parcelle_obj, [
+        {"variete": v, "quantite": None, "unite": None, "connues": ";".join(ids)} for v, ids in series.items()
+    ]
+
+
 def preparer_fin_culture(
     db: Session, ctx: TenantContext, parsed: dict, parcelle_obj: Optional[Parcelle],
 ) -> tuple[Optional[Parcelle], list[dict]]:
@@ -1057,6 +1110,22 @@ def preparer_fin_culture(
         db, ctx, culture, parsed.get("variete"), parcelle_obj,
         date_ref=parse_date(parsed.get("date")).date(),
     )
+    if parsed.get("_ligne_exacte"):
+        # [US-374] La clôture de saison vise UNE ligne : sa variété (vide comprise) et sa parcelle.
+        variete_voulue = (parsed.get("variete") or "").strip().lower()
+        nom = parcelle_obj.nom if parcelle_obj is not None else None
+        lignes = [l for l in lignes
+                  if (l.get("variete") or "").strip().lower() == variete_voulue and l["parcelle"] == nom]
+    if not lignes and parsed.get("_ligne_exacte"):
+        # [US-374] Le bilan attend cette fin mais le plan ne compte aucun pied (semis sans
+        # quantité, pieds déjà tous sortis) : la fin est écrite sans quantité.
+        return parcelle_obj, [{"variete": parsed.get("variete") or None, "quantite": None, "unite": None,
+                               "connues": parsed.get("_series")}]
+    if not lignes:
+        # [US-374] Fin dictée d'une culture semée sans quantité : en terre, sans rien à compter au plan.
+        sans_compte = _fins_sans_quantite(db, ctx, culture, parsed, parcelle_obj)
+        if sans_compte is not None:
+            return sans_compte
     if not lignes:
         ou = f" sur « {parcelle_obj.nom} »" if parcelle_obj is not None else ""
         raise FinCultureRefuseeError(
@@ -1108,6 +1177,103 @@ def _levee_terminee(parsed: dict, action_norm: Optional[str]) -> Optional[bool]:
     return bool(parsed.get("levee_terminee"))
 
 
+def fins_de_culture_opposables(
+    db: Session, potager_id: int, culture: str, variete: Optional[str], jour: date,
+) -> dict:
+    """[US-320 / E10] Pour chaque lieu (`parcelle_id`, None = sans parcelle) où `culture`
+    avait été mise en place au `jour` dit : None si elle y est encore récoltable ce
+    jour-là, sinon la date de la fin de culture qui l'interdit. Un lieu absent du
+    résultat n'a jamais porté la culture : ce n'est pas l'affaire de cette règle.
+
+    Une fin ne vaut qu'à partir du LENDEMAIN (on ramasse en arrachant), et une
+    plantation ou un semis en pleine terre postérieur à la fin ouvre un nouveau cycle
+    (le même jour : départagé par l'ordre de saisie). Suivi par variété : un lieu reste
+    récoltable tant qu'une de ses variétés l'est.
+    """
+    commun = [Evenement.potager_id == potager_id, Evenement.culture == culture]
+    lendemain = datetime.combine(jour, datetime.min.time()) + timedelta(days=1)
+    pepinieres = select(Parcelle.id).where(
+        Parcelle.est_pepiniere.is_(True), Parcelle.potager_id == potager_id
+    )
+    en_place = or_(
+        Evenement.type_action == "plantation",
+        and_(
+            Evenement.type_action == "semis",
+            or_(
+                and_(Evenement.parcelle_id.isnot(None), Evenement.parcelle_id.notin_(pepinieres)),
+                and_(Evenement.parcelle_id.is_(None), Evenement.contexte_semis == "pleine_terre"),
+            ),
+        ),
+    )
+
+    def rang(quand, evenement_id) -> tuple:
+        return (quand.date() if quand is not None else date.min, evenement_id)
+
+    def cle_variete(valeur) -> str:
+        return (valeur or "").strip().lower()
+
+    colonnes = (Evenement.parcelle_id, Evenement.variete, Evenement.date, Evenement.id)
+    lignes: dict[tuple, tuple] = {}   # (lieu, variété) → dernière mise en place
+    for lieu, var, quand, ident in (
+        db.query(*colonnes)
+        .filter(*commun, en_place, or_(Evenement.date.is_(None), Evenement.date < lendemain))
+        .all()
+    ):
+        cle = (lieu, cle_variete(var))
+        lignes[cle] = max(lignes.get(cle, (date.min, 0)), rang(quand, ident))
+    if not lignes:
+        return {}
+
+    if variete:
+        dites = {c: r for c, r in lignes.items() if c[1] == cle_variete(variete)}
+        lignes = dites or {c: r for c, r in lignes.items() if not c[1]}
+
+    fins: dict[tuple, tuple] = {}
+    for lieu, var, quand, ident in (
+        db.query(*colonnes)
+        .filter(*commun, Evenement.type_action == "fin_culture",
+                Evenement.date < datetime.combine(jour, datetime.min.time()))
+        .all()
+    ):
+        cle = (lieu, cle_variete(var))
+        fins[cle] = max(fins.get(cle, (date.min, 0)), rang(quand, ident))
+
+    resultat: dict = {}
+    for (lieu, var), mise_en_place in lignes.items():
+        fin = fins.get((lieu, var))
+        if fin is None or mise_en_place > fin:
+            resultat[lieu] = None
+        elif lieu not in resultat:
+            resultat[lieu] = fin[0]
+        elif resultat[lieu] is not None:
+            resultat[lieu] = max(resultat[lieu], fin[0])
+    return resultat
+
+
+def _refuser_recolte_apres_fin(
+    db: Session, ctx: TenantContext, culture: str, variete: Optional[str],
+    parcelle: Optional[Parcelle], jour: date,
+) -> None:
+    """[US-320 / E10, CA13] Lève `CultureTermineeError` si la récolte est datée après la
+    fin de culture de sa parcelle — ou, sans parcelle, de tous les lieux de la culture."""
+    lieux = fins_de_culture_opposables(db, ctx.potager_id, culture, variete, jour)
+    if parcelle is not None:
+        fin = lieux.get(parcelle.id)
+        if fin is None:
+            return
+    else:
+        if not lieux or not all(lieux.values()):
+            return
+        fin = max(lieux.values())
+    ouverts = [lieu for lieu, f in lieux.items() if f is None and lieu is not None]
+    ailleurs = sorted(
+        nom for (nom,) in db.query(Parcelle.nom)
+        .filter(Parcelle.id.in_(ouverts), Parcelle.actif.is_(True), Parcelle.potager_id == ctx.potager_id)
+        .all()
+    ) if ouverts else []
+    raise CultureTermineeError(culture, fin, jour, parcelle.nom if parcelle is not None else None, ailleurs)
+
+
 def valider_evenement(
     db: Session,
     ctx: TenantContext,
@@ -1123,6 +1289,7 @@ def valider_evenement(
     contexte_semis: Optional[str] = None,
     a_la_creation: bool = False,
     origine_graines_id: Optional[int] = None,
+    date_geste: Optional[datetime] = None,
 ) -> None:
     """
     [US-049] Garde-fou unique et non contournable — appelé par TOUTE fonction de ce
@@ -1171,6 +1338,9 @@ def valider_evenement(
        `ParcelleNonPepiniereError`.
     8. [US-211 / CA4] Un déplacement ne vise qu'une pépinière et porte sur le lot
        entier — `DeplacementRefuseError`.
+    10. [US-320 / E10] Une récolte datée après la fin de culture, là où la culture n'a pas
+       été remise en place depuis — `CultureTermineeError`. Contrôlée seulement quand
+       l'appelant fournit `date_geste` : sans la date du geste, on ne peut pas conclure.
     """
     if nom_parcelle_brut and parcelle is None:
         raise ParcelleInconnueError(nom_parcelle_brut)
@@ -1248,6 +1418,11 @@ def valider_evenement(
 
     if not culture_deja_plantee(db, ctx.potager_id, culture):
         raise CultureInconnueError(culture)
+
+    # [US-320 / E10] Avant les contrôles de stock : « terminée depuis le 10/06 » est la
+    # vraie raison, « 0 pied disponible » n'en serait que la conséquence.
+    if action_norm == "recolte" and date_geste is not None:
+        _refuser_recolte_apres_fin(db, ctx, culture, variete, parcelle, date_geste.date())
 
     # `perte` : la culture est confirmée introduite (ligne ci-dessus) avant de
     # contrôler le stock — une culture jamais plantée doit lever
@@ -1872,7 +2047,7 @@ def creer_evenement_depuis_parse(db: Session, ctx: TenantContext, parsed: dict, 
         quantite=_to_float(parsed.get("quantite")),
         unite=parsed.get("unite"), texte=texte_original,
         contexte_semis=svc_contexte_semis.contexte_depuis_saisie(parsed, texte_original),
-        a_la_creation=True,
+        a_la_creation=True, date_geste=parse_date(parsed.get("date")),
     )
     _verifier_position_rang(db, ctx, parsed, parcelle_obj)   # [US-326]
     action_norm = normalize_action(parsed.get("action"))
@@ -1945,6 +2120,7 @@ def creer_evenement_ligne(db: Session, ctx: TenantContext, parsed: dict, texte_o
         contexte_semis=svc_contexte_semis.contexte_depuis_saisie(parsed, texte_original),
         a_la_creation=True,
         origine_graines_id=_to_int(parsed.get("origine_graines_id")),
+        date_geste=parse_date(parsed.get("date")),
     )
     _verifier_position_rang(db, ctx, parsed, parcelle_obj)   # [US-326]
     action_norm = normalize_action(parsed.get("action"))
@@ -2010,6 +2186,7 @@ def creer_evenement_confirme(db: Session, ctx: TenantContext, parsed: dict, text
         variete_src, src_ids = _find_plantation_sources(
             db, parsed["culture"], parsed.get("variete"), float(parsed.get("quantite") or 0),
             potager_id=ctx.potager_id,
+            jour=parse_date(parsed.get("date")).date(),
         )
         if variete_src and not parsed.get("variete"):
             parsed["variete"] = variete_src
@@ -2045,6 +2222,24 @@ def creer_evenement_confirme(db: Session, ctx: TenantContext, parsed: dict, text
             parsed["quantite"] = fins[0]["quantite"]
             parsed["unite"] = fins[0]["unite"]
 
+    # [US-364 / CA1, CA2, CA4] Récolte, perte, soin : la culture de saison du geste, écrite
+    # dans `source_evenement_ids` (la plantation garde ses godets, CA7). Une fin de culture
+    # cite les séries qu'elle termine, une ligne par variété. Jamais de refus ici.
+    from app.services import rattachement_culture as svc_rattachement
+
+    action_lien = normalize_action(parsed.get("action"))
+    if action_lien in svc_rattachement.ACTIONS_RATTACHEES:
+        if action_lien == "fin_culture":
+            jour_fin = parse_date(parsed.get("date")).date()
+            for fin in fins:
+                # [US-374] Le plan ignore un semis sans quantité : on garde alors le lien connu d'avance.
+                fin["series"] = svc_rattachement.series_de_fin(
+                    db, ctx, parsed.get("culture") or "", fin["variete"], parcelle_obj, jour_fin,
+                ) or fin.get("connues")
+            source_evenement_ids = fins[0]["series"] if fins else None
+        else:
+            parcelle_obj, source_evenement_ids = svc_rattachement.rattacher(db, ctx, parsed, parcelle_obj)
+
     valider_evenement(
         db, ctx,
         action=parsed.get("action"), culture=parsed.get("culture"),
@@ -2056,6 +2251,7 @@ def creer_evenement_confirme(db: Session, ctx: TenantContext, parsed: dict, text
         contexte_semis=svc_contexte_semis.contexte_depuis_saisie(parsed, texte),
         a_la_creation=True,                                           # [US-224]
         origine_graines_id=_to_int(parsed.get("origine_graines_id")),   # [US-224] plafond par lot
+        date_geste=parse_date(parsed.get("date")),                      # [US-320 / E10]
     )
 
     _verifier_position_rang(db, ctx, parsed, parcelle_obj)   # [US-326]
@@ -2105,6 +2301,7 @@ def creer_evenement_confirme(db: Session, ctx: TenantContext, parsed: dict, text
             parcelle_id=event.parcelle_id, commentaire=event.commentaire,
             texte_original=texte, date=event.date, origine_parsing=event.origine_parsing,
             date_source=event.date_source, potager_id=ctx.potager_id,
+            source_evenement_ids=fin.get("series"),   # [US-364] les séries de SA variété
         )
         db.add(autre)
         autres.append(autre)
@@ -2298,17 +2495,25 @@ def creer_evenement_observation(db: Session, ctx: TenantContext, fields: dict, t
         if parcelle_obj is None:
             log.warning(f"⚠️ [US-038] PARCELLE INCONNUE : {nom_parcelle!r} — note enregistrée sans parcelle")
 
+    # [US-364 / CA4] Une note qui nomme une culture sans ambiguïté lui est rattachée ; jamais de question.
+    from app.services import rattachement_culture as svc_rattachement
+
+    note = {"action": "observation", "culture": fields.get("culture"), "variete": fields.get("variete"),
+            "date": fields.get("date"), "parcelle": nom_parcelle if parcelle_obj is not None else None}
+    parcelle_obj, lien_culture = svc_rattachement.rattacher(db, ctx, note, parcelle_obj)
+
     valider_evenement(
         db, ctx,
         action="observation", culture=fields.get("culture"),
-        variete=fields.get("variete"), parcelle=parcelle_obj,
+        variete=note.get("variete"), parcelle=parcelle_obj,
     )
 
     event = Evenement(
         type_action=normalize_action("observation"),
         culture=fields.get("culture"),
-        variete=fields.get("variete"),
+        variete=note.get("variete"),
         parcelle_id=parcelle_obj.id if parcelle_obj else None,
+        source_evenement_ids=lien_culture,   # [US-364 / CA4]
         duree=_to_int(fields.get("duree_minutes")),
         traitement=fields.get("traitement"),
         commentaire=f"[{label}] {fields['constat']}",
@@ -2336,10 +2541,24 @@ def creer_evenement_perte(db: Session, ctx: TenantContext, item: dict, texte: st
     """[perte / perte_godet] Sauvegarde directe depuis un callback inline (ex-_save_perte_item)."""
     require_role(ctx, "editor", "enregistrer d'action")
     require_potager_non_archive(db, ctx, "enregistrer d'action")
+    # [US-364 / CA1] Une perte au potager se rattache à sa culture (choisie au bouton, ou
+    # seule en place) : elle prend alors SA parcelle. Sinon, comme avant, ni lien ni parcelle.
+    parcelle_obj, lien_culture = None, None
+    if normalize_action(item.get("action")) == "perte":
+        from app.services import rattachement_culture as svc_rattachement
+
+        dite = resolve_parcelle(db, item["parcelle"], potager_id=ctx.potager_id) if item.get("parcelle") else None
+        copie = {k: v for k, v in item.items() if k != "parcelle" or dite is not None}
+        parcelle_obj, lien_culture = svc_rattachement.rattacher(db, ctx, copie, dite)
+        if lien_culture is not None:
+            item["variete"] = copie.get("variete")
+            item["parcelle"] = copie.get("parcelle")
+        else:
+            parcelle_obj = None
     valider_evenement(
         db, ctx,
         action=item.get("action"), culture=item.get("culture"),
-        variete=item.get("variete"), parcelle=None,   # cette fonction ne localise jamais (parcelle_id toujours None)
+        variete=item.get("variete"), parcelle=parcelle_obj,   # [US-364] la parcelle de la culture rattachée, sinon aucune
         quantite=_to_float(item.get("quantite")),
         unite=item.get("unite"), texte=texte,   # [US-224] règle US-199 rejouée comme ailleurs
         a_la_creation=True,
@@ -2351,7 +2570,8 @@ def creer_evenement_perte(db: Session, ctx: TenantContext, item: dict, texte: st
         variete=item.get("variete"),
         quantite=_to_float(item.get("quantite")),
         unite=_normalize_unite_denombrement(item.get("unite"), item.get("action")) or "plants",
-        parcelle_id=None,
+        parcelle_id=parcelle_obj.id if parcelle_obj is not None else None,
+        source_evenement_ids=lien_culture,   # [US-364]
         commentaire=item.get("commentaire"),
         texte_original=texte,
         # [US-224] La perte citant son lot lui est imputée — comme `creer_evenement_confirme`.
@@ -2413,8 +2633,13 @@ def corriger_evenement(db: Session, ctx: TenantContext, evenement_id: int, corre
     else:
         parcelle_id_final = event.parcelle_id
     parcelle_final = db.get(Parcelle, parcelle_id_final) if parcelle_id_final else None
+    # [US-320 / E10] Rejouée seulement quand la correction touche ce que la règle lit :
+    # une récolte déjà en base après une fin reste corrigeable en quantité ou en note.
+    date_final = None
+    if {"date", "parcelle", "culture", "variete", "action"} & set(corrections):
+        date_final = parse_date(corrections["date"]) if "date" in corrections else event.date
     valider_evenement(
-        db, ctx,
+        db, ctx, date_geste=date_final,
         action=action_final, culture=culture_final,
         variete=variete_final, parcelle=parcelle_final,
         quantite=_to_float(quantite_final),
