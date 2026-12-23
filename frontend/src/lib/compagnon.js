@@ -151,7 +151,8 @@ export function filDepuisHistorique(historique) {
   ;(historique?.echanges ?? []).forEach((e, i) => {
     fil.push({ cle: `echange-${i}-j`, role: 'jardinier', texte: e.jardinier, ts: e.ts })
     // [US-304 / CA4] L'identifiant de l'échange : les réponses anciennes s'écoutent aussi.
-    fil.push({ cle: `echange-${i}-c`, role: 'compagnon', texte: e.compagnon, ts: e.ts, cartes: [], resume: true, echangeId: e.echange_id ?? null })
+    fil.push({ cle: `echange-${i}-c`, role: 'compagnon', texte: e.compagnon, ts: e.ts, cartes: [], resume: true, echangeId: e.echange_id ?? null,
+      ...(e.liens?.length ? { liens: e.liens } : {}) }) // [US-378 / CA4]
   })
   const cartes = historique?.cartes ?? []
   if (cartes.length) {

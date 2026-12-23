@@ -438,6 +438,23 @@ plus. Proposition : depuis « À clore », un parcours qui liste ces cultures, p
 (dernière récolte ou dernier geste) et note les fins **en une confirmation**, culture par culture
 ou en lot. Gaston peut le lancer à partir de novembre.
 
+### 5.9 La réponse du bilan : liens en place et résumé parlé (ajout du 23/12, US-378)
+
+Constat après essai de la clôture : les liens du bilan sont regroupés sous la réponse, loin de la
+partie qu'ils concernent, et la lecture à voix haute est plafonnée à 300 caractères (résumé parlé,
+US-303), avec une coupure du texte en repli, peu adaptée à un bilan en listes **[à vérifier sur les
+essais]**. Comme l'application rédige elle-même le bilan :
+
+1. **Liens en place** dans le compagnon de la PWA : la saison sous les cultures, la revue sous « À
+   compléter dans le carnet », et le bilan d'une culture sur sa ligne de « À regarder ».
+2. **Résumé parlé écrit par l'application** à partir des mêmes chiffres, en phrases complètes, sans
+   appel au modèle, terminé par « Le détail est à l'écran. ».
+
+Telegram et les assistants IA ne changent pas. Aucune règle sur la formulation d'une question (G2).
+
+3. **Note personnelle à la clôture** : un champ facultatif par ligne cochée, affiché à la demande,
+   qui complète le mot automatique dans le commentaire de la fin de culture (sans migration).
+
 ---
 
 ## 6. Découpage proposé
@@ -460,12 +477,14 @@ Les identifiants S1…S13, repris dans le reste de ce document, correspondent au
 | 3 · Compagnon | S10 | [US-372](../../backlog/US-372_capacite-bilan-saison-bot.md) | Capacité `voir_bilan_saison`, guide MCP réécrit, `/bilan` au bot | 3 | Sonnet | moyen |
 | 3 | S11 | [US-373](../../backlog/US-373_signaux-conseils-bilan.md) | Signaux de bilan et conseils (veilleur, Mot de Gaston, corpus) | 5 | Sonnet | moyen |
 | 3 | S12 | [US-374](../../backlog/US-374_cloture-saison-assistee.md) | Clôture de saison assistée (« À clore ») | 5 | Sonnet | moyen |
+| 3 | S14 | [US-378](../../backlog/US-378_bilan-liens-et-resume-parle.md) | Liens placés dans la réponse du bilan, résumé parlé écrit par l'application, note personnelle à la clôture (ajouts du 23/12) | 5 | Sonnet | moyen |
 | Transverse | S13 | [US-375](../../backlog/US-375_documentation-bilan-saison.md) | Fiches `doc_app`, guide utilisateur, aide de la vue, questions de mesure | 2 | Haiku | bas |
-| | | | **Total** | **55** | | |
+| | | | **Total** | **60** | | |
 
 **Ordre** : lot 0 d'abord (il rend justes les écrans existants et ne dépend de rien), puis S4 avant
 toute interface. S4b (US-377, ajoutée le 18/12) se livre après S4 et avant S5, pour que les routes
 exposent le statut `vivace` dès leur première version. S6 à S9 peuvent avancer en parallèle de S10 à S12 une fois S5 livré.
+S14 (US-378, ajoutée le 23/12) se livre après S12 et avant S13, pour que la documentation couvre son comportement.
 
 **Synthèse de production** : Opus n'est requis que pour S2 et S4, où se jouent les règles de
 rattachement et de série ; le reste relève de Sonnet. Fable n'est pas requis.

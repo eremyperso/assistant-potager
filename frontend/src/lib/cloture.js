@@ -7,14 +7,28 @@ export const etatInitialDeRevue = (cultures) => Object.fromEntries(
   (cultures ?? []).map((c) => [c.id, { coche: true, date: c.date_proposee }]),
 )
 
+/** [US-378] La longueur d'une note ; le serveur la vérifie aussi. */
+export const NOTE_MAX = 200
+
+/** [US-378 / CA11] Ce qui précédera la note dans le carnet : le mot automatique, s'il y en a un. */
+export const debutDeNote = (c) => (c.recoltee ? 'Récoltée en entier : ' : '')
+
+/** « Tout décocher » quand tout est coché, sinon « Tout cocher ». */
+export const toutEstCoche = (cultures, etat) => (cultures ?? []).every((c) => etat?.[c.id]?.coche)
+
+export const toutCocher = (etat, coche) => Object.fromEntries(
+  Object.entries(etat).map(([id, e]) => [id, { ...e, coche }]),
+)
+
 /** La date la plus ancienne que le serveur accepte : la dernière récolte, sinon la mise en terre. */
 export const datePlancher = (c) => c.derniere_recolte || c.en_terre_le
 
-/** La demande de clôture : les lignes cochées, avec une date. */
+/** La demande de clôture : les lignes cochées, avec une date et, si elle est écrite, leur note. */
 export function demandeDeCloture(cultures, etat) {
   return (cultures ?? []).flatMap((c) => {
     const e = etat?.[c.id]
-    return e?.coche && e.date ? [{ id: c.id, date: e.date }] : []
+    const note = e?.note?.trim()
+    return e?.coche && e.date ? [{ id: c.id, date: e.date, ...(note ? { note } : {}) }] : []
   })
 }
 

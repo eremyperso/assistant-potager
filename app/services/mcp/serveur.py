@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session
 from unidecode import unidecode
 
 from app import config
+from app.services import bilan_reponse as svc_bilan_reponse  # [US-378]
 from app.services import potager_actif as svc_potager_actif
 from app.services import capacites as _capacites  # noqa: F401 — l'import remplit le registre
 from app.services.capacites import registre
@@ -311,6 +312,8 @@ def appeler_outil(db: Session, connexion: Connexion, nom: str, arguments: Any) -
 
     _journaliser(db, connexion, outil.nom, ctx.potager_id if ctx else None, RESULTAT_OK, None, debut,
                  evenement_id=_geste_ecrit(donnees))
+    if isinstance(donnees, dict):
+        donnees.pop(svc_bilan_reponse.CLE_PRESENTATION, None)  # [US-378 / CA8] propre à la PWA
     return _resultat_donnees(donnees)
 
 

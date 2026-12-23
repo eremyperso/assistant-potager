@@ -1,3 +1,14 @@
+## [v3.163.0] — 2026-12-23
+
+### 🚀 Nouveautés
+- Place chaque lien du bilan sous la partie qu'il concerne dans le compagnon de l'application, et ouvre le bilan d'une culture depuis sa ligne « À regarder » (US-378).
+- Lit à voix haute un résumé du bilan écrit par l'application, en phrases complètes, sans appel au modèle (US-378).
+- Permet d'ajouter une note à chaque culture cochée de la revue de clôture, relue dans le carnet, le bilan et le Journal (US-378).
+- Ajoute « Tout décocher » à la revue des cultures à clore (US-378).
+
+### 🐛 Corrections
+- Termine par « Le détail est à l'écran. » une réponse coupée pour la lecture à voix haute (US-378).
+
 ## [v3.162.3] — 2026-12-23
 
 ### 🔧 Améliorations techniques

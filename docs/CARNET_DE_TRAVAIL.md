@@ -19,7 +19,7 @@ Dernière mise à jour : **23/12/2026**.
 
 | Sujet | État | Prochain pas |
 |---|---|---|
-| **Bilan de saison** (US-363→375, US-377, US-378) | US-364 à 374 et 377 commitées (v3.162.0), non poussées ; clôture assistée remise à la maquette à jour (v3.162.1, commitée ; correctifs v3.162.2), radis clos par le porteur | Migration v84, recette sur vos données, puis pousser ; puis US-378 (liens dans la réponse, résumé parlé ; rédigée, ticket Jira à créer) et US-375 (documentation) |
+| **Bilan de saison** (US-363→375, US-377, US-378) | US-364 à 374 et 377 commitées, non poussées ; US-378 commitée (v3.163.0, en revue, non poussée) : liens sous chaque partie, résumé parlé, note à la clôture | Recette sur vos données, puis US-375 (documentation) |
 | **Compagnon, porte G2** (EPIC 20) | Pas franchie : utile ≈ 80 %, aboutit ≈ 77 % (bornes basses, mesure incomplète) | 40 phrases prêtes chez le porteur (ne pas les déposer avant la mesure finale) ; accord de coût pour finir la notation puis mesurer |
 | **Corriger / annuler** (US-345) | Rustines retirées ; défauts connus, rien ne sera corrigé avant US-345 | Plus tard : écrire 20 à 30 façons de corriger (ne bloque pas G2) |
 | **Calendrier par variété** (US-376) | Livré et poussé (v3.152.0) | Rien |
@@ -51,7 +51,7 @@ Dernière mise à jour : **23/12/2026**.
 
 ## 🟡 À vérifier à l'écran
 
-- `/bilan` et la lecture à voix haute : essai du porteur sur Telegram en cours, retours à reporter dans US-378.
+- US-378 (vu sur un jeu d'essai, pas sur vos données) : liens sous chaque partie du bilan, note à la clôture et au Journal ; à essayer : la voix sur un bilan, les lignes « À regarder » cliquables.
 - Clôture sans « Encore en place » (v3.162.3) et fin dictée du radis sur Telegram, après redémarrage (testés en automatique seulement) ; maquette à mettre à jour dans Claude Design (porteur).
 - « Cultures à clore » à la nouvelle maquette : essayer sur vos données (aucun choix « finie / récoltée », bouton « Annuler » après « encore en place »).
 - Bilan, comparer et accès (US-370, US-371) : vu sur un jeu d'essai (ordinateur, 375 et 768 px pour la comparaison) ; restent vos données, le mode sombre, le bouton « Voir le bilan » après une fin de culture dans Gaston et dans Telegram (jamais joué à l'écran).
@@ -76,7 +76,7 @@ Dernière mise à jour : **23/12/2026**.
 
 retouche des écrans avec Impeccable · plan mobile · supprimer le cadre « Aujourd'hui au potager » devenu inutile.
 
-> **État du dépôt** : branche `epic-22-bilan-de-saison` ; commité jusqu’à la v3.162.3, non poussé ; fiches d’US-378 non commitées ; correctif « 3 pieds sur 4 » non commité ; hors dépôt : la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) et un dossier `docs/jira/`, à décider.
+> **État du dépôt** : branche `epic-22-bilan-de-saison` ; commité jusqu’à la v3.163.0, non poussé ; correctif « 3 pieds sur 4 » non commité ; hors dépôt : la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) et un dossier `docs/jira/`, à décider.
 
 ---
 

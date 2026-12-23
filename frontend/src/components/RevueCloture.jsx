@@ -11,7 +11,7 @@ import { useCoquille } from '../context/CoquilleContext.jsx'
 import { symboleDeCulture } from '../lib/pictosCultures.js'
 import {
   etatInitialDeRevue, datePlancher, demandeDeCloture, libelleDuBouton, effetEnTexte, sourceDeLaDate, motifDeFin,
-  resultatEnTexte, restantesEnTexte, SAISON_MODIFIEE,
+  resultatEnTexte, restantesEnTexte, SAISON_MODIFIEE, NOTE_MAX, debutDeNote, toutEstCoche, toutCocher,
 } from '../lib/cloture.js'
 import { VisageGaston } from './Gaston.jsx'
 import LoadingSkeleton from './LoadingSkeleton.jsx'
@@ -45,7 +45,7 @@ function Ligne({ culture: c, etat, dateMax, onChange }) {
   const { mot, raison } = motifDeFin(c)
   const Icone = c.recoltee ? Wheat : Check
   return (
-    <li className={`flex flex-col gap-2 border-t border-border p-3 first:border-t-0 ${etat.coche ? '' : 'bg-card-alt'}`}>
+    <li className={`flex flex-col gap-2 border-t border-border p-3 first:border-t-0 ${etat.coche ? '' : 'opacity-60'}`}>
       <label className="flex cursor-pointer items-start gap-2 text-[13.5px]">
         <input type="checkbox" checked={etat.coche} onChange={(e) => onChange({ coche: e.target.checked })}
           className={`mt-px h-5 w-5 shrink-0 accent-[var(--brand)] ${FOCUS}`} />
@@ -65,8 +65,25 @@ function Ligne({ culture: c, etat, dateMax, onChange }) {
         </label>
         <p className="ml-7 flex items-start gap-1.5 text-[12.5px]">
           <Icone size={15} aria-hidden="true" className="mt-px shrink-0 text-brand-text" />
-          <span>Notée « <b>{mot}</b> »<span className="text-txt2"> · {raison}</span></span>
+          <span>{c.recoltee ? <>Notée « <b>{mot}</b> »</> : mot}<span className="text-txt2"> · {raison}</span></span>
         </p>
+        {/* [US-378 / CA10] La note : à la demande, propre à sa culture, facultative. */}
+        {etat.noteOuverte ? (
+          <div className="ml-7 @max-[320px]:ml-0">
+            <label className="block text-[12px] font-semibold text-txt2">
+              Votre note <span className="font-normal">facultative</span>
+              <textarea rows={2} maxLength={NOTE_MAX} value={etat.note ?? ''} autoFocus placeholder="Ce que vous en retenez"
+                onChange={(e) => onChange({ note: e.target.value })} aria-label={`Votre note : ${nom}`}
+                className={`mt-1 w-full resize-y rounded-[10px] border border-border bg-card px-2.5 py-2 text-[13px] font-normal leading-snug text-txt ${FOCUS}`} />
+            </label>
+            <p className="mt-0.5 break-words text-[11.5px] text-txt2">
+              {(etat.note ?? '').length} / {NOTE_MAX} · s’écrira : « {debutDeNote(c)}<i>votre note</i> »
+            </p>
+          </div>
+        ) : (
+          <button type="button" onClick={() => onChange({ noteOuverte: true })} aria-label={`Ajouter une note : ${nom}`}
+            className={`ml-7 self-start ${LIEN}`}>+ Ajouter une note</button>
+        )}
         </>
       )}
     </li>
@@ -155,7 +172,9 @@ export default function RevueCloture() {
           </div>
           {cultures.length > 0 && (
             <>
-              <ul className="mt-3 overflow-hidden rounded-[14px] border border-border">
+              <button type="button" onClick={() => setEtat((e) => toutCocher(e, !toutEstCoche(cultures, e)))}
+                className={`mt-2.5 self-end ${LIEN}`}>{toutEstCoche(cultures, etat) ? 'Tout décocher' : 'Tout cocher'}</button>
+              <ul className="mt-1 overflow-hidden rounded-[14px] border border-border">
                 {cultures.map((c) => etat[c.id] && (
                   <Ligne key={c.id} culture={c} etat={etat[c.id]} dateMax={revue.date_ref}
                     onChange={(partiel) => changer(c.id, partiel)} />

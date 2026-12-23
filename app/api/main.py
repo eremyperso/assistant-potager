@@ -1685,6 +1685,7 @@ class ClotureChoix(BaseModel):
     """[US-374] Une ligne cochée de la revue."""
     id: str
     date: Optional[_JourDeFin] = None
+    note: Optional[str] = None  # [US-378 / CA10] longueur contrôlée par le service
 
 
 class ClotureRequest(BaseModel):

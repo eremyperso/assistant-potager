@@ -37,6 +37,7 @@ import {
   aEnregistre, LONGUEUR_MAX, fusionnerEtat, INTERVALLE_OUVERT_MS,
   MODE_ANALYSE, TEXTE_ANALYSE_EN_COURS, peutApprofondir, peutApprofondirEntree, analyseBornee,
 } from '../lib/compagnon.js'
+import { placerLiens } from '../lib/liensBulle.js'
 import { ThumbsUp, ThumbsDown } from 'lucide-react'
 import {
   TEXTE_CONTEXTE_INTROUVABLE, barreDeContexte, contexteAEnvoyer, contexteIntrouvable, SUJET,
@@ -57,6 +58,26 @@ const stockageLocal = () => {
 }
 
 /** Une bulle de Gaston [US-357 / CA4] : fond `alt`, coin bas-gauche à 5 px, 88 % de large au plus, sans avatar. */
+/** [US-378] Un lien vers un écran, dans la bulle ou dessous. */
+function LienEcran({ lien, children }) {
+  return (
+    <a href={lien.url} title={children ? lien.libelle : undefined}
+      className="font-semibold text-brand-text underline underline-offset-2">{children ?? lien.libelle}</a>
+  )
+}
+
+/** [US-378 / CA1-CA3] La réponse et ses liens, chacun sous la partie qu'il concerne. */
+function TexteAvecLiens({ morceaux }) {
+  return morceaux.map((m, i) => {
+    if (m.type === 'texte') return <span key={i} className={`block ${i ? 'mt-2' : ''}`}>{m.texte}</span>
+    return (
+      <span key={i} className="block py-0.5">
+        <LienEcran lien={m.lien}>{m.type === 'ligne' ? m.texte : null}</LienEcran>
+      </span>
+    )
+  })
+}
+
 function Bulle({ children, etiquette = null, teinte = '' }) {
   return (
     <div className="max-w-[88%] self-start">
@@ -132,6 +153,7 @@ function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis,
   const spontane = role === 'spontane'
   const peutNoter = entree.routageLogId && ETAGES_AVEC_AVIS.includes(entree.etage)
   const cartes = cartesDuTour(entree)
+  const { morceaux, restes } = placerLiens(texte, entree.liens)
   return (
     <div className="space-y-2">
       {texte && (
@@ -139,7 +161,7 @@ function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis,
           etiquette={spontane ? `Message de ${GASTON.nom}` : entree.vers === 'analyse' ? (analyseBornee(entree) ? 'Analyse partielle' : 'Analyse approfondie') : null}
           teinte={entree.resume ? 'italic text-txt2' : ''}
         >
-          {texte}
+          {morceaux.length > 1 ? <TexteAvecLiens morceaux={morceaux} /> : texte}
         </Bulle>
       )}
       {/* [US-304 / CA4, CA7] ▶ sous chaque réponse rattachée à un échange, historique compris. */}
@@ -150,10 +172,8 @@ function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis,
         <p className="text-[12px] text-txt3">Sources : {entree.sources.join(' · ')}</p>
       )}
       {/* [US-342 / CA5] Le lien vers un écran rendu par la boucle à capacités. */}
-      {(entree.liens ?? []).map((lien) => (
-        <p key={lien.url} className="text-[12.5px]">
-          <a href={lien.url} className="font-semibold text-brand-text underline underline-offset-2">{lien.libelle}</a>
-        </p>
+      {restes.map((lien) => (
+        <p key={lien.url} className="text-[12.5px]"><LienEcran lien={lien} /></p>
       ))}
       {peutApprofondirEntree(entree) && (
         <div>

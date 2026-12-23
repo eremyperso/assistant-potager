@@ -40,6 +40,7 @@ from app import config
 from app.services.compagnon import compaction as svc_compaction
 from app.services.compagnon import fil as svc_fil
 from app.services.compagnon import reponse_saison as svc_saison
+from app.services import bilan_reponse as svc_bilan_reponse
 from app.services.compagnon import reponses_ecrites as svc_ecrites
 from app.services.context import TenantContext
 from utils.actions import normalize_action
@@ -129,6 +130,11 @@ class TourBoucle:
     affichage: dict[str, str] = field(default_factory=dict)
     arrosage_en_cours: bool = False
     liens: list[dict] = field(default_factory=list)
+    #: [US-378] Le bilan du tour, pour la PWA : ses liens placés dans le texte, les adresses qu'ils remplacent
+    #: et le résumé parlé écrit par l'application.
+    liens_places: list[dict] = field(default_factory=list)
+    adresses_du_bilan: set[str] = field(default_factory=set)
+    resume_parle: str = ""
     sources: list[str] = field(default_factory=list)
     #: Les messages du tour, tels que le fil les gardera (US-343 / CA1).
     messages: list[dict] = field(default_factory=list)
@@ -403,8 +409,14 @@ def _retenir_l_affichage(appel: AppelBoucle, tour: TourBoucle) -> None:
         elif bloc not in deja:
             tour.affichage["bilan"] = f"{deja}\n\n{bloc}"
         for lien in donnees.get("liens") or ():
+            tour.adresses_du_bilan.add(lien["url"])
             if all(l["url"] != lien["url"] for l in tour.liens):
                 tour.liens.append(dict(lien))
+        presentation = donnees.get(svc_bilan_reponse.CLE_PRESENTATION) or {}
+        for lien in presentation.get("liens") or ():
+            if all((l["url"], l["sous"]) != (lien["url"], lien["sous"]) for l in tour.liens_places):
+                tour.liens_places.append(dict(lien))
+        tour.resume_parle = tour.resume_parle or presentation.get("resume_parle", "")
         # [US-373 / CA6] Des passages du corpus accompagnent le bilan : le conseil du modèle sera gardé.
         for conseil in donnees.get("conseils") or ():
             tour.affichage["conseil"] = "oui"
@@ -434,6 +446,17 @@ def _sources_du_tour(tour: TourBoucle, messages: list[dict]) -> str:
             dites.append(m.get("content") or "")
     dites += [a.contenu for a in tour.appels if not a.refus]
     return " ".join(dites)
+
+
+def _placer_les_liens(tour: TourBoucle) -> None:
+    """[US-378 / CA1, CA3] Le bilan est affiché : ses liens placés remplacent ceux du bas. Sinon (carte, question,
+    réponse rédigée par le modèle) rien ne change, et aucun résumé parlé n'est écrit."""
+    bloc = tour.affichage.get("bilan")
+    if not bloc or bloc not in tour.texte:
+        tour.resume_parle = ""
+        return
+    if tour.liens_places:
+        tour.liens = tour.liens_places + [l for l in tour.liens if l["url"] not in tour.adresses_du_bilan]
 
 
 def _composer(texte: str, tour: TourBoucle) -> str:
@@ -641,6 +664,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
         if source != tour.texte:
             log.info("[US-342] Conseil ou chiffre sans source retiré de la réponse du modèle.")
         tour.texte = _composer(_sans_carte_annoncee(source, tour), tour)
+    _placer_les_liens(tour)
     tour.messages.append({"role": "assistant", "content": tour.texte})
     log.info("[US-342] Tour du compagnon : %s étape(s), outils=%s, propositions=%s, jetons=%s (cache %s)",
              tour.etapes, tour.outils, tour.propositions, tour.tokens_in, tour.tokens_cache)
@@ -659,7 +683,13 @@ def executeur_du_registre(ctx: TenantContext) -> Executeur:
         db = SessionLocal()
         try:
             donnees = registre.appeler(db, ctx, nom, arguments)
-            return ResultatOutil(json.dumps(donnees, ensure_ascii=False, default=str), donnees=donnees)
+            # [US-378] Ce qui ne sert qu'à l'écran et à la voix n'est pas montré au modèle.
+            presentation = (donnees.pop(svc_bilan_reponse.CLE_PRESENTATION, None)
+                            if isinstance(donnees, dict) else None)
+            contenu = json.dumps(donnees, ensure_ascii=False, default=str)
+            if presentation:
+                donnees = {**donnees, svc_bilan_reponse.CLE_PRESENTATION: presentation}
+            return ResultatOutil(contenu, donnees=donnees)
         except registre.RefusCapacite as refus:
             return ResultatOutil(refus.message, refus=True)
         except Exception as e:  # noqa: BLE001 — un outil en panne est un résultat, pas la fin du tour
@@ -709,7 +739,12 @@ def repondre(ctx: TenantContext, phrase: str, *, canal: str, contexte: Optional[
     tour = jouer_tour(ctx, phrase, fil=fil, executer=executeur_du_registre(ctx), maintenant=maintenant,
                       note=note, abandonner=_abandonneur(ctx),
                       parcelles=_parcelles_du_potager(ctx))
-    svc_fil.noter_tour(ctx, phrase, tour.texte, tour.messages, canal=canal, outils=tour.outils,
+    messages = tour.messages
+    if tour.liens and messages and messages[-1].get("role") == "assistant":
+        # [US-378 / CA4] Les liens restent avec la réponse ; le modèle ne les relit pas (`fil.en_messages`).
+        messages = [*messages[:-1], {**messages[-1], svc_fil.CLE_LIENS: tour.liens}]
+    svc_fil.noter_tour(ctx, phrase, tour.texte, messages, canal=canal, outils=tour.outils,
                        proposition_id=tour.propositions[-1] if tour.propositions else None, contexte=contexte,
-                       maintenant=maintenant)
+                       maintenant=maintenant,
+                       texte_oral=tour.resume_parle if not tour.propositions else None)
     return tour

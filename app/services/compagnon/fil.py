@@ -71,6 +71,9 @@ ENTETE_RESUME = (
 # [US-372 / CA6] Un bilan écrit par l'application ne se relit pas dans le fil : le modèle le recopierait au lieu
 # de rappeler la capacité, avec des chiffres peut-être périmés. Seule sa trace reste.
 CAPACITE_BILAN = "voir_bilan_saison"
+#: [US-378 / CA4] Les liens d'une réponse, rangés avec elle pour l'historique de la PWA. Préfixe « _ » : le modèle
+#: ne les relit jamais.
+CLE_LIENS = "_liens"
 ENTETE_BILAN = "Voici ton bilan :"
 TRACE_BILAN = ("[Bilan affiché par l'application, non conservé ici. Pour le redonner ou en citer un chiffre, "
                f"appelle {CAPACITE_BILAN}.]")
@@ -106,7 +109,7 @@ class TourFil:
     def en_messages(self) -> list[dict]:
         """[CA1] Les messages du tour ; un échange de l'ancien moteur devient phrase + réponse."""
         if self.messages:
-            return _sans_bilan([dict(m) for m in self.messages])
+            return _sans_bilan([{k: v for k, v in m.items() if not k.startswith("_")} for m in self.messages])
         sortie: list[dict] = []
         if self.texte_jardinier:
             sortie.append({"role": "user", "content": self.texte_jardinier})
@@ -310,12 +313,13 @@ def charger(ctx: TenantContext, maintenant: Optional[datetime] = None) -> Fil:
 
 def noter_tour(ctx: TenantContext, phrase: str, texte: str, messages: list[dict], *, canal: str,
                outils: tuple[str, ...] = (), proposition_id: Optional[int] = None,
-               contexte: Optional[dict] = None, maintenant: Optional[datetime] = None) -> None:
+               contexte: Optional[dict] = None, maintenant: Optional[datetime] = None,
+               texte_oral: Optional[str] = None) -> None:
     """[CA1] Garde le tour complet ; Telegram et l'ancien moteur en relisent la phrase et la réponse."""
     from app.services.compagnon import conversations as svc_conversations
 
     svc_conversations.noter(ctx, phrase, texte, canal=canal, outils=outils, proposition_id=proposition_id,
-                            contexte=contexte, messages=messages, maintenant=maintenant)
+                            contexte=contexte, messages=messages, maintenant=maintenant, texte_oral=texte_oral)
 
 
 @dataclass

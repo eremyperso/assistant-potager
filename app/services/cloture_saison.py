@@ -27,6 +27,8 @@ log = logging.getLogger("potager")
 
 TEXTE_CLOTURE = "Clôture de saison"
 COMMENTAIRE_RECOLTEE = "Récoltée en entier"
+#: [US-378 / CA13] La note personnelle d'une ligne de la revue.
+NOTE_MAX = 200
 MOTIF_RECOLTE = "derniere_recolte"
 MOTIF_GESTE = "dernier_geste"
 
@@ -111,8 +113,16 @@ def _controler_date(c: svc_bilan.CultureDeSaison, jour: _date, aujourdhui: _date
         raise ClotureRefusee("La date est dans le futur.")
 
 
+def _commentaire(recoltee: bool, notes: list[str]) -> str | None:
+    """[US-378 / CA11] Le mot automatique, complété par la note ; sans mot, la note seule."""
+    note = " · ".join(dict.fromkeys(n for n in notes if n))
+    mot = COMMENTAIRE_RECOLTEE if recoltee else ""
+    return (f"{mot} : {note}" if mot and note else mot or note) or None
+
+
 def clore(db: Session, ctx: TenantContext, choix: list[dict], date_ref: _date | None = None) -> dict:
-    """[CA3, CA4] Écrit une `fin_culture` datée par ligne cochée. Chaque `choix` : `id`, `date`.
+    """[CA3, CA4] Écrit une `fin_culture` datée par ligne cochée. Chaque `choix` : `id`, `date`, `note` facultative
+    (US-378). Une note trop longue refuse toute la demande avant la moindre écriture : rien de saisi n'est perdu.
 
     Rend `closes` et `refus` (avec leur raison) : un refus n'empêche pas les autres clôtures."""
     require_role(ctx, "editor", "clore des cultures")
@@ -121,6 +131,12 @@ def clore(db: Session, ctx: TenantContext, choix: list[dict], date_ref: _date | 
     par_id = {c.id: c for c in bilan.cultures}
     closes: list[dict] = []
     refus: list[dict] = []
+    notes = {item["id"]: (item.get("note") or "").strip() for item in choix}
+    for identifiant, note in notes.items():
+        if len(note) > NOTE_MAX:
+            c = par_id.get(identifiant)
+            nom = f" ({c.culture})" if c else ""
+            raise ClotureRefusee(f"La note est trop longue{nom} : {len(note)} caractères, {NOTE_MAX} au plus.")
     lignes: dict[tuple, list[tuple]] = {}
     for item in choix:
         c = par_id.get(item["id"])
@@ -151,7 +167,7 @@ def clore(db: Session, ctx: TenantContext, choix: list[dict], date_ref: _date | 
             "date": jour.isoformat(), "_ligne_exacte": True,
             "_series": ";".join(str(x.serie_id) for x, _j, _r in retenues),
             # [CA4] « récoltée » n'est qu'un libellé : la même fin, les mêmes pieds terminés (US-363).
-            "commentaire": COMMENTAIRE_RECOLTEE if all(r for _c, _j, r in retenues) else None,
+            "commentaire": _commentaire(all(r for _c, _j, r in retenues), [notes.get(x.id, "") for x, _j, _r in retenues]),
         }
         try:
             parcelle = (svc_evenements.resolve_parcelle(db, c.parcelle, potager_id=ctx.potager_id)

@@ -14,6 +14,7 @@ from urllib.parse import quote, urlencode
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from app import config
 from app.config import FRONTEND_URL
 from app.services import bilan_saison as svc_bilan
 from app.services import bilan_signaux as svc_signaux_bilan
@@ -25,6 +26,13 @@ from utils.culture_resolve import _meilleure_correspondance, normaliser_culture
 
 log = logging.getLogger("potager")
 
+#: [US-378] La clé du résultat qui ne concerne que la PWA (liens placés, résumé parlé) : le modèle et les
+#: assistants IA ne la voient pas.
+CLE_PRESENTATION = "presentation_pwa"
+#: [US-378 / CA5] La phrase qui termine tout résumé parlé écrit ou coupé par l'application.
+FIN_ORALE = "Le détail est à l'écran."
+TITRE_CULTURES = "🌱 "
+TITRE_A_NOTER = "📝 À compléter dans le carnet"
 CULTURES_AFFICHEES_MAX = 6
 CLASSEMENT_MAX = 5
 #: [US-373 / CA6] Les signaux qui appellent un conseil, et la question posée au corpus pour chacun.
@@ -129,7 +137,7 @@ def _texte_synthese(s: dict) -> str:
 
     statuts = [f"{n} {_STATUTS[cle]}{'s' if n > 1 and cle in (svc_bilan.STATUT_TERMINEE, svc_bilan.STATUT_VIVACE) else ''}"
                for cle, n in s["par_statut"].items() if n and cle != svc_bilan.STATUT_A_CLORE]
-    cultures = [f"🌱 {_pluriel(s['nb_cultures'], 'culture')}"]
+    cultures = [f"{TITRE_CULTURES}{_pluriel(s['nb_cultures'], 'culture')}"]
     if statuts:
         cultures.append(", ".join(statuts))
     pertes = s["pertes"]
@@ -146,7 +154,7 @@ def _texte_synthese(s: dict) -> str:
                 else f"{m['nombre']} récoltes sans culture ({_nombre(m['kg'])} kg)"
                 for m in s["manquants"]]
     if a_noter:
-        blocs.append(["📝 À compléter dans le carnet"] + a_noter)
+        blocs.append([TITRE_A_NOTER] + a_noter)
 
     return "\n\n".join("\n".join(bloc) for bloc in blocs)
 
@@ -189,8 +197,65 @@ def _libelles_des_signaux(c: dict) -> list[str]:
 def _signaux_de_saison(cultures: list[dict]) -> list[dict]:
     """[US-373 / CA3] Les signaux des cultures de la saison, hors données manquantes déjà listées."""
     return [{"culture": c["culture"], "parcelle": c["parcelle"], "code": s["code"], "libelle": s["libelle"]}
-            for c in cultures for s in c.get("signaux") or []
+            for c, s in _signaux_a_regarder(cultures)]
+
+
+def _signaux_a_regarder(cultures: list[dict]) -> list[tuple[dict, dict]]:
+    return [(c, s) for c in cultures for s in c.get("signaux") or []
             if s["code"] not in _SIGNAUX_DEJA_DITS and not s["code"].startswith("recolte_")]
+
+
+def _ligne_a_regarder(culture: str, parcelle: Optional[str], libelle: str) -> str:
+    return f"{_nom(culture, parcelle)} : {libelle}"
+
+
+def _place(lien: dict, sous: str, ligne: bool = False) -> dict:
+    """[US-378 / CA1] Un lien et la ligne du texte qu'il suit (`ligne` : la ligne elle-même est le lien)."""
+    return {**lien, "sous": sous, **({"ligne": True} if ligne else {})}
+
+
+def _phrases_sous_plafond(tete: str, details: list[str], conclusion: list[str]) -> str:
+    """[CA5] Des phrases entières sous le plafond de la voix ; la conclusion garde sa place."""
+    fin = conclusion + [FIN_ORALE]
+    retenues: list[str] = []
+    for phrase in [tete, *details]:
+        if len(" ".join(retenues + [phrase] + fin)) <= config.VOIX_ORAL_MAX_CARACTERES:
+            retenues.append(phrase)
+    return " ".join(retenues + fin)
+
+
+def _kilos(kg: float) -> str:
+    return f"{_nombre(kg)} kilo{'s' if kg >= 2 else ''}"
+
+
+def _a_regarder_oral(nombre: int) -> list[str]:
+    return [f"{_pluriel(nombre, 'point')} à regarder."] if nombre else []
+
+
+def _resume_parle_de_saison(synthese: dict, nb_points: int) -> str:
+    details = []
+    kg = synthese["kg_recoltes"]
+    details.append(f"{_kilos(kg)} récolté{'s' if kg >= 2 else ''}." if kg else "Aucun kilo récolté.")
+    meilleure = next((c for c in synthese["classement"] if c["kg"] > 0), None)
+    if meilleure:
+        details.append(f"La meilleure récolte : {meilleure['culture']}, {_kilos(meilleure['kg'])}.")
+    if synthese["a_clore"]:
+        details.append(f"{_pluriel(len(synthese['a_clore']), 'culture')} à clore.")
+    return _phrases_sous_plafond(f"Bilan de la saison {synthese['saison']}.", details, _a_regarder_oral(nb_points))
+
+
+def _resume_parle_de_cultures(annee: int, titre: str, cultures: list[dict], avec_culture: bool) -> str:
+    details = []
+    for c in cultures[:CULTURES_AFFICHEES_MAX]:
+        recolte = c["recolte_saison"]
+        donne = ([_kilos(recolte["kg"])] if recolte["kg"] else []) + [
+            f"{_nombre(a['quantite'])} {a['unite']}" for a in recolte["autres"]]
+        nom = " ".join(x for x in (c["culture"] if avec_culture else None, _lieu(c["parcelle"])) if x)
+        details.append(f"{_majuscule(nom or 'sans parcelle')} : {', '.join(donne) or 'aucune récolte'}, "
+                       f"{_STATUTS.get(c['statut'], c['statut'])}.")
+    nb_points = len(_signaux_a_regarder(cultures[:CULTURES_AFFICHEES_MAX]))
+    return _phrases_sous_plafond(f"{_majuscule(titre.replace(' · ', ', '))}, saison {annee}.", details,
+                                 _a_regarder_oral(nb_points))
 
 
 def _conseils(db: Session, ctx: TenantContext, cultures: list[dict]) -> tuple[list[dict], list[str]]:
@@ -248,6 +313,8 @@ def repondre(db: Session, ctx: TenantContext, saison: str = "", culture: str = "
     lien_saison = _lien(ctx, annee=str(annee))
     donnees: dict = {"saison": annee, "lien_saison": lien_saison}
     liens: list[dict] = []
+    places: list[dict] = []
+    resume_parle = ""
     if culture or parcelle:
         titre = " · ".join(x for x in (culture, parcelle) if x)
         liees = [(c, _lien(ctx, bilan=c["id"], annee=str(annee))) for c in cultures]
@@ -255,7 +322,9 @@ def repondre(db: Session, ctx: TenantContext, saison: str = "", culture: str = "
         for c, lien in liees[:CULTURES_AFFICHEES_MAX]:
             nom = _nom(c["culture"], c["parcelle"])
             liens.append({"url": lien, "libelle": f"Voir le bilan : {nom}"})
+            places.append(_place(liens[-1], _ligne_culture(c, annee, not culture).split("\n")[0]))
         if cultures:
+            resume_parle = _resume_parle_de_cultures(annee, titre, cultures, avec_culture=not culture)
             texte = _texte_cultures(annee, titre, cultures, avec_culture=not culture)
             conseils, sans_fiche = _conseils(db, ctx, cultures[:CULTURES_AFFICHEES_MAX])
             if sans_fiche:
@@ -271,8 +340,14 @@ def repondre(db: Session, ctx: TenantContext, saison: str = "", culture: str = "
         if signaux:
             donnees["signaux"] = signaux
             texte += "\n\n" + "\n".join(
-                ["🔎 À regarder"] + [f"{_nom(s['culture'], s['parcelle'])} : {s['libelle']}"
+                ["🔎 À regarder"] + [_ligne_a_regarder(s["culture"], s["parcelle"], s["libelle"])
                                      for s in signaux[:SIGNAUX_DE_SAISON_MAX]])
+            for c, s in _signaux_a_regarder(cultures)[:SIGNAUX_DE_SAISON_MAX]:
+                places.append(_place(
+                    {"url": _lien(ctx, bilan=c["id"], annee=str(annee)),
+                     "libelle": f"Voir le bilan : {_nom(c['culture'], c['parcelle'])}"},
+                    _ligne_a_regarder(c["culture"], c["parcelle"], s["libelle"]), ligne=True))
+        resume_parle = _resume_parle_de_saison(lu["synthese"], min(len(signaux), SIGNAUX_DE_SAISON_MAX))
     else:
         texte = f"Aucune culture notée pour la saison {annee}."
     # [US-374 / CA1] « Fais le point sur ma saison » : des cultures à clore ouvrent le parcours de clôture.
@@ -281,6 +356,17 @@ def repondre(db: Session, ctx: TenantContext, saison: str = "", culture: str = "
         liens.append({"url": _lien(ctx, revue="oui", annee=str(annee)), "libelle": "Passer en revue les cultures à clore"})
     if not liens:
         liens = [{"url": lien_saison, "libelle": f"Ouvrir la saison {annee}"}]
+    if not (culture or parcelle):
+        # [US-378 / CA1, CA3] La saison sous les cultures, la revue sous ce qui est à compléter.
+        lignes = texte.split("\n")
+        cultures_dites = next((l for l in lignes if l.startswith(TITRE_CULTURES)), lignes[0])
+        places += [_place(lien, TITRE_A_NOTER if i else cultures_dites) for i, lien in enumerate(liens)]
+    elif not places:
+        places = [_place(lien, texte.split("\n")[0]) for lien in liens]
+    if not resume_parle:
+        # [CA6] Saison ou culture sans donnée : la phrase affichée, telle quelle.
+        resume_parle = _phrases_sous_plafond(texte.split("\n")[0], [], [])
     log.info("[US-372] voir_bilan_saison : saison=%s culture=%s parcelle=%s cultures=%d (potager %s)",
              annee, culture, parcelle or None, len(cultures), ctx.potager_id)
-    return {"a_afficher": texte, "liens": liens, **donnees}
+    return {"a_afficher": texte, "liens": liens, **donnees,
+            CLE_PRESENTATION: {"liens": places, "resume_parle": resume_parle}}

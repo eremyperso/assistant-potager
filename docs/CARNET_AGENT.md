@@ -324,3 +324,8 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
 
 - [?] Tableau récapitulatif du jeu de données proposé, validation du porteur attendue avant le JSON et le script d’import (demande : `docs/CAHIER DE TESTS/POTAGER DECOUVERTE.md`).
 - [?] À décider : saison close par fins de culture, rôle des testeurs, rattachement automatique à la première connexion (non vu dans le code), écarts aux fiches (courgette, cornichon, menthe).
+- [~] US-378 (23/12, PIA-364) : v3.163.0, non commitée, sans migration. Résumé parlé écrit dans `texte_oral` à la note du tour ; liens gardés dans `echanges_conversation.messages[-1]._liens` (CA4) ; `presentation_pwa` retirée au modèle et au MCP
+  - [?] Bilan déjà en historique avant US-378 : sa lecture passe encore par le modèle (ou la coupure)
+  - [?] Deux cultures d'une même ligne closes ensemble = une seule fin : les deux notes sont jointes par « · » et lues sur les deux
+  - [?] Saison sans donnée : « Ouvrir la saison » reste sous la phrase (CA3 lu strictement demanderait de le retirer)
+- [x] 23/12 QA US-378 : GO avec réserves (PIA-364 en Revue) ; 19 tests, couverture 92 à 99 % ; suite 9750 passés, 24 échecs (20 identiques à HEAD, 4 liés à la suite complète ou à des fichiers locaux) ; frontend : 3 échecs antérieurs

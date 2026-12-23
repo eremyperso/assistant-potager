@@ -51,3 +51,15 @@ test('[CA1] le Mot de Gaston ouvre la revue tant qu’il reste des cultures à c
   assert.equal(motDeSaison({ synthese: { par_statut: { a_clore: 0 } }, cultures: [], annee: 2026 }), null)
   assert.equal(validerIntention('saison', { revue: 'oui' }).revue, true)
 })
+
+test('[US-378 / CA10, CA11, CA13] la note part avec sa ligne cochée seulement ; « Tout décocher »', async () => {
+  const { demandeDeCloture, debutDeNote, toutCocher, toutEstCoche } = await import('./cloture.js')
+  const cultures = [{ id: 'a' }, { id: 'b' }]
+  const etat = { a: { coche: true, date: '2026-10-01', note: '  à refaire ' }, b: { coche: false, date: '2026-10-02', note: 'x' } }
+  assert.deepEqual(demandeDeCloture(cultures, etat), [{ id: 'a', date: '2026-10-01', note: 'à refaire' }])
+  assert.equal(debutDeNote({ recoltee: true }), 'Récoltée en entier : ')
+  assert.equal(debutDeNote({ recoltee: false }), '')
+  assert.equal(toutEstCoche(cultures, etat), false)
+  assert.equal(toutEstCoche(cultures, toutCocher(etat, true)), true)
+  assert.equal(toutCocher(etat, false).a.note, '  à refaire ')
+})

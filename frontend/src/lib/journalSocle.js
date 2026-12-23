@@ -57,6 +57,8 @@ function gesteDe(e) {
     type: e.type_action,
     titre: phraseEvenement(e),
     detail: lieuDeEvenement(e),
+    // [US-378 / CA12] Le mot et la note d'une fin de culture se lisent au Journal.
+    note: e.type_action === 'fin_culture' ? texteDe(e) : '',
     perte: ACTIONS_PERTE.includes(e.type_action),
     recolte: e.type_action === ACTION_RECOLTE,
     culture: e.culture || null,

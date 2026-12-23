@@ -40,6 +40,7 @@ from app.services.permissions import require_role  # [US-332]
 from app.services.agent import executeurs as svc_executeurs
 from app.services.compagnon import contexte_ecran as svc_contexte_ecran
 from app.services.compagnon import conversations as svc_conversations
+from app.services.compagnon import fil as svc_fil  # [US-378]
 from app.services.compagnon import corrections as svc_corrections
 from app.services.compagnon import decisions as svc_decisions
 from app.services.compagnon import deux_canaux as svc_deux_canaux
@@ -239,6 +240,7 @@ def historique(ctx: TenantContext) -> dict:
     """[CA3] Les échanges récents (les mêmes que lit le bot), les cartes en cours et les messages
     spontanés du compagnon [US-271 / CA3]."""
     echanges = svc_conversations.recents_avec_id(ctx)
+    liens = svc_conversations.liens_des(ctx, [i for i, _ in echanges], svc_fil.CLE_LIENS)  # [US-378 / CA4]
     return {
         # [US-271 / CA3] Ce que le compagnon a dit de lui-même, rangé avec la conversation.
         "spontanes": svc_distribution.messages_du_jardinier(ctx),
@@ -246,7 +248,8 @@ def historique(ctx: TenantContext) -> dict:
             {"jardinier": e.texte, "compagnon": e.resume,
              "ts": datetime.utcfromtimestamp(e.ts).isoformat() + "Z",
              # [US-303 / CA8] ▶ sur une réponse ancienne : sa lecture se demande par cet identifiant.
-             "echange_id": echange_id}
+             "echange_id": echange_id,
+             **({"liens": liens[echange_id]} if echange_id in liens else {})}
             for echange_id, e in echanges
         ],
         "cartes": cartes_en_cours(ctx),

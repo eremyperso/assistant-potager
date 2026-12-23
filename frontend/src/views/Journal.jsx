@@ -107,6 +107,7 @@ function LigneGeste({ g, onOuvrir }) {
         {g.detail && (
           <small className="flex items-center gap-[3px] text-[12.5px] text-txt2">{/lot #/.test(g.detail) && <IconeLot />}{g.detail}</small>
         )}
+        {g.note && <small className="note-carnet-texte mt-0.5 block break-words">{g.note}</small>}
       </span>
       {g.selection?.bilan && <span className="shrink-0 self-center whitespace-nowrap text-[12px] font-bold text-brand-text">Bilan</span>}
       {onOuvrir && <ChevronRight size={16} aria-hidden="true" className="shrink-0 self-center text-txt3" />}

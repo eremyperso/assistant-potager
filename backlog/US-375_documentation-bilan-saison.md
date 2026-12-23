@@ -20,7 +20,7 @@ Transverse, en fin d'ÉPIC 22. Règle US-099 / CA9 : **chaque US de l'épic corr
 **Notes fonctionnelles :**
 - Zone fonctionnelle concernée : consultation, documentation
 - Migration BDD requise : non
-- Dépendances : US-368 à US-374
+- Dépendances : US-368 à US-374, US-378
 - Maquette : non requise
 - Modèle / effort conseillé : **Haiku 5.5, `low`** — rédaction et relecture de documentation sur un comportement déjà livré ; ni Sonnet, ni Opus, ni Fable ne sont requis
 
