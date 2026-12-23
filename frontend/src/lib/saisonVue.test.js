@@ -125,6 +125,8 @@ test('[CA5, D2] « depuis 2025 » : la culture est venue de l’année d’avant
 test('[CA5, Gherkin] le pâtisson : « 4 pieds · 2 kg · 0,5 kg/pied », lus du serveur, sans calcul', () => {
   const patisson = c(1, 'terminee', { culture: 'Pâtisson', en_terre: { pieds_plantes: 4 }, recolte_saison: { kg: 2, autres: [] }, rendement: { kg_par_pied: 0.5 } })
   assert.equal(quantiteEnTerreEnTexte(patisson), '4 pieds')
+  assert.equal(quantiteEnTerreEnTexte({ en_terre: { pieds_plantes: 4, pieds_perdus: 1 } }), '3 pieds sur 4')
+  assert.equal(quantiteEnTerreEnTexte({ en_terre: { pieds_plantes: 2, pieds_perdus: 2 } }), '0 pied sur 2')
   assert.equal(productionEnTexte(patisson), '2 kg')
   assert.equal(rendementEnTexte(patisson), '0,5 kg/pied')
 })

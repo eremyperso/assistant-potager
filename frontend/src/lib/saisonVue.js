@@ -79,10 +79,14 @@ export function rendementEnTexte(culture) {
   return ''
 }
 
-/** « 6 pieds », « 3 m² semés » : ce qui est en terre. */
+/** « 6 pieds », « 3 pieds sur 4 » après une perte, « 3 m² semés » : ce qui est en terre. */
 export function quantiteEnTerreEnTexte(culture) {
   const t = culture?.en_terre ?? {}
-  if (t.pieds_plantes) return `${t.pieds_plantes} ${pluriel(t.pieds_plantes, 'pied', 'pieds')}`
+  if (t.pieds_plantes) {
+    const restants = Math.max(0, t.pieds_plantes - (t.pieds_perdus ?? 0))
+    const texte = `${restants} ${pluriel(restants, 'pied', 'pieds')}`
+    return restants < t.pieds_plantes ? `${texte} sur ${t.pieds_plantes}` : texte
+  }
   const s = t.semis
   if (s?.quantite) return `${virgule(arrondi(Number(s.quantite), 2))} ${s.unite || ''}`.trim()
   return ''

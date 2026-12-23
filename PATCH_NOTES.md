@@ -1,3 +1,8 @@
+## [v3.163.2] — 2026-12-23
+
+### 🐛 Corrections
+- Affiche dans « Ma saison » les pieds restants après une perte (« 3 pieds sur 4 »).
+
 ## [v3.163.1] — 2026-12-23
 
 ### 🔧 Améliorations techniques
