@@ -1,31 +1,39 @@
 // [US-374] La revue de clôture, côté écran.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { etatInitialDeRevue, demandeDeCloture, libelleDuBouton, origineDeLaDate, revueSpontanee, datePlancher } from './cloture.js'
+import { etatInitialDeRevue, demandeDeCloture, libelleDuBouton, effetEnTexte, sourceDeLaDate, motifDeFin, revueSpontanee, datePlancher } from './cloture.js'
 import { motDeSaison } from './saisonVue.js'
 import { validerIntention } from './intentions.js'
 
 const patisson = { id: '1-1', culture: 'pâtisson', date_proposee: '2026-06-10', motif: 'dernier_geste', en_terre_le: '2026-06-10', vegetative: false }
 const salade = { id: '2-2', culture: 'salade', date_proposee: '2026-09-20', motif: 'derniere_recolte', derniere_recolte: '2026-09-20', vegetative: true }
 
-test('[CA2, CA3] tout est coché aux dates proposées ; « récoltée » ne part que pour une végétative', () => {
+test('[CA2, CA3] tout est coché aux dates proposées ; une culture écartée ou décochée ne part pas', () => {
   const etat = etatInitialDeRevue([patisson, salade])
-  etat['1-1'].recoltee = true
-  etat['2-2'].recoltee = true
   assert.deepEqual(demandeDeCloture([patisson, salade], etat), [
-    { id: '1-1', date: '2026-06-10', recoltee: false },
-    { id: '2-2', date: '2026-09-20', recoltee: true },
+    { id: '1-1', date: '2026-06-10' },
+    { id: '2-2', date: '2026-09-20' },
   ])
   etat['1-1'].coche = false
   assert.equal(demandeDeCloture([patisson, salade], etat).length, 1)
+  etat['2-2'].ecartee = true
+  assert.equal(demandeDeCloture([patisson, salade], etat).length, 0)
 })
 
-test('[CA2] la date modifiée se dit, et son plancher suit la dernière récolte', () => {
-  assert.equal(origineDeLaDate(salade, '2026-09-20'), 'dernière récolte')
-  assert.equal(origineDeLaDate(salade, '2026-10-01'), 'date choisie')
+test('[CA2, CA4] chaque ligne dit d’où vient la date et ce qui sera écrit, avec sa raison', () => {
+  assert.match(sourceDeLaDate({ ...patisson, dernier_geste_libelle: 'plantation' }), /^dernier geste : plantation le 10/)
+  assert.match(sourceDeLaDate(salade), /^dernière récolte le 20/)
+  assert.deepEqual(motifDeFin(patisson), { mot: 'Fin de culture', raison: 'aucune récolte notée' })
+  assert.equal(motifDeFin({ ...salade, recoltee: true }).mot, 'Récoltée en entier')
+  assert.match(motifDeFin({ ...salade, nb_recoltes: 3 }).raison, /récoltes multiples/)
+})
+
+test('[CA2, CA3] le plancher suit la dernière récolte ; le bouton et la phrase annoncent l’effet', () => {
   assert.equal(datePlancher(salade), '2026-09-20')
   assert.equal(datePlancher(patisson), '2026-06-10')
-  assert.equal(libelleDuBouton(2), 'Clore les 2')
+  assert.equal(libelleDuBouton(2), 'Clore les 2 cultures')
+  assert.equal(libelleDuBouton(0), 'Rien à clore')
+  assert.match(effetEnTexte(3), /^3 cultures passeront/)
 })
 
 test('[CA6] proposée une fois, saison en cours, à qui peut écrire', () => {

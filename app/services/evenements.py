@@ -1083,6 +1083,10 @@ def preparer_fin_culture(
         nom = parcelle_obj.nom if parcelle_obj is not None else None
         lignes = [l for l in lignes
                   if (l.get("variete") or "").strip().lower() == variete_voulue and l["parcelle"] == nom]
+    if not lignes and parsed.get("_ligne_exacte"):
+        # [US-374] Le bilan attend cette fin mais le plan ne compte aucun pied (semis sans
+        # quantité, pieds déjà tous sortis) : la fin est écrite sans quantité.
+        return parcelle_obj, [{"variete": parsed.get("variete") or None, "quantite": None, "unite": None}]
     if not lignes:
         ou = f" sur « {parcelle_obj.nom} »" if parcelle_obj is not None else ""
         raise FinCultureRefuseeError(
@@ -2192,7 +2196,8 @@ def creer_evenement_confirme(db: Session, ctx: TenantContext, parsed: dict, text
                 fin["series"] = svc_rattachement.series_de_fin(
                     db, ctx, parsed.get("culture") or "", fin["variete"], parcelle_obj, jour_fin,
                 )
-            source_evenement_ids = fins[0]["series"] if fins else None
+            # [US-374] Le plan ignore un semis sans quantité : la revue, elle, sait ce qu'elle clôt.
+            source_evenement_ids = (fins[0]["series"] or parsed.get("_series")) if fins else None
         else:
             parcelle_obj, source_evenement_ids = svc_rattachement.rattacher(db, ctx, parsed, parcelle_obj)
 

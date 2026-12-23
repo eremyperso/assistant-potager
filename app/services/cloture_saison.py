@@ -26,7 +26,7 @@ from database.models import ClotureEcartee, Evenement, Potager
 log = logging.getLogger("potager")
 
 TEXTE_CLOTURE = "Clôture de saison"
-COMMENTAIRE_RECOLTEE = "Culture récoltée"
+COMMENTAIRE_RECOLTEE = "Récoltée en entier"
 MOTIF_RECOLTE = "derniere_recolte"
 MOTIF_GESTE = "dernier_geste"
 
@@ -45,6 +45,25 @@ def _est_vegetative(db: Session, ctx: TenantContext, culture: str) -> bool:
     return svc_evenements.get_type_organe(db, culture, potager_id=ctx.potager_id) == svc_recalage.ORGANE_VEGETATIF
 
 
+_LIBELLES_GESTE = {"recolte": "récolte", "observation": "note", "mise_en_godet": "mise en godet", "levee": "levée"}
+
+
+def _libelle_dernier_geste(c: svc_bilan.CultureDeSaison) -> str | None:
+    """Ce qu'était le dernier geste (« plantation »), pour dire d'où vient la date proposée."""
+    du_jour = [g for g in c._gestes if g.date and g.date.date() == c.dernier_geste
+               and (g.parcelle_id == c.parcelle_id or g.id in c.rattachements)]
+    if not du_jour:
+        return None
+    action = max(du_jour, key=lambda g: g.id).type_action
+    return _LIBELLES_GESTE.get(action, action.replace("_", " "))
+
+
+def _est_recoltee(db: Session, ctx: TenantContext, c: svc_bilan.CultureDeSaison) -> bool:
+    """[CA4] Le motif se déduit, sans choix du jardinier : une culture végétative qui a été récoltée l'a été en
+    entier ; toute autre fin est une « fin de culture »."""
+    return bool(c.recolte.get("derniere")) and _est_vegetative(db, ctx, c.culture)
+
+
 def lire_revue(db: Session, ctx: TenantContext, date_ref: _date | None = None) -> dict:
     """[CA1, CA2] Les cultures à clore, chacune avec son dernier geste et la date proposée."""
     bilan = svc_bilan.lire_bilan(db, ctx, date_ref)
@@ -57,7 +76,8 @@ def lire_revue(db: Session, ctx: TenantContext, date_ref: _date | None = None) -
             "id": c.id, "culture": c.culture, "variete": c.variete, "parcelle": c.parcelle,
             "en_terre_le": c.en_terre_le.isoformat(), "dernier_geste": c.dernier_geste.isoformat(),
             "derniere_recolte": c.recolte.get("derniere"), "date_proposee": proposee.isoformat(), "motif": motif,
-            "vegetative": _est_vegetative(db, ctx, c.culture),
+            "vegetative": _est_vegetative(db, ctx, c.culture), "recoltee": _est_recoltee(db, ctx, c),
+            "nb_recoltes": c.recolte.get("nb_recoltes", 0), "dernier_geste_libelle": _libelle_dernier_geste(c),
         })
     potager = db.get(Potager, ctx.potager_id)
     return {
@@ -96,6 +116,17 @@ def ecarter(db: Session, ctx: TenantContext, culture_id: str, date_ref: _date | 
     log.info("[US-374 / CA3] %s « encore en place » (potager %s)", culture_id, ctx.potager_id)
 
 
+def reproposer(db: Session, ctx: TenantContext, culture_id: str) -> None:
+    """[CA3] « Annuler » un « encore en place » : la culture revient dans la revue."""
+    require_role(ctx, "editor", "clore des cultures")
+    require_potager_non_archive(db, ctx, "clore des cultures")
+    (db.query(ClotureEcartee)
+     .filter(ClotureEcartee.potager_id == ctx.potager_id, ClotureEcartee.culture_saison_id == culture_id)
+     .delete())
+    db.commit()
+    log.info("[US-374 / CA3] %s de nouveau à clore (potager %s)", culture_id, ctx.potager_id)
+
+
 def _ligne(c: svc_bilan.CultureDeSaison) -> tuple:
     return (c.parcelle_id, c.cle_culture, (c.variete or "").strip().lower())
 
@@ -111,7 +142,7 @@ def _controler_date(c: svc_bilan.CultureDeSaison, jour: _date, aujourdhui: _date
 
 
 def clore(db: Session, ctx: TenantContext, choix: list[dict], date_ref: _date | None = None) -> dict:
-    """[CA3, CA4] Écrit une `fin_culture` datée par ligne cochée. Chaque `choix` : `id`, `date`, `recoltee`.
+    """[CA3, CA4] Écrit une `fin_culture` datée par ligne cochée. Chaque `choix` : `id`, `date`.
 
     Rend `closes` et `refus` (avec leur raison) : un refus n'empêche pas les autres clôtures."""
     require_role(ctx, "editor", "clore des cultures")
@@ -132,7 +163,7 @@ def clore(db: Session, ctx: TenantContext, choix: list[dict], date_ref: _date | 
         except ClotureRefusee as exc:
             refus.append({"id": c.id, "raison": str(exc)})
             continue
-        lignes.setdefault(_ligne(c), []).append((c, jour, bool(item.get("recoltee"))))
+        lignes.setdefault(_ligne(c), []).append((c, jour, _est_recoltee(db, ctx, c)))
 
     for cle, retenues in lignes.items():
         choisies = {c.id for c, _j, _r in retenues}
@@ -148,6 +179,7 @@ def clore(db: Session, ctx: TenantContext, choix: list[dict], date_ref: _date | 
         parsed = {
             "action": "fin_culture", "culture": c.culture, "variete": c.variete, "parcelle": c.parcelle,
             "date": jour.isoformat(), "_ligne_exacte": True,
+            "_series": ";".join(str(x.serie_id) for x, _j, _r in retenues),
             # [CA4] « récoltée » n'est qu'un libellé : la même fin, les mêmes pieds terminés (US-363).
             "commentaire": COMMENTAIRE_RECOLTEE if all(r for _c, _j, r in retenues) else None,
         }

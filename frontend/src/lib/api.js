@@ -289,6 +289,7 @@ export const api = {
   revueDeCloture:  (dateRef, potagerId) => get(`/saisons/cloture${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),
   cloreCultures:   (cultures, dateRef, potagerId) => post(`/saisons/cloture${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`, { cultures }),
   encoreEnPlace:   (id, dateRef, potagerId) => postSansCorps(`/saisons/cloture/ecarter${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`, { id }),
+  annulerEncoreEnPlace: (id, potagerId) => postSansCorps(`/saisons/cloture/reproposer${qs({ ...(potagerId && { potager_id: potagerId }) })}`, { id }),
   cloturePropose:  (potagerId) => postSansCorps(`/saisons/cloture/proposee${qs({ ...(potagerId && { potager_id: potagerId }) })}`),
   corrigerDateDeFin: (evenementId, date, potagerId) => patch(`/evenements/${evenementId}/date-fin${qs({ ...(potagerId && { potager_id: potagerId }) })}`, { date }),
   saison:       (annee, dateRef, potagerId) => get(`/saisons/${annee}${qs({ ...(dateRef && { date_ref: dateRef }), ...(potagerId && { potager_id: potagerId }) })}`),

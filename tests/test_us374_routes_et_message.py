@@ -32,6 +32,9 @@ def test_us374_routes_revue_ecarter_clore(db, client):
     assert revue.status_code == 200, "déclarée avant /saisons/{annee}"
     ids = {c["culture"]: c["id"] for c in revue.json()["cultures"]}
     assert client.post(f"/saisons/cloture/ecarter?{REF}", json={"id": ids["pâtisson"]}).status_code == 204
+    assert client.post("/saisons/cloture/reproposer", json={"id": ids["pâtisson"]}).status_code == 204
+    assert len(client.get(f"/saisons/cloture?{REF}").json()["cultures"]) == 2
+    assert client.post(f"/saisons/cloture/ecarter?{REF}", json={"id": ids["pâtisson"]}).status_code == 204
     assert client.post("/saisons/cloture/proposee").status_code == 204
     assert client.get(f"/saisons/cloture?{REF}").json()["deja_proposee"] is True
     r = client.post(f"/saisons/cloture?{REF}", json={"cultures": [{"id": ids["salade"], "date": "2026-09-20"}]})

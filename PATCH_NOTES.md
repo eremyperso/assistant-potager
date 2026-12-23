@@ -1,3 +1,14 @@
+## [v3.162.1] — 2026-12-23
+
+### 🔧 Améliorations techniques
+- Aligne l'écran « Cultures à clore » sur la maquette de la clôture assistée : date, mot écrit au carnet et sa raison sur chaque ligne, effet annoncé avant la confirmation, récapitulatif après (US-374).
+- Supprime le choix « Finie / Récoltée », désormais déduit de la culture (US-374).
+- Ajoute « Annuler » sur une culture dite « encore en place » (US-374).
+
+### 🐛 Corrections
+- Permet de clore une culture semée sans quantité : la clôture répondait « rien à terminer » (US-374).
+- Lie la fin de culture à son semis et enregistre « Récoltée en entier », comme l’écran l’annonce (US-374).
+
 ## [v3.162.0] — 2026-12-23
 
 ### 🚀 Nouveautés

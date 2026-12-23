@@ -629,6 +629,8 @@
 .feuille-voile { position: fixed; inset: 0; z-index: 60; background: var(--voile); display: flex; flex-direction: column; justify-content: flex-end; }
 .feuille { position: relative; max-height: calc(100% - 60px); overflow-y: auto; border-radius: 22px 22px 0 0; background: var(--surface);
   padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+/* [US-374] Clôture assistée : sur tablette la feuille reste centrée, 600 px au plus (maquette). */
+.feuille:has(.feuille-etroite) { width: 100%; max-width: 600px; margin-inline: auto; }
 .feuille-poignee { width: 40px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: var(--border); }
 @keyframes feuille-monte { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
 .feuille { animation: feuille-monte .2s ease; }

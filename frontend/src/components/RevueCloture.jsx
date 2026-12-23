@@ -1,66 +1,84 @@
-// [US-374] La revue des cultures à clore, d'après la « première revue dans Gaston » de la maquette
-// « Saison - Bilan EPIC 22 » : la phrase de Gaston, une ligne cochée par culture avec sa date proposée,
-// « Encore en place », puis « Clore les N » en une confirmation. Elle vit dans le panneau partagé (feuille sur
-// mobile, panneau droit sur ordinateur) : conteneur `@container`, jamais un breakpoint de page.
+// [US-374] La clôture assistée, d'après la section « Clôture assistée » de la maquette « Saison - Bilan EPIC 22 » :
+// en-tête, la phrase de Gaston, une ligne par culture (date proposée modifiable, motif déduit et sa raison,
+// « Encore en place »), une seule confirmation qui annonce l'effet, puis « Cultures closes ». Elle vit dans le panneau
+// partagé (feuille sur mobile, panneau droit sur ordinateur) : conteneur `@container`, jamais un breakpoint de page.
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { Check, Wheat, X } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useDateRef } from '../context/AppContext.jsx'
 import { usePotager } from '../context/PotagerContext.jsx'
 import { useCoquille } from '../context/CoquilleContext.jsx'
 import { symboleDeCulture } from '../lib/pictosCultures.js'
 import {
-  etatInitialDeRevue, datePlancher, demandeDeCloture, libelleDuBouton, dernierGesteEnTexte, origineDeLaDate,
-  nomDeLigne, resultatEnTexte, SAISON_MODIFIEE,
+  etatInitialDeRevue, datePlancher, demandeDeCloture, libelleDuBouton, effetEnTexte, sourceDeLaDate, motifDeFin,
+  resultatEnTexte, ecarteesEnTexte, SAISON_MODIFIEE,
 } from '../lib/cloture.js'
 import { VisageGaston } from './Gaston.jsx'
 import LoadingSkeleton from './LoadingSkeleton.jsx'
 import ApiError from './ApiError.jsx'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
-const SECONDAIRE = `h-9 rounded-[10px] px-2.5 text-[12.5px] font-bold text-brand-text hover:bg-card-alt ${FOCUS}`
+const LIEN = `min-h-[36px] rounded-[10px] px-1.5 text-[12.5px] font-bold text-brand-text hover:bg-card-alt ${FOCUS}`
 
-function Bulle({ children }) {
+function EnTete({ titre, sousTitre, onFermer }) {
   return (
-    <div className="flex items-start gap-2.5">
-      <span aria-hidden="true" className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-brand-soft [&>svg]:block [&>svg]:h-full [&>svg]:w-full"><VisageGaston /></span>
-      <p role="status" className="rounded-[14px] rounded-tl-[4px] bg-card-alt px-3 py-2 text-[13.5px] leading-snug text-txt">{children}</p>
-    </div>
+    <header className="sticky top-0 z-20 -mx-4 border-b-2 border-brand bg-card px-4 pb-3.5 pr-14 pt-4 shadow-[0_6px_8px_-8px_rgba(22,33,12,.28)]">
+      <h2 className="font-serif text-[24px] font-bold leading-[1.05] tracking-[-0.015em]">{titre}</h2>
+      {sousTitre && <p className="mt-1 text-[13px] text-txt2">{sousTitre}</p>}
+      <button type="button" onClick={onFermer} aria-label="Fermer la revue"
+        className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-card-alt text-txt2 ${FOCUS}`}>
+        <X size={16} aria-hidden="true" />
+      </button>
+    </header>
   )
 }
 
-function Ligne({ culture: c, etat, dateMax, onChange, onEcarter }) {
+function Ligne({ culture: c, etat, dateMax, onChange, onEcarter, onAnnuler }) {
+  const symbole = symboleDeCulture(c.culture, c.variete || '')
+  const nom = `${c.culture}${c.variete ? ` ${c.variete}` : ''}`
+  const titre = (
+    <>
+      <b className="inline-block font-semibold first-letter:uppercase">{nom}</b>{c.parcelle ? ` · ${c.parcelle}` : ''}
+    </>
+  )
+
+  if (etat.ecartee) {
+    return (
+      <li className="flex items-center gap-2 border-t border-border bg-card-alt p-3 text-[13px] first:border-t-0">
+        <span aria-hidden="true">{symbole}</span>
+        <span className="min-w-0 flex-1">
+          {titre}
+          <small className="block text-[12px] text-txt2">Encore en place : ne vous sera plus proposée avant un nouveau geste.</small>
+        </span>
+        <button type="button" onClick={onAnnuler} className={LIEN} aria-label={`Annuler « encore en place » : ${nom}`}>Annuler</button>
+      </li>
+    )
+  }
+
+  const { mot, raison } = motifDeFin(c)
+  const Icone = c.recoltee ? Wheat : Check
   return (
-    <li className="border-t border-border px-3 py-2.5">
-      <label className="flex min-h-[36px] cursor-pointer items-start gap-2.5">
+    <li className="flex flex-col gap-2 border-t border-border p-3 first:border-t-0">
+      <label className="flex cursor-pointer items-start gap-2 text-[13.5px]">
         <input type="checkbox" checked={etat.coche} onChange={(e) => onChange({ coche: e.target.checked })}
-          className={`mt-0.5 h-[18px] w-[18px] shrink-0 accent-[var(--brand)] ${FOCUS}`} />
-        <span aria-hidden="true">{symboleDeCulture(c.culture, c.variete || '')}</span>
-        <span className="min-w-0 text-[13px] text-txt">
-          <b className="font-semibold">{nomDeLigne(c)}</b>
-          <small className="block text-[12px] text-txt2">{dernierGesteEnTexte(c)}</small>
+          className={`mt-px h-5 w-5 shrink-0 accent-[var(--brand)] ${FOCUS}`} />
+        <span aria-hidden="true">{symbole}</span>
+        <span className="min-w-0">
+          {titre}
+          <small className="block text-[12px] text-txt2">{sourceDeLaDate(c)}</small>
         </span>
       </label>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 pl-7">
-        <label className="flex items-center gap-1.5 text-[12px] text-txt2">
-          Fin le
-          <input type="date" value={etat.date} min={datePlancher(c)} max={dateMax} onChange={(e) => onChange({ date: e.target.value })}
-            aria-label={`Date de fin : ${nomDeLigne(c)}`}
-            className={`h-9 rounded-[10px] border border-border bg-card px-2 text-[13px] text-txt ${FOCUS}`} />
-        </label>
-        <span className="text-[12px] text-txt2">({origineDeLaDate(c, etat.date)})</span>
-        {c.vegetative && (
-          <div role="group" aria-label={`Comment noter la fin : ${nomDeLigne(c)}`} className="inline-flex gap-0.5 rounded-[10px] bg-card-alt p-0.5">
-            {[[false, 'Finie'], [true, 'Récoltée']].map(([valeur, libelle]) => (
-              <button key={libelle} type="button" aria-pressed={etat.recoltee === valeur} onClick={() => onChange({ recoltee: valeur })}
-                className={`h-8 rounded-[8px] px-2.5 text-[12px] font-semibold ${FOCUS} ${etat.recoltee === valeur ? 'bg-card text-brand-text shadow-sm' : 'text-txt2'}`}>
-                {libelle}
-              </button>
-            ))}
-          </div>
-        )}
-        <button type="button" onClick={onEcarter} className={`ml-auto ${SECONDAIRE}`}>Encore en place</button>
-      </div>
+      <label className="ml-7 inline-flex items-center gap-2 text-[12.5px] text-txt2">
+        Fin le
+        <input type="date" value={etat.date} min={datePlancher(c)} max={dateMax} onChange={(e) => onChange({ date: e.target.value })}
+          aria-label={`Date de fin : ${nom}`}
+          className={`min-h-[38px] rounded-[10px] border border-border bg-card px-2 text-[13px] text-txt ${FOCUS}`} />
+      </label>
+      <p className="ml-7 flex items-start gap-1.5 text-[12.5px]">
+        <Icone size={15} aria-hidden="true" className="mt-px shrink-0 text-brand-text" />
+        <span>Notée « <b>{mot}</b> »<span className="text-txt2"> · {raison}</span></span>
+      </p>
+      <button type="button" onClick={onEcarter} className={`self-end ${LIEN}`}>Encore en place</button>
     </li>
   )
 }
@@ -88,20 +106,22 @@ export default function RevueCloture() {
   const changer = (id, partiel) => setEtat((e) => ({ ...e, [id]: { ...e[id], ...partiel } }))
   const modifie = () => window.dispatchEvent(new CustomEvent(SAISON_MODIFIEE))
 
-  async function ecarter(c) {
+  // « Encore en place » s'enregistre tout de suite (la revue peut être fermée sans rien clore) ; « Annuler » le retire.
+  async function basculer(c, ecartee) {
     setErreur(null)
     try {
-      await api.encoreEnPlace(c.id, dateRef, potagerId)
-      setRevue((r) => ({ ...r, cultures: r.cultures.filter((x) => x.id !== c.id) }))
+      if (ecartee) await api.encoreEnPlace(c.id, dateRef, potagerId)
+      else await api.annulerEncoreEnPlace(c.id, potagerId)
+      changer(c.id, { ecartee })
       modifie()
-    } catch (e) { setErreur(e?.message || 'Impossible d’écarter cette culture') }
+    } catch (e) { setErreur(e?.message || (ecartee ? 'Impossible d’écarter cette culture' : 'Impossible d’annuler')) }
   }
 
   async function clore() {
     setEnvoi(true); setErreur(null)
     try {
       const retour = await api.cloreCultures(demandeDeCloture(revue.cultures, etat), dateRef, potagerId)
-      const noms = Object.fromEntries(revue.cultures.map((c) => [c.id, nomDeLigne(c)]))
+      const noms = Object.fromEntries(revue.cultures.map((c) => [c.id, [c.culture, c.variete, c.parcelle].filter(Boolean).join(' · ')]))
       setResultat({ closes: retour.closes.length, refus: retour.refus.map((r) => ({ ...r, nom: noms[r.id] ?? r.id })) })
       modifie()
     } catch (e) { setErreur(e?.message || 'Clôture impossible') }
@@ -110,56 +130,70 @@ export default function RevueCloture() {
 
   const cultures = revue?.cultures ?? []
   const nombre = revue ? demandeDeCloture(cultures, etat).length : 0
+  const ecartees = cultures.filter((c) => etat[c.id]?.ecartee).length
+  const saison = revue ? `saison ${revue.date_ref.slice(0, 4)}` : ''
+  const closes = resultat?.closes > 0
 
   return (
-    <article aria-label="Cultures à clore" className="@container relative flex flex-col gap-3 px-4 pb-6 pt-4 text-txt">
-      <header className="flex items-center gap-2 pr-10">
-        <h2 className="font-serif text-[22px] font-bold leading-tight">Cultures à clore</h2>
-        <button type="button" onClick={fermerPanneau} aria-label="Fermer la revue"
-          className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-card-alt text-txt2 ${FOCUS}`}>
-          <X size={16} aria-hidden="true" />
-        </button>
-      </header>
+    <article aria-label="Cultures à clore" className="feuille-etroite @container relative flex flex-col px-4 pb-6 text-txt">
+      <EnTete onFermer={fermerPanneau}
+        titre={closes ? 'Cultures closes' : 'Cultures à clore'}
+        sousTitre={closes ? `Saison ${revue.date_ref.slice(0, 4)}`
+          : cultures.length ? `${cultures.length} ${cultures.length > 1 ? 'cultures' : 'culture'} sans fin notée · ${saison}` : null} />
 
-      {!revue && !erreur && <LoadingSkeleton lines={4} />}
-      {!revue && erreur && <ApiError message={erreur} onRetry={charger} />}
+      {!revue && !erreur && <div className="mt-3.5"><LoadingSkeleton lines={4} /></div>}
+      {!revue && erreur && <div className="mt-3.5"><ApiError message={erreur} onRetry={charger} /></div>}
 
       {revue && resultat && (
         <>
-          <Bulle>{resultatEnTexte(resultat.closes)}</Bulle>
-          {resultat.refus.length > 0 && (
-            <ul role="alert" className="flex flex-col gap-1.5 rounded-[14px] border border-due-bd bg-due-bg px-3 py-2.5 text-[13px]">
-              {resultat.refus.map((r) => <li key={r.id}><b>{r.nom}</b> : {r.raison}</li>)}
-            </ul>
+          {closes && (
+            <div role="status" className="mt-5 flex flex-col items-center gap-1.5 rounded-[14px] border-[1.5px] border-dashed border-border px-3.5 py-6 text-center text-[12.5px] text-txt2">
+              <Check size={28} aria-hidden="true" className="text-brand" />
+              <b className="font-serif text-[16px] font-semibold text-txt">{resultatEnTexte(resultat.closes)}</b>
+              <span>Leurs récoltes restent comptées ; chaque fin est notée au carnet de la culture, à sa date.</span>
+              {ecartees > 0 && <span>{ecarteesEnTexte(ecartees)}</span>}
+            </div>
           )}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={fermerPanneau} className={`h-10 flex-1 rounded-[12px] bg-brand px-4 text-[13.5px] font-bold text-white dark:text-bg ${FOCUS}`}>Fermer</button>
-            {resultat.refus.length > 0 && <button type="button" onClick={() => { setResultat(null); setRevue(null); charger() }} className={SECONDAIRE}>Revenir à la liste</button>}
-          </div>
+          {resultat.refus.length > 0 && (
+            <>
+              <ul role="alert" className="mt-3.5 flex flex-col gap-1.5 rounded-[14px] border border-due-bd bg-due-bg px-3 py-2.5 text-[13px]">
+                {resultat.refus.map((r) => <li key={r.id}><b>{r.nom}</b> : {r.raison}</li>)}
+              </ul>
+              <button type="button" onClick={() => { setResultat(null); setRevue(null); charger() }} className={`mt-2 self-center ${LIEN}`}>Revenir à la liste</button>
+            </>
+          )}
         </>
       )}
 
-      {revue && !resultat && (cultures.length === 0 ? <Bulle>Rien à clore : je n’ai plus de culture à vous proposer.</Bulle> : (
+      {revue && !resultat && (
         <>
-          <Bulle>
-            {cultures.length > 1 ? `${cultures.length} cultures n’ont pas de fin notée.` : 'Une culture n’a pas de fin notée.'} Je propose une date pour chacune : la dernière récolte, sinon le dernier geste.
-          </Bulle>
-          <div className="overflow-hidden rounded-[14px] border border-border bg-card">
-            <h3 className="px-3 py-2 text-[11px] font-bold uppercase tracking-[.05em] text-txt2">À clore</h3>
-            <ul>
-              {cultures.map((c) => etat[c.id] && (
-                <Ligne key={c.id} culture={c} etat={etat[c.id]} dateMax={revue.date_ref}
-                  onChange={(partiel) => changer(c.id, partiel)} onEcarter={() => ecarter(c)} />
-              ))}
-            </ul>
+          <div className="mt-3.5 flex items-start gap-2.5">
+            <span aria-hidden="true" className="h-[38px] w-[38px] shrink-0 overflow-hidden rounded-full bg-brand-soft [&>svg]:block [&>svg]:h-full [&>svg]:w-full"><VisageGaston /></span>
+            <p role="status" className="rounded-[14px] rounded-tl-[4px] bg-card-alt px-3 py-2 text-[13px] leading-snug">
+              {cultures.length ? 'Je propose une date pour chacune : la dernière récolte, sinon le dernier geste. Vous pouvez la changer avant de confirmer.'
+                : 'Rien à clore : je n’ai plus de culture à vous proposer.'}
+            </p>
           </div>
-          {erreur && <p role="alert" className="text-[13px] text-due-tx">{erreur}</p>}
-          <button type="button" onClick={clore} disabled={!nombre || envoi}
-            className={`sticky bottom-3 h-11 rounded-[12px] bg-brand text-[14px] font-bold text-white shadow-card disabled:opacity-60 dark:text-bg ${FOCUS}`}>
-            {envoi ? 'Enregistrement…' : libelleDuBouton(nombre)}
-          </button>
+          {cultures.length > 0 && (
+            <>
+              <ul className="mt-3 overflow-hidden rounded-[14px] border border-border">
+                {cultures.map((c) => etat[c.id] && (
+                  <Ligne key={c.id} culture={c} etat={etat[c.id]} dateMax={revue.date_ref}
+                    onChange={(partiel) => changer(c.id, partiel)} onEcarter={() => basculer(c, true)} onAnnuler={() => basculer(c, false)} />
+                ))}
+              </ul>
+              {erreur && <p role="alert" className="mt-2 text-[13px] text-due-tx">{erreur}</p>}
+              <div className="mt-3.5 flex flex-col gap-2">
+                <p className="text-center text-[12.5px] text-txt2">{effetEnTexte(nombre)}</p>
+                <button type="button" onClick={clore} disabled={!nombre || envoi}
+                  className={`h-11 w-full rounded-[12px] bg-brand text-[14px] font-bold text-white disabled:opacity-60 dark:text-bg ${FOCUS}`}>
+                  {envoi ? 'Enregistrement…' : libelleDuBouton(nombre)}
+                </button>
+              </div>
+            </>
+          )}
         </>
-      ))}
+      )}
     </article>
   )
 }

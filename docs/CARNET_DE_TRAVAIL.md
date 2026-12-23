@@ -19,7 +19,7 @@ Dernière mise à jour : **23/12/2026**.
 
 | Sujet | État | Prochain pas |
 |---|---|---|
-| **Bilan de saison** (US-363→375, US-377) | US-364 à 374 et 377 commitées (v3.162.0), non poussées ; clôture assistée vue sur un jeu d'essai | Migration v84, recette sur vos données, puis pousser ; reste US-375 (documentation) |
+| **Bilan de saison** (US-363→375, US-377) | US-364 à 374 et 377 commitées (v3.162.0), non poussées ; clôture assistée remise à la maquette à jour (v3.162.1, commitée), radis clos par le porteur | Migration v84, recette sur vos données, puis pousser ; reste US-375 (documentation) |
 | **Compagnon, porte G2** (EPIC 20) | Pas franchie : utile ≈ 80 %, aboutit ≈ 77 % (bornes basses, mesure incomplète) | 40 phrases prêtes chez le porteur (ne pas les déposer avant la mesure finale) ; accord de coût pour finir la notation puis mesurer |
 | **Corriger / annuler** (US-345) | Rustines retirées ; défauts connus, rien ne sera corrigé avant US-345 | Plus tard : écrire 20 à 30 façons de corriger (ne bloque pas G2) |
 | **Calendrier par variété** (US-376) | Livré et poussé (v3.152.0) | Rien |
@@ -30,6 +30,7 @@ Dernière mise à jour : **23/12/2026**.
 
 ## 🔴 Bloquants
 
+- **Compagnon, correction d'un geste déjà noté** (constaté le 23/12, pâtisson : deux entrées en base) : il ne sait pas corriger et crée un **second** geste en disant « je corrige ». Version jugée non recevable par le porteur. Décision attendue : avancer l'US-345.
 - **Clôture de saison assistée** : jouer la migration v84 sur votre base avant de relancer l'application (la vue Saison échoue sans elle).
 - **Porte G2** : la mesure finale attend votre accord de coût (volume annoncé avant). Les 40 phrases sont prêtes, chez vous.
 
@@ -45,12 +46,16 @@ Dernière mise à jour : **23/12/2026**.
 8. Clôture d'un lot depuis la conversation : l'agent répond « je corrige » sans rien faire. Prévu (avec US-345) ou à interdire de dire ?
 9. « Bilan des tomates » écrit en toutes lettres sur Telegram ouvre encore les statistiques, pas le nouveau bilan : retirer cette ancienne règle ?
 10. Météo d'une autre ville : livrée mais sans US ni Jira : en créer un, puis PATCH_NOTES, VERSION et commit ?
+11. Plantation antidatée avant une « fin de culture » (pâtisson, 23/12) : elle est acceptée sans avertissement, absente du Plan mais sans doute encore comptée dans les stocks (lu dans le code, non rejoué). Prévenir avant confirmation et corriger l'écart ?
+12. Alerte de rotation : replanter la même culture sur la même parcelle la même année est signalé « conflit, 2 ans à attendre » (lu dans le code). Ignorer l'année en cours ? Vu avec un essai du compagnon (pâtisson) où la parcelle a aussi été redemandée (cause à vérifier).
 
 ## 🟡 À vérifier à l'écran
 
+- « Cultures à clore » à la nouvelle maquette : essayer sur vos données (aucun choix « finie / récoltée », bouton « Annuler » après « encore en place »).
 - Bilan, comparer et accès (US-370, US-371) : vu sur un jeu d'essai (ordinateur, 375 et 768 px pour la comparaison) ; restent vos données, le mode sombre, le bouton « Voir le bilan » après une fin de culture dans Gaston et dans Telegram (jamais joué à l'écran).
 - `/bilan` et `/bilan pâtisson` sur Telegram, et « le bilan de mes pâtissons » à Gaston (jamais joués en réel).
 - Telegram : rejouer `/corriger` puis « fin de culture aubergine » (après redémarrage du bot).
+- Pâtisson : l'en-tête doit dire « 3 pieds sur 4 » après la perte (corrigé le 23/12, testé, pas vu à l'écran, non commité).
 - Plan / Parcours : revalider US-362 (lots dormants, clôture du lot 9).
 - Vue Saison et carte bilan (US-368, US-369) : bureau, mobile et tablette vus ; reste le mode sombre, la saison 2025 et la fiche d'un lot de la Pépinière (même en-tête), sur vos données.
 - « Comparer les saisons » : tableau regroupé par culture, à déplier par variété (votre choix du 22/12), vu au bureau ; reste à voir sur mobile et en mode sombre.
@@ -69,7 +74,7 @@ Dernière mise à jour : **23/12/2026**.
 
 retouche des écrans avec Impeccable · plan mobile · supprimer le cadre « Aujourd'hui au potager » devenu inutile.
 
-> **État du dépôt** : branche `epic-22-bilan-de-saison` ; commité jusqu’à la v3.160.0, non poussé ; US-373 (v3.161.0) non commitée ; hors dépôt : la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) et un dossier `docs/jira/`, à décider.
+> **État du dépôt** : branche `epic-22-bilan-de-saison` ; commité jusqu’à la v3.162.1, non poussé ; correctif « 3 pieds sur 4 » non commité ; hors dépôt : la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) et un dossier `docs/jira/`, à décider.
 
 ---
 

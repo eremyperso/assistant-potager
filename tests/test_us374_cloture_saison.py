@@ -80,10 +80,13 @@ def test_ca3_ca4_gherkin_deux_fins_datees_et_deux_cultures_terminees(db):
     assert _revue(db) == {}
 
 
-def test_ca4_recoltee_n_est_qu_un_libelle_les_pieds_sont_termines(db):
+def test_ca4_le_motif_est_deduit_et_les_pieds_sont_termines(db):
     _gherkin(db)
-    _clore(db, _revue(db)["salade"]["id"], recoltee=True)
-    assert _fins(db)[0].commentaire == "Culture récoltée"
+    revue = _revue(db)
+    assert revue["salade"]["recoltee"] and not revue["pâtisson"]["recoltee"]
+    assert revue["pâtisson"]["dernier_geste_libelle"] == "plantation" and revue["salade"]["nb_recoltes"] == 1
+    _clore(db, revue["salade"]["id"])
+    assert _fins(db)[0].commentaire == "Récoltée en entier"
     en_terre = _statuts(db)["salade"].en_terre
     assert (en_terre["pieds_termines"], en_terre["pieds_perdus"]) == (5, 0)
 
@@ -107,6 +110,14 @@ def test_ca3_encore_en_place_jusqu_au_prochain_geste(db):
     _geste(db, "arrosage", "pâtisson", "2026-07-01")
     _geste(db, "recolte", "pâtisson", "2026-07-15", 1, "kg")
     assert "pâtisson" in _revue(db)
+
+
+def test_ca3_annuler_un_encore_en_place(db):
+    _gherkin(db)
+    patisson = _revue(db)["pâtisson"]["id"]
+    cloture_saison.ecarter(db, CTX, patisson, JOUR)
+    cloture_saison.reproposer(db, CTX, patisson)
+    assert set(_revue(db)) == {"salade", "pâtisson"}
 
 
 def test_ca3_une_ligne_qui_porte_une_culture_en_cours_n_est_pas_close(db):
@@ -171,3 +182,14 @@ def test_ca1_le_point_de_saison_mene_a_la_revue(db, monkeypatch):
     reponse = bilan_reponse.repondre(db, CTX, saison="2026")
     assert reponse["liens"][1]["libelle"] == "Passer en revue les cultures à clore"
     assert "revue=oui" in reponse["liens"][1]["url"]
+
+
+def test_ca8_semis_sans_quantite_se_clot(db):
+    """Semé sans quantité : aucun pied compté au plan, la culture doit pourtant pouvoir être close."""
+    semis = _geste(db, "semis", "salade", "2026-08-25")
+    _geste(db, "recolte", "salade", "2026-09-20", 0.5, "kg")
+    retour = _clore(db, _revue(db)["salade"]["id"], date=date(2026, 9, 30))
+    assert not retour["refus"] and retour["closes"], retour
+    assert _statuts(db)["salade"].statut == "terminee"
+    assert _fins(db)[0].quantite is None and _revue(db) == {}
+    assert _fins(db)[0].source_evenement_ids == str(semis.id), "liée à son semis, pas retrouvée par la parcelle"

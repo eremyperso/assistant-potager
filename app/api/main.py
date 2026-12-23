@@ -1685,7 +1685,6 @@ class ClotureChoix(BaseModel):
     """[US-374] Une ligne cochée de la revue."""
     id: str
     date: Optional[_JourDeFin] = None
-    recoltee: bool = False
 
 
 class ClotureRequest(BaseModel):
@@ -1756,6 +1755,16 @@ def post_encore_en_place(
 ):
     """[US-374 / CA3] « Encore en place »."""
     _ecrire_cloture(ctx, potager_id, lambda db, u: svc_cloture.ecarter(db, u, req.id, date_ref))
+
+
+@app.post("/saisons/cloture/reproposer", status_code=204)
+def post_reproposer(
+    req: EcarterRequest,
+    potager_id: int = Query(default=None),
+    ctx: TenantContext = Depends(get_current_user_ctx),
+):
+    """[US-374 / CA3] « Annuler » un « encore en place »."""
+    _ecrire_cloture(ctx, potager_id, lambda db, u: svc_cloture.reproposer(db, u, req.id))
 
 
 @app.post("/saisons/cloture/proposee", status_code=204)

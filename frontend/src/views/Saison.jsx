@@ -314,8 +314,8 @@ export default function Saison({ refresh }) {
     <>
       {colonne.cle === STATUT_A_CLORE && peutEcrire && colonne.cultures.some((c) => !c.ecartee) && (
         <button type="button" onClick={ouvrirRevue}
-          className="flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] border border-due-bd bg-card text-[12.5px] font-bold text-due-tx hover:border-amber focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-          <Check size={15} aria-hidden="true" />Passer en revue
+          className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-[10px] border border-due-bd bg-card text-[13px] font-bold text-due-tx hover:border-amber focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+          <Check size={16} aria-hidden="true" />Passer en revue
         </button>
       )}
       <CorpsDeColonne

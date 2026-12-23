@@ -2,41 +2,56 @@
 // leurs dernières dates et la date proposée viennent du serveur (`GET /saisons/cloture`).
 import { jourCourt } from './saisonVue.js'
 
-/** Tout est coché d'entrée, à la date proposée, « finie » (maquette « revue des cultures à clore »). */
+/** Tout est coché d'entrée, à la date proposée (maquette « Clôture assistée »). */
 export const etatInitialDeRevue = (cultures) => Object.fromEntries(
-  (cultures ?? []).map((c) => [c.id, { coche: true, date: c.date_proposee, recoltee: false }]),
+  (cultures ?? []).map((c) => [c.id, { coche: true, date: c.date_proposee, ecartee: false }]),
 )
 
 /** La date la plus ancienne que le serveur accepte : la dernière récolte, sinon la mise en terre. */
 export const datePlancher = (c) => c.derniere_recolte || c.en_terre_le
 
-/** La demande de clôture : les seules lignes cochées, encore présentes, avec une date. */
+/** La demande de clôture : les lignes cochées et non écartées, avec une date. */
 export function demandeDeCloture(cultures, etat) {
   return (cultures ?? []).flatMap((c) => {
     const e = etat?.[c.id]
-    return e?.coche && e.date ? [{ id: c.id, date: e.date, recoltee: !!(c.vegetative && e.recoltee) }] : []
+    return e?.coche && !e.ecartee && e.date ? [{ id: c.id, date: e.date }] : []
   })
 }
 
 export function libelleDuBouton(nombre) {
-  if (!nombre) return 'Rien de coché'
-  return nombre > 1 ? `Clore les ${nombre}` : 'Clore la culture'
+  if (!nombre) return 'Rien à clore'
+  return nombre > 1 ? `Clore les ${nombre} cultures` : 'Clore la culture'
 }
 
-/** « Dernier geste le 20 sept. » et d'où vient la date proposée. */
-export const dernierGesteEnTexte = (c) => `Dernier geste le ${jourCourt(c.dernier_geste)}`
-export const origineDeLaDate = (c, date) => {
-  if (date !== c.date_proposee) return 'date choisie'
-  return c.motif === 'derniere_recolte' ? 'dernière récolte' : 'dernier geste'
+/** La phrase au-dessus du bouton : ce que la confirmation va faire. */
+export function effetEnTexte(nombre) {
+  if (!nombre) return 'Aucune culture ne passera en « Terminées ».'
+  return `${nombre} ${nombre > 1 ? 'cultures passeront' : 'culture passera'} en « Terminées ». Les récoltes ne changent pas.`
+}
+
+/** D'où vient la date proposée : « dernière récolte le 12 oct. », « dernier geste : plantation le 10 juin ». */
+export function sourceDeLaDate(c) {
+  if (c.motif === 'derniere_recolte') return `dernière récolte le ${jourCourt(c.date_proposee)}`
+  const geste = c.dernier_geste_libelle ? ` : ${c.dernier_geste_libelle}` : ''
+  return `dernier geste${geste} le ${jourCourt(c.date_proposee)}`
+}
+
+/** Le mot qui sera écrit au carnet et sa raison. Le serveur décide (`recoltee`), l'écran le dit. */
+export function motifDeFin(c) {
+  if (c.recoltee) return { mot: 'Récoltée en entier', raison: 'culture récoltée d’un coup' }
+  if (!c.derniere_recolte) return { mot: 'Fin de culture', raison: 'aucune récolte notée' }
+  const jour = jourCourt(c.derniere_recolte)
+  return { mot: 'Fin de culture', raison: c.nb_recoltes > 1 ? `récoltes multiples, la dernière le ${jour}` : `une récolte, le ${jour}` }
 }
 
 export const nomDeLigne = (c) => [`${c.culture}${c.variete ? ` ${c.variete}` : ''}`, c.parcelle].filter(Boolean).join(' · ')
 
-/** Ce que Gaston dit du résultat : le nombre clos, sans chiffre quand rien n'a été écrit. */
-export function resultatEnTexte(closes) {
-  if (!closes) return 'Rien n’a été clos.'
-  return closes > 1 ? `${closes} cultures sont closes et passent en « Terminées ».` : 'La culture est close et passe en « Terminées ».'
-}
+/** Le titre de l'encart « après la confirmation ». */
+export const resultatEnTexte = (closes) => `${closes} ${closes > 1 ? 'cultures passées' : 'culture passée'} en « Terminées »`
+
+export const ecarteesEnTexte = (nombre) => nombre > 1
+  ? `${nombre} laissées « encore en place » : elles reviendront au prochain geste.`
+  : '1 laissée « encore en place » : elle reviendra au prochain geste.'
 
 /** [CA6] La clôture s'ouvre d'elle-même une fois par potager, sur la saison en cours, à qui peut écrire. */
 export const revueSpontanee = ({ revue, peutEcrire, annee, anneeEnCours }) =>
