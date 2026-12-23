@@ -43,7 +43,7 @@ Un geste saisi deux fois, ou qui n'a jamais eu lieu, peut être supprimé depuis
 **Intention :** procédure
 **On parle aussi de :** export ; tableur ; télécharger ; sauvegarde ; fichier ; où sont les exports ; menu des trois points ; CSV ; JSON
 
-Les exports ne sont plus en ligne dans la page : ils se trouvent dans le menu « ⋯ » de la barre d'outils, sous « Exporter en CSV » et « Exporter en JSON ». Le Journal et les Stocks en ont un ; le menu exporte la page affichée en tableur ou en fichier de données. L'export reprend exactement ce qui est à l'écran, filtres appliqués, et non l'intégralité du carnet : ce qui est exporté est donc ce qui a été relu.
+Les exports ne sont plus en ligne dans la page : ils se trouvent dans le menu « ⋯ » de la barre d'outils, sous « Exporter en CSV » et « Exporter en JSON ». Le Journal en a un ; le menu exporte la page affichée en tableur ou en fichier de données. L'export reprend exactement ce qui est à l'écran, filtres appliqués, et non l'intégralité du carnet : ce qui est exporté est donc ce qui a été relu.
 
 ## Corriger ou annuler d'une phrase ce qui vient d'être enregistré
 

@@ -358,10 +358,9 @@ comment le compagnon calcule-t-il la date du prochain arrosage ?,compagnon-repon
 à partir de quand le compagnon considère-t-il qu'il y a canicule pour arroser ?,compagnon-reponses-et-memoire.md#12-faut-il-arroser-ce-que-le-compagnon-regarde
 pourquoi le compagnon me demande quelle parcelle ?,recoltes-et-pertes.md#07-quelle-parcelle-le-compagnon-demande-laquelle-de-vos-culture
 "j'ai des courgettes sur deux planches, il me demande lesquelles, pourquoi ?",recoltes-et-pertes.md#07-quelle-parcelle-le-compagnon-demande-laquelle-de-vos-culture
-où est passé l'écran stocks ?,stock-plants-calcul.md#06-ou-est-passe-l-ecran-stocks
-où voir mes cultures en place depuis la vue saison ?,stock-plants-calcul.md#06-ou-est-passe-l-ecran-stocks
+où voir mes cultures en place depuis la vue saison ?,statistiques-et-bilans.md#04-ma-saison-la-saison-d-un-coup-d-oeil
 où voir mes cultures à clore terminées et vivaces dans ma saison ?,statistiques-et-bilans.md#04-ma-saison-la-saison-d-un-coup-d-oeil
-que veut dire une culture à clore dans ma saison ?,statistiques-et-bilans.md#04-ma-saison-la-saison-d-un-coup-d-oeil
+que veut dire une culture à clore dans ma saison ?,statistiques-et-bilans.md#09-a-clore-terminee-rattachee-par-la-parcelle-le-sens-des-menti
 que montre le bilan d'une culture quand je touche sa carte dans ma saison ?,statistiques-et-bilans.md#04-ma-saison-la-saison-d-un-coup-d-oeil
 où voir le bilan d'une culture depuis le journal ou sa fiche ?,statistiques-et-bilans.md#05-retrouver-le-bilan-d-une-culture-depuis-les-autres-ecrans
 comment voir les cultures de cette saison sur une seule parcelle ?,statistiques-et-bilans.md#05-retrouver-le-bilan-d-une-culture-depuis-les-autres-ecrans
@@ -373,3 +372,6 @@ comment clore les cultures dont j'ai oublié de noter la fin ?,recoltes-et-perte
 que se passe-t-il si je décoche une culture à clore ?,recoltes-et-pertes.md#08-clore-les-cultures-oubliees-en-fin-d-annee
 où cliquer sous la réponse du bilan pour passer en revue les cultures à clore ?,statistiques-et-bilans.md#08-liens-sous-la-reponse-de-l-assistant-et-lecture-a-voix-haute
 que dit la lecture à voix haute d'un bilan de saison ?,statistiques-et-bilans.md#08-liens-sous-la-reponse-de-l-assistant-et-lecture-a-voix-haute
+où voir ce que j'ai récolté cette année ?,recoltes-et-pertes.md#09-voir-ce-que-j-ai-recolte-cette-annee
+que veut dire à clore ?,statistiques-et-bilans.md#09-a-clore-terminee-rattachee-par-la-parcelle-le-sens-des-menti
+que signifie la mention rattachée par la parcelle ?,statistiques-et-bilans.md#09-a-clore-terminee-rattachee-par-la-parcelle-le-sens-des-menti

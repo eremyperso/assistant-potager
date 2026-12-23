@@ -1,3 +1,10 @@
+## [v3.163.1] — 2026-12-23
+
+### 🔧 Améliorations techniques
+- Ajoute au guide utilisateur un chapitre « Le bilan de saison » : vue Saison, carte bilan, comparaison, cultures à clore et clôture (US-375).
+- Permet à Gaston d'expliquer « à clore », « rattachée par la parcelle » et où voir les récoltes de l'année (US-375).
+- Supprime des fiches d'aide les dernières mentions de l'ancien écran Stocks (US-375).
+
 ## [v3.163.0] — 2026-12-23
 
 ### 🚀 Nouveautés

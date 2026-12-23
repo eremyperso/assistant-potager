@@ -26,17 +26,6 @@ Audit de `admin/` : **12/20** (accessibilité 2, performance 3, thème 3, respon
 - [ ] `/impeccable audit` pour comparer au 12/20. À part : `/impeccable doctor` (défauts d'installation signalés par l'outil).
 - À conserver : écart jamais signalé par la couleur seule, un tableau par graphique, aucun défilement horizontal de page, pannes d'API expliquées.
 
-## Agents Claude : passage en agents natifs (18/12)
-
-- [x] 7 fichiers déplacés (`git mv`) de `.github/agents/*.agent.md` vers `.claude/agents/<nom-kebab>.md` : orchestrateur-us-jira, suivi-us-jira, analyste-incident, developer, personna-po, qa-tester, patch-notes. Les 5 `impeccable-*` n'ont pas bougé.
-- [x] Frontmatter Claude (name, description courte, tools). `personna-po` n'avait pas son `---` d'ouverture : il n'aurait jamais été lu comme agent. Outils Copilot (`vscode`, `createFiles`…) remplacés ; PO sans `Bash`, ce qui applique sa règle « jamais de terminal ».
-- [x] Chaîne d'appel : références réécrites dans les agents, `CLAUDE.md` (règle d'exécution des agents), `tools/jira_tracker.py`, `tests/test_us079`, hook `bump-version.sh`, `JIRA_SETUP.md`, docs d'épics. Tous les chemins `.claude/agents/…` cités existent (contrôlé). `test_us079` : 22 passés. PATCH_NOTES et rapports figés non touchés.
-- [x] Retouches de pertinence : tableau « chaîne d'appel » en tête de l'orchestrateur ; QA jugée sur les critères (tableau CA → test) et limitée à `tests/` ; Patch Notes ne suppose plus de fichiers indexés ; mode « sans notes » ; règles pytest isolé, appels payants, fiche doc_app, carnet, pas de commit ; exemples d'invocation et bloc de configuration en double retirés (~-25 lignes) ; e-mail Jira retiré des agents ; liste d'épics périmée remplacée par un renvoi aux dossiers.
-- [?] QA par sous-agent à contexte vierge : non appliqué (change l'architecture, voir « À décider » n°7).
-- [x] Sous-agent sans question en direct : section « Questions au porteur » ajoutée à `personna-po`, `analyste-incident`, `orchestrateur-us-jira` (s'arrêter et rendre `## Questions en attente` plutôt que trancher seul), 18/12.
-- [?] À éprouver sur une vraie demande contenant une incohérence ; alternative : `claude --agent <nom>` en session principale.
-- [ ] 💡 Les descriptions d'agents sont chargées à chaque session : les garder courtes.
-
 ## État des environnements et configuration du compagnon (17/12)
 
 - [x] Versions déclarées par le porteur le 17/12 : **3.151 en dev distant, 3.155 en local**. Il en déduit que les migrations sont à jour
@@ -103,27 +92,6 @@ Audit de `admin/` : **12/20** (accessibilité 2, performance 3, thème 3, respon
   - `prioritaire` + filet : si l'agent ne propose rien et que le parseur lit un geste complet → carte. Garde la conversation sans perdre les gestes ; à développer, cas « j'ai perdu 3 tomates, pourquoi ? » à cadrer ; pas de règle sur la phrase
   - Écartée en premier choix : retoucher la consigne de l'agent (probabiliste, remesure payante)
   - Repli immédiat sans code : `AGENT_MODE=actif` + redémarrage bot et API. Le bug « Est » ci-dessus est à corriger quel que soit le choix
-
-## Référentiel des cultures : un seul fichier (04/12)
-
-- [x] Fusion de `wind_river_attributs.json`, `calendrier_redaction_interne.json`, `attributs_redaction_interne.json` en `data/referentiel/cultures_redaction_interne.json` (148 calendriers, 22 attributs, 113 associations) ; `deploiement.json` mis à jour ; migration v82 (origine `wind_river_greens` → `redaction_interne`)
-- [x] À valeur en conflit, la valeur interne gagne ; Wind River ne comble que des trous (119 valeurs de calendrier, 4 d'attributs). **Effet : plusieurs centaines de valeurs changent en base au prochain déploiement** (ex. tomate levée 7-14 → 5-11)
-- [x] v82 jouée et import rejoué sur la base locale de dev (04/12) : 206 valeurs de calendrier écrites, 0 refusée ; tomate partagée = fichier
-- [ ] Dev distant puis prod : v82 AVANT l'import (ordre du workflow `deploy-dev.yml` **non vérifié**), puis relire la tomate avec un potager neuf
-- [?] Tomate, plantation océanique « mai » en base mais `null` dans le fichier : origine inconnue (trace effacée par v82) ; la garder dans le fichier ou la supprimer en base ?
-- [?] 12 associations « rejeu, valeur modifiée » à l'import : valeurs d'avant non comparées
-- [?] `tools/adapter_wind_river.py`, `app/services/adaptateur_wind_river.py`, `data/referentiel/wind_river_greens/` et leurs tests sont conservés mais n'alimentent plus rien ; les supprimer ?
-- [?] Tests déjà rouges à HEAD, non traités : us068 ca25 et ca26, us177 et us213 « gabarit interne expose l'étape vide » (périmés depuis que le fichier est rempli)
-- [?] Fiches `data/connaissance/` à relire si elles citent les anciens fichiers (US-099 : `test_us099` vert)
-
----
-- [?] 13/12 : 13 cultures semées en pépinière sans fenêtre `plantation` en océanique (tomate, poivron, aubergine, concombre, melon, pastèque…) : absentes de « à planter ce mois-ci » et plantation non notée en confiance. À compléter dans le JSON ? ; la tomate « mai » en base locale vient de l'ancien manifeste (un `null` n'efface rien)
-- [?] 13/12 : calendrier La Semence Bio 2022 extrait dans `data/brouillons/la_semence_bio_2022.json` (océanique + méditerranéen, non importé) ; durées reportées du référentiel le 13/12 (129 entrées sur 182, 53 de cultures absentes restées null) ; variétés gérées par l'import depuis l'US-376 ; à décider : périodes disjointes, licence de réutilisation ; relecture visuelle par sondage à faire
-- 14/12 : couverture référentiel / Semence Bio dans `data/brouillons/couverture_cultures_v2.csv` (régénéré après le découpage culture / variété)
-- [?] 14/12 : référentiel découpé (champ `variete` ; 28 entrées de variété, doublon « musqué de Provence » retiré), non commité. À livrer AVEC l'US-376 et v83 (importé au déploiement) ; à décider : reprise des cultures déjà en base sous l'ancien nom (culture_config, événements), rattachement potiron des 7 noms nus
-- 15/12 : v83 + import joués sur `potager_dev`, vérifié en base (21 couples culture/variété ; les 6 variétés sans aucune valeur ne créent rien). Reste : recette fiche « courge » et `/calendrier courge pleine de Naples`
-- [x] 16/12 : test 1 (fiche courge) validé par le porteur ; défaut `/calendrier` (première correction d'une variété prise pour un itinéraire) reproduit et corrigé, 6 tests
-- [~] US-376 calendrier par variété FINALISÉE le 16/12, commitée 0de7c9e, poussée (vérifié le 17/12) : v3.152.0, PATCH_NOTES, aide + guides + corpus ; corrigé après essai Telegram du porteur (l'ancienne culture « courge pleine de Naples » masquait la variété) ; suite isolée 9447 verts, 23 rouges (même nombre qu'avant). Reste : essai Telegram après relance du bot, Jira (MCP non autorisé) ; plus tard : bande « bon moment pour semer » / veilleur / écran Cultures / `/semer`
 
 US météo autre ville | Archivée le 20/12/2026 | livrée dans `voir_meteo`, restes remontés dans L'ESSENTIEL. | [détail](CARNET_HISTORIQUE.md#meteo-autre-ville)
 
@@ -329,3 +297,21 @@ Audit + propositions : `docs/EPIC 22 - BILAN DE SAISON/01_AUDIT_ET_PROPOSITIONS.
   - [?] Deux cultures d'une même ligne closes ensemble = une seule fin : les deux notes sont jointes par « · » et lues sur les deux
   - [?] Saison sans donnée : « Ouvrir la saison » reste sous la phrase (CA3 lu strictement demanderait de le retirer)
 - [x] 23/12 QA US-378 : GO avec réserves (PIA-364 en Revue) ; 19 tests, couverture 92 à 99 % ; suite 9750 passés, 24 échecs (20 identiques à HEAD, 4 liés à la suite complète ou à des fichiers locaux) ; frontend : 3 échecs antérieurs
+
+## US-375 — documentation du bilan (23/12/2026)
+
+- [~] v3.163.1, non commitée, sans migration ; ticket Jira non créé (jeton absent du shell). Corpus réingéré en dev.
+- Piège : « récolté » dans une question restreint la recherche aux fiches de type récolte ; la section « récolté cette année » vit donc dans `recoltes-et-pertes.md`.
+- [?] Écran Stocks : mentions retirées des fiches (CA3), « Ma saison remplace Stocks » gardé dans le guide ; la question « où est passé l'écran Stocks ? » n'a plus de réponse dédiée.
+- [?] Les deux copies du guide divergent sur d'autres points (poquets, déplacement partiel, onglet Pépinière) : antérieur, non traité.
+
+## Questions de mode d'emploi : Gaston non fiable (23/12/2026), bloquant
+
+- Constat : PWA 0/5 (inventions, contraire de la fiche sur « décocher »), Telegram 0/3. `/bilan …` marche ; « bilan pâtisson cette année » part vers `/stats` → « Aucune donnée » (cause non cherchée), et `/help bilan` conseille ces phrases.
+- Recherche (lecture seule, `potager_dev`) : sections à jour en base ; bonne section 2e, 3e, ou absente des 6 ; scores 0,88-0,96 toujours « servi » ; longues sections devant ; 1re section recopiée en entier. Mode Support : même classement.
+- PWA : 3 réponses sans source (documentation sans doute non consultée, déduit, à vérifier dans les journaux).
+- Piège : US-375 et US-099 vérifient la recherche sur SQLite, qui ne classe pas comme PostgreSQL.
+- Décidé : démarche type épic 20, petit épic à part. 1 jeu de scénarios (section attendue, faits à dire / à ne jamais dire ; questions d'autres personnes, partie réservée non lue) ; 2 mesure de la recherche sur la vraie base (gratuite) ; 3 mesure des réponses (payante, accord écrit : volume et prix annoncés) ; 4 diagnostic (non consultée, mauvaise section, invention, trop long) ; 5 correction, remesure.
+- Les 8 questions du 23/12 = contrôle, pas preuve. Aucune règle sur une phrase (G2).
+- Pistes à départager par la mesure : classement (titre, mots rares), « En bref » par section, consultation obligatoire de la doc, « je ne trouve pas ».
+- Prochaine étape : cadrage + jeu v1, sans développement ni appel payant (à lancer par le porteur).

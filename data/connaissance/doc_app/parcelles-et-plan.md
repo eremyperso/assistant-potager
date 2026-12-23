@@ -159,7 +159,7 @@ Le plan **n'écrit rien** : aucune parcelle ne s'y déplace, et toucher un rang 
 **Intention :** comprendre
 **On parle aussi de :** appuyer sur un rang ; que se passe-t-il quand j'appuie sur un rang du plan ; toucher une culture ; suivi d'une culture ; noter la levée ; bouton Noter ; Journal du jour
 
-Toucher une culture sur le plan ouvre sa **fiche commune** : la même fiche s'ouvre quand on touche cette culture depuis le Tableau de bord, Cultures, les Stocks ou le Journal. Son onglet **Suivi** est l'histoire de CETTE culture, sur CE rang ; son onglet **Référence** est la fiche de l'espèce (Maintenant, calendrier, espacement, rotation, référentiel, variétés cultivées, voisinages, bioagresseurs). Sur ordinateur, elle s'ouvre dans le panneau de droite et le segment choisi est cerclé ; sur mobile, elle monte dans une feuille basse. Échap ou Fermer la referme.
+Toucher une culture sur le plan ouvre sa **fiche commune** : la même fiche s'ouvre quand on touche cette culture depuis le Tableau de bord, Cultures, Ma saison ou le Journal. Son onglet **Suivi** est l'histoire de CETTE culture, sur CE rang ; son onglet **Référence** est la fiche de l'espèce (Maintenant, calendrier, espacement, rotation, référentiel, variétés cultivées, voisinages, bioagresseurs). Sur ordinateur, elle s'ouvre dans le panneau de droite et le segment choisi est cerclé ; sur mobile, elle monte dans une feuille basse. Échap ou Fermer la referme.
 
 La fiche dit la culture et sa quantité, puis **où** elle est (« Planche centrale · rang 3 — Voir au plan → », ou « Pas encore placé — Placer → ») et d'où elle vient, son **étape** à la date consultée (« Au 23 nov. », « depuis le 20 octobre », en orange quand elle est à faire, « Aucune étape notée » sans étape) et la récolte cumulée. Un **bouton principal** suit la situation : « Placer sur le plan », « Noter la levée » (ou une autre étape prévue), « Noter une récolte », « Libérer le rang » ou « Noter » ; un ou deux boutons plus discrets l'accompagnent selon le cas. Tous ouvrent Gaston, sauf « Placer sur le plan » qui mène au Plan. L'onglet Suivi montre les étapes et le carnet de la culture (voir « Retrouver d'où vient une culture et ce qu'elle a donné »). Un membre en lecture seule lit la fiche sans ces boutons.
 
@@ -176,7 +176,7 @@ L'ancien onglet **Parcelles n'existe plus** : Une parcelle s'ouvre directement s
 
 Le détail porte un en-tête (pictogramme, nom, « Planche · 60 m² · 8 rangs » ou « Pépinière froide · 3 lots »), la **géométrie** (« Sur le plan : 12 × 5 m, rangs dans la longueur », et « Ajuster sur le plan » sur ordinateur, bientôt actif) et quatre onglets : **En place** (« 7 rangs occupés sur 8 · 1 à confirmer », une ligne par culture et les rangs libres ; pour une pépinière, l'onglet **Lots** renvoie vers « Ma pépinière »), **Caractéristiques**, **Rotation** (les années, les familles et le conseil de l'année suivante ; la vue détaillée viendra dans la tuile Rotation) et **Entretien** (le journal du sol et un bouton **Noter** qui ouvre Gaston sur la parcelle). Rotation et Entretien sont les mêmes cartes qu'avant, sans second dessin.
 
-La bascule **« Plan | Liste »** rend la même sélection de deux façons : la liste montre aussi les parcelles **pas encore posées** sur le plan, et sert à la recherche et aux lecteurs d'écran. Une adresse du type `/?vue=plan&parcelle=12` ouvre le plan avec ce détail, et les anciens liens vers l'onglet Parcelles (depuis Cultures, Stocks, Gaston ou la fiche d'un lot) y arrivent aussi. En revenant sur le Plan, l'onglet de détail, le mode Plan ou Liste et la sélection sont retrouvés tels quels.
+La bascule **« Plan | Liste »** rend la même sélection de deux façons : la liste montre aussi les parcelles **pas encore posées** sur le plan, et sert à la recherche et aux lecteurs d'écran. Une adresse du type `/?vue=plan&parcelle=12` ouvre le plan avec ce détail, et les anciens liens vers l'onglet Parcelles (depuis Cultures, Gaston ou la fiche d'un lot) y arrivent aussi. En revenant sur le Plan, l'onglet de détail, le mode Plan ou Liste et la sélection sont retrouvés tels quels.
 
 L'occupation se dit **en rangs**, jamais en pourcentage : « 7 rangs occupés sur 8 ». Une parcelle dont le nombre de rangs n'a jamais été dit le signale plutôt que d'afficher un chiffre ; seule une parcelle dont les cultures débordent le nombre de rangs déclaré porte une teinte d'alerte.
 
@@ -268,7 +268,7 @@ Une caractéristique que l'on n'a jamais renseignée est dite telle (« non rens
 ## Suivre les étapes d'une culture : prévue, à confirmer, à libérer
 
 **Intention :** comprendre
-**On parle aussi de :** étape ; semé ; levé ; planté ; en récolte ; terminé ; à confirmer ; pas encore ; à libérer ; prévu ; validé ; où en est ma culture
+**On parle aussi de :** étape ; semé ; levé ; planté ; en récolte ; terminé ; à confirmer ; que veut dire à confirmer ; pas encore ; à libérer ; prévu ; validé ; où en est ma culture
 
 Chaque culture en place suit une suite d'étapes. Un semis direct en pleine terre passe par **semé**, **levé**, **en récolte** puis **terminé** ; un plant, venu de la pépinière ou acheté, par **planté**, **en récolte** puis **terminé**. Une étape est **validée** quand un geste la dit : le semis, la plantation, la levée notée, la première récolte, la fin de culture. Elle est **prévue** quand seul le calendrier de la culture en donne la date : la levée attendue, le début et la fin de la récolte attendus. Sans calendrier, aucune étape n'est prévue.
 
@@ -308,7 +308,7 @@ Elle dit aussi ce qui a déjà été **récolté** sur cette culture, en kilos q
 
 Le Plan s'ouvre sur la première parcelle du chemin où **quelque chose vous attend** au jour de référence : une levée ou une récolte à confirmer, ou un rang à vider parce que sa culture est finie. Le filtre **« À confirmer · N »** du plan estompe tout le reste, et toucher la culture concernée ouvre son suivi, d'où le geste se note.
 
-Le panneau **« Aujourd'hui au potager »** n'est plus sur le Plan : ni ses listes, ni sa météo. Les **cultures non localisées**, dites sans parcelle, n'y sont donc plus listées ; elles se retrouvent dans les Stocks. Les **plants prêts** se suivent dans Ma pépinière : pour les **placer sur un rang libre du plan**, dites-le à Gaston avec la parcelle et le rang.
+Le panneau **« Aujourd'hui au potager »** n'est plus sur le Plan : ni ses listes, ni sa météo. Les **cultures non localisées**, dites sans parcelle, n'y sont donc plus listées ; elles se retrouvent dans « Ma saison », sous « Sans parcelle » quand on groupe par parcelle. Les **plants prêts** se suivent dans Ma pépinière : pour les **placer sur un rang libre du plan**, dites-le à Gaston avec la parcelle et le rang.
 
 ## Parcourir le plan sur mobile
 

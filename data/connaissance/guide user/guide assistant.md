@@ -963,7 +963,7 @@ Culture et variété sont rapprochées de ce que vous utilisez déjà : si vous 
 Vos notes ne dorment pas dans un coin. Elles **remontent dans le tableau de bord**, sous forme d'une petite icône de bulle de dialogue :
 
 - Si la note concerne une parcelle → l'icône apparaît **sur la parcelle**, dans l'écran Plan.
-- Si la note concerne une culture sans parcelle précise → l'icône apparaît **sur la culture**, dans l'écran Stocks.
+- Si la note concerne une culture sans parcelle précise → l'icône apparaît **sur la culture**, dans la fiche de cette culture.
 - Cas malin : si vous notez quelque chose sur une culture et une variété précises **sans dire la parcelle**, et que cette variété n'est cultivée qu'à un seul endroit, l'assistant la rattache tout seul à la bonne parcelle.
 
 Un badge indique le nombre de notes (plafonné à « 10+ »). Un clic déplie un aperçu, paginé par blocs de trois. Les notes figurent aussi au journal, avec leur catégorie.
@@ -1269,6 +1269,39 @@ Dans l'application web, écrivez votre question dans le panneau de Gaston puis a
 - **Rien n'est modifié.** L'analyse ne fait que lire : aucun geste enregistré, aucune proposition, aucune parcelle changée. Elle peut finir par des **pistes** (« pailler les pieds »), qui sont des suggestions ; pour en mener une, dites-la au compagnon, qui vous la propose et attend votre confirmation.
 - **Les chiffres sont ceux de vos données**, avec leur source ; ce qui n'a pas pu être lu est dit. Jamais de dose ni de produit de traitement.
 - **Elle prend plus de temps** qu'une question ordinaire. Elle s'arrête à une limite de lectures et le dit (*« Analyse arrêtée à sa limite : elle est partielle »*) : elle rend alors ce qu'elle a déjà lu.
+
+## 15 bis. Le bilan de saison
+
+Ce que votre saison a donné, culture par culture, calculé depuis vos gestes.
+
+### 15 bis.1 La vue Saison
+
+Ouvrez « Ma saison » dans la barre du haut sur ordinateur, ou dans « Plus » sur téléphone. Choisissez l'année en haut ; celle en cours est proposée. Le premier cadre donne les kilos récoltés, avec les pièces et les bottes à part : elles ne sont jamais converties en kilos. Les cultures sont ensuite rangées par statut, et groupées au choix par culture, par parcelle ou par famille botanique.
+
+- **À clore** : aucune fin notée et plus de nouvelles (30 jours après la dernière récolte pour une culture arrachée à la cueillette, 60 jours après le dernier geste sinon).
+- **En cours** : la culture vit encore.
+- **Vivaces** : thym, ciboulette, rhubarbe… jamais à clore.
+- **Terminées** : fin notée, ou tous les pieds récoltés ou perdus.
+
+Sur une saison passée, une culture non finie au 31 décembre est dans « Continuent en… ».
+
+### 15 bis.2 La carte bilan d'une culture
+
+Touchez une carte : étapes datées, entonnoir de pépinière (graines, godets, plantés, perdus) quand elle vient d'un lot, récoltes, rendement quand il est connu, puis le carnet mois par mois. L'encart « À vérifier » dit ce qui manque ou ressort. La mention « récolte rattachée par la parcelle » signale un geste qui ne disait pas de quelle plantation il venait : il a été relié d'après la parcelle et la date. La même carte s'ouvre par « Voir le bilan » depuis la fiche d'une culture, après une fin de culture, depuis le Journal, Cultures ou le détail d'une parcelle.
+
+### 15 bis.3 Comparer les saisons
+
+Le lien « Comparer les saisons » du cadre des kilos montre la courbe des kilos par saison, puis les cultures de l'année choisie face à la précédente, en kilos ou en pièces et bottes. Chaque culture se déplie pour montrer ses variétés.
+
+### 15 bis.4 Clore les cultures à clore
+
+« Passer en revue » liste les cultures sans fin notée, cochées, avec leur dernier geste et une date proposée. Changez la date, décochez ce qui pousse encore, ajoutez au besoin une note, puis confirmez une seule fois. Rien n'est enregistré pour une culture décochée. Une fin de culture n'est pas une perte : les pieds sont comptés terminés. Un lecteur du potager ne peut pas clore.
+
+### 15 bis.5 Depuis Telegram
+
+`/bilan` donne la saison en cours, `/bilan courgette` détaille une culture par parcelle, `/bilan 2025` porte sur une autre année. Vous pouvez aussi demander à Gaston : « que veut dire à clore ? » ou « fais le point sur ma saison ».
+
+---
 
 ## 16. Cultures, familles, rotation et associations
 
