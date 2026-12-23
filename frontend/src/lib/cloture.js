@@ -4,7 +4,7 @@ import { jourCourt } from './saisonVue.js'
 
 /** Tout est coché d'entrée, à la date proposée (maquette « Clôture assistée »). */
 export const etatInitialDeRevue = (cultures) => Object.fromEntries(
-  (cultures ?? []).map((c) => [c.id, { coche: true, date: c.date_proposee, ecartee: false }]),
+  (cultures ?? []).map((c) => [c.id, { coche: true, date: c.date_proposee, ecartee: !!c.ecartee }]),
 )
 
 /** La date la plus ancienne que le serveur accepte : la dernière récolte, sinon la mise en terre. */
@@ -55,7 +55,7 @@ export const ecarteesEnTexte = (nombre) => nombre > 1
 
 /** [CA6] La clôture s'ouvre d'elle-même une fois par potager, sur la saison en cours, à qui peut écrire. */
 export const revueSpontanee = ({ revue, peutEcrire, annee, anneeEnCours }) =>
-  !!(peutEcrire && annee === anneeEnCours && revue && !revue.deja_proposee && revue.cultures?.length)
+  !!(peutEcrire && annee === anneeEnCours && revue && !revue.deja_proposee && revue.cultures?.some((c) => !c.ecartee))
 
 /** L'événement qui dit à la vue Saison qu'une clôture ou une date a changé. */
 export const SAISON_MODIFIEE = 'potager:saison:modifiee'

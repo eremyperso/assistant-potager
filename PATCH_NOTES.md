@@ -1,3 +1,9 @@
+## [v3.162.2] — 2026-12-23
+
+### 🐛 Corrections
+- Permet de dicter la fin d’une culture semée sans quantité, qui répondait « rien à terminer » (US-374).
+- Garde dans la revue les cultures « encore en place », avec « Remettre à clore » (US-374).
+
 ## [v3.162.1] — 2026-12-23
 
 ### 🔧 Améliorations techniques

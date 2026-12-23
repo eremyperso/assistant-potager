@@ -1053,6 +1053,39 @@ def lignes_en_place(
     return lignes
 
 
+def _fins_sans_quantite(
+    db: Session, ctx: TenantContext, culture: str, parsed: dict, parcelle_obj: Optional[Parcelle],
+) -> Optional[tuple[Optional[Parcelle], list[dict]]]:
+    """[US-374] Les cultures de saison de `culture` non terminées et sans aucune quantité (semis « à la volée ») :
+    la même sortie que `preparer_fin_culture`, avec le lien à chaque semis. None s'il n'y en a pas."""
+    from app.services import bilan_saison as svc_bilan
+    from utils.culture_resolve import normaliser_culture
+
+    jour = parse_date(parsed.get("date")).date()
+    variete = (parsed.get("variete") or "").strip().lower()
+    trouvees = [
+        c for c in svc_bilan.lire_bilan(db, ctx, jour).cultures
+        if c.cle_culture == normaliser_culture(culture) and c.fin is None and c.en_terre_le <= jour
+        and (not variete or (c.variete or "").strip().lower() == variete)
+        and (parcelle_obj is None or c.parcelle_id == parcelle_obj.id)
+        and not c.en_terre.get("pieds_plantes") and not (c.en_terre.get("semis") or {}).get("quantite")
+    ]
+    if not trouvees:
+        return None
+    lieux = sorted({c.parcelle or "Non localisé" for c in trouvees})
+    if len(lieux) > 1:
+        raise FinCultureAmbigueError(culture, lieux)
+    parsed["culture"] = trouvees[0].culture
+    if parcelle_obj is None:
+        parcelle_obj = db.get(Parcelle, trouvees[0].parcelle_id)
+    series: dict[Optional[str], list[str]] = {}
+    for c in trouvees:
+        series.setdefault(c.variete or None, []).append(str(c.serie_id))
+    return parcelle_obj, [
+        {"variete": v, "quantite": None, "unite": None, "connues": ";".join(ids)} for v, ids in series.items()
+    ]
+
+
 def preparer_fin_culture(
     db: Session, ctx: TenantContext, parsed: dict, parcelle_obj: Optional[Parcelle],
 ) -> tuple[Optional[Parcelle], list[dict]]:
@@ -1086,7 +1119,13 @@ def preparer_fin_culture(
     if not lignes and parsed.get("_ligne_exacte"):
         # [US-374] Le bilan attend cette fin mais le plan ne compte aucun pied (semis sans
         # quantité, pieds déjà tous sortis) : la fin est écrite sans quantité.
-        return parcelle_obj, [{"variete": parsed.get("variete") or None, "quantite": None, "unite": None}]
+        return parcelle_obj, [{"variete": parsed.get("variete") or None, "quantite": None, "unite": None,
+                               "connues": parsed.get("_series")}]
+    if not lignes:
+        # [US-374] Fin dictée d'une culture semée sans quantité : en terre, sans rien à compter au plan.
+        sans_compte = _fins_sans_quantite(db, ctx, culture, parsed, parcelle_obj)
+        if sans_compte is not None:
+            return sans_compte
     if not lignes:
         ou = f" sur « {parcelle_obj.nom} »" if parcelle_obj is not None else ""
         raise FinCultureRefuseeError(
@@ -2193,11 +2232,11 @@ def creer_evenement_confirme(db: Session, ctx: TenantContext, parsed: dict, text
         if action_lien == "fin_culture":
             jour_fin = parse_date(parsed.get("date")).date()
             for fin in fins:
+                # [US-374] Le plan ignore un semis sans quantité : on garde alors le lien connu d'avance.
                 fin["series"] = svc_rattachement.series_de_fin(
                     db, ctx, parsed.get("culture") or "", fin["variete"], parcelle_obj, jour_fin,
-                )
-            # [US-374] Le plan ignore un semis sans quantité : la revue, elle, sait ce qu'elle clôt.
-            source_evenement_ids = (fins[0]["series"] or parsed.get("_series")) if fins else None
+                ) or fin.get("connues")
+            source_evenement_ids = fins[0]["series"] if fins else None
         else:
             parcelle_obj, source_evenement_ids = svc_rattachement.rattacher(db, ctx, parsed, parcelle_obj)
 

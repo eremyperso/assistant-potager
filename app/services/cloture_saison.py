@@ -65,15 +65,16 @@ def _est_recoltee(db: Session, ctx: TenantContext, c: svc_bilan.CultureDeSaison)
 
 
 def lire_revue(db: Session, ctx: TenantContext, date_ref: _date | None = None) -> dict:
-    """[CA1, CA2] Les cultures à clore, chacune avec son dernier geste et la date proposée."""
+    """[CA1, CA2] Les cultures à clore, chacune avec son dernier geste et la date proposée. Les « encore en
+    place » y restent, marquées `ecartee` : la revue permet de les remettre à clore (CA3)."""
     bilan = svc_bilan.lire_bilan(db, ctx, date_ref)
     cultures = []
     for c in bilan.cultures:
-        if c.statut != svc_bilan.STATUT_A_CLORE or c.ecartee:
+        if c.statut != svc_bilan.STATUT_A_CLORE:
             continue
         proposee, motif = _date_proposee(c)
         cultures.append({
-            "id": c.id, "culture": c.culture, "variete": c.variete, "parcelle": c.parcelle,
+            "id": c.id, "ecartee": c.ecartee, "culture": c.culture, "variete": c.variete, "parcelle": c.parcelle,
             "en_terre_le": c.en_terre_le.isoformat(), "dernier_geste": c.dernier_geste.isoformat(),
             "derniere_recolte": c.recolte.get("derniere"), "date_proposee": proposee.isoformat(), "motif": motif,
             "vegetative": _est_vegetative(db, ctx, c.culture), "recoltee": _est_recoltee(db, ctx, c),

@@ -312,7 +312,7 @@ export default function Saison({ refresh }) {
 
   const corps = (colonne) => (
     <>
-      {colonne.cle === STATUT_A_CLORE && peutEcrire && colonne.cultures.some((c) => !c.ecartee) && (
+      {colonne.cle === STATUT_A_CLORE && peutEcrire && colonne.cultures.length > 0 && (
         <button type="button" onClick={ouvrirRevue}
           className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-[10px] border border-due-bd bg-card text-[13px] font-bold text-due-tx hover:border-amber focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
           <Check size={16} aria-hidden="true" />Passer en revue

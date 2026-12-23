@@ -50,7 +50,8 @@ function Ligne({ culture: c, etat, dateMax, onChange, onEcarter, onAnnuler }) {
           {titre}
           <small className="block text-[12px] text-txt2">Encore en place : ne vous sera plus proposée avant un nouveau geste.</small>
         </span>
-        <button type="button" onClick={onAnnuler} className={LIEN} aria-label={`Annuler « encore en place » : ${nom}`}>Annuler</button>
+        <button type="button" onClick={onAnnuler} className={LIEN} 
+          aria-label={`${c.ecartee ? 'Remettre à clore' : 'Annuler « encore en place »'} : ${nom}`}>{c.ecartee ? 'Remettre à clore' : 'Annuler'}</button>
       </li>
     )
   }

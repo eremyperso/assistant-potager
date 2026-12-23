@@ -51,3 +51,11 @@ test('[CA1] le Mot de Gaston ouvre la revue ; les cultures écartées n’y comp
   assert.equal(motDeSaison({ synthese: { par_statut: { a_clore: 1 }, a_proposer: 0 }, cultures: [], annee: 2026 }), null)
   assert.equal(validerIntention('saison', { revue: 'oui' }).revue, true)
 })
+
+test('[CA3] une « encore en place » relue reste écartée et n’ouvre pas la revue à elle seule', () => {
+  const cultures = [{ id: '1-1', date_proposee: '2026-09-20', ecartee: true }]
+  const etat = etatInitialDeRevue(cultures)
+  assert.equal(etat['1-1'].ecartee, true)
+  assert.deepEqual(demandeDeCloture(cultures, etat), [])
+  assert.equal(revueSpontanee({ revue: { cultures }, peutEcrire: true, annee: 2026, anneeEnCours: 2026 }), false)
+})

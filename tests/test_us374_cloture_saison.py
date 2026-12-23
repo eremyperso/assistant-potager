@@ -47,7 +47,8 @@ def _gherkin(db):
 
 
 def _revue(db, jour=JOUR):
-    return {c["culture"]: c for c in cloture_saison.lire_revue(db, CTX, jour)["cultures"]}
+    """Les cultures proposées : les « encore en place » restent dans la revue, mais à part."""
+    return {c["culture"]: c for c in cloture_saison.lire_revue(db, CTX, jour)["cultures"] if not c["ecartee"]}
 
 
 def _clore(db, *ids, **commun):
@@ -105,6 +106,8 @@ def test_ca3_encore_en_place_jusqu_au_prochain_geste(db):
     patisson = _revue(db)["pâtisson"]["id"]
     cloture_saison.ecarter(db, CTX, patisson, JOUR)
     assert set(_revue(db)) == {"salade"}
+    ecartees = [c["culture"] for c in cloture_saison.lire_revue(db, CTX, JOUR)["cultures"] if c["ecartee"]]
+    assert ecartees == ["pâtisson"], "toujours dans la revue, pour pouvoir la remettre à clore"
     assert [c.culture for c in veilleur_passage.cultures_sans_fin(db, CTX, JOUR)] == ["salade"]
     assert bilan_saison.lire_saison(db, CTX, 2026, JOUR)["synthese"]["a_proposer"] == 1
     _geste(db, "arrosage", "pâtisson", "2026-07-01")
@@ -193,3 +196,30 @@ def test_ca8_semis_sans_quantite_se_clot(db):
     assert _statuts(db)["salade"].statut == "terminee"
     assert _fins(db)[0].quantite is None and _revue(db) == {}
     assert _fins(db)[0].source_evenement_ids == str(semis.id), "liée à son semis, pas retrouvée par la parcelle"
+
+
+def _dicter_fin(db, culture, **autres):
+    parsed = {"action": "fin_culture", "culture": culture, "date": "2026-09-30", **autres}
+    return evenements.creer_evenement_confirme(db, CTX, parsed, "fin de culture", None)
+
+
+def test_ca8_fin_dictee_d_un_semis_sans_quantite_liee_au_semis(db):
+    semis = _geste(db, "semis", "salade", "2026-08-25")
+    fin = _dicter_fin(db, "salade")
+    assert (fin.parcelle_id, fin.quantite, fin.source_evenement_ids) == (1, None, str(semis.id))
+    assert _statuts(db)["salade"].statut == "terminee"
+    with pytest.raises(evenements.FinCultureRefuseeError):
+        _dicter_fin(db, "salade")   # déjà terminée : il n'y a plus rien à terminer
+
+
+def test_ca8_fin_dictee_sans_culture_en_terre_reste_refusee(db):
+    with pytest.raises(evenements.FinCultureRefuseeError):
+        _dicter_fin(db, "salade")
+
+
+def test_ca8_fin_dictee_sans_quantite_sur_deux_parcelles_demande_laquelle(db):
+    _geste(db, "semis", "salade", "2026-08-25")
+    _geste(db, "semis", "salade", "2026-08-26", parcelle=2)
+    with pytest.raises(evenements.FinCultureAmbigueError):
+        _dicter_fin(db, "salade")
+    assert not _fins(db)
