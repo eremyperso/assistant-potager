@@ -94,6 +94,19 @@ def fiche_absente(phrase: str, donnees: dict) -> Optional[str]:
     return "\n\n".join(blocs)
 
 
+# ── Compléter hors de l'application (porteur, 23/12/2026) ────────────────────
+OFFRE_COMPLEMENT = ("Veux-tu que je complète avec mes connaissances générales ? Elles ne sont pas validées par "
+                    "l'application.")
+AVERTISSEMENT_COMPLEMENT = ("⚠️ Non validé par l'application : ce qui suit vient de mes connaissances générales, à "
+                            "vérifier avant d'agir.")
+
+
+def rien_sur_la_culture(donnees) -> bool:
+    """La lecture dit que la culture n'a pas de fiche, ou n'est pas dans le référentiel : un fait lu, pas la phrase."""
+    return isinstance(donnees, dict) and bool(donnees.get("fiche_absente") or donnees.get("culture_connue") is False
+                                              or donnees.get("verdict") == "culture_inconnue")
+
+
 # ── La carte ─────────────────────────────────────────────────────────────────
 _DATE_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 
@@ -140,7 +153,7 @@ def _nombres(texte: str) -> set:
     return {float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", texte or "")}
 
 
-def sans_conseil_non_source(texte: str, sources: str) -> str:
+def sans_conseil_non_source(texte: str, sources: str, *, garder_conseils: bool = False) -> str:
     """Coupe à partir d'un « conseil général », puis retire chaque phrase dont un chiffre ne figure dans aucune source
     (lectures de la conversation, paroles du jardinier). Le texte intact est rendu tel quel."""
     connus = _nombres(sources)
@@ -151,7 +164,7 @@ def sans_conseil_non_source(texte: str, sources: str) -> str:
 
     gardees, retire = [], False
     for ligne in (texte or "").split("\n"):
-        if _CONSEIL_GENERAL.search(ligne):
+        if not garder_conseils and _CONSEIL_GENERAL.search(ligne):
             retire = True
             break
         phrases = re.split(r"(?<=[.!?])\s+", ligne)
@@ -168,3 +181,15 @@ def sans_conseil_non_source(texte: str, sources: str) -> str:
     while gardees and (not gardees[-1].strip() or gardees[-1].rstrip().rstrip("*").rstrip().endswith(":")):
         gardees.pop()
     return re.sub(r"\n{3,}", "\n\n", "\n".join(gardees)).strip() or RIEN_DE_SOURCE
+
+
+def recolte_ou_repiquage(donnees: dict, demandes: set[str]) -> str:
+    """« Que dois-je récolter ou repiquer ? » : les récoltes s'il y en a, sinon les semis à repiquer, sinon rien —
+    ni plantation ni placement sur le plan (porteur, 23/12/2026)."""
+    for cle, demande, titre in (("recoltes", "recolter", "À récolter :"),
+                                ("semis_a_repiquer", "repiquer", "À repiquer (levés, pas encore en godet) :")):
+        if demande in demandes and donnees.get(cle):
+            return "\n".join([titre, *donnees[cle]])
+    rien = [mot for demande, mot in (("recolter", "récolter"), ("repiquer", "repiquer")) if demande in demandes]
+    return f"Rien à {' ni à '.join(rien)} pour le moment."
+

@@ -188,6 +188,15 @@ def test_ca3_le_modele_recoit_le_registre_moins_les_capacites_des_lots_suivants(
         if capacite.nom == "proposer_geste":    # un argument de plus, pour le compagnon seul
             assert parametres["required"][-1] == svc_boucle.DEJA_FAIT
             assert svc_boucle.DEJA_FAIT not in capacite.schema_entree()["properties"]
+        elif capacite.nom in ("situation_culture", "voir_calendrier"):   # l'envie, déclarée par le modèle
+            assert svc_boucle.ENVISAGE in parametres["properties"]
+            assert svc_boucle.ENVISAGE not in capacite.schema_entree()["properties"]
+        elif capacite.nom == "chercher_connaissance":    # l'accord du jardinier pour le complément
+            assert svc_boucle.COMPLEMENT in parametres["properties"]
+            assert svc_boucle.COMPLEMENT not in capacite.schema_entree()["properties"]
+        elif capacite.nom in ("que_faire_maintenant", "voir_echeances"):   # la question de récolte ou de repiquage
+            assert svc_boucle.RECOLTE_OU_REPIQUAGE in parametres["properties"]
+            assert svc_boucle.RECOLTE_OU_REPIQUAGE not in capacite.schema_entree()["properties"]
         else:
             assert parametres == capacite.schema_entree()
     # Le seul chemin d'écriture de ce lot : proposer un geste (US-344 portera les autres).
@@ -570,16 +579,13 @@ def test_us342_un_appel_encore_ecrit_ne_se_montre_pas():
     assert tour.texte == svc_boucle.TEXTE_APPEL_ECRIT and len(modele.appels) == 2
 
 
-@pytest.mark.parametrize("modele_ecrit, attendu", [
-    ("Voici où tu en es :", "Voici où tu en es :\n\nLISTE"),
-    ("Tu as 15 graines non levées.", svc_boucle.INTRODUCTION_SEMIS + "\n\nLISTE"),
-])
-def test_us342_les_semis_sont_ecrits_par_l_application(modele_ecrit, attendu):
+@pytest.mark.parametrize("modele_ecrit", ["Voici où tu en es :", "Oui, tout est à repiquer."])
+def test_us342_les_semis_sont_ecrits_par_l_application(modele_ecrit):
     modele = ModeleScripte(_reponse(_appel("voir_pepiniere", bilan_des_semis=True)), _reponse(texte=modele_ecrit))
 
     tour = _tour(modele, ExecuteurEspion({"voir_pepiniere": {"a_afficher": "LISTE"}}), phrase="mes semis ?")
 
-    assert tour.texte == attendu and tour.messages[-1]["content"] == attendu
+    assert tour.texte == "LISTE" and tour.messages[-1]["content"] == "LISTE"
 
 
 @pytest.mark.parametrize("phrase, arguments, remplace", [
@@ -617,36 +623,54 @@ _TOMATE = {
 }
 
 
-def _saison(phrase: str, outil: str = "situation_culture", **donnees):
+def _saison(envisage: str = "planter", outil: str = "situation_culture", phrase: str = "des tomates chez moi",
+            **donnees):
     espion = ExecuteurEspion({"situation_culture": {**_TOMATE, **donnees}})
-    modele = ModeleScripte(_reponse(_appel(outil, culture="tomates")),
+    arguments = {"culture": "tomates", **({"envisage": envisage} if envisage else {})}
+    modele = ModeleScripte(_reponse(_appel(outil, **arguments)),
                            _reponse(texte="Veux-tu noter un semis pour février ?"))
     return _tour(modele, espion, phrase=phrase)
 
 
-def test_saison_hors_fenetre_l_application_ecrit_non_et_la_fiche():
-    texte = _saison("Je voudrais planter des plants de tomates sur la planche légumes").texte
-    assert texte.startswith("Non, tu ne peux pas planter de tomates maintenant.")
-    for attendu in ("au gel, au froid", "Tomate, zone océanique :", "- Planter : mai", "75 à 78 jours",
+def test_saison_hors_fenetre_le_risque_la_fenetre_et_le_libre_choix():
+    texte = _saison().texte
+    assert texte.startswith("Ce n'est pas la saison pour planter des tomates : en les plantant maintenant, tu "
+                            "risques le gel et une mauvaise reprise.\nLa bonne fenêtre : plantation en mai.\n"
+                            "Si tu veux le faire quand même, c'est ton choix : dis-le-moi une fois planté, "
+                            "je le noterai.")
+    for attendu in ("Tomate, zone océanique :", "- Planter : mai", "75 à 78 jours",
                     "- Récolter : juillet à septembre", "ni en pépinière", "pas de ville"):
         assert attendu in texte
-    assert "?" not in texte and "Levée" not in texte
+    assert "?" not in texte and "Levée" not in texte and "tu ne peux pas" not in texte
 
 
 def test_saison_dans_la_fenetre_la_reponse_commence_par_oui():
-    texte = _saison("j'aimerai planter des tomates", date="2026-05-10").texte
-    assert texte.startswith("Oui, tu peux planter de tomates maintenant.")
+    texte = _saison(date="2026-05-10").texte
+    assert texte.startswith("Oui, tu peux planter des tomates maintenant.")
     assert "gel" not in texte
 
 
-def test_saison_semer_donne_la_levee():
-    texte = _saison("Est-ce que je peux semer des tomates ?").texte
-    assert texte.startswith("Non, tu ne peux pas semer de tomates maintenant.")
-    assert "- Levée : 7 à 14 jours" in texte
+def test_saison_semer_donne_la_fenetre_de_semis_et_la_levee():
+    texte = _saison("semer").texte
+    assert "en les semant maintenant, tu risques le gel et une mauvaise levée." in texte
+    assert "La bonne fenêtre : semis en pépinière de février à mars." in texte
+    assert "une fois semé" in texte and "- Levée : 7 à 14 jours" in texte
+
+
+def test_saison_l_intention_vient_du_modele_et_n_est_pas_transmise_a_la_capacite():
+    espion = ExecuteurEspion({"situation_culture": _TOMATE})
+    modele = ModeleScripte(_reponse(_appel("situation_culture", culture="tomates", envisage="planter")),
+                           _reponse(texte="ok"))
+    _tour(modele, espion, phrase="mes tomates, là, je les mets ?")
+    assert "envisage" not in espion.appels[0][1]
+
+
+def test_saison_sans_intention_declaree_le_modele_garde_la_main():
+    assert _saison("", phrase="je voudrais planter mes pieds de tomate").texte == "Veux-tu noter un semis pour février ?"
 
 
 def test_saison_apres_le_seul_calendrier_la_fiche_est_lue():
-    assert _saison("je veux planter des tomates", outil="voir_calendrier").texte.startswith("Non,")
+    assert _saison(outil="voir_calendrier").texte.startswith("Ce n'est pas la saison")
 
 
 @pytest.mark.parametrize("phrase", [
@@ -725,11 +749,11 @@ def test_fiche_absente_dit_comment_completer_sans_question():
     for attendu in ("pas de fiche de conseils", "Famille : Brassicacée", "Semer en place : mars → mai",
                     "Levée : 4 à 8 jours", "/calendrier fenetre navet", "/calendrier duree navet"):
         assert attendu in texte
-    assert "?" not in texte and "non renseigné" not in texte
+    assert texte.endswith(svc_boucle.svc_ecrites.OFFRE_COMPLEMENT) and "non renseigné" not in texte
 
 
 def test_fiche_absente_ne_repond_pas_a_une_autre_question():
-    assert _navet("mes navets ont des trous") == "Veux-tu que je complète ?"
+    assert _navet("mes navets ont des trous") == f"Veux-tu que je complète ?\n\n{svc_boucle.svc_ecrites.OFFRE_COMPLEMENT}"
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -781,15 +805,15 @@ def test_rien_de_source_le_dit():
 
 
 def test_saison_hors_fenetre_dit_la_prochaine_et_la_serre():
-    texte = _saison("je veux planter des tomates", serre_chauffee=False).texte
-    assert "Prochaine plantation possible : à partir de mai." in texte
+    texte = _saison(serre_chauffee=False).texte
+    assert "La bonne fenêtre : plantation en mai." in texte
     assert "pas de serre chauffée déclarée" in texte and "?" not in texte
-    assert "à partir de février (en pépinière)" in _saison("je veux semer des tomates", serre_chauffee=True).texte
+    assert "semis en pépinière de février à mars" in _saison("semer", serre_chauffee=True).texte
 
 
 def test_saison_dans_la_fenetre_ni_prochaine_ni_serre():
-    texte = _saison("je veux planter des tomates", date="2026-05-10", serre_chauffee=False).texte
-    assert "Prochaine" not in texte and "serre" not in texte
+    texte = _saison(date="2026-05-10", serre_chauffee=False).texte
+    assert "bonne fenêtre" not in texte and "serre" not in texte
 
 
 # ════════════════════════════════════════════════════════
@@ -808,10 +832,11 @@ def test_interrupteur_coupe_la_demande_vague_et_va_au_modele():
 
 def test_interrupteur_coupe_la_reponse_de_saison_ecrite_par_le_code():
     espion = ExecuteurEspion({"situation_culture": _TOMATE})
-    modele = ModeleScripte(_reponse(_appel("situation_culture", culture="tomates")), _reponse(texte="Attends mai."))
-    texte = _tour(modele, espion, phrase="Je voudrais planter des plants de tomates", reponses_ecrites=False).texte
+    modele = ModeleScripte(_reponse(_appel("situation_culture", culture="tomates", envisage="planter")),
+                           _reponse(texte="Attends mai."))
+    texte = _tour(modele, espion, phrase="des tomates chez moi", reponses_ecrites=False).texte
     assert texte == "Attends mai."
-    assert _saison("Je voudrais planter des plants de tomates").texte.startswith("Non, tu ne peux pas")
+    assert _saison().texte.startswith("Ce n'est pas la saison")
 
 
 def test_interrupteur_coupe_la_garde_lue_sur_la_phrase_mais_garde_celle_sur_l_action():
@@ -849,3 +874,70 @@ def test_us342_aucune_carte_pour_un_geste_que_le_jardinier_n_a_pas_fait(argument
         assert "deja_fait" not in executer.appels[0][1]
     else:
         assert tour.appels[0].contenu == svc_boucle.TEXTE_GESTE_NON_FAIT
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# Culture sans fiche : l'application propose le complément, jamais sans accord (porteur, 23/12)
+# ═════════════════════════════════════════════════════════════════════════════
+def _complement(texte_modele: str, fil=None, **arguments):
+    espion = ExecuteurEspion({"chercher_connaissance": {"passages": [], "culture_connue": False}})
+    modele = ModeleScripte(_reponse(_appel("chercher_connaissance", question="salsifis", **arguments)),
+                           _reponse(texte=texte_modele))
+    return _tour(modele, espion, fil=fil, phrase="oui vas-y"), espion
+
+
+def _fil_avec_offre():
+    return svc_fil.Fil(messages=[{"role": "assistant",
+                                  "content": "Rien.\n\n" + svc_boucle.svc_ecrites.OFFRE_COMPLEMENT}])
+
+
+def test_culture_inconnue_le_complement_est_propose():
+    tour, _ = _complement("Le salsifis n'est pas dans le référentiel.")
+    assert tour.texte.endswith(svc_boucle.svc_ecrites.OFFRE_COMPLEMENT)
+
+
+def test_complement_accepte_avertit_garde_le_conseil_et_retire_les_chiffres():
+    tour, espion = _complement("Il aime un sol meuble. Sème-le à 2 cm.", _fil_avec_offre(), complement_accepte=True)
+    assert tour.texte == svc_boucle.svc_ecrites.AVERTISSEMENT_COMPLEMENT + "\n\nIl aime un sol meuble."
+    assert "complement_accepte" not in espion.appels[0][1]
+
+
+def test_complement_sans_offre_prealable_refuse():
+    tour, _ = _complement("Il aime un sol meuble.", complement_accepte=True)
+    assert svc_boucle.svc_ecrites.AVERTISSEMENT_COMPLEMENT not in tour.texte
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# Récolte ou repiquage : la question déclarée par le modèle, la réponse écrite par l'application
+# ═════════════════════════════════════════════════════════════════════════════
+_CUEILLETTE = "- Poivron (serre) : nouvelle cueillette"
+_SEMIS_LEVE = "- Céleri, lot 7, semis noté levé le 02/11 : 6"
+
+
+@pytest.mark.parametrize("recoltes, semis, demandes, attendu, absent", [
+    ([_CUEILLETTE], [_SEMIS_LEVE], ["recolter", "repiquer"], "À récolter :", "Céleri"),
+    ([], [_SEMIS_LEVE], ["recolter", "repiquer"], "À repiquer (levés, pas encore en godet) :", "Poivron"),
+    ([_CUEILLETTE], [_SEMIS_LEVE], ["repiquer"], "À repiquer", "Poivron"),
+    ([], [], ["recolter", "repiquer"], "Rien à récolter ni à repiquer pour le moment.", "- "),
+])
+def test_taches_recoltes_sinon_repiquage_sinon_rien(recoltes, semis, demandes, attendu, absent):
+    modele = ModeleScripte(_reponse(_appel("que_faire_maintenant", recolte_ou_repiquage=demandes)),
+                           _reponse(texte="Pense aussi à planter tes courges."))
+    espion = ExecuteurEspion({"que_faire_maintenant": {"recoltes": recoltes, "semis_a_repiquer": semis}})
+    tour = _tour(modele, espion, phrase="quelque chose à cueillir chez moi ?")
+    assert tour.texte.startswith(attendu) and absent not in tour.texte and "courges" not in tour.texte
+    assert "recolte_ou_repiquage" not in espion.appels[0][1]
+
+
+def test_taches_par_les_echeances_l_application_relit_tout():
+    modele = ModeleScripte(_reponse(_appel("voir_echeances", recolte_ou_repiquage=["recolter"])),
+                           _reponse(texte="Voici."))
+    espion = ExecuteurEspion({"que_faire_maintenant": {"recoltes": [_CUEILLETTE], "semis_a_repiquer": []}})
+    tour = _tour(modele, espion, phrase="mes cueillettes ?")
+    assert [n for n, _ in espion.appels] == ["voir_echeances", "que_faire_maintenant"]
+    assert tour.texte == f"À récolter :\n{_CUEILLETTE}"
+
+
+def test_taches_sans_question_declaree_le_modele_garde_la_main():
+    modele = ModeleScripte(_reponse(_appel("que_faire_maintenant")), _reponse(texte="Voici ta liste."))
+    assert _tour(modele, phrase="ma journée au jardin ?").texte == "Voici ta liste."

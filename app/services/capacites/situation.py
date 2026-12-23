@@ -115,7 +115,7 @@ def verdict_de_saison(db: Session, appel: AppelCapacite, culture: str, quand: da
 
 def _chiffres_de_fiche(db: Session, appel: AppelCapacite, culture: str) -> dict:
     """La fenêtre de récolte et les durées de la fiche, pour la zone du potager : ce que l'application écrit
-    elle-même quand le jardinier veut planter ou semer (`compagnon/reponse_saison.py`)."""
+    elle-même quand le jardinier envisage de planter ou de semer (`compagnon/reponse_saison.py`)."""
     try:
         calendrier = _appeler(_api().get_calendrier_culture, culture=culture, ctx=appel.ctx)
     except RefusCapacite:
@@ -179,7 +179,7 @@ def _situation_culture(db: Session, appel: AppelCapacite) -> dict:
         "consigne": (
             "Donne la fenêtre de l'action que le jardinier dit (planter des plants = `plantation`, semer = semis), "
             "puis les autres de `fenetres` ; hors saison, nomme le risque de le faire quand même (gel, froid, "
-            "reprise), sans chiffre. Appuie ta réponse sur le calendrier, les étoiles de confiance et la météo des "
+            "reprise), sans chiffre et sans le lui interdire : le choix est le sien. Appuie ta réponse sur le calendrier, les étoiles de confiance et la météo des "
             "prochains jours (`meteo_a_venir`). Dis si la culture est déjà chez lui (`chez_toi`). Aucun chiffre de culture "
             "(profondeur, température, dose) qui ne vienne pas de ces données."),
         "source": "fiche culture de l'application (calendrier de la zone et confiance du jour)",

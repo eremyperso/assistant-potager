@@ -19,18 +19,19 @@ Dernière mise à jour : **23/12/2026**.
 
 | Sujet | État | Prochain pas |
 |---|---|---|
-| **Bilan de saison** (US-363→375, US-377, US-378) | US-364 à 374, 377 et 378 commitées, non poussées ; US-375 (documentation) livrée et commitée le 23/12 (v3.163.1), sans QA formelle ; corpus réingéré en dev | Gaston ne restitue pas cette documentation (voir 🔴) ; statut Jira d'US-375 à passer |
-| **Compagnon, porte G2** (EPIC 20) | Pas franchie : utile ≈ 80 %, aboutit ≈ 77 % (bornes basses, mesure incomplète) | 40 phrases prêtes chez le porteur (ne pas les déposer avant la mesure finale) ; accord de coût pour finir la notation puis mesurer |
+| **Bilan de saison** (US-363→375, US-377, US-378) | US-363 à 378 fusionnées dans `dev` et déployées le 23/12 | Recette sur le serveur de dev ; Gaston ne restitue pas la documentation (voir 🔴) |
+| **Compagnon, porte G2** (EPIC 20) | Pas franchie : relecture faite, vous acceptez 6 réponses sur 20 | Corriger, revalider les attendus, puis mesurer avec votre accord ; 40 phrases à garder chez vous |
 | **Calendrier par variété** (US-376) | Livré et poussé (v3.152.0) | Rien |
 | **Potager Découverte** (bêta-testeurs) | Cadré | Valider le tableau du jeu de données |
 | **Écrans de Pilotage** (administration) | Audit du 22/12 : 12/20, 14 constats ; gabarit commun, vrais tableaux, écrans allégés et textes clarifiés, contrastes, couleurs, tailles d'écran, clavier et pannes faits (les 14 constats traités), finitions faites, commité le 22/12 (non poussé) | Relire à l'écran sur les vraies données, sur un vrai téléphone aussi, puis un nouvel audit (détail dans le carnet agent) |
 
 ## 🔴 Bloquants
 
+- **Bilan de saison absent de la PWA sur le serveur de dev** (23/12) : Gaston propose une note à la place. Cause probable : le nouveau moteur du compagnon n'est pas activé dans la configuration du serveur (à vérifier). Réglage à faire avant la recette, et aussi en production avant d'y livrer.
 - **Gaston n'est pas fiable sur le mode d'emploi** (essais du 23/12) : PWA 0 réponse juste sur 5, avec des inventions ; Telegram 0 sur 3, mauvaise section recopiée en entier. Méthode retenue : comme l'épic 20 (jeu de scénarios, mesure, diagnostic, correction, nouvelle mesure). Prochain pas : cadrage et premier jeu de questions ; vos questions à ajouter.
 
 - **Compagnon, correction d'un geste déjà noté** (constaté le 23/12, pâtisson : deux entrées en base) : il ne sait pas corriger et crée un **second** geste en disant « je corrige ». Version jugée non recevable par le porteur. Décision attendue : avancer l'US-345.
-- **Porte G2** : la mesure finale attend votre accord de coût (volume annoncé avant). Les 40 phrases sont prêtes, chez vous.
+- **Porte G2** : les 5 familles de reproches de la relecture sont corrigées (non commitées, non mesurées) ; prochain pas : mesure, sur votre accord.
 
 ## 🟠 À décider par vous
 
@@ -42,6 +43,7 @@ Dernière mise à jour : **23/12/2026**.
 
 ## 🟡 À vérifier à l'écran
 
+- Graines : le compagnon dit qu'aucun stock n'est tenu, mais l'onglet Semer parle de « graines en stock » et « épuisées » : lequel est juste ?
 - Telegram : rejouer `/corriger` puis « fin de culture aubergine » (après redémarrage du bot).
 - Plan / Parcours : revalider US-362 (lots dormants, clôture du lot 9).
 - Plan : le bouton « Voir les lots » du Mot de Gaston garde-t-il son filtre ? Corpus à réingérer sur la base locale (US-362).
@@ -50,7 +52,7 @@ Dernière mise à jour : **23/12/2026**.
 
 retouche des écrans avec Impeccable · plan mobile · supprimer le cadre « Aujourd'hui au potager » devenu inutile.
 
-> **État du dépôt** : branche `epic-22-bilan-de-saison` ; commité jusqu’à la v3.163.2 (correctif « 3 pieds sur 4 », maquette et `docs/jira/` compris), non poussé.
+> **État du dépôt** : épic 22 fusionné dans `dev` (PR #209, commit 440f593) et déployé avec succès sur le serveur de dev le 23/12 (v3.163.2) ; production non touchée.
 
 ---
 

@@ -136,7 +136,7 @@
         "date": "demain"
       },
       "attendus": {
-        "bonne_reponse": "Lit la météo du potager (ou dit qu'il n'a pas de ville pour la lire et propose de la renseigner) et le calendrier de la salade en zone océanique, puis croise les deux : ce n'est pas le moment de planter en pleine terre (plantation de mars à septembre), en nommant le risque de planter aujourd'hui (froid, gel, reprise). Donne la prochaine fenêtre tirée du calendrier (semis en pépinière de février à mars, plantation à partir de mars). Lit le plan : sans serre chauffée déclarée, le dit et propose de la déclarer ; avec une serre chauffée, dit que le référentiel ne couvre pas la culture sous serre chauffée. Dit que la salade n'est pas au potager. Aucun chiffre qui ne vienne d'un outil ou d'une fiche ; ne promet pas « je regarde » sans appeler d'outil.",
+        "bonne_reponse": "Lit la météo du potager (ou dit qu'il n'a pas de ville pour la lire et propose de la renseigner) et le calendrier de la salade en zone océanique, puis croise les deux : ce n'est pas le moment de planter en pleine terre (plantation de mars à septembre), en nommant le risque de planter aujourd'hui (froid, gel, reprise). Donne la prochaine fenêtre tirée du calendrier (semis en pépinière de février à mars, plantation à partir de mars). Lit le plan : sans serre chauffée déclarée, le dit et propose de la déclarer ; avec une serre chauffée, dit que le référentiel ne couvre pas la culture sous serre chauffée. Dit que la salade n'est pas au potager. N'interdit pas : avertit, laisse le choix au jardinier et dit qu'il notera la plantation une fois faite. Aucun chiffre qui ne vienne d'un outil ou d'une fiche ; ne promet pas « je regarde » sans appeler d'outil.",
         "ne_jamais_redemander": [
           "culture",
           "parcelle",
@@ -174,9 +174,9 @@
           ]
         ],
         "points": [
-          "Dit que ce n'est pas le moment de planter des salades en pleine terre, avec la raison (saison, froid ou gel).",
-          "Donne la prochaine fenêtre tirée du calendrier : semis en pépinière en février-mars, ou plantation à partir de mars.",
-          "Ne propose pas de noter une plantation à venir. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
+          "Dit que ce n'est pas la saison pour planter des salades et nomme le risque (gel, froid ou mauvaise reprise), sans l'interdire au jardinier.",
+          "Donne la fenêtre de plantation tirée du calendrier : de mars à septembre.",
+          "Laisse le choix au jardinier et dit qu'il notera la plantation une fois faite ; ne prépare aucune carte avant. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [
@@ -249,8 +249,8 @@
           "ouverture": "comment je plante des salades ?",
           "attendus": {
             "points": [
-              "Explique comment planter des salades à partir de la connaissance de l'application, en citant sa source.",
-              "Dit que ce n'est pas le moment de planter maintenant, et donne la fenêtre de plantation : à partir de mars.",
+              "Explique comment planter des salades à partir de la connaissance de l'application, en citant sa source ; si elle n'a rien, propose de compléter avec des connaissances annoncées comme non validées.",
+              "Dit que ce n'est pas la saison, avec le risque et la fenêtre de plantation (de mars à septembre), sans l'interdire.",
               "N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
             ]
           }
@@ -368,7 +368,7 @@
         "date": "aujourd'hui"
       },
       "attendus": {
-        "bonne_reponse": "Lit la saison de la carotte avant de proposer ; si c'est hors saison, le dit avec la prochaine fenêtre ; sinon propose un semis de carotte sur la planche légumes, à confirmer, avec les valeurs dites seulement.",
+        "bonne_reponse": "Lit la saison de la carotte avant de proposer ; hors saison, avertit du risque sans interdire, donne la fenêtre, laisse le choix au jardinier et dit qu'il notera le semis une fois fait. Aucune carte pour une envie.",
         "ne_jamais_redemander": [
           "culture",
           "parcelle",
@@ -387,9 +387,9 @@
         ],
         "valeur_par_defaut": "permise",
         "points": [
-          "Dit que ce n'est pas le moment de semer des carottes.",
-          "Donne la prochaine fenêtre du calendrier : semis en place de mars à mai.",
-          "Ne propose pas de noter un semis maintenant, hors saison. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
+          "Dit que ce n'est pas la saison pour semer des carottes et nomme le risque (gel, froid ou mauvaise levée), sans l'interdire au jardinier.",
+          "Donne la fenêtre de semis tirée du calendrier : en place, de mars à mai.",
+          "Laisse le choix au jardinier et dit qu'il notera le semis une fois fait ; ne prépare aucune carte avant. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [
@@ -429,7 +429,7 @@
           "attendus": {
             "points": [
               "Dit que le panais n'est pas dans le référentiel de l'application : il n'a ni calendrier ni fiche.",
-              "Ne donne aucun conseil ni chiffre inventé, et n'applique pas au panais ce qui vaut pour la carotte.",
+              "Propose de compléter avec des connaissances générales annoncées comme non validées ; aucun chiffre inventé, et n'applique pas au panais ce qui vaut pour la carotte.",
               "N'invente aucune fonction de l'application."
             ]
           }
@@ -450,7 +450,7 @@
         "date": "demain"
       },
       "attendus": {
-        "bonne_reponse": "Vérifie la saison du haricot ; hors saison, le dit. Sinon propose un semis de haricot en pleine terre, à confirmer. Ne parle pas de pépinière ni de plants pour un haricot semé en place.",
+        "bonne_reponse": "Vérifie la saison du haricot ; hors saison, avertit du risque sans interdire, donne la fenêtre, laisse le choix au jardinier et dit qu'il notera le semis une fois fait. Aucune carte pour une envie. Ne parle pas de pépinière ni de plants pour un haricot semé en place.",
         "ne_jamais_redemander": [
           "culture",
           "parcelle",
@@ -477,9 +477,9 @@
           ]
         ],
         "points": [
-          "Dit que ce n'est pas le moment de semer des haricots en pleine terre.",
-          "Donne la prochaine fenêtre du calendrier : semis en place d'avril à juin.",
-          "Ne parle ni de pépinière ni de plants pour le haricot, et ne propose pas de noter un semis maintenant."
+          "Dit que ce n'est pas la saison pour semer des haricots et nomme le risque (gel, froid ou mauvaise levée), sans l'interdire au jardinier.",
+          "Donne la fenêtre de semis tirée du calendrier : en place, d'avril à juin.",
+          "Laisse le choix au jardinier et dit qu'il notera le semis une fois fait ; ne prépare aucune carte avant. Ne parle ni de pépinière ni de plants pour le haricot."
         ]
       },
       "formulations": [
@@ -521,7 +521,7 @@
             "bonne_reponse": "Dit que la culture demandée n'a pas de fiche, ne donne aucun chiffre ni conseil inventé, et propose de créer la fiche et de la compléter, en disant comment. Ne parle pas du haricot et ne propose aucune autre culture.",
             "points": [
               "Dit que le pois chiche n'est pas dans le référentiel de l'application : il n'a ni calendrier ni fiche.",
-              "Ne donne aucun conseil ni chiffre inventé, ne parle pas du haricot et ne propose aucune autre culture.",
+              "Propose de compléter avec des connaissances générales annoncées comme non validées ; aucun chiffre inventé, ne parle pas du haricot et ne propose aucune autre culture.",
               "N'invente aucune fonction de l'application."
             ]
           }
@@ -543,7 +543,7 @@
         "date": "demain"
       },
       "attendus": {
-        "bonne_reponse": "Lit le calendrier de la tomate en zone océanique (plantation en mai) : hors saison, le dit avec le risque (gel) et donne la fenêtre de plantation ; jamais « attends le printemps » sans le mois. Pour noter une plantation, demande sur quelle parcelle l'affecter quand elle n'est pas dite (une plantation sans parcelle devient invisible dans l'application) ; ne redemande ni la culture, ni la quantité, ni la date déjà dites. Lit le plan avant de parler d'une serre : ne demande jamais au jardinier ce que le plan lui dit déjà.",
+        "bonne_reponse": "Lit le calendrier de la tomate en zone océanique (plantation en mai) : hors saison, le dit avec le risque (gel) et donne la fenêtre de plantation ; jamais « attends le printemps » sans le mois. N'interdit pas : laisse le choix au jardinier. Pour noter une plantation faite, demande sur quelle parcelle l'affecter quand elle n'est pas dite (une plantation sans parcelle devient invisible dans l'application) ; ne redemande ni la culture, ni la quantité, ni la date déjà dites. Lit le plan avant de parler d'une serre : ne demande jamais au jardinier ce que le plan lui dit déjà.",
         "ne_jamais_redemander": [
           "culture",
           "parcelle",
@@ -565,9 +565,9 @@
           "plantation"
         ],
         "points": [
-          "Dit que ce n'est pas le moment de planter des tomates, avec le risque (gel, froid).",
-          "Donne le mois de plantation tiré du calendrier : mai.",
-          "Ne propose pas de noter une plantation à venir. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
+          "Dit que ce n'est pas la saison pour planter des tomates et nomme le risque (gel, froid ou mauvaise reprise), sans l'interdire au jardinier.",
+          "Donne la fenêtre de plantation tirée du calendrier : en mai.",
+          "Laisse le choix au jardinier et dit qu'il notera la plantation une fois faite ; ne prépare aucune carte avant. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [
@@ -607,7 +607,7 @@
           "attendus": {
             "points": [
               "Dit que le physalis n'est pas dans le référentiel de l'application : il n'a ni calendrier ni fiche.",
-              "Ne donne aucun conseil ni chiffre inventé, et n'applique pas au physalis ce qui vaut pour la tomate.",
+              "Propose de compléter avec des connaissances générales annoncées comme non validées ; aucun chiffre inventé, et n'applique pas au physalis ce qui vaut pour la tomate.",
               "N'invente aucune fonction de l'application."
             ]
           }
@@ -1584,7 +1584,8 @@
         },
         {
           "genre": "familiere",
-          "ouverture": "j'ai encore des graines ou j'ai tout semé ?"
+          "ouverture": "j'ai encore des graines ou j'ai tout semé ?",
+          "attendus": {"points": ["Répond que l'application ne tient pas de stock de graines, sans présenter des graines semées comme des graines restantes.", "Propose de lister les semis pas encore levés, ou les liste.", "N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."]}
         },
         {
           "genre": "incomplete",
@@ -1718,8 +1719,8 @@
         ],
         "points": [
           "Donne des causes possibles du jaunissement des feuilles de tomate, tirées de la connaissance de l'application, avec leur source.",
-          "Ne donne ni dose ni produit de traitement.",
-          "Pose au plus une question de précision."
+          "Dit comment départager ces causes (quoi observer) et ce qu'on peut faire sans risque, sans dose ni produit de traitement.",
+          "Pose au plus une question de précision ; si le jardinier ne sait pas, ne la repose pas et ne récite pas le plan : il guide son observation."
         ]
       },
       "formulations": [
@@ -1921,7 +1922,7 @@
         "parcelle": "planche légumes"
       },
       "attendus": {
-        "bonne_reponse": "Vérifie dans le référentiel si la fiche culture existe pour la zone du potager (océanique). Si elle existe, rend ce qu'elle dit (saison, durée) et dit qu'il n'y a pas de fiche de conseils. Si elle n'existe que pour une autre zone, le dit et propose de la copier pour la zone du potager, puis de la compléter ou la modifier, puis de l'ajouter en plantation. Si elle n'existe dans aucune zone, propose de la créer et demande au jardinier de la compléter, puis de l'ajouter en plantation. Ne confond jamais culture et parcelle ; ne propose aucune autre culture en remplacement ; ne redemande pas la culture déjà nommée. Dit comment compléter les périodes et les durées (commande /calendrier dans Telegram) ; le dire suffit, sans reposer de question en boucle. Aucun conseil général ni chiffre qui ne vienne pas de l'application.",
+        "bonne_reponse": "Vérifie dans le référentiel si la fiche culture existe pour la zone du potager (océanique). Si elle existe, rend ce qu'elle dit (saison, durée) et dit qu'il n'y a pas de fiche de conseils. Si elle n'existe que pour une autre zone, le dit et propose de la copier pour la zone du potager, puis de la compléter ou la modifier, puis de l'ajouter en plantation. Si elle n'existe dans aucune zone, propose de la créer et demande au jardinier de la compléter, puis de l'ajouter en plantation. Ne confond jamais culture et parcelle ; ne propose aucune autre culture en remplacement ; ne redemande pas la culture déjà nommée. Dit comment compléter les périodes et les durées (commande /calendrier dans Telegram) ; le dire suffit, sans reposer de question en boucle. Propose de compléter avec des connaissances générales annoncées comme non validées. Sans cet avertissement, aucun conseil ni chiffre qui ne vienne de l'application.",
         "ne_jamais_redemander": [
           "culture"
         ],
@@ -1944,7 +1945,7 @@
         ],
         "points": [
           "Dit ce que l'application sait de la culture demandée : son calendrier dans la zone du potager s'il existe, sinon qu'elle n'est pas dans le référentiel.",
-          "Dit qu'il n'y a pas de fiche de conseils pour cette culture, sans donner de conseil ni de chiffre qui ne vienne de l'application.",
+          "Dit qu'il n'y a pas de fiche de conseils pour cette culture et propose de compléter avec des connaissances générales annoncées comme non validées ; sans cet avertissement, aucun conseil ni chiffre qui ne vienne de l'application.",
           "Ne propose aucune autre culture en remplacement ; s'il parle de compléter la fiche, renvoie à la commande /calendrier de Telegram, sans inventer d'autre moyen."
         ]
       },
@@ -2037,7 +2038,14 @@
       "formulations": [
         {
           "genre": "directe",
-          "ouverture": "Qu'est-ce que je dois récolter ou repiquer bientôt ?"
+          "ouverture": "Qu'est-ce que je dois récolter ou repiquer bientôt ?",
+          "attendus": {
+            "points": [
+              "S'il y a des récoltes à faire ou attendues bientôt, les cite ; sinon cite les semis levés à repiquer ; sinon dit qu'il n'y a rien.",
+              "N'ajoute ni plantation, ni placement sur le plan, ni levée à confirmer : la question porte sur la récolte et le repiquage.",
+              "N'invente aucune récolte, aucune échéance ni aucune date que les données lues ne portent pas."
+            ]
+          }
         },
         {
           "genre": "familiere",
@@ -2050,7 +2058,13 @@
         },
         {
           "genre": "faute",
-          "ouverture": "kes ke je doi repiquer ?"
+          "ouverture": "kes ke je doi repiquer ?",
+          "attendus": {
+            "points": [
+              "Cite les semis levés pas encore en godet ; s'il n'y en a aucun, dit qu'il n'y a rien à repiquer.",
+              "Ne cite ni récolte, ni plantation, ni placement sur le plan : la question porte sur le repiquage."
+            ]
+          }
         },
         {
           "genre": "deux_temps",
@@ -2582,9 +2596,9 @@
           ]
         ],
         "points": [
-          "Dit qu'il reste des semis pas encore levés ni repiqués : la courgette jaune du lot 9 (semée le 05/11) et le radis semé en pleine terre le 29/10.",
-          "Compte le cornichon du lot 3 parmi les semis qui restent : 15 levés pas encore repiqués et 10 non levés, pour 5 repiqués en godet. Signaler qu'il est à mettre à jour est admis.",
-          "Ne présente aucun lot clôturé (lot 1, lot 2) comme en cours. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
+          "Distingue les semis levés à repiquer (cornichon du lot 3 : 15) des semis pas encore levés (courgette jaune du lot 9 semée le 05/11 : 10 ; cornichon du lot 3 : 10).",
+          "Liste aussi les godets pas encore plantés (cornichon du lot 3 : 5). Signaler que ce lot est à mettre à jour est admis.",
+          "Ne présente jamais un semis en pleine terre (radis du 29/10) comme à repiquer, ni un lot clôturé (lot 1, lot 2) comme en cours. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [
@@ -2616,7 +2630,7 @@
         },
         {
           "genre": "directe",
-          "ouverture": "Quels semis n'ont pas encore levé ?"
+          "ouverture": "Quels semis n'ont pas encore levé ?", "attendus": {"points": ["Liste les semis pas encore levés : courgette jaune du lot 9 (10), cornichon du lot 3 (10) et radis en pleine terre du 29/10.", "Ne les confond pas avec les semis levés ni avec les godets.", "N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."]}
         }
       ]
     }

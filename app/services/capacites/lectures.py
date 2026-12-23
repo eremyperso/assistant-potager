@@ -53,6 +53,8 @@ MOIS_PAR_DEFAUT = 6
 LOTS_MAX = 50
 VARIETES_MAX = 100
 ECHEANCES_MAX = 15
+#: « Bientôt » : une récolte attendue dans ce délai se cite (validé par le porteur, 24/12/2026).
+HORIZON_BIENTOT_JOURS = 30
 JOURS_METEO_HISTORIQUE_MAX = 30
 PASSAGES_MAX = 3
 LONGUEUR_PASSAGE_MAX = 600
@@ -200,15 +202,19 @@ def _voir_pepiniere(db: Session, appel: AppelCapacite) -> dict:
         "resume": pepiniere["resume"],
         "pepinieres": pepiniere.get("pepinieres", []),
     }
-    if appel.arguments.get("bilan_des_semis"):
+    if appel.arguments.get("question_sur_les_graines"):
+        texte = svc_lots.reponse_sur_les_graines(lots, donnees["semis_en_pleine_terre"])
+        donnees = {"a_afficher": texte,
+                   "a_dire": "`a_afficher` est la réponse calculée : l'application l'affiche, recopie-la ailleurs.",
+                   **donnees}
+    elif appel.arguments.get("bilan_des_semis"):
         dormants = svc_lots.lots_a_mettre_a_jour(lots)
         recap = svc_lots.recap_des_semis(lots, donnees["semis_en_pleine_terre"])
         # En tête : un résultat trop long est coupé par la fin.
         donnees = {
             "a_afficher": "\n\n".join(x for x in (recap, svc_lots.rappel_de_mise_a_jour(dormants)) if x),
             "a_dire": ("`a_afficher` est la réponse calculée : le compagnon de l'application l'affiche lui-même, "
-                       "n'écris alors qu'une courte phrase qui répond à sa question (oui, il en reste, ou non), sans "
-                       "aucun chiffre ; ailleurs, recopie-la telle quelle."),
+                       "n'ajoute rien ; ailleurs, recopie-la telle quelle."),
             **({"liens": _liens_vers_les_lots(appel, dormants)} if dormants else {}),
             **donnees,
         }
@@ -632,6 +638,13 @@ def _voir_echeances(db: Session, appel: AppelCapacite) -> dict:
         {k: p.get(k) for k in ("parcelle_nom", "culture", "variete", "etat")}
         for p in projections if p.get("etat") == svc_recalage.ETAT_RECOLTE_DEPASSEE
     ]
+    prochaines = [
+        {k: p.get(k) for k in ("parcelle_nom", "culture", "variete", "recolte_attendue")}
+        for p in projections
+        if p.get("etat") == svc_recalage.ETAT_RECOLTE_ATTENDUE
+        or (p.get("etat") == svc_recalage.ETAT_A_VENIR
+            and (p.get("jours_restants") or {}).get("min", HORIZON_BIENTOT_JOURS + 1) <= HORIZON_BIENTOT_JOURS)
+    ]
     rappels = [
         {"objet": r.objet, "echeance": _iso_court(r.echeance_le)}
         for r in svc_rappels.lister(db, appel.ctx)
@@ -647,9 +660,10 @@ def _voir_echeances(db: Session, appel: AppelCapacite) -> dict:
             for lot in a_faire[:ECHEANCES_MAX]
         ],
         "recoltes_attendues_depassees": depassees[:ECHEANCES_MAX],
+        "recoltes_prochaines": prochaines[:ECHEANCES_MAX],
         "rappels": rappels[:ECHEANCES_MAX],
     }
-    if not (a_faire or depassees or rappels):
+    if not (a_faire or depassees or prochaines or rappels):
         donnees["message"] = "Rien à faire pour le moment."
     return _enveloppe(donnees)
 
@@ -733,6 +747,10 @@ enregistrer_capacite(Capacite(
         "type": "boolean",
         "description": ("Vrai pour toute question sur ce qu'il reste de semis, ce qui a levé ou non, ce qui est "
                         "repiqué ou non : le détail chiffré est alors calculé et affiché par l'application."),
+    }, "question_sur_les_graines": {
+        "type": "boolean",
+        "description": ("Vrai si le jardinier demande s'il lui reste des GRAINES (sachets, réserve) : aucun stock de "
+                        "graines n'est tenu, l'application répond elle-même."),
     }},
     executer=_voir_pepiniere,
 ))

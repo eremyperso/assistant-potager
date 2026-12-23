@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.services import calendrier_cultural as svc_calendrier
 from app.services import echeances_lots as svc_echeances
+from app.services import lots_pepiniere as svc_lots
 from app.services.capacites.lectures import _api, _appeler, _enveloppe, _voir_echeances
 from app.services.capacites.potager_ecrans import _liste, _que_semer_ce_mois
 from app.services.capacites.registre import AppelCapacite, Capacite, enregistrer_capacite
@@ -146,6 +147,30 @@ def gestes_a_faire(taches: dict, echeances: dict, reproductives: set[str], aujou
     return gestes
 
 
+def recoltes_a_dire(gestes: list[dict], prochaines: list[dict]) -> list[str]:
+    """Une ligne par culture à récolter : ce qui est à cueillir ou dépassé, puis ce qui est attendu bientôt."""
+    lignes: list[str] = []
+    vues: set[tuple] = set()
+
+    def ajouter(culture, variete, parcelle: str, suite: str) -> None:
+        cle = (normaliser_culture(culture or ""), normaliser_culture(variete or ""), (parcelle or "").split(" · ")[0])
+        if culture and cle not in vues:
+            vues.add(cle)
+            nom = " ".join(x for x in (culture, variete) if x)
+            lignes.append(f"- {nom[:1].upper()}{nom[1:]}" + (f" ({parcelle})" if parcelle else "") + f" : {suite}")
+
+    for g in gestes:
+        if g["origine"] == "recolte_attendue" or g["geste"] in ("nouvelle cueillette", "récolte possible"):
+            ajouter(g.get("culture"), g.get("variete"), g.get("lieu") or "",
+                    g["geste"] if g["origine"] == "a_confirmer" else "récolte attendue")
+    for r in prochaines:
+        fenetre = r.get("recolte_attendue") or {}
+        du, au = (f"{v[8:10]}/{v[5:7]}" if v else "" for v in (fenetre.get("debut"), fenetre.get("fin")))
+        ajouter(r.get("culture"), r.get("variete"), r.get("parcelle_nom") or "",
+                f"récolte attendue entre le {du} et le {au}" if du and au else "récolte attendue")
+    return lignes
+
+
 def a_semer_ou_planter(semis: dict, f_pleine_terre: list, f_plantation: list, mois: int, zone: Optional[str]) -> list[dict]:
     """[CA2] Les cultures dont une fenêtre est ouverte ce mois-ci, chacune avec le geste, la fenêtre et sa source."""
     lignes: list[dict] = []
@@ -214,6 +239,8 @@ def _que_faire_maintenant(db: Session, appel: AppelCapacite) -> dict:
     donnees = {
         "date": aujourdhui.isoformat(), "potager_neuf": potager_neuf, "zone_climatique": zone_libelle,
         "gestes": gestes[:GESTES_MAX], "nombre_de_gestes": len(gestes),
+        "recoltes": recoltes_a_dire(gestes, echeances.get("recoltes_prochaines") or []),
+        "semis_a_repiquer": svc_lots.semis_a_repiquer(lots),
         "aujourdhui": taches,
         "a_semer_ou_planter_ce_mois": ce_mois,
         "texte": " ".join(x for x in (

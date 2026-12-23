@@ -181,3 +181,21 @@ L'application écrit elle-même la réponse à partir de ses calculs. Elle comme
 | Faible | tous les 15 à 21 jours, parfois pas du tout | tous les 5 à 7 jours |
 
 Si la fiche ne dit pas le besoin, le compagnon le suppose et vous le dit. La canicule se lit sur les températures, en toute saison : trois jours et trois nuits d'affilée au-dessus des seuils de la zone climatique du potager (nuit et jour : océanique et continental 18 et 31 °C, méditerranéen 21 et 34 °C, montagnard 18 et 32 °C). Sans localisation du potager, il n'y a ni météo ni date.
+
+## Culture sans fiche, ou hors saison : ce que le compagnon répond
+
+**Intention :** comprendre
+**On parle aussi de :** pas de fiche ; culture inconnue ; compléter la réponse ; non validé ; hors saison ; planter quand même ; semer quand même
+
+Quand une culture n'a pas de fiche de conseils, le compagnon, dans l'application, donne ce que l'application sait puis propose de compléter avec des connaissances générales. Rien n'est ajouté sans votre accord, et le complément commence par un avertissement : il n'est **pas validé** par l'application, à vérifier avant d'agir. Il ne contient ni chiffre, ni dose, ni traitement.
+
+Quand vous envisagez de planter ou de semer hors saison, il ne l'interdit pas : il dit le risque et la bonne fenêtre, le choix reste le vôtre, et le geste se note une fois fait.
+
+## Demander au compagnon quoi récolter ou repiquer
+
+Quand vous demandez au compagnon ce qu'il y a à récolter ou à repiquer, il ne donne que cela. S'il y a des récoltes à
+faire ou attendues dans les trente prochains jours, il les liste. Sinon il liste les semis levés en pépinière qui ne sont
+pas encore en godet. Sinon il répond qu'il n'y a rien. Les plantations et les placements sur le plan n'y figurent pas :
+demandez « qu'est-ce que je dois faire au potager ? » pour avoir toute la liste.
+
+**On parle aussi de :** récolter bientôt ; repiquer bientôt ; que récolter ; quoi repiquer ; récoltes prévues ; compagnon
