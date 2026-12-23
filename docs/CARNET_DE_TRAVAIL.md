@@ -50,7 +50,7 @@ Dernière mise à jour : **23/12/2026**.
 
 retouche des écrans avec Impeccable · plan mobile · supprimer le cadre « Aujourd'hui au potager » devenu inutile.
 
-> **État du dépôt** : branche `epic-22-bilan-de-saison` ; commité jusqu’à la v3.163.1, non poussé ; correctif « 3 pieds sur 4 » non commité ; hors dépôt : la maquette locale `maquette front/maquette-saison-epic 22/` (≈ 10 Mo) et un dossier `docs/jira/`, à décider.
+> **État du dépôt** : branche `epic-22-bilan-de-saison` ; commité jusqu’à la v3.163.2 (correctif « 3 pieds sur 4 », maquette et `docs/jira/` compris), non poussé.
 
 ---
 
