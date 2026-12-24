@@ -384,10 +384,11 @@ def _garde_du_geste(arguments: dict, tour: TourBoucle, lire_la_phrase: bool) -> 
         if _ordre_complet(arguments, tour.phrase):
             return None
         return TEXTE_DOUTE_DEJA_POSE if suspens.demande else TEXTE_GESTE_INCERTAIN
-    # [porteur 24/12] Un ordre avec quantité va droit à la carte : elle demande déjà confirmation.
-    # Une réponse sans chiffre à « combien ? » redemande la quantité, sans reposer « fait, ou tu y penses ? ».
-    if (etat == INCERTAIN and arguments.get("quantite") is None
-            and repere[1] not in {_cle(c) for c in tour.en_question}):
+    # [porteur 24/12] Un ordre avec quantité va droit à la carte : elle demande déjà confirmation. Une quantité dite
+    # seule, après une envie que le modèle n'a pas déclarée, n'est pas un ordre : la question est posée.
+    # Une réponse à la question de la capacité (« combien ? ») ne repose pas « fait, ou tu y penses ? ».
+    ordre = _ordre_complet(arguments, tour.phrase) if lire_la_phrase else arguments.get("quantite") is not None
+    if etat == INCERTAIN and not ordre and repere[1] not in {_cle(c) for c in tour.en_question}:
         return TEXTE_GESTE_INCERTAIN
     return None
 
@@ -601,6 +602,10 @@ def _retenir_l_affichage(appel: AppelBoucle, tour: TourBoucle) -> None:
             tour.affichage["arrosage"] = str(texte)
 
 
+#: L'en-tête daté d'une lecture (`fil.contenu_d_outil`) : son jour et son heure ne sont la source d'aucun chiffre.
+_EN_TETE_DE_LECTURE = re.compile(r"^\[lu le [^\]]*\]\s*")
+
+
 def _sources_du_tour(tour: TourBoucle, messages: list[dict]) -> str:
     """Ce qui peut porter un chiffre : les paroles du jardinier et les lectures, du fil et de ce tour."""
     dites = [tour.phrase]
@@ -608,7 +613,7 @@ def _sources_du_tour(tour: TourBoucle, messages: list[dict]) -> str:
         if m.get("role") == "user":
             dites.append((m.get("content") or "").split("] ", 1)[-1])
         elif m.get("role") == "tool":
-            dites.append(m.get("content") or "")
+            dites.append(_EN_TETE_DE_LECTURE.sub("", m.get("content") or ""))
     dites += [a.contenu for a in tour.appels if not a.refus]
     return " ".join(dites)
 
@@ -1013,7 +1018,9 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
     elif not ecrites:   # le modèle rédige seul : son texte est rendu tel quel (Plan G2, 3.1)
         pass
     elif "complement" in tour.affichage and not tour.propositions:
-        texte = svc_ecrites.sans_conseil_non_source(tour.texte, _sources_du_tour(tour, fil.messages),
+        # Sans chiffre (porteur, 23/12) : une lecture d'avant, sur un autre sujet, n'en source aucun.
+        paroles = [m for m in fil.messages if m.get("role") == "user"]
+        texte = svc_ecrites.sans_conseil_non_source(tour.texte, _sources_du_tour(tour, paroles),
                                                     garder_conseils=True)
         texte = svc_ecrites.sans_redite(texte, tour.reponses_lues) or TEXTE_COMPLEMENT_VIDE
         tour.texte = f"{svc_ecrites.AVERTISSEMENT_COMPLEMENT}\n\n{texte}"

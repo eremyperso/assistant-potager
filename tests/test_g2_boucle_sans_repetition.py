@@ -163,6 +163,15 @@ def test_un_ordre_qui_dit_la_culture_et_la_quantite_va_a_la_carte(etat):
         assert c.dire("4 rangs de betteraves semés", _geste(etat, quantite=4, unite="rangs"), _texte()).propositions == [7]
 
 
+def test_une_quantite_dite_seule_apres_une_envie_non_declaree_pose_la_question():
+    """Le modèle a demandé la quantité sans rien déclarer : aucun geste n'est en suspens, et ce n'est pas un ordre."""
+    c = Conversation()
+    c.dire("ça me tente, un semis de betteraves", _texte("Combien de rangées ?"))
+    tour = c.dire("4 rangées", _geste("incertain", quantite=4, unite="rangs"), _texte())
+    assert not tour.propositions and tour.choix == _BOUTONS and tour.texte.endswith(svc_boucle.QUESTION_DOUTE)
+    assert c.dire(svc_boucle.CHOIX_NOTER, _geste("incertain", quantite=4, unite="rangs"), _texte()).propositions == [7]
+
+
 def test_une_quantite_reprise_d_un_tour_d_avant_n_est_pas_un_ordre():
     c = _envie()
     c.dire("4 rangées", _texte("Bien."))

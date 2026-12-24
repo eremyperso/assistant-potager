@@ -1,3 +1,9 @@
+## [v3.164.2] — 2026-12-25
+
+### 🐛 Corrections
+- Ne laisse plus passer un chiffre non vérifié (distance, température) dans un complément « non validé par l'application » (US-342).
+- Demande « tu l'as déjà fait, ou tu y penses ? » quand une quantité est dite seule après une envie, au lieu de préparer une carte (US-342).
+
 ## [v3.164.1] — 2026-12-24
 
 ### 🐛 Corrections

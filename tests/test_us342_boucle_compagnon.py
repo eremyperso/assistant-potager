@@ -906,6 +906,23 @@ def test_complement_accepte_avertit_garde_le_conseil_et_retire_les_chiffres():
     assert "complement_accepte" not in espion.appels[0][1]
 
 
+@pytest.mark.parametrize("lecture", [
+    "[lu le 14/11 08:07] {\"passages\": []}",               # l'heure de la lecture n'est la source d'aucun chiffre
+    "[lu le 14/11 08:07] Rubrique 7, gardé 8 jours",        # une lecture d'avant, sur un autre sujet, non plus
+])
+def test_complement_accepte_ne_prend_aucun_chiffre_aux_lectures_d_avant(lecture):
+    fil = _fil_avec_offre()
+    fil.messages.insert(0, {"role": "tool", "tool_call_id": "a0", "content": lecture})
+    tour, _ = _complement("Il aime un sol meuble. Espace-le de 8 cm. Compte 7 °C au moins.", fil, complement_accepte=True)
+    assert tour.texte == svc_boucle.svc_ecrites.AVERTISSEMENT_COMPLEMENT + "\n\nIl aime un sol meuble."
+
+
+def test_l_heure_d_une_lecture_n_est_pas_une_source_mais_son_contenu_oui():
+    tour = svc_boucle.TourBoucle(phrase="et alors")
+    sources = svc_boucle._sources_du_tour(tour, [{"role": "tool", "content": "[lu le 14/11 08:07] espacement 25 cm"}])
+    assert svc_boucle.svc_ecrites._nombres(sources) == {25.0}
+
+
 def test_complement_sans_offre_prealable_refuse():
     tour, _ = _complement("Il aime un sol meuble.", complement_accepte=True)
     assert svc_boucle.svc_ecrites.AVERTISSEMENT_COMPLEMENT not in tour.texte
