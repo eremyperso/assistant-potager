@@ -32,6 +32,7 @@ s'accepte ou se refuse sur le **même jeu**, avec la chaîne actuelle comme tém
 * **Une valeur « dite »** est une valeur écrite par le jardinier (avec tolérance au pluriel et à la faute de frappe) ou avancée par le
   compagnon puis acceptée d'un « oui ». Une valeur par défaut dans le TEXTE est permise ; dans une PROPOSITION d'écriture, non dite,
   elle est inventée. Une parcelle lue dans le plan n'est pas inventée.
+  Depuis le 25/12/2026, une durée en mois compte comme un chiffre à sourcer : recompter les mesures d'avant.
 * **Régression bloquante** : un cas qui tenait sur le moteur témoin et qui, sur le moteur mesuré, échoue sur un critère à 100 %.
   Un échec déjà présent chez le témoin reste bloquant (« déjà en échec avant ») : §7.3, un lot qui dégrade un critère à 100 % ne passe pas.
 * **Chaque cas est joué au moins 3 fois par moteur** ; un critère à 100 % doit tenir sur tous les passages, et le rapport donne la

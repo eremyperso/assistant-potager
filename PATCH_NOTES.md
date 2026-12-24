@@ -1,3 +1,12 @@
+## [v3.164.3] — 2026-12-25
+
+### 🐛 Corrections
+- Précise au compagnon la différence entre semer et planter, même quand le verbe est mal écrit (US-342).
+- Retire aussi les durées en mois non vérifiées d'un complément « non validé par l'application » (US-342).
+
+### 🔧 Améliorations techniques
+- Compte dans la mesure du compagnon une durée en mois sans source comme inventée (US-337).
+
 ## [v3.164.2] — 2026-12-25
 
 ### 🐛 Corrections

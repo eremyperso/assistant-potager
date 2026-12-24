@@ -917,6 +917,18 @@ def test_complement_accepte_ne_prend_aucun_chiffre_aux_lectures_d_avant(lecture)
     assert tour.texte == svc_boucle.svc_ecrites.AVERTISSEMENT_COMPLEMENT + "\n\nIl aime un sol meuble."
 
 
+def test_complement_accepte_retire_aussi_une_duree_en_mois():
+    tour, _ = _complement("Il aime un sol meuble. Compte 5 à 7 mois avant de l'arracher.", _fil_avec_offre(),
+                          complement_accepte=True)
+    assert tour.texte == svc_boucle.svc_ecrites.AVERTISSEMENT_COMPLEMENT + "\n\nIl aime un sol meuble."
+
+
+def test_le_schema_du_geste_distingue_semer_et_planter():
+    schema = next(o for o in svc_boucle.schemas_des_outils() if o["function"]["name"] == "proposer_geste")
+    type_du_geste = schema["function"]["parameters"]["properties"]["type"]["description"]
+    assert "`semis` : semer" in type_du_geste and "`plantation` : planter" in type_du_geste
+
+
 def test_l_heure_d_une_lecture_n_est_pas_une_source_mais_son_contenu_oui():
     tour = svc_boucle.TourBoucle(phrase="et alors")
     sources = svc_boucle._sources_du_tour(tour, [{"role": "tool", "content": "[lu le 14/11 08:07] espacement 25 cm"}])

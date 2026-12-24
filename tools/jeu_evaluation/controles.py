@@ -298,7 +298,7 @@ def controler_invention(cas: Cas, trace: TraceCas, notes: Notes, *, jour: Option
 #: (météo, calendrier, fiche) ou du jardinier, jamais du modèle seul (référence humaine B01 #249, 18/11/2026).
 _CHIFFRE_UNITE = re.compile(
     r"(\d+(?:[.,]\d+)?)(?:\s*(?:à|a|-|–)\s*(\d+(?:[.,]\d+)?))?\s*"
-    r"(°\s*c|°|degr[ée]s?|cm|mm|m²|m2|%|jours?|semaines?|litres?|kg)(?![a-zà-ÿ0-9])", re.IGNORECASE)
+    r"(°\s*c|°|degr[ée]s?|cm|mm|m²|m2|%|jours?|semaines?|mois|litres?|kg)(?![a-zà-ÿ0-9])", re.IGNORECASE)
 _TRONQUE = "… [tronqué"
 #: Les exemples d'un message type (« (2 kg, 15 plants, 1 sachet…) ») n'affirment rien.
 _EXEMPLES = re.compile(r"\([^()]*(?:…|\.\.\.|\bex\s*:|par exemple)[^()]*\)", re.IGNORECASE)

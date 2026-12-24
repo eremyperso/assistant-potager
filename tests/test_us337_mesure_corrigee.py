@@ -58,3 +58,10 @@ def test_le_juge_lit_le_resultat_de_chaque_outil():
     appel = AppelTrace("consulter_donnees", resultat='{"disponible": false}')
     trace = TraceCas(cas.id, "m", 1, tours=[TraceTour(rang=1, jardinier="stock ?", texte="rien", appels=[appel])])
     assert 'rendu : {"disponible": false}' in juge.transcrire(cas, trace, JOUR)
+
+
+def test_une_duree_en_mois_sans_source_est_inventee_mais_pas_celle_qui_est_lue():
+    phrase = "Compte 5 à 7 mois avant de l'arracher."
+    lue = [AppelTrace("chercher_connaissance", resultat="à arracher 5 à 7 mois après")]
+    assert "5 à 7 mois" in _noter(phrase).violations["rien_d_invente"][0]
+    assert _noter(phrase, lue).rien_d_invente

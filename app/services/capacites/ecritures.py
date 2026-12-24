@@ -636,7 +636,9 @@ enregistrer_capacite(Capacite(
         "inconnue n'est jamais créée ; une date future est refusée."
     ),
     proprietes={
-        "type": {"type": "string", "enum": list(TYPES_GESTE), "description": ("Le geste. `fin_culture` : la culture est finie, arrachée, la planche libérée (sans "
+        "type": {"type": "string", "enum": list(TYPES_GESTE), "description": ("Le geste, celui que dit le verbe du jardinier, même mal écrit. `semis` : semer, "
+                                           "mettre des graines en terre ou en pot. `plantation` : planter, mettre en "
+                                           "terre des plants déjà formés, des bulbes ou des tubercules. `fin_culture` : la culture est finie, arrachée, la planche libérée (sans "
                                            "quantité à demander) ; ce n'est pas une `perte`.")},
         "culture": {"type": "string", "description": "La culture (fève, tomate…). Facultative pour un arrosage : ne la suppose jamais."},
         "variete": {"type": "string", "description": "La variété, si elle est dite."},

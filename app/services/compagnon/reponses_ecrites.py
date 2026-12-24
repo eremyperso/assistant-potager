@@ -141,7 +141,7 @@ _CONSEIL_GENERAL = re.compile(
 #: Un chiffre porteur d'une unité : la même définition que le contrôle de la mesure.
 _CHIFFRE_UNITE = re.compile(
     r"(\d+(?:[.,]\d+)?)(?:\s*(?:à|a|-|–)\s*(\d+(?:[.,]\d+)?))?\s*"
-    r"(°\s*c|°|degr[ée]s?|cm|mm|m²|m2|%|jours?|semaines?|heures?|h\b|litres?|kg)(?![a-zà-ÿ0-9])", re.IGNORECASE)
+    r"(°\s*c|°|degr[ée]s?|cm|mm|m²|m2|%|jours?|semaines?|mois|heures?|h\b|litres?|kg)(?![a-zà-ÿ0-9])", re.IGNORECASE)
 RIEN_DE_SOURCE = "L'application n'a rien de sourcé à te donner là-dessus."
 
 
