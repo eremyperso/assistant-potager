@@ -74,6 +74,8 @@ CAPACITE_BILAN = "voir_bilan_saison"
 #: [US-378 / CA4] Les liens d'une réponse, rangés avec elle pour l'historique de la PWA. Préfixe « _ » : le modèle
 #: ne les relit jamais.
 CLE_LIENS = "_liens"
+# Les cultures dont le geste attend une réponse du jardinier : la question de l'application est partie, sans carte.
+CLE_QUESTION = "_question_sur"
 ENTETE_BILAN = "Voici ton bilan :"
 TRACE_BILAN = ("[Bilan affiché par l'application, non conservé ici. Pour le redonner ou en citer un chiffre, "
                f"appelle {CAPACITE_BILAN}.]")
@@ -125,6 +127,20 @@ class Fil:
     messages: tuple[dict, ...] = ()
     tours_complets: tuple[TourFil, ...] = ()
     tours_compactes: tuple[TourFil, ...] = ()
+
+    @property
+    def cultures_en_question(self) -> frozenset[str]:
+        """Les cultures sur lesquelles le DERNIER tour a posé une question avant de pouvoir préparer la carte."""
+        dernier = self.tours_complets[-1].messages if self.tours_complets else None
+        return frozenset(c for m in dernier or () for c in m.get(CLE_QUESTION) or ())
+
+    @property
+    def messages_depuis_la_derniere_carte(self) -> tuple[dict, ...]:
+        """Les messages des tours qui suivent le dernier à avoir préparé une carte (son numéro est gardé avec le tour)."""
+        for rang in range(len(self.tours_complets) - 1, -1, -1):
+            if self.tours_complets[rang].proposition_id is not None:
+                return tuple(m for tour in self.tours_complets[rang + 1:] for m in tour.en_messages())
+        return self.messages
 
     @property
     def vide(self) -> bool:

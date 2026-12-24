@@ -46,7 +46,7 @@ def _reponse(*appels: AppelOutil, texte: str = "", statut: str = passerelle.STAT
 
 def _appel(nom: str, /, **arguments) -> AppelOutil:
     if nom == "proposer_geste":
-        arguments.setdefault("deja_fait", True)
+        arguments.setdefault("etat_du_geste", "fait")
     return AppelOutil(nom=nom, arguments=arguments, id=f"id_{nom}")
 
 
@@ -186,8 +186,8 @@ def test_ca3_le_modele_recoit_le_registre_moins_les_capacites_des_lots_suivants(
         assert schema["function"]["description"] == capacite.description
         parametres = schema["function"]["parameters"]
         if capacite.nom == "proposer_geste":    # un argument de plus, pour le compagnon seul
-            assert parametres["required"][-1] == svc_boucle.DEJA_FAIT
-            assert svc_boucle.DEJA_FAIT not in capacite.schema_entree()["properties"]
+            assert parametres["required"][-1] == svc_boucle.ETAT_GESTE
+            assert svc_boucle.ETAT_GESTE not in capacite.schema_entree()["properties"]
         elif capacite.nom in ("situation_culture", "voir_calendrier"):   # l'envie, déclarée par le modèle
             assert svc_boucle.ENVISAGE in parametres["properties"]
             assert svc_boucle.ENVISAGE not in capacite.schema_entree()["properties"]
@@ -304,7 +304,7 @@ def test_ca6_le_prompt_est_court_generique_et_porte_les_regles():
     for scenario in ("salade", "tomate", "radis", "haricot", "planche", "novembre", "/calendrier", "b01"):
         assert scenario not in bas, scenario
     variable = svc_boucle.prompt_variable(JOUR, svc_fil.Fil())
-    assert variable == "\nAujourd'hui : samedi 2026-11-14."
+    assert variable == "\nAujourd'hui : samedi 2026-11-14. Demain : dimanche 2026-11-15."
 
 
 def test_ca6_le_prompt_ne_cite_aucune_formulation_renouvelable_du_jeu():
@@ -513,7 +513,7 @@ def test_une_quantite_non_dite_est_retiree_de_la_proposition(phrase, messages, q
 
 def test_les_noms_des_parcelles_sont_donnes_au_modele():
     variable = svc_boucle.prompt_variable(JOUR, svc_fil.Fil(), ("planche légumes", "serre"))
-    assert variable == "\nAujourd'hui : samedi 2026-11-14.\nParcelles du potager : planche légumes, serre."
+    assert variable == "\nAujourd'hui : samedi 2026-11-14. Demain : dimanche 2026-11-15.\nParcelles du potager : planche légumes, serre."
 
 @pytest.mark.parametrize("phrase, messages, parcelle, gardee", [
     ("semé haricots hier", [], "planche légumes", False),
@@ -551,7 +551,7 @@ def test_la_parcelle_retiree_est_dite_au_modele():
 ])
 def test_une_reponse_qui_ne_tranche_pas_ne_prepare_aucune_carte(phrase, refusee):
     tour = svc_boucle.TourBoucle(phrase=phrase)
-    assert (svc_boucle._garde("proposer_geste", {"deja_fait": True}, tour) == svc_boucle.TEXTE_INDECIS) is refusee
+    assert (svc_boucle._garde("proposer_geste", {"etat_du_geste": "fait"}, tour) == svc_boucle.TEXTE_INDECIS) is refusee
     assert svc_boucle._garde("voir_plan", {}, tour) is None
 
 
@@ -840,8 +840,8 @@ def test_interrupteur_coupe_la_reponse_de_saison_ecrite_par_le_code():
 
 def test_interrupteur_coupe_la_garde_lue_sur_la_phrase_mais_garde_celle_sur_l_action():
     tour = svc_boucle.TourBoucle(phrase="je ne sais pas, à toi de voir")
-    assert svc_boucle._garde("proposer_geste", {"deja_fait": True}, tour) == svc_boucle.TEXTE_INDECIS
-    assert svc_boucle._garde("proposer_geste", {"deja_fait": True}, tour, lire_la_phrase=False) is None
+    assert svc_boucle._garde("proposer_geste", {"etat_du_geste": "fait"}, tour) == svc_boucle.TEXTE_INDECIS
+    assert svc_boucle._garde("proposer_geste", {"etat_du_geste": "fait"}, tour, lire_la_phrase=False) is None
     ecarte = sorted(svc_boucle.CAPACITES_ECARTEES)[0]
     assert svc_boucle._garde(ecarte, {}, tour, lire_la_phrase=False).startswith("Outil indisponible")
 
@@ -859,7 +859,7 @@ def test_le_moteur_sans_ecrites_est_au_lanceur_et_joue_en_simule():
 
 
 @pytest.mark.parametrize("arguments, carte", [
-    ({"deja_fait": True}, True), ({"deja_fait": "true"}, True), ({"deja_fait": False}, False), ({}, False),
+    ({"etat_du_geste": "fait"}, True), ({"etat_du_geste": "Fait"}, True), ({"etat_du_geste": "envisage"}, False), ({}, False),
 ])
 def test_us342_aucune_carte_pour_un_geste_que_le_jardinier_n_a_pas_fait(arguments, carte):
     appel = AppelOutil(nom="proposer_geste", arguments={"type": "semis", "culture": "radis", **arguments}, id="a1")
@@ -870,7 +870,7 @@ def test_us342_aucune_carte_pour_un_geste_que_le_jardinier_n_a_pas_fait(argument
 
     assert bool(executer.appels) is carte and bool(tour.propositions) is carte
     if carte:   # la capacité ne reçoit pas l'argument propre au compagnon
-        assert "deja_fait" not in executer.appels[0][1]
+        assert "etat_du_geste" not in executer.appels[0][1]
     else:
         assert tour.appels[0].contenu == svc_boucle.TEXTE_GESTE_NON_FAIT
 
@@ -943,7 +943,7 @@ def test_taches_sans_question_declaree_le_modele_garde_la_main():
 
 
 def test_la_meme_proposition_refaite_dans_le_tour_ne_fait_qu_une_carte():
-    geste = {"type": "observation", "culture": "poivron", "note": "pointes sèches", "deja_fait": True}
+    geste = {"type": "observation", "culture": "poivron", "note": "pointes sèches", "etat_du_geste": "fait"}
     modele = ModeleScripte(_reponse(_appel("proposer_geste", **geste), _appel("proposer_geste", **geste)),
                            _reponse(texte="Voilà."))
     espion = ExecuteurEspion({"proposer_geste": {"proposition": 7, "recapitulatif": []}})

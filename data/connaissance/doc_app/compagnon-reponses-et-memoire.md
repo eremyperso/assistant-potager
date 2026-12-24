@@ -199,3 +199,10 @@ pas encore en godet. Sinon il répond qu'il n'y a rien. Les plantations et les p
 demandez « qu'est-ce que je dois faire au potager ? » pour avoir toute la liste.
 
 **On parle aussi de :** récolter bientôt ; repiquer bientôt ; que récolter ; quoi repiquer ; récoltes prévues ; compagnon
+
+## Pourquoi le compagnon me demande si je l'ai déjà fait
+
+**Intention :** comprendre
+**On parle aussi de :** Noter ; J'y pense ; déjà fait ; l'avez-vous déjà fait ; il me demande si je l'ai fait
+
+Vous écrivez quelques mots, sans quantité ni indication : impossible de savoir si c'est déjà fait ou si vous y pensez. Plutôt que de deviner, il dit ce qu'il faut savoir puis vous demande si vous l'avez déjà fait, avec deux boutons, « Noter » et « J'y pense ». Un ordre avec une quantité mène droit à la carte, à valider. Une carte de semis ou de plantation hors saison reste proposée, avec le risque signalé dessous. Sur Telegram, rien ne change.

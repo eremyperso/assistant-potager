@@ -213,6 +213,8 @@ export function ajouterEchange(fil, phrase, reponse, cleJ = null) {
       // [US-342 / CA5] La boucle à capacités : la source citée et le lien vers un écran, ajoutés par le code.
       ...(reponse.vers !== 'analyse' && reponse.sources?.length ? { sources: reponse.sources } : {}),
       ...(reponse.liens?.length ? { liens: reponse.liens } : {}),
+      // Les réponses à boutons (« Noter » / « J'y pense ») : leur texte part tel quel.
+      ...(reponse.choix?.length ? { choix: reponse.choix } : {}),
     },
   ]
 }

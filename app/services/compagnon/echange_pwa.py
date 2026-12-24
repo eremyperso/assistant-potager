@@ -117,6 +117,8 @@ class ReponseCompagnon:
     echange_id: Optional[int] = None
     #: [US-342 / CA5] Les liens vers un écran de l'application rendus par la boucle : {"url", "libelle"}.
     liens: list[dict] = field(default_factory=list)
+    #: Les réponses à boutons de la boucle : la PWA envoie le texte du bouton touché.
+    choix: list[str] = field(default_factory=list)
     #: [US-342 / CA7] Le moteur qui a répondu : « ancien » ou « capacites ».
     moteur: str = "ancien"
 
@@ -133,6 +135,8 @@ class ReponseCompagnon:
             donnees["sources"] = self.sources  # [US-342 / CA5] la source citée par la boucle
         if self.liens:
             donnees["liens"] = self.liens
+        if self.choix:
+            donnees["choix"] = self.choix
         if self.moteur != "ancien":
             donnees["moteur"] = self.moteur
         return donnees
@@ -594,7 +598,8 @@ def _presenter_boucle(ctx: TenantContext, tour: Any) -> ReponseCompagnon:
     return ReponseCompagnon(
         texte=tour.texte, vers=vers, propositions=cartes,
         avertissements=[a for c in cartes for a in c.get("avertissements", [])],
-        sources=list(tour.sources), liens=list(tour.liens), moteur="capacites",
+        sources=list(tour.sources), liens=list(tour.liens), choix=list(tour.choix),
+        moteur="capacites",
     )
 
 

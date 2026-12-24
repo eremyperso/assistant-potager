@@ -1,3 +1,17 @@
+## [v3.164.0] — 2026-12-24
+
+### 🚀 Nouveautés
+- Demande « tu l'as déjà fait, ou tu y penses ? », avec les boutons « Noter » et « J'y pense », quand une phrase de la PWA ne dit pas si le geste est fait (US-342).
+- Signale sous la carte le risque d'un semis ou d'une plantation hors saison, sans bloquer la saisie (US-342).
+
+### 🐛 Corrections
+- Ne reprend plus dans un nouveau geste la quantité d'une carte déjà préparée (US-342).
+- Redemande seulement la quantité après une réponse sans chiffre, sans reposer « fait, ou tu y penses ? » (US-342).
+- Donne au compagnon la date du lendemain (US-342).
+
+### 🔧 Améliorations techniques
+- Explique cette question dans la fiche d'aide du compagnon (US-342).
+
 ## [v3.163.2] — 2026-12-23
 
 ### 🐛 Corrections

@@ -81,6 +81,20 @@ def _bonne_fenetre(visees: list[dict], planter: bool) -> str:
     return f"La bonne fenêtre : {' ; '.join(morceaux)}."
 
 
+def risque(situation: dict, actions: tuple[str, ...]) -> Optional[str]:
+    """Une ligne d'alerte quand le geste tombe hors de ses fenêtres ; `None` en saison ou sans fenêtre connue."""
+    visees = [f for f in situation.get("fenetres") or [] if f.get("mois") and f.get("action") in actions]
+    culture, jour = str(situation.get("culture") or ""), str(situation.get("date") or "")
+    if not (visees and culture and len(jour) >= 7) or any(int(jour[5:7]) in f["mois"] for f in visees):
+        return None
+    planter = actions == ("plantation",)
+    perte = "une mauvaise " + ("reprise" if planter else "levée")
+    if int(jour[5:7]) in _MOIS_DE_FROID:
+        perte = f"le gel et {perte}"
+    return (f"Attention : ce n'est pas la saison pour {'planter' if planter else 'semer'} {_des(culture)}, "
+            f"tu risques {perte}. {_bonne_fenetre(visees, planter)}")
+
+
 def ecrire(situation: dict, actions: tuple[str, ...]) -> Optional[str]:
     """La réponse à un jardinier qui envisage de planter / semer, ou `None` quand la fiche ne permet pas de trancher (culture
     inconnue, geste sans fenêtre dans la zone)."""

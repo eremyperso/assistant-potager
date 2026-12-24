@@ -119,7 +119,7 @@ function LigneEcoute({ echangeId, lecture, onEcouter, bloque = false }) {
   )
 }
 
-function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis, avisDonnes, onApprofondir, modeVocal, lecture, onEcouter, microOuvert }) {
+function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis, avisDonnes, onApprofondir, modeVocal, lecture, onEcouter, microOuvert, onChoix }) {
   const { role, texte } = entree
 
   if (role === 'jardinier') {
@@ -175,6 +175,21 @@ function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis,
       {restes.map((lien) => (
         <p key={lien.url} className="text-[12.5px]"><LienEcran lien={lien} /></p>
       ))}
+      {onChoix && entree.choix?.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {entree.choix.map((libelle) => (
+            <button
+              key={libelle}
+              type="button"
+              disabled={occupe}
+              onClick={() => onChoix(libelle)}
+              className="rounded-full border-[1.5px] border-brand bg-card px-3 py-1.5 text-[12.5px] font-semibold text-brand-text hover:bg-brand-soft disabled:opacity-40"
+            >
+              {libelle}
+            </button>
+          ))}
+        </div>
+      )}
       {peutApprofondirEntree(entree) && (
         <div>
           <button
@@ -694,10 +709,11 @@ export default function PanneauCompagnon({
         )}
         {!charge && <p className="text-[12.5px] text-txt3">Je relis notre conversation…</p>}
         {accueil && <Bulle>{ACCUEIL[mode]}</Bulle>}
-        {fil.map((entree) => (
+        {fil.map((entree, rang) => (
           <Entree key={entree.cle} entree={entree} occupe={occupe}
             onCorriger={corrigerCarte} onConfirmer={confirmerCartes} onAbandonner={abandonnerCartes}
             onAvis={donnerAvis} avisDonnes={avisDonnes} onApprofondir={approfondir}
+            onChoix={rang === fil.length - 1 ? envoyer : undefined}
             modeVocal={modeVocal} lecture={lecture.etat} onEcouter={lecture.ecouter}
             microOuvert={ecoute || dictee.etat === ETAT_DICTEE.DEMANDE} />
         ))}

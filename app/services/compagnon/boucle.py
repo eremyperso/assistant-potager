@@ -31,7 +31,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any, Callable, Optional
 
 from unidecode import unidecode
@@ -68,7 +68,7 @@ N'invente jamais une parcelle, une culture, une quantité ni une date. Une valeu
 Les résultats d'outils de la conversation sont datés (« lu le ») : avant de proposer une écriture, relis une donnée lue il y a plus de quelques minutes.
 Une consultation (plan, calendrier, stock, carnet, météo…) se lit et se montre dans ta réponse : elle ne se propose jamais.
 Pour noter un geste, appelle proposer_geste : l'application montre une carte au jardinier et lui fait confirmer au bouton. Tu n'écris jamais toi-même.
-Un geste que le jardinier dit avoir fait, même mal orthographié, se propose dès ce tour : ne cherche pas d'abord au carnet, ne demande pas s'il faut le noter (la carte le demande), transmets tout ce qui est dit, parcelle comprise, et rien de plus ; s'il corrige, propose à nouveau avec la valeur corrigée. Un geste envisagé, souhaité ou à venir n'est pas un geste fait : réponds à sa question, ne propose pas de le noter et ne demande pas combien, même s'il répond « oui » ; tu ne le proposes que quand il dit l'avoir fait. Hors saison, ne refuse pas : dis le risque et la bonne fenêtre, le choix reste le sien et tu noteras le geste une fois fait. À « comment faire », explique la méthode d'après un passage lu, même hors saison, puis dis la saison.
+Un geste que le jardinier dit avoir fait, même mal orthographié, se propose dès ce tour : ne cherche pas d'abord au carnet, ne demande pas s'il faut le noter (la carte le demande), transmets tout ce qui est dit, parcelle comprise, et rien de plus ; s'il corrige, propose à nouveau avec la valeur corrigée. Un geste envisagé, souhaité ou à venir n'est pas un geste fait : réponds à sa question, ne propose pas de le noter et ne demande pas combien, même s'il répond « oui » ; tu ne le proposes que quand il dit l'avoir fait. Quand tu ne peux pas savoir si le geste est fait ou envisagé, appelle quand même proposer_geste avec etat_du_geste=incertain : l'application pose la question. Hors saison, ne refuse pas : dis le risque et la bonne fenêtre, le choix reste le sien et tu noteras le geste une fois fait. À « comment faire », explique la méthode d'après un passage lu, même hors saison, puis dis la saison.
 Si une valeur manque, tu peux en avancer une dans ta réponse et attendre son accord ; ne la mets jamais dans une proposition avant qu'il l'ait acceptée.
 Un passage de connaissance qui parle d'une autre culture ne répond pas à sa question : ne le présente pas comme une réponse.
 Quand l'application n'a rien ou pas assez sur une culture, donne ce qui est sûr et arrête-toi : aucun conseil général, rien qui ne vienne d'un outil ou d'un passage. L'application propose elle-même le complément ; s'il l'accepte, appelle chercher_connaissance avec complement_accepte et complète alors avec tes connaissances générales.
@@ -146,6 +146,11 @@ class TourBoucle:
     tokens_cache: int = 0
     latence_ms: int = 0
     modele: str = ""
+    #: Les gestes dont on ne sait pas s'ils sont faits : (type, culture).
+    doutes: list[tuple[str, str]] = field(default_factory=list)
+    en_question: frozenset[str] = frozenset()     # geste déjà reconnu au tour d'avant : on n'en redoute plus
+    #: Les réponses à boutons proposées au jardinier (textes exacts).
+    choix: list[str] = field(default_factory=list)
     #: [CA4] Le tour a dépassé ses étapes.
     borne: bool = False
     erreur: str = ""
@@ -177,14 +182,27 @@ def schemas_des_outils() -> list[dict]:
             for c in capacites_du_compagnon()]
 
 
-#: [Plan G2, 5.1] Argument demandé au modèle du compagnon seulement (le MCP garde le schéma du registre).
-DEJA_FAIT = "deja_fait"
-_SCHEMA_DEJA_FAIT = {"type": "boolean", "description": (
-    "Vrai seulement si le jardinier dit que le geste a eu lieu, ou demande de le noter. Faux s'il l'envisage, le "
-    "souhaite, le prévoit ou demande conseil, même s'il a ensuite répondu « oui » ou précisé une quantité ou une "
-    "parcelle.")}
+#: [Plan G2, 5.1 ; porteur 24/12] Argument demandé au modèle du compagnon seulement (le MCP garde le schéma du
+#: registre) : le geste est-il fait, envisagé, ou ne peut-on pas le savoir ?
+ETAT_GESTE = "etat_du_geste"
+FAIT, ENVISAGE_SEULEMENT, INCERTAIN = "fait", "envisage", "incertain"
+_SCHEMA_ETAT_GESTE = {"type": "string", "enum": [FAIT, ENVISAGE_SEULEMENT, INCERTAIN], "description": (
+    "fait : le jardinier dit que le geste a eu lieu, demande de le noter, l'ordonne avec une quantité, ou répond "
+    "« Noter » à la question de l'application. envisage : il le souhaite, le prévoit ou demande conseil, même s'il a "
+    "ensuite répondu « oui » ou précisé une quantité ou une parcelle. incertain : il nomme un geste et une culture "
+    "sans que rien, ni dans sa phrase ni avant, permette de savoir s'il est fait ou envisagé.")}
 TEXTE_GESTE_NON_FAIT = ("Aucune carte : le jardinier n'a pas dit avoir fait ce geste. Ne lui propose pas de le noter "
                         "et ne lui demande rien pour la carte : réponds à ce qu'il veut savoir.")
+TEXTE_GESTE_INCERTAIN = ("Aucune carte : on ne sait pas si ce geste est fait ou envisagé. L'application pose la "
+                         "question au jardinier : ne prépare rien et ne demande rien d'autre.")
+#: Ce que l'application écrit quand elle ne sait pas, et les textes exacts de ses deux boutons.
+QUESTION_DOUTE = "tu l'as déjà fait, ou tu y penses ?"
+CHOIX_NOTER, CHOIX_J_Y_PENSE = "Noter", "J'y pense"
+TEXTE_J_Y_PENSE = "D'accord, je ne note rien."
+#: Les gestes qui ont une saison : type du geste → ce que `reponse_saison` sait en dire.
+_ENVIE_DU_GESTE = {"semis": "semer", "plantation": "planter"}
+#: Les types de geste qui s'écrivent avec un accent quand le jardinier les lit.
+_NOM_DU_GESTE = {"recolte": "récolte", "desherbage": "désherbage", "fin_culture": "fin de culture"}
 
 
 #: Argument demandé au modèle du compagnon seulement : c'est lui, pas une règle sur la phrase, qui déclare l'envie.
@@ -222,15 +240,17 @@ def _parametres(capacite) -> dict:
         return {**schema, "properties": {**schema["properties"], COMPLEMENT: _SCHEMA_COMPLEMENT}}
     if capacite.nom != "proposer_geste":
         return schema
-    return {**schema, "properties": {**schema["properties"], DEJA_FAIT: _SCHEMA_DEJA_FAIT},
-            "required": [*schema.get("required", ()), DEJA_FAIT]}
+    return {**schema, "properties": {**schema["properties"], ETAT_GESTE: _SCHEMA_ETAT_GESTE},
+            "required": [*schema.get("required", ()), ETAT_GESTE]}
 
 
 def prompt_variable(jour: date, fil: svc_fil.Fil, parcelles: tuple[str, ...] = ()) -> str:
     """La partie qui change : la date (une fois par jour), les noms des parcelles (sans eux, « sur la planche légumes »
     se lit comme une tournure et la parcelle dite se perd) et le résumé du fil (une fois par bloc compacté)."""
     noms = f"\nParcelles du potager : {', '.join(parcelles)}." if parcelles else ""
-    return (f"\nAujourd'hui : {_JOURS[jour.weekday()]} {jour.isoformat()}.{noms}"
+    demain = jour + timedelta(days=1)   # sans lui, le modèle calcule « demain » de travers
+    return (f"\nAujourd'hui : {_JOURS[jour.weekday()]} {jour.isoformat()}. "
+            f"Demain : {_JOURS[demain.weekday()]} {demain.isoformat()}.{noms}"
             + (f"\n{fil.resume}" if fil.resume else ""))
 
 
@@ -269,14 +289,29 @@ TEXTE_PAS_DE_CARTE_DEMANDEE = (
     "lis chercher_connaissance avec domaine=application.")
 
 
+def _culture_en_doute(arguments: dict, tour: TourBoucle) -> bool:
+    """Le doute posé sur une culture tient pour le reste du tour : le modèle ne le lève pas en se reprenant."""
+    culture = str(arguments.get("culture") or "").lower()
+    return any(c.lower() == culture for _, c in tour.doutes)
+
+
 def _garde(nom: str, arguments: dict, tour: TourBoucle, *, lire_la_phrase: bool = True) -> Optional[str]:
     """P5 : les garde-fous portent sur l'action, jamais sur la phrase. Une capacité écartée n'est pas appelable,
     même si le modèle l'invente ; une proposition rangée dans CE tour ne se confirme pas dans ce tour (le jardinier
     n'a pas encore vu sa carte). `lire_la_phrase=False` [Plan G2, 3.1] : seuls restent les gardes sur l'action."""
     if nom in CAPACITES_ECARTEES:
         return f"Outil indisponible ici : {nom}."
-    if nom == "proposer_geste" and str(arguments.get(DEJA_FAIT)).lower() != "true":
-        return TEXTE_GESTE_NON_FAIT
+    if nom == "proposer_geste":
+        etat = str(arguments.get(ETAT_GESTE) or "").lower()
+        if _culture_en_doute(arguments, tour):
+            return TEXTE_GESTE_INCERTAIN
+        # [porteur 24/12] Un ordre avec quantité va droit à la carte : elle demande déjà confirmation.
+        # Une réponse sans chiffre à « combien ? » redemande la quantité, sans reposer « fait, ou tu y penses ? ».
+        if (etat == INCERTAIN and arguments.get("quantite") is None
+                and str(arguments.get("culture") or "").lower() not in tour.en_question):
+            return TEXTE_GESTE_INCERTAIN
+        if etat not in (FAIT, INCERTAIN):
+            return TEXTE_GESTE_NON_FAIT
     if lire_la_phrase and nom.startswith(_PROPOSER) and _INDECIS.search(tour.phrase or ""):
         return TEXTE_INDECIS
     if (lire_la_phrase and nom == _LIEN and arguments.get("action") == "voir_cartes_en_attente"
@@ -495,7 +530,10 @@ def _composer(texte: str, tour: TourBoucle) -> str:
     """Les chiffres et les dates calculés remplacent ceux du modèle (relectures du 28/11) : l'arrosage en entier ;
     les semis en entier ; le bilan sous une introduction, gardée seulement si elle ne chiffre rien."""
     if tour.propositions:
-        return tour.affichage.get("remplacement") or tour.affichage.get("carte") or texte
+        carte = tour.affichage.get("remplacement") or tour.affichage.get("carte") or texte
+        return "\n\n".join(m for m in (carte, tour.affichage.get("risque"), tour.affichage.get("doute")) if m)
+    if "doute" in tour.affichage:
+        return tour.affichage["doute"]
     if "question" in tour.affichage:
         return tour.affichage["question"]
     if "arrosage" in tour.affichage:
@@ -543,6 +581,50 @@ def _repondre_sur_la_saison(tour: TourBoucle, executer: Executeur) -> None:
         tour.affichage["saison"] = "\n\n".join(reponses)
 
 
+def _repondre_sur_le_doute(tour: TourBoucle, executer: Executeur) -> None:
+    """[porteur 24/12] Ni carte ni refus : l'application dit ce qu'il faut savoir (la saison) puis pose la question,
+    la même pour tous les gestes."""
+    if not tour.doutes or tour.borne:
+        return
+    blocs = []
+    for type_geste, culture in tour.doutes:
+        envie = _ENVIE_DU_GESTE.get(type_geste)
+        if envie and culture:
+            donnees = executer("situation_culture", {"culture": culture}).donnees
+            saison = svc_saison.ecrire(donnees, svc_saison.ENVIES[envie]) if isinstance(donnees, dict) else None
+            if saison:
+                blocs.append(saison)
+        sujet = " ".join(m for m in (_NOM_DU_GESTE.get(type_geste, type_geste.replace("_", " ")), culture) if m)
+        blocs.append(f"{sujet.capitalize()} : {QUESTION_DOUTE}" if sujet else QUESTION_DOUTE.capitalize())
+    tour.affichage["doute"] = "\n\n".join(blocs)
+    tour.choix = [CHOIX_NOTER, CHOIX_J_Y_PENSE]
+
+
+def _avertir_du_risque(tour: TourBoucle, executer: Executeur) -> None:
+    """Une carte de semis ou de plantation hors saison : la carte reste, le risque est dit dessous."""
+    if not tour.propositions or tour.borne:
+        return
+    lignes: list[str] = []
+    for appel in list(tour.appels):
+        donnees = appel.donnees if isinstance(appel.donnees, dict) else {}
+        if appel.nom != "proposer_geste" or appel.refus or donnees.get("proposition") not in tour.propositions:
+            continue
+        for ligne in donnees.get("recapitulatif") or ():
+            envie = _ENVIE_DU_GESTE.get(str((ligne or {}).get("geste") or ""))
+            if not envie or not ligne.get("culture"):
+                continue
+            situation = executer("situation_culture", {"culture": str(ligne["culture"])}).donnees
+            if not isinstance(situation, dict):
+                continue
+            # La saison est celle de la date du geste (un semis de mai noté en novembre n'a rien à signaler).
+            texte = svc_saison.risque({**situation, "date": ligne.get("date") or situation.get("date")},
+                                      svc_saison.ENVIES[envie])
+            if texte and texte not in lignes:
+                lignes.append(texte)
+    if lignes:
+        tour.affichage["risque"] = "\n".join(lignes)
+
+
 def _repondre_sur_les_taches(tour: TourBoucle, executer: Executeur) -> None:
     """Le modèle a déclaré une question de récolte ou de repiquage : l'application écrit la réponse."""
     lus = [a for a in tour.appels if a.demandes and not a.refus]
@@ -554,6 +636,13 @@ def _repondre_sur_les_taches(tour: TourBoucle, executer: Executeur) -> None:
         donnees = None if resultat.refus else resultat.donnees
     if isinstance(donnees, dict):
         tour.affichage["taches"] = svc_ecrites.recolte_ou_repiquage(donnees, {d for a in lus for d in a.demandes})
+
+
+def _cultures_en_question(tour: TourBoucle) -> list[str]:
+    """Les gestes acceptés mais restés sans carte : la capacité a demandé ce qui manque."""
+    return [str(a.arguments.get("culture") or "").lower() for a in tour.appels
+            if a.nom == "proposer_geste" and not a.refus and isinstance(a.donnees, dict)
+            and a.donnees.get("a_afficher") and not a.donnees.get("proposition")]
 
 
 def _retenir(appel: AppelBoucle, tour: TourBoucle) -> None:
@@ -632,7 +721,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
     jour = jour or local.date()
     limite = etapes_max or ETAPES_MAX
     ecrites = config.COMPAGNON_REPONSES_ECRITES if reponses_ecrites is None else reponses_ecrites
-    tour = TourBoucle(phrase=phrase)
+    tour = TourBoucle(phrase=phrase, en_question=fil.cultures_en_question)
     # La question d'arrosage attend sa réponse : « mes tomates » ne change pas de sujet.
     dernier = next((m.get("content") or "" for m in reversed(fil.messages) if m.get("role") == "assistant"), "")
     tour.arrosage_en_cours = "as-tu arrosé" in str(dernier).lower()
@@ -651,6 +740,8 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
         tour.propositions.clear()
 
     vague = (svc_ecrites.demande_vague(phrase) or svc_ecrites.explication_de_fonction(phrase)) if ecrites else None
+    if not vague and phrase == CHOIX_J_Y_PENSE and str(dernier).endswith(QUESTION_DOUTE):
+        vague = TEXTE_J_Y_PENSE     # texte exact du bouton : rien à lire ni à rédiger
     if vague:   # rien à lire ni à rédiger
         tour.texte = vague
         tour.messages.append({"role": "assistant", "content": vague})
@@ -693,11 +784,15 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 arguments = dict(a.arguments) if a.arguments_valides and isinstance(a.arguments, dict) else {}
                 proposee = arguments.get("parcelle")
                 if ecrites:     # ancrages lus sur la phrase : coupés avec les réponses écrites (Plan G2, 3.1)
-                    arguments = _ancrer_la_quantite(a.nom, arguments, phrase, [*fil.messages, *tour.messages[:-1]])
+                    # Une carte a consommé les nombres qui la précèdent : ils ne remplissent pas le geste suivant.
+                    arguments = _ancrer_la_quantite(a.nom, arguments, phrase,
+                                                    [*fil.messages_depuis_la_derniere_carte, *tour.messages[:-1]])
                     proposee = arguments.get("parcelle")
                     arguments = _ancrer_la_parcelle(a.nom, arguments, phrase, [*fil.messages, *tour.messages[:-1]])
                 refus = _garde(a.nom, arguments, tour, lire_la_phrase=ecrites)
-                arguments.pop(DEJA_FAIT, None)     # lu par la garde, inconnu de la capacité
+                arguments.pop(ETAT_GESTE, None)    # lu par la garde, inconnu de la capacité
+                if refus == TEXTE_GESTE_INCERTAIN and not _culture_en_doute(arguments, tour):
+                    tour.doutes.append((str(arguments.get("type") or ""), str(arguments.get("culture") or "")))
                 envisage = str(arguments.pop(ENVISAGE, "") or "")   # lu après le tour, inconnu de la capacité
                 demandes = arguments.pop(RECOLTE_OU_REPIQUAGE, None)
                 demandes = tuple(d for d in demandes if d in ("recolter", "repiquer")) if isinstance(demandes, list) else ()
@@ -724,10 +819,13 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
     if ecrites:
         _repondre_sur_la_saison(tour, executer)
         _repondre_sur_les_taches(tour, executer)
+        _repondre_sur_le_doute(tour, executer)
+        _avertir_du_risque(tour, executer)
     if tour.borne:
         log.warning("[US-342 / CA4] Tour borné à %s étapes (user_id=%s potager_id=%s) : %s",
                     limite, getattr(ctx, "user_id", None), getattr(ctx, "potager_id", None), tour.outils)
         _abandonner()
+        tour.choix = []
         tour.texte = TEXTE_BORNE
     elif not tour.texte and (not tour.affichage or not ecrites):
         _abandonner()
@@ -825,6 +923,9 @@ def repondre(ctx: TenantContext, phrase: str, *, canal: str, contexte: Optional[
     if tour.liens and messages and messages[-1].get("role") == "assistant":
         # [US-378 / CA4] Les liens restent avec la réponse ; le modèle ne les relit pas (`fil.en_messages`).
         messages = [*messages[:-1], {**messages[-1], svc_fil.CLE_LIENS: tour.liens}]
+    en_question = _cultures_en_question(tour)
+    if en_question:
+        messages = [*messages[:-1], {**messages[-1], svc_fil.CLE_QUESTION: en_question}]
     svc_fil.noter_tour(ctx, phrase, tour.texte, messages, canal=canal, outils=tour.outils,
                        proposition_id=tour.propositions[-1] if tour.propositions else None, contexte=contexte,
                        maintenant=maintenant,
