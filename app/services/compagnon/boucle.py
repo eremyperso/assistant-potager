@@ -593,6 +593,15 @@ def _retenir(appel: AppelBoucle, tour: TourBoucle) -> None:
                 tour.sources.append(str(source))
 
 
+def _proposition_deja_faite(nom: str, arguments: dict, tour: TourBoucle) -> Optional[ResultatOutil]:
+    """La même proposition refaite dans le même tour rend la carte déjà prête, sans en préparer une autre."""
+    if not nom.startswith(_PROPOSER):
+        return None
+    return next((ResultatOutil(a.contenu, donnees=a.donnees) for a in tour.appels
+                 if a.nom == nom and a.arguments == arguments and not a.refus
+                 and isinstance(a.donnees, dict) and a.donnees.get("proposition")), None)
+
+
 def _complement_propose(messages: list[dict]) -> bool:
     """La dernière réponse portait-elle l'offre de l'application ? Texte exact écrit par le code."""
     for message in reversed(messages):
@@ -693,7 +702,8 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 demandes = arguments.pop(RECOLTE_OU_REPIQUAGE, None)
                 demandes = tuple(d for d in demandes if d in ("recolter", "repiquer")) if isinstance(demandes, list) else ()
                 complement = str(arguments.pop(COMPLEMENT, "")).lower() == "true"
-                resultat = ResultatOutil(refus, refus=True) if refus else executer(a.nom, arguments)
+                double = None if refus else _proposition_deja_faite(a.nom, arguments, tour)
+                resultat = double or (ResultatOutil(refus, refus=True) if refus else executer(a.nom, arguments))
                 if complement and _complement_propose(fil.messages):     # jamais sans l'offre de l'application
                     tour.affichage["complement"] = "oui"
                     resultat = ResultatOutil(f"{TEXTE_COMPLEMENT_ACCORDE}\n{resultat.contenu}",

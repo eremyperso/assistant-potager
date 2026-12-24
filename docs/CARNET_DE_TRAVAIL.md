@@ -31,7 +31,7 @@ Dernière mise à jour : **23/12/2026**.
 - **Gaston n'est pas fiable sur le mode d'emploi** (essais du 23/12) : PWA 0 réponse juste sur 5, avec des inventions ; Telegram 0 sur 3, mauvaise section recopiée en entier. Méthode retenue : comme l'épic 20 (jeu de scénarios, mesure, diagnostic, correction, nouvelle mesure). Prochain pas : cadrage et premier jeu de questions ; vos questions à ajouter.
 
 - **Compagnon, correction d'un geste déjà noté** (constaté le 23/12, pâtisson : deux entrées en base) : il ne sait pas corriger et crée un **second** geste en disant « je corrige ». Version jugée non recevable par le porteur. Décision attendue : avancer l'US-345.
-- **Porte G2** : les 5 familles de reproches de la relecture sont corrigées (non commitées, non mesurées) ; prochain pas : mesure, sur votre accord.
+- **Porte G2** : corrections commitées et mesurées en ciblé (24/12) : mesure incomplète, et le nouveau texte hors saison fait préparer des cartes pour des gestes non faits ; texte à revoir avec vous.
 
 ## 🟠 À décider par vous
 

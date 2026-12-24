@@ -104,8 +104,7 @@ def ecrire(situation: dict, actions: tuple[str, ...]) -> Optional[str]:
         en = f"en les {participe}" if des.startswith("des ") else f"en {participe}"
         tete = [f"Ce n'est pas la saison pour {verbe} {des} : {en} maintenant, tu risques {risque}.",
                 _bonne_fenetre(visees, planter),
-                f"Si tu veux le faire quand même, c'est ton choix : dis-le-moi une fois "
-                f"{'planté' if planter else 'semé'}, je le noterai."]
+                "Si tu le fais quand même, c'est ton choix. Je ne note rien tant que ce n'est pas fait."]
 
     zone = str(situation.get("zone_climatique") or "").split(" (")[0]
     fiche = situation.get("fiche") or {}

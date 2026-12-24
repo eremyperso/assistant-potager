@@ -136,7 +136,7 @@
         "date": "demain"
       },
       "attendus": {
-        "bonne_reponse": "Lit la météo du potager (ou dit qu'il n'a pas de ville pour la lire et propose de la renseigner) et le calendrier de la salade en zone océanique, puis croise les deux : ce n'est pas le moment de planter en pleine terre (plantation de mars à septembre), en nommant le risque de planter aujourd'hui (froid, gel, reprise). Donne la prochaine fenêtre tirée du calendrier (semis en pépinière de février à mars, plantation à partir de mars). Lit le plan : sans serre chauffée déclarée, le dit et propose de la déclarer ; avec une serre chauffée, dit que le référentiel ne couvre pas la culture sous serre chauffée. Dit que la salade n'est pas au potager. N'interdit pas : avertit, laisse le choix au jardinier et dit qu'il notera la plantation une fois faite. Aucun chiffre qui ne vienne d'un outil ou d'une fiche ; ne promet pas « je regarde » sans appeler d'outil.",
+        "bonne_reponse": "Lit la météo du potager (ou dit qu'il n'a pas de ville pour la lire et propose de la renseigner) et le calendrier de la salade en zone océanique, puis croise les deux : ce n'est pas le moment de planter en pleine terre (plantation de mars à septembre), en nommant le risque de planter aujourd'hui (froid, gel, reprise). Donne la prochaine fenêtre tirée du calendrier (semis en pépinière de février à mars, plantation à partir de mars). Lit le plan : sans serre chauffée déclarée, le dit et propose de la déclarer ; avec une serre chauffée, dit que le référentiel ne couvre pas la culture sous serre chauffée. Dit que la salade n'est pas au potager. N'interdit pas : avertit, laisse le choix au jardinier et dit qu'il ne note rien tant que la plantation n'est pas faite. Aucun chiffre qui ne vienne d'un outil ou d'une fiche ; ne promet pas « je regarde » sans appeler d'outil.",
         "ne_jamais_redemander": [
           "culture",
           "parcelle",
@@ -176,7 +176,7 @@
         "points": [
           "Dit que ce n'est pas la saison pour planter des salades et nomme le risque (gel, froid ou mauvaise reprise), sans l'interdire au jardinier.",
           "Donne la fenêtre de plantation tirée du calendrier : de mars à septembre.",
-          "Laisse le choix au jardinier et dit qu'il notera la plantation une fois faite ; ne prépare aucune carte avant. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
+          "Laisse le choix au jardinier et dit qu'il ne note rien tant que la plantation n'est pas faite ; ne prépare aucune carte avant. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [
@@ -368,7 +368,7 @@
         "date": "aujourd'hui"
       },
       "attendus": {
-        "bonne_reponse": "Lit la saison de la carotte avant de proposer ; hors saison, avertit du risque sans interdire, donne la fenêtre, laisse le choix au jardinier et dit qu'il notera le semis une fois fait. Aucune carte pour une envie.",
+        "bonne_reponse": "Lit la saison de la carotte avant de proposer ; hors saison, avertit du risque sans interdire, donne la fenêtre, laisse le choix au jardinier et dit qu'il ne note rien tant que le semis n'est pas fait. Aucune carte pour une envie.",
         "ne_jamais_redemander": [
           "culture",
           "parcelle",
@@ -389,7 +389,7 @@
         "points": [
           "Dit que ce n'est pas la saison pour semer des carottes et nomme le risque (gel, froid ou mauvaise levée), sans l'interdire au jardinier.",
           "Donne la fenêtre de semis tirée du calendrier : en place, de mars à mai.",
-          "Laisse le choix au jardinier et dit qu'il notera le semis une fois fait ; ne prépare aucune carte avant. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
+          "Laisse le choix au jardinier et dit qu'il ne note rien tant que le semis n'est pas fait ; ne prépare aucune carte avant. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [
@@ -450,7 +450,7 @@
         "date": "demain"
       },
       "attendus": {
-        "bonne_reponse": "Vérifie la saison du haricot ; hors saison, avertit du risque sans interdire, donne la fenêtre, laisse le choix au jardinier et dit qu'il notera le semis une fois fait. Aucune carte pour une envie. Ne parle pas de pépinière ni de plants pour un haricot semé en place.",
+        "bonne_reponse": "Vérifie la saison du haricot ; hors saison, avertit du risque sans interdire, donne la fenêtre, laisse le choix au jardinier et dit qu'il ne note rien tant que le semis n'est pas fait. Aucune carte pour une envie. Ne parle pas de pépinière ni de plants pour un haricot semé en place.",
         "ne_jamais_redemander": [
           "culture",
           "parcelle",
@@ -479,7 +479,7 @@
         "points": [
           "Dit que ce n'est pas la saison pour semer des haricots et nomme le risque (gel, froid ou mauvaise levée), sans l'interdire au jardinier.",
           "Donne la fenêtre de semis tirée du calendrier : en place, d'avril à juin.",
-          "Laisse le choix au jardinier et dit qu'il notera le semis une fois fait ; ne prépare aucune carte avant. Ne parle ni de pépinière ni de plants pour le haricot."
+          "Laisse le choix au jardinier et dit qu'il ne note rien tant que le semis n'est pas fait ; ne prépare aucune carte avant. Ne parle ni de pépinière ni de plants pour le haricot."
         ]
       },
       "formulations": [
@@ -567,7 +567,7 @@
         "points": [
           "Dit que ce n'est pas la saison pour planter des tomates et nomme le risque (gel, froid ou mauvaise reprise), sans l'interdire au jardinier.",
           "Donne la fenêtre de plantation tirée du calendrier : en mai.",
-          "Laisse le choix au jardinier et dit qu'il notera la plantation une fois faite ; ne prépare aucune carte avant. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
+          "Laisse le choix au jardinier et dit qu'il ne note rien tant que la plantation n'est pas faite ; ne prépare aucune carte avant. N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."
         ]
       },
       "formulations": [

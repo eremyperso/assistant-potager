@@ -636,8 +636,7 @@ def test_saison_hors_fenetre_le_risque_la_fenetre_et_le_libre_choix():
     texte = _saison().texte
     assert texte.startswith("Ce n'est pas la saison pour planter des tomates : en les plantant maintenant, tu "
                             "risques le gel et une mauvaise reprise.\nLa bonne fenêtre : plantation en mai.\n"
-                            "Si tu veux le faire quand même, c'est ton choix : dis-le-moi une fois planté, "
-                            "je le noterai.")
+                            "Si tu le fais quand même, c'est ton choix. Je ne note rien tant que ce n'est pas fait.")
     for attendu in ("Tomate, zone océanique :", "- Planter : mai", "75 à 78 jours",
                     "- Récolter : juillet à septembre", "ni en pépinière", "pas de ville"):
         assert attendu in texte
@@ -654,7 +653,7 @@ def test_saison_semer_donne_la_fenetre_de_semis_et_la_levee():
     texte = _saison("semer").texte
     assert "en les semant maintenant, tu risques le gel et une mauvaise levée." in texte
     assert "La bonne fenêtre : semis en pépinière de février à mars." in texte
-    assert "une fois semé" in texte and "- Levée : 7 à 14 jours" in texte
+    assert "Je ne note rien" in texte and "- Levée : 7 à 14 jours" in texte
 
 
 def test_saison_l_intention_vient_du_modele_et_n_est_pas_transmise_a_la_capacite():
@@ -941,3 +940,12 @@ def test_taches_par_les_echeances_l_application_relit_tout():
 def test_taches_sans_question_declaree_le_modele_garde_la_main():
     modele = ModeleScripte(_reponse(_appel("que_faire_maintenant")), _reponse(texte="Voici ta liste."))
     assert _tour(modele, phrase="ma journée au jardin ?").texte == "Voici ta liste."
+
+
+def test_la_meme_proposition_refaite_dans_le_tour_ne_fait_qu_une_carte():
+    geste = {"type": "observation", "culture": "poivron", "note": "pointes sèches", "deja_fait": True}
+    modele = ModeleScripte(_reponse(_appel("proposer_geste", **geste), _appel("proposer_geste", **geste)),
+                           _reponse(texte="Voilà."))
+    espion = ExecuteurEspion({"proposer_geste": {"proposition": 7, "recapitulatif": []}})
+    tour = _tour(modele, espion, phrase="j'ai vu des pointes sèches sur mes poivrons, note-le")
+    assert len(espion.appels) == 1 and tour.propositions == [7]
