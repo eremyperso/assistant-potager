@@ -185,11 +185,12 @@ def test_ca3_le_modele_recoit_le_registre_moins_les_capacites_des_lots_suivants(
         capacite = svc_registre.REGISTRE[schema["function"]["name"]]
         assert schema["function"]["description"] == capacite.description
         parametres = schema["function"]["parameters"]
+        assert "potager" not in parametres["properties"]    # le potager actif seulement ; le MCP garde l'argument
         if capacite.nom == "proposer_geste":    # un argument de plus, pour le compagnon seul
             assert parametres["required"][-1] == svc_boucle.ETAT_GESTE
             assert svc_boucle.ETAT_GESTE not in capacite.schema_entree()["properties"]
         elif capacite.nom in ("situation_culture", "voir_calendrier"):   # l'envie, déclarée par le modèle
-            assert svc_boucle.ENVISAGE in parametres["properties"]
+            assert svc_boucle.ENVISAGE in parametres["properties"] and svc_boucle.ENVISAGE in parametres["required"]
             assert svc_boucle.ENVISAGE not in capacite.schema_entree()["properties"]
         elif capacite.nom == "chercher_connaissance":    # l'accord du jardinier pour le complément
             assert svc_boucle.COMPLEMENT in parametres["properties"]
@@ -198,7 +199,10 @@ def test_ca3_le_modele_recoit_le_registre_moins_les_capacites_des_lots_suivants(
             assert svc_boucle.RECOLTE_OU_REPIQUAGE in parametres["properties"]
             assert svc_boucle.RECOLTE_OU_REPIQUAGE not in capacite.schema_entree()["properties"]
         else:
-            assert parametres == capacite.schema_entree()
+            schema_mcp = capacite.schema_entree()
+            assert "potager" in schema_mcp["properties"]
+            assert {**parametres, "properties": {**parametres["properties"], "potager": None}} == {
+                **schema_mcp, "properties": {**schema_mcp["properties"], "potager": None}}
     # Le seul chemin d'écriture de ce lot : proposer un geste (US-344 portera les autres).
     assert [n for n in noms if svc_registre.REGISTRE[n].ecriture] == ["proposer_geste"]
     assert {"situation_culture", "que_faire_maintenant", "voir_calendrier", "chercher_connaissance"} <= set(noms)
@@ -739,20 +743,21 @@ _NAVET = {"fiche_absente": True, "referentiel": {
 def _navet(phrase: str):
     espion = ExecuteurEspion({"chercher_connaissance": _NAVET})
     modele = ModeleScripte(_reponse(_appel("chercher_connaissance", requete="navet")),
-                           _reponse(texte="Veux-tu que je complète ?"))
+                           _reponse(texte="Rien de précis là-dessus. Veux-tu que je complète ?"))
     return _tour(modele, espion, phrase=phrase).texte
 
 
-def test_fiche_absente_dit_comment_completer_sans_question():
+def test_fiche_absente_dit_le_referentiel_puis_la_seule_offre_de_complement():
     texte = _navet("Comment cultiver du navet ?")
     for attendu in ("pas de fiche de conseils", "Famille : Brassicacée", "Semer en place : mars → mai",
-                    "Levée : 4 à 8 jours", "/calendrier fenetre navet", "/calendrier duree navet"):
+                    "Levée : 4 à 8 jours"):
         assert attendu in texte
+    assert "/calendrier" not in texte and texte.count("?") == 1
     assert texte.endswith(svc_boucle.svc_ecrites.OFFRE_COMPLEMENT) and "non renseigné" not in texte
 
 
 def test_fiche_absente_ne_repond_pas_a_une_autre_question():
-    assert _navet("mes navets ont des trous") == f"Veux-tu que je complète ?\n\n{svc_boucle.svc_ecrites.OFFRE_COMPLEMENT}"
+    assert _navet("mes navets ont des trous") == f"Rien de précis là-dessus.\n\n{svc_boucle.svc_ecrites.OFFRE_COMPLEMENT}"
 
 
 # ═════════════════════════════════════════════════════════════════════════════

@@ -46,3 +46,12 @@ def test_la_pepiniere_en_bref_dit_aussi_ce_qui_n_est_pas_a_faire():
 
     assert pepiniere_en_bref({}) == "Pépinière : rien à repiquer, rien à endurcir."
     assert pepiniere_en_bref({"a_repiquer": {"lots": 2}}) == "Pépinière : 2 lot(s) à repiquer, rien à endurcir."
+
+
+def test_le_stock_est_pret_a_montrer_sans_les_recoltes():
+    from app.services.capacites.lectures import stock_a_afficher, stock_en_clair
+
+    varietes = [{"culture": "blette", "variete": None, "etat": "potager", "unite": "plants", "stock_actuel": 4,
+                 "rendement_total": 9.5, "unite_rendement": "kg"}]
+    assert stock_a_afficher(stock_en_clair(varietes)) == "Ce que tu as en ce moment :\n- Blette : 4 plants au potager"
+    assert stock_a_afficher([]).startswith("Rien en stock")

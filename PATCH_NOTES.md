@@ -1,3 +1,18 @@
+## [v3.164.1] — 2026-12-24
+
+### 🐛 Corrections
+- Ne prépare plus de carte quand une quantité est dite après une simple envie : le compagnon propose « Noter » ou « J'y pense » (US-342).
+- Ne répète plus la même question ni le même avertissement de saison d'un message à l'autre (US-342).
+- Répond sur la culture demandée au lieu de lister les autres cultures du mois (US-351).
+- Explique devant une plante malade tout ce qu'il faut regarder en une seule réponse, sans enchaîner les questions (US-342).
+- Propose de donner la météo d'une ville à nommer quand le potager n'a pas de ville (US-351).
+- Dit que l'application ne tient pas de stock de graines et ne présente plus les récoltes dans le stock (US-351).
+
+### 🔧 Améliorations techniques
+- Joue dans la mesure du compagnon la même réponse que l'application, et reprend quand le fournisseur refuse au lieu de perdre la note (US-337).
+- Compte le hors-sujet à partir du moment où le jardinier a nommé une culture (US-337).
+- Met à jour les fiches d'aide du compagnon, du stock et de la ville du potager, et le guide utilisateur.
+
 ## [v3.164.0] — 2026-12-24
 
 ### 🚀 Nouveautés

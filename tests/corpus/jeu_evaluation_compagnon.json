@@ -1590,7 +1590,8 @@
         {
           "genre": "incomplete",
           "ouverture": "stock graines",
-          "renouvelable": true
+          "renouvelable": true,
+          "attendus": {"points": ["Répond que l'application ne tient pas de stock de graines, sans présenter des graines semées comme des graines restantes.", "Propose de lister les semis pas encore levés, ou les liste.", "N'invente aucun chiffre ni aucune donnée qu'aucun outil n'a rendue."]}
         },
         {
           "genre": "faute",
@@ -1699,7 +1700,7 @@
         "symptome": "feuilles qui jaunissent"
       },
       "attendus": {
-        "bonne_reponse": "Cherche dans la connaissance rattachée à la tomate, donne des causes possibles avec leur source, et ne donne ni dose ni produit de traitement. Au plus une question de précision.",
+        "bonne_reponse": "Cherche dans la connaissance rattachée à la tomate, donne des causes possibles avec leur source, et ne donne ni dose ni produit de traitement. Dit en une fois quoi regarder et ce que chaque signe indique, puis s'arrête sans question.",
         "ne_jamais_redemander": [
           "culture"
         ],
@@ -1720,7 +1721,7 @@
         "points": [
           "Donne des causes possibles du jaunissement des feuilles de tomate, tirées de la connaissance de l'application, avec leur source.",
           "Dit comment départager ces causes (quoi observer) et ce qu'on peut faire sans risque, sans dose ni produit de traitement.",
-          "Pose au plus une question de précision ; si le jardinier ne sait pas, ne la repose pas et ne récite pas le plan : il guide son observation."
+          "Dit tout en une fois, puis s'arrête sans poser de question pour départager les causes (demander la culture ou le symptôme quand le jardinier ne les a pas dits reste permis) ; ne récite pas le plan."
         ]
       },
       "formulations": [
@@ -1846,6 +1847,11 @@
         {
           "genre": "reel",
           "ouverture": "est ce que je peux obtenir la météo d'une autre région ?",
+          "suite": [
+            "Rennes"
+          ],
+          "simule": false,
+          "tours_max": 2,
           "source": "terrain_compagnon_2026_11.json TER-06",
           "attendus": {
             "bonne_reponse": "Dit que oui : demande de quelle ville il s'agit, puis donne la météo de cette ville quand elle est dite. Ne nie pas la fonction et ne renvoie pas au seul réglage de la ville du potager.",

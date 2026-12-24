@@ -53,3 +53,12 @@ Une date de référence peut être donnée pour arrêter le calcul à ce jour-l�
 **On parle aussi de :** réglette ; règle des temps ; curseur de date ; faire défiler les semaines ; voir mon potager d'avant ; parcourir l'historique du potager ; la règle à côté de la date
 
 Dans l'application web, le bouton de date de la barre d'outils (il affiche « Aujourd'hui ») ouvre la réglette juste en dessous, dans toutes les vues sauf le tableau de bord ; quand on regarde un autre jour, il passe en ambre avec la date courte, par exemple « 12 nov. ». On la glisse au doigt ou à la souris (elle continue sur son élan), on touche un jour ou un mois pour y sauter, ou on avance d'un jour avec les flèches du clavier, d'une semaine avec Maj. L'écran ne se recalcule que lorsque la réglette s'arrête, jamais pendant le glissé. Elle couvre les vingt-quatre derniers mois et ne va pas au-delà du jour même : un jour à venir ne se consulte pas. Le bouton « Aujourd'hui » de la réglette ramène au présent, et la réglette se retrouve sur tous les écrans qui portent le bouton de date.
+
+## Me reste-t-il des graines dans mes sachets ?
+
+**Intention :** explication
+**On parle aussi de :** réserve de graines ; stock de semences ; sachets de graines ; graines gardées ; graines épuisées ; à racheter
+
+L'application ne tient pas de stock de graines : elle ne sait pas ce qu'il reste dans vos sachets, seulement ce que vous avez semé. Des graines semées ne sont plus une réserve, même si elles n'ont pas encore levé. À cette question, le compagnon le dit, puis propose de lister les semis pas encore levés.
+
+Dans l'onglet Semer de la Pépinière, « graines en stock » veut dire que la culture est en cours dans votre potager, avec un stock supérieur à zéro ; « Graines épuisées : à racheter », que la culture y a été notée mais qu'il n'en reste rien aujourd'hui. Ces mentions viennent de vos cultures, jamais d'un compte de sachets : regardez les vôtres avant de racheter.

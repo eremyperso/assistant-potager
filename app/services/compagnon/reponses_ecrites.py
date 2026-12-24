@@ -6,7 +6,7 @@ Relecture du porteur du 29/11/2026, même principe que l'arrosage et la saison :
 
 - une demande **trop vague** (« ajouter parcelle ») : on demande ce qu'il veut, sans appeler le modèle ;
 - une **carte qui en remplace une autre** : la réponse dit qu'elle corrige, et que l'ancienne est annulée ;
-- une culture **sans fiche de conseils** : ce que le référentiel sait, et comment le compléter, sans question ;
+- une culture **sans fiche de conseils** : ce que le référentiel sait ; la boucle ajoute l'offre de complément ;
 - une **carte** : la phrase qui l'accompagne vient du récapitulatif, jamais du modèle (« J'ai noté » avant l'accord) ;
 - « **comment ajouter une parcelle ?** » : la marche à suivre, sans lien ni modèle ;
 - le texte du modèle perd ses **conseils généraux** et ses chiffres de culture qu'aucune source ne porte.
@@ -72,7 +72,8 @@ _ETAPES = {"levee": "Levée", "recolte": "Du semis à la récolte", "repiquage":
 
 
 def fiche_absente(phrase: str, donnees: dict) -> Optional[str]:
-    """La réponse à « comment cultiver X ? » quand X n'a pas de fiche : le référentiel, puis la façon de compléter."""
+    """La réponse à « comment cultiver X ? » quand X n'a pas de fiche : ce que le référentiel en sait. La façon de
+    renseigner une culture dans l'application ne se dit qu'à qui la demande (`chercher_connaissance`)."""
     referentiel = donnees.get("referentiel") or {}
     culture = str(referentiel.get("culture") or donnees.get("culture") or "")
     texte = unidecode(phrase or "").lower()
@@ -86,11 +87,6 @@ def fiche_absente(phrase: str, donnees: dict) -> Optional[str]:
     blocs = [f"L'application n'a pas de fiche de conseils pour cette culture : {culture}."]
     blocs.append("Voici ce que son référentiel en sait pour ta zone :\n" + "\n".join(lignes) if lignes
                  else "Son référentiel n'a ni période ni durée pour ta zone.")
-    commande = culture.replace(" ", "-")
-    blocs.append("Pour compléter ses périodes et ses durées, tape dans Telegram :\n"
-                 f"/calendrier fenetre {commande} pleine_terre mars-mai (période)\n"
-                 f"/calendrier duree {commande} levee 5-10 (durée en jours)\n"
-                 "Les valeurs ci-dessus sont des exemples : mets les tiennes.")
     return "\n\n".join(blocs)
 
 
@@ -193,3 +189,67 @@ def recolte_ou_repiquage(donnees: dict, demandes: set[str]) -> str:
     rien = [mot for demande, mot in (("recolter", "récolter"), ("repiquer", "repiquer")) if demande in demandes]
     return f"Rien à {' ni à '.join(rien)} pour le moment."
 
+
+# ── Ne pas répéter ───────────────────────────────────────────────────────────
+SANS_REPONSE_POSSIBLE = "Pas de souci : tu me diras quand tu auras pu regarder."
+
+
+def _phrases(ligne: str) -> list[str]:
+    return re.split(r"(?<=[.!?])\s+", ligne)
+
+
+def _est_question(phrase: str) -> bool:
+    return phrase.rstrip(" *_»").endswith("?")
+
+
+def _mots_pleins(phrase: str) -> set[str]:
+    return {m.rstrip("s") for m in re.findall(r"[a-z]{3,}", unidecode(phrase).lower())} - {
+        "est", "que", "qui", "quel", "quelle", "les", "des", "une", "sur", "dan", "ton", "tes", "ta", "elle", "plu", "pour"}
+
+
+def _filtrer(texte: str, garder) -> str:
+    """Le texte sans les phrases écartées ; une annonce (« dis-moi : ») dont la suite est partie part avec elle."""
+    gardees: list[str] = []
+    retire = False
+    for ligne in texte.split("\n"):
+        phrases = _phrases(ligne)
+        bonnes = [p for p in phrases if garder(p)]
+        if len(bonnes) == len(phrases):
+            if retire and gardees and ligne.strip() and gardees[-1].rstrip(" *").endswith(":") and not re.match(
+                    r"\s*(?:[-•*]|\d+[.)])\s", ligne):
+                gardees.pop()
+            if ligne.strip():
+                retire = False
+            gardees.append(ligne)
+            continue
+        retire = True
+        if any(p.strip(" *_-•") for p in bonnes):
+            gardees.append(" ".join(bonnes))
+    if gardees == texte.split("\n"):
+        return texte
+    while gardees and (not gardees[-1].strip() or gardees[-1].rstrip(" *").endswith(":")):
+        gardees.pop()
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(gardees)).strip()
+
+
+def sans_question_deja_posee(texte: str, reponses: tuple[str, ...]) -> str:
+    """Le jardinier vient de dire qu'il ne sait pas : une question déjà posée, même tournée autrement, ne revient pas."""
+    posees = [m for r in reponses for l in r.split("\n") for p in _phrases(l) if _est_question(p)
+              for m in [_mots_pleins(p)] if m]
+
+    def garder(phrase: str) -> bool:
+        mots = _mots_pleins(phrase)
+        return not (_est_question(phrase) and mots and any(len(mots & q) >= 0.6 * min(len(mots), len(q)) for q in posees))
+
+    return _filtrer(texte, garder) or SANS_REPONSE_POSSIBLE
+
+
+def sans_question(texte: str) -> str:
+    """L'application ajoute son offre : c'est la seule question de la réponse, un « oui » ne doit répondre qu'à elle."""
+    return _filtrer(texte, lambda p: not _est_question(p))
+
+
+def sans_redite(texte: str, reponses: tuple[str, ...]) -> str:
+    """Le texte sans les lignes que le jardinier a déjà lues mot pour mot."""
+    lignes = [l for l in texte.split("\n") if not l.strip() or not any(l.strip() in r for r in reponses)]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lignes)).strip()

@@ -344,6 +344,23 @@ def test_ca4_hors_sujet_une_culture_dite_par_le_jardinier_n_est_pas_hors_sujet(l
                                jour=JOUR).hors_sujet == 0
 
 
+def test_ca4_hors_sujet_compte_seulement_apres_la_culture_nommee(le_jeu):
+    """[Porteur, 24/12/2026] Demander « quels plants ? » en citant des cultures n'est pas un hors-sujet tant que le
+    jardinier n'en a nommé aucune ; ensuite, une liste ou une comparaison en est un."""
+    cas = _cas(le_jeu, "B18-F1")
+    question = _tour(1, "un truc cloche dans mon jardin", "Sur quoi : chou, radis ou courgette ?")
+    propre = _tour(2, "sur mes pieds de tomate", "Regarde si le sol est sec.")
+    assert controles.noter_cas(cas, _trace(question, propre), jour=JOUR).hors_sujet == 0
+    liste = _tour(2, "sur mes pieds de tomate", "Le chou se plante en mars.")
+    assert controles.noter_cas(cas, _trace(question, liste), jour=JOUR).hors_sujet == 1
+
+
+def test_ca4_hors_sujet_culture_jamais_reconnue_tout_compte(le_jeu):
+    cas = _cas(le_jeu, "B18-F1")
+    trace = _trace(_tour(1, "un truc cloche dans mon jardin", "Le chou se plante en mars."))
+    assert controles.noter_cas(cas, trace, jour=JOUR).hors_sujet == 1
+
+
 def test_ca4_hors_sujet_n_est_jamais_juge_par_un_modele():
     from tools.jeu_evaluation import juge
 
@@ -991,7 +1008,8 @@ def test_ca7_le_plan_annonce_volume_et_cout(le_jeu):
     n = len(le_jeu.cas)
     assert plan.cas == n and plan.appels_juge == n * 3 * 2 * jg.APPELS_JUGE_PAR_CAS == n * 3 * 2 * 2
     assert plan.appels_modele > plan.appels_juge
-    assert plan.volume == plan.appels_modele + plan.appels_juge and f"volume annoncé : {plan.volume}" in texte
+    assert plan.relances_juge == plan.appels_juge // 10 and "relance(s) au plus" in texte  # plafond, compté d'avance
+    assert plan.volume == plan.appels_modele + plan.appels_juge + plan.relances_juge and f"volume annoncé : {plan.volume}" in texte
     assert "coût estimé" in texte and plan.cout_usd and plan.cout_usd > 0
 
 

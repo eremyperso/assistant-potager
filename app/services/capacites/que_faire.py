@@ -22,6 +22,7 @@ jardinier arrache ou arrête. CA5 — un potager neuf, où rien n'est en place, 
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import date
 from typing import Optional
 
@@ -31,8 +32,10 @@ from app.services import calendrier_cultural as svc_calendrier
 from app.services import echeances_lots as svc_echeances
 from app.services import lots_pepiniere as svc_lots
 from app.services.capacites.lectures import _api, _appeler, _enveloppe, _voir_echeances
-from app.services.capacites.potager_ecrans import _liste, _que_semer_ce_mois
+from app.services.capacites.potager_ecrans import (CULTURE_DONT_ON_PARLE, _liste, _que_semer_ce_mois,
+                                                   culture_demandee, reponse_culture_inconnue)
 from app.services.capacites.registre import AppelCapacite, Capacite, enregistrer_capacite
+from app.services.capacites.situation import verdict_de_saison
 from app.services.etapes_culture import ETAPE_EN_RECOLTE, ETAPE_TERMINEE
 from app.services.situation_culture import fenetre_lisible
 from database.models import CultureConfig
@@ -177,9 +180,9 @@ def a_semer_ou_planter(semis: dict, f_pleine_terre: list, f_plantation: list, mo
     source_pepiniere = "Pépinière de l'application : « Le bon moment pour semer » (calendrier de la zone)"
     for c in semis.get("a_semer") or []:
         lignes.append({"culture": c["culture"], "geste": "semer en pépinière", "fenetre": c.get("fenetre"),
-                       "graines_en_stock": bool(c.get("varietes_en_stock")), "source": source_pepiniere})
-    for nom in semis.get("a_semer_sans_graines") or []:
-        lignes.append({"culture": nom, "geste": "semer en pépinière", "graines_en_stock": False, "source": source_pepiniere})
+                       "deja_au_potager": True, "source": source_pepiniere})
+    for nom in semis.get("a_semer_pas_au_potager") or []:
+        lignes.append({"culture": nom, "geste": "semer en pépinière", "deja_au_potager": False, "source": source_pepiniere})
     zone_dite = f"calendrier de la zone {zone}" if zone else "calendrier de la zone du potager"
     for geste, fenetres in (("semer en pleine terre", f_pleine_terre), ("planter", f_plantation)):
         vus: set[str] = set()
@@ -210,6 +213,30 @@ def _texte(potager_neuf: bool, gestes: list[dict], a_faire_ce_mois: list[dict]) 
     return " ".join(morceaux)
 
 
+def _seulement(culture: str, listes: dict) -> dict:
+    """Les listes (tâches de l'écran, échéances) réduites aux lignes de `culture` ; un rappel n'a pas de culture, il
+    reste si son objet la nomme. Les comptes suivent. Fonction pure."""
+    cle = normaliser_culture(culture)
+
+    def de_la_culture(ligne: dict) -> bool:
+        if "objet" in ligne:
+            return cle in normaliser_culture(ligne.get("objet") or "")
+        return normaliser_culture(ligne.get("culture") or "") == cle
+
+    reduites = {nom: [x for x in valeur if de_la_culture(x)] if isinstance(valeur, list) else valeur
+                for nom, valeur in listes.items()}
+    if isinstance(listes.get("comptes"), dict):
+        reduites["comptes"] = {nom: len(reduites.get(nom) or []) for nom in listes["comptes"]}
+    return reduites
+
+
+def _texte_d_une_culture(culture: str, gestes: list[dict], saison: str) -> str:
+    """Ce qu'il y a à faire pour UNE culture, puis sa saison : jamais les autres cultures du mois."""
+    a_faire = "; ".join(g["geste"] + (f" ({g['lieu']})" if g.get("lieu") else "")
+                        + f" [{LIBELLE_URGENCE[g['urgence']]}]" for g in gestes[:GESTES_MAX])
+    return f"{culture} : {a_faire or 'aucun geste à faire pour le moment'}. {saison}".strip()
+
+
 def pepiniere_en_bref(resume: dict) -> str:
     """Ce qui est à repiquer et à endurcir, dit même quand il n'y a rien : une liste ne dit pas ce qui manque."""
     comptes = {cle: ((resume or {}).get(cle) or {}).get("lots") or 0 for cle in ("a_repiquer", "a_endurcir")}
@@ -219,13 +246,17 @@ def pepiniere_en_bref(resume: dict) -> str:
 
 
 def _que_faire_maintenant(db: Session, appel: AppelCapacite) -> dict:
-    """[CA1-CA5] Les gestes du jour classés par urgence, puis ce qui se sème ou se plante ce mois-ci."""
+    """[CA1-CA5] Les gestes du jour classés par urgence, puis ce qui se sème ou se plante ce mois-ci. Avec `culture`,
+    cette culture seulement : ses gestes et son verdict de saison."""
+    dite, culture = culture_demandee(db, appel)
+    if dite and culture is None:
+        return reponse_culture_inconnue(dite)
     api = _api()
     plan = _appeler(api.get_plan, date_ref=None, potager_id=None, ctx=appel.ctx)
     aujourdhui = date.fromisoformat(plan["date_ref_effective"])
     taches = plan["taches_du_jour"]
     echeances = _voir_echeances(db, appel)
-    semis = _que_semer_ce_mois(db, appel)
+    semis = _que_semer_ce_mois(db, replace(appel, arguments={}))
     potager_id = appel.ctx.potager_id
     zone, f_pleine_terre = svc_echeances.fenetres_de_phase(db, potager_id, svc_calendrier.PHASE_SEMIS_PLEINE_TERRE)
     _, f_plantation = svc_echeances.fenetres_de_phase(db, potager_id, svc_calendrier.PHASE_PLANTATION)
@@ -234,18 +265,27 @@ def _que_faire_maintenant(db: Session, appel: AppelCapacite) -> dict:
     en_place = any(c.get("culture") for p in plan["parcelles"] if not p.get("est_pepiniere") for c in p.get("cultures") or [])
     lots = _appeler(api.get_pepiniere_lots, date_ref=None, potager_id=None, ctx=appel.ctx)["lots"]
     potager_neuf = not (en_place or lots or plan.get("non_localisees") or echeances.get("rappels"))  # [CA5]
+    if culture:  # après `potager_neuf`, qui se juge sur tout le potager
+        taches, echeances = _seulement(culture, taches), _seulement(culture, echeances)
+        lots = _seulement(culture, {"lots": lots})["lots"]
     gestes = [] if potager_neuf else gestes_a_faire(taches, echeances, cultures_reproductives(db, potager_id), aujourdhui)
     ce_mois = a_semer_ou_planter(semis, f_pleine_terre, f_plantation, aujourdhui.month, zone_libelle)
+    if culture:
+        ce_mois = _seulement(culture, {"lignes": ce_mois})["lignes"]
+        saison, _ = verdict_de_saison(db, appel, culture, aujourdhui)
+        texte = _texte_d_une_culture(culture, gestes, saison["texte"])
+    else:
+        texte = " ".join(x for x in ("" if potager_neuf else pepiniere_en_bref(echeances.get("pepiniere_resume")),
+                                     _texte(potager_neuf, gestes, ce_mois)) if x)
     donnees = {
+        **({"culture": culture} if culture else {}),
         "date": aujourdhui.isoformat(), "potager_neuf": potager_neuf, "zone_climatique": zone_libelle,
         "gestes": gestes[:GESTES_MAX], "nombre_de_gestes": len(gestes),
         "recoltes": recoltes_a_dire(gestes, echeances.get("recoltes_prochaines") or []),
         "semis_a_repiquer": svc_lots.semis_a_repiquer(lots),
         "aujourdhui": taches,
         "a_semer_ou_planter_ce_mois": ce_mois,
-        "texte": " ".join(x for x in (
-            "" if potager_neuf else pepiniere_en_bref(echeances.get("pepiniere_resume")),
-            _texte(potager_neuf, gestes, ce_mois)) if x),
+        "texte": texte,
         "consigne": ("Réponds d'après `texte` et `gestes`, dans l'ordre : l'urgence est déjà triée. Liste ce qui est à "
                      "faire, puis arrête-toi : ne propose pas d'enregistrer, de noter ni de rappeler. Si, et seulement "
                      "si, le jardinier demande de noter un geste, utilise `geste_a_proposer.type` de la ligne ; une "
@@ -262,11 +302,10 @@ def _que_faire_maintenant(db: Session, appel: AppelCapacite) -> dict:
 enregistrer_capacite(Capacite(
     nom="que_faire_maintenant", titre="Qu'est-ce que je fais au potager ?",
     description=(
-        "Répond à « qu'est-ce que je dois faire au potager ? » et « qu'est-ce que je peux semer ce mois-ci ? » : la "
-        "liste des gestes du jour, déjà classée par urgence (étapes à confirmer, cultures à libérer, lots à planter, "
-        "pépinière à traiter, rappels, nouvelles cueillettes), la même que l'écran « Aujourd'hui au potager », puis "
-        "les cultures à semer ou planter ce mois-ci selon le climat du potager, chacune avec sa source. Un potager "
-        "neuf le dit et ne rend que les semis du mois. Lecture seule."
+        "Répond à « qu'est-ce que je dois faire au potager ? » : les gestes du jour, déjà classés par urgence, les "
+        "mêmes que l'écran « Aujourd'hui au potager », puis les cultures à semer ou planter ce mois-ci selon le "
+        "climat du potager. Un potager neuf le dit et ne rend que les semis du mois. Lecture seule."
     ),
+    proprietes=dict(CULTURE_DONT_ON_PARLE),
     executer=_que_faire_maintenant,
 ))

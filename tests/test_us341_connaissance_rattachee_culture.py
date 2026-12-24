@@ -254,3 +254,58 @@ def test_us341_le_conseil_general_d_une_culture_sans_fiche_n_a_aucun_chiffre(tes
     d = _capacite(test_db, "chercher_connaissance", {"question": "comment je fais pour mes salades ?",
                                                      "domaine": "jardinage"})
     assert "aucun chiffre" in d["consigne"] and "aucune dose" in d["consigne"]
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# Plan G2, 24/12 — La fiche de la culture avant le mode d'emploi
+# ═════════════════════════════════════════════════════════════════════════════
+class TestLaFicheAvantLeModeDEmploi:
+
+    @pytest.fixture
+    def corpus_mele(self, test_db, base):
+        """Trois passages de l'application qui citent les mots de la question, deux de la fiche tomate."""
+        for i in range(3):
+            _document(test_db, f"doc_app/godets-{i}.md", f"Planter des tomates en godet, écran {i}",
+                      "Planter des tomates : le geste retire les godets de tomates de la pépinière.",
+                      famille=connaissance.FAMILLE_DOC_APP, source=connaissance.SOURCE_GUIDE_APPLICATION)
+        for i, texte in enumerate(("Planter la tomate enterrée jusqu'aux premières feuilles.",
+                                   "Un tuteur se pose au moment de planter la tomate.")):
+            _document(test_db, f"agronomie/tomate-{i}.md", f"Conduite de la tomate {i}", texte,
+                      culture_id=base["tomate"].id)
+        return base
+
+    def _lire(self, db, **arguments):
+        return _capacite(db, "chercher_connaissance", {"question": "planter des tomates", **arguments})
+
+    def test_sans_domaine_la_fiche_passe_devant_et_l_application_garde_une_place(self, test_db, corpus_mele):
+        passages = self._lire(test_db, culture="tomates")["passages"]
+        assert ["porte_sur" in p for p in passages] == [False, False, True]
+        assert passages[0]["source"].startswith("Conduite") and passages[2]["source"].startswith("Planter")
+
+    def test_le_domaine_dit_est_respecte(self, test_db, corpus_mele):
+        application = self._lire(test_db, culture="tomate", domaine="application")["passages"]
+        assert len(application) == 3 and all("porte_sur" not in p for p in application)
+        jardinage = self._lire(test_db, culture="tomate", domaine="jardinage")["passages"]
+        assert len(jardinage) == 2 and all(p["source"].startswith("Conduite") for p in jardinage)
+
+    def test_une_culture_sans_fiche_ne_recoit_qu_un_passage_de_l_application(self, test_db, corpus_mele):
+        d = _capacite(test_db, "chercher_connaissance", {"question": "planter des carottes en godet"})
+        assert d["fiche_absente"] is True and len(d["passages"]) == 1 and "porte_sur" in d["passages"][0]
+
+
+class TestCultureInconnueUneSeuleOffre:
+    """Le moyen d'ajouter une culture n'est donné qu'à qui le demande : sinon il faisait proposer un semis fictif."""
+
+    def test_aucun_geste_suggere_pour_ajouter_la_culture(self, test_db, corpus_sans_fiche_salade):
+        for domaine in ({}, {"domaine": "jardinage"}):
+            d = _capacite(test_db, "chercher_connaissance", {"question": "cultiver", "culture": "zorglub", **domaine})
+            assert d["culture_connue"] is False and "pour_completer" not in d and "geste" not in str(d)
+
+    def test_le_moyen_est_donne_sur_une_question_d_application(self, test_db, corpus_sans_fiche_salade):
+        d = _capacite(test_db, "chercher_connaissance",
+                      {"question": "ajouter une culture", "culture": "zorglub", "domaine": "application"})
+        assert "/calendrier" in d["pour_completer"] and "vraiment fait" in d["pour_completer"]
+
+    def test_une_culture_sans_fiche_n_offre_pas_de_la_completer(self, test_db, corpus_sans_fiche_salade):
+        d = _capacite(test_db, "chercher_connaissance", {"question": "mes salades", "domaine": "jardinage"})
+        assert "Ne propose ni de compléter" in d["consigne"]

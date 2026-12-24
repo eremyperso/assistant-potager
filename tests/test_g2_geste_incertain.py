@@ -53,7 +53,10 @@ def test_une_quantite_dite_va_droit_a_la_carte():
 
 
 def test_le_bouton_j_y_pense_ne_coute_aucun_appel():
-    fil = svc_fil.Fil(messages=[{"role": "assistant", "content": f"Semis courgette : {svc_boucle.QUESTION_DOUTE}"}])
+    avant = _tour(ModeleScripte(_reponse(_geste("incertain")), _reponse(texte="Voici.")),
+                  ExecuteurEspion({"situation_culture": _HORS_SAISON}), phrase="courgette, semis")
+    fil = svc_fil.construire([svc_fil.TourFil("courgette, semis", avant.texte, datetime(2026, 11, 14, 9, 0),
+                                              messages=tuple(avant.messages))], datetime(2026, 11, 14, 9, 5))
     modele = ModeleScripte()
     tour = _tour(modele, fil=fil, phrase=svc_boucle.CHOIX_J_Y_PENSE)
     assert tour.texte == svc_boucle.TEXTE_J_Y_PENSE and not modele.appels

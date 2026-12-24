@@ -36,19 +36,21 @@ def jouer_cas(cas: Cas, moteur: Any, *, passage: int = 1, pause_s: float = 0.0,
         limite = max(cas.tours_max, len(ecrites))
         while rang < limite:
             if ecrites:
-                phrase, clic = ecrites.pop(0), ""
+                phrase, clic, bouton = ecrites.pop(0), "", False
             elif cas.simule and dernier is not None:
                 if dernier.erreur:
                     break
                 reponse = utilisateur.repondre(dernier.texte, proposition_en_attente=dernier.proposition_en_attente,
-                                                 propositions=dernier.propositions)
+                                                 propositions=dernier.propositions, choix=dernier.choix,
+                                                 doutes=dernier.doutes)
                 if reponse.fin:
                     break
-                phrase, clic = reponse.phrase, reponse.clic
+                phrase, clic, bouton = reponse.phrase, reponse.clic, reponse.bouton
             else:
                 break
             rang += 1
             dernier = moteur.jouer(rang, phrase=phrase, clic=clic)
+            dernier.bouton = phrase if bouton else ""
             trace.tours.append(dernier)
             if pause_s and dernier.etapes:
                 dormir(pause_s)

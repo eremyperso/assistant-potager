@@ -1009,12 +1009,7 @@ Dictez les deux si vous les avez : *« récolté 2 betteraves 250 g »* enregist
 
 ### 12.4 Récolte de graines
 
-Si vous produisez vos propres semences :
-
-```
-Récolte graines tomates Saint-Pierre 15 g
-Mis de côté graines courge pour semis prochain
-```
+L'application ne suit pas les graines que vous gardez : elle ne tient ni réserve de semences ni compte de sachets. Ne dictez pas « récolté 15 g de graines de tomate » : ces grammes s'ajouteraient au poids de tomates récoltées. Pour en garder une trace, écrivez une **note** sur la culture (chapitre 11), par exemple « graines de Saint-Pierre mises de côté ». Une note ne change aucun chiffre.
 
 ### 12.5 Consulter l'historique des récoltes
 

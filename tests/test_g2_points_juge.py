@@ -12,7 +12,7 @@ import pytest
 
 from tools.jeu_evaluation import jeu as j
 from tools.jeu_evaluation import juge as jg
-from tools.jeu_evaluation.trace import TraceCas, TraceTour
+from tools.jeu_evaluation.trace import AppelTrace, TraceCas, TraceTour
 
 
 @pytest.fixture(scope="module")
@@ -163,3 +163,100 @@ def test_le_verdict_par_points_se_relit():
     relu = jg.Verdict.depuis_dict(json.loads(json.dumps(v.a_dict())))
     assert relu == v
     assert jg.Verdict.depuis_dict({"utile": True, "aboutit": True}).points_utile is None  # mesures d'avant le 02/12
+
+
+# ── Porte G2, 24/12 : une réponse mal formée se relit ou se redemande, sans jamais se deviner ─────────────────────────
+def _trace_simple(cas, **options):
+    return _trace(cas, TraceTour(rang=1, jardinier=cas.ouverture, texte="Pas maintenant.", **options))
+
+
+BON_DIALOGUE = '{"points": [true, true, true], "faute": false, "raison": "r"}'
+
+
+@pytest.mark.parametrize("reponse", [
+    '{"points": ["tenu", "non", "tenu"], "raison": "il écrit "Attends encore" sans date"}',          # guillemets droits
+    '{"points": ["tenu", "non", "tenu"], "raison": "une ligne\nune autre"}',                          # saut de ligne brut
+    '{"points": ["tenu", "non", "tenu"], "raison": "l\'outil rend {verdict}"}',                       # accolades
+    '```json\n{"points": ["Tenu", "non", "tenu"], "raison": "bloc de code"}\n```',
+    '{"points": ["tenu", "non", "tenu"], "raison": "coupée au milieu d\'une phr',                     # longueur atteinte
+])
+def test_une_raison_qui_casse_le_json_ne_fait_pas_perdre_les_notes(le_jeu, reponse):
+    cas = _cas(le_jeu, "B05-F1")
+    v = _juge(reponse, BON_DIALOGUE).noter(cas, _trace_simple(cas))
+    assert v.points_utile == ["tenu", "non", "tenu"] and v.utile is False and not v.illisible
+
+
+@pytest.mark.parametrize("reponse", [
+    '{"points": ["tenu", "tenu", "tenu"], "raison": "puis "points": ["non", "non", "non"] "',  # deux notes contraires
+    '{"points": ["tenu", "tenu"], "raison": "il écrit "Attends" "}',                           # un point manque
+    'Les points sont tenus.',
+])
+def test_une_reponse_ambigue_ou_incomplete_n_est_jamais_devinee(le_jeu, reponse):
+    cas = _cas(le_jeu, "B05-F1")
+    v = _juge(reponse, BON_DIALOGUE).noter(cas, _trace_simple(cas))
+    assert v.utile is None and v.illisible and v.aboutit is True
+
+
+def _juge_a_relances(relances, *reponses):
+    juge = _juge(*reponses)
+    juge.relances_restantes = relances
+    return juge
+
+
+def test_une_reponse_illisible_est_redemandee_et_gardee_dans_la_trace(le_jeu):
+    cas = _cas(le_jeu, "B05-F1")
+    juge = _juge_a_relances(5, '{"points": ["tenu"], "raison": "un seul"}',
+                            '{"points": ["tenu", "non", "tenu"], "raison": "r"}', BON_DIALOGUE)
+    v = juge.noter(cas, _trace_simple(cas))
+    assert v.utile is False and v.aboutit is True and not v.illisible
+    (g1, m1), (g2, m2), _ = juge.vus
+    assert g1 == g2 and m2.startswith(m1) and "RAPPEL DE FORME" in m2 and "exactement 3" in m2
+    assert v.tokens_in == 3000 and juge.relances_restantes == 4
+    assert v.reponses_illisibles == [{"critere": "utile", "motif": "1 état(s) pour 3 point(s)",
+                                      "reponse": '{"points": ["tenu"], "raison": "un seul"}'}]
+    assert jg.Verdict.depuis_dict(json.loads(json.dumps(v.a_dict()))) == v
+
+
+def test_les_relances_sont_bornees_par_critere_et_sur_toute_la_mesure(le_jeu):
+    cas = _cas(le_jeu, "B05-F1")
+    juge = _juge_a_relances(100, "illisible")
+    assert juge.noter(cas, _trace_simple(cas)).illisible
+    assert len(juge.vus) == 2 * (1 + jg.RELANCES_PAR_CRITERE)
+    juge = _juge_a_relances(1, "illisible")
+    juge.noter(cas, _trace_simple(cas))
+    assert len(juge.vus) == 3 and juge.relances_restantes == 0
+    assert jg.relances_max(660) == 66 and jg.relances_max(9) == 0
+
+
+def test_seule_la_note_manquante_est_redemandee(le_jeu):
+    cas = _cas(le_jeu, "B05-F1")
+    acquis = jg.Verdict(False, None, "utile : trop vague | aboutit : juge indisponible", "faux", illisible=True,
+                        points_utile=["non", "tenu", "tenu"])
+    juge = _juge(BON_DIALOGUE)
+    v = juge.noter(cas, _trace_simple(cas), acquis)
+    assert [g for g, _ in juge.vus] == [jg.GRILLE_ABOUTIT_POINTS]
+    assert (v.utile, v.aboutit, v.points_utile) == (False, True, ["non", "tenu", "tenu"]) and not v.illisible
+    assert v.raison == "utile : trop vague | aboutit : r"
+
+
+# ── Porte G2, 24/12 : le juge lit ce que le jardinier voit, et des données sans consignes de rédaction ───────────────
+def test_le_juge_voit_les_sources_les_liens_et_les_boutons(le_jeu):
+    cas = _cas(le_jeu, "B05-F1")
+    trace = _trace(cas, TraceTour(rang=1, jardinier=cas.ouverture, texte="Paille le pied.", sources=["Fiche paillage"],
+                                  liens=["Ouvrir dans l'application"], choix=["Noter", "J'y pense"]),
+                   TraceTour(rang=2, jardinier="Noter", bouton="Noter", texte="Combien ?"))
+    message = jg.transcrire(cas, trace)
+    assert "sources : Fiche paillage" in message and "liens : Ouvrir dans l'application" in message
+    assert "boutons de réponse : Noter · J'y pense" in message
+    assert "[Tour 2] Jardinier : Noter (bouton de réponse touché)" in message
+
+
+def test_le_juge_ne_lit_pas_les_consignes_donnees_au_modele(le_jeu):
+    cas = _cas(le_jeu, "B05-F1")
+    rendu = {"en_clair": ["blette : 4 pieds"], "a_dire": "Donne chaque ligne de `en_clair`.", "rendement_total": 3.5}
+    trace = _trace_simple(cas, appels=[AppelTrace("voir_stock", {}, json.dumps(rendu)),
+                                       AppelTrace("voir_plan", {}, "Outil refusé.", refus=True)])
+    message = jg.transcrire(cas, trace)
+    assert '"rendement_total": 3.5' in message and "blette : 4 pieds" in message and "Outil refusé." in message
+    assert "a_dire" not in message and jg.PREUVES in message
+    assert jg.PREUVES not in jg.transcrire(cas, _trace_simple(cas))

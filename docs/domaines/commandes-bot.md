@@ -1063,10 +1063,14 @@ Cadrage : `docs/EPIC - AGENT INTERPRETEUR/ARCHITECTURE_COMPAGNON_CAPACITES.md` �
   (`proposer_commande`, `proposer_correction` → US-344/345 ; `confirmer_proposition`, `abandonner_proposition` → la PWA
   confirme au bouton, la phrase viendra avec US-344 ; `lister_potagers` → potager actif seulement). Une lecture ajoutée au
   registre arrive d'elle-même. Aucun outil projeté depuis les commandes.
-- **Tour** : `tool_choice="auto"`, type d'appel `compagnon` (pilotage LLM), au plus `COMPAGNON_ETAPES_MAX` (6) appels ; au-delà,
-  `TEXTE_BORNE` et les propositions du tour sont abandonnées. Le texte montré est celui du modèle ; le code ajoute la carte
+- **Tour** : `tool_choice="auto"`, type d'appel `compagnon` (pilotage LLM), au plus `COMPAGNON_ETAPES_MAX` (6) appels. Le
+  dernier appel, ou celui qui suit deux refus de suite des gardes, part en `tool_choice="none"` : le modèle doit rédiger. Sans texte à la
+  borne, l'application écrit ce qu'elle a lu, sinon `TEXTE_BORNE` ; les propositions du tour sont abandonnées. Le texte montré est celui du modèle ; le code ajoute la carte
   (`echange_pwa._presenter_boucle`), les sources (`chercher_connaissance`) et le lien (`ouvrir_dans_l_application`) : champs
   `sources`, `liens`, `moteur="capacites"` de la réponse.
+- **Geste en suspens** (24/12) : un geste envisagé ou douteux (`fil.GesteEnSuspens`, gardé avec le tour, type + culture) ne donne pas
+  de carte, même si le modèle le déclare ensuite « fait ». Seuls le lèvent le bouton « Noter » ou un message qui dit la quantité et la
+  culture. La question « fait, ou tu y penses ? » n'est posée qu'une fois ; ensuite, les boutons restent.
 - **Écriture** : `proposer_geste` appelé par le compagnon range la proposition sur le canal du jardinier (`ecritures.canal_de`,
   PWA), trace `[compagnon]`, sans « Proposé par » ; la consigne rendue (`TEXTE_A_FAIRE_COMPAGNON`) renvoie au bouton.
 - **Fil** (US-343) : `echanges_conversation.messages` (v81) garde le tour complet ; résultats datés « [lu le JJ/MM HH:MM] »,
@@ -1074,5 +1078,5 @@ Cadrage : `docs/EPIC - AGENT INTERPRETEUR/ARCHITECTURE_COMPAGNON_CAPACITES.md` �
   (résumé calculé par le code, dans la partie variable du prompt) ; une pause de plus de 3 h clôt la séance, relue en résumé
   pendant 36 h. Un échange de l'ancien moteur (Telegram) se relit en phrase + réponse. L'état des cartes traitées au bouton
   depuis le tour précédent est joint à la phrase (`fil.note_des_cartes`).
-- **Mesure** : moteur `boucle` de `tools/evaluer_compagnon.py`, qui joue `jouer_tour` et `fil.construire` tels quels
+- **Mesure** : moteur `boucle` de `tools/evaluer_compagnon.py`, qui joue `boucle.repondre` et `fil.construire` tels quels
   (voir [evaluation-compagnon.md](evaluation-compagnon.md)).

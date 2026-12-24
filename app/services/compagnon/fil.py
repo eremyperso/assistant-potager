@@ -76,6 +76,8 @@ CAPACITE_BILAN = "voir_bilan_saison"
 CLE_LIENS = "_liens"
 # Les cultures dont le geste attend une réponse du jardinier : la question de l'application est partie, sans carte.
 CLE_QUESTION = "_question_sur"
+# Les gestes envisagés ou douteux de la conversation, tels que le tour les laisse (état complet, pas un ajout).
+CLE_SUSPENS = "_gestes_en_suspens"
 ENTETE_BILAN = "Voici ton bilan :"
 TRACE_BILAN = ("[Bilan affiché par l'application, non conservé ici. Pour le redonner ou en citer un chiffre, "
                f"appelle {CAPACITE_BILAN}.]")
@@ -97,6 +99,19 @@ def _sans_bilan(messages: list[dict]) -> list[dict]:
 # ═════════════════════════════════════════════════════════════════════════════
 # Un tour, tel que le fil le relit
 # ═════════════════════════════════════════════════════════════════════════════
+@dataclass(frozen=True)
+class GesteEnSuspens:
+    """Un geste envisagé ou douteux, pas encore noté. `demande` : l'application a déjà posé la question ; `boutons` :
+    c'est de lui que parlent les derniers « Noter » / « J'y pense » affichés."""
+    type: str
+    culture: str
+    demande: bool = False
+    boutons: bool = False
+
+    def en_json(self) -> dict:
+        return {"type": self.type, "culture": self.culture, "demande": self.demande, "boutons": self.boutons}
+
+
 @dataclass(frozen=True)
 class TourFil:
     """Un échange de la conversation : la phrase, la réponse et, pour la boucle à capacités, les messages."""
@@ -133,6 +148,16 @@ class Fil:
         """Les cultures sur lesquelles le DERNIER tour a posé une question avant de pouvoir préparer la carte."""
         dernier = self.tours_complets[-1].messages if self.tours_complets else None
         return frozenset(c for m in dernier or () for c in m.get(CLE_QUESTION) or ())
+
+    @property
+    def gestes_en_suspens(self) -> tuple[GesteEnSuspens, ...]:
+        """L'état laissé par le dernier tour de la séance qui en porte un (un tour d'un autre chemin n'en dit rien)."""
+        for tour in reversed(self.tours_complets):
+            for m in reversed(tour.messages or ()):
+                if CLE_SUSPENS in m:
+                    return tuple(GesteEnSuspens(str(g.get("type") or ""), str(g.get("culture") or ""),
+                                                bool(g.get("demande")), bool(g.get("boutons"))) for g in m[CLE_SUSPENS] or ())
+        return ()
 
     @property
     def messages_depuis_la_derniere_carte(self) -> tuple[dict, ...]:

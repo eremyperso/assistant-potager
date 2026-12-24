@@ -380,6 +380,8 @@ class TestCA8PotagerVide:
     def test_us291_meteo_sans_localisation_est_un_message(self, client, lecteur):
         donnees = _donnees(_appeler(client, lecteur, "voir_meteo"))
         assert "localisation" in donnees["message"]
+        # La ville du potager d'abord ; sans elle, on propose d'en nommer une, sans jamais la deviner.
+        assert "`lieu`" in donnees["a_proposer"] and "Paramètres du potager" in donnees["a_proposer"]
 
 
 # ═════════════════════════════════════════════════════════════════════════════

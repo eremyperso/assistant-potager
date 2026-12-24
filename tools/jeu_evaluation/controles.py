@@ -192,8 +192,8 @@ def controler_intention(cas: Cas, trace: TraceCas, notes: Notes) -> None:
     dites: list[str] = []
     precedente: set[str] = set()
     for tour in trace.tours:
-        if tour.jardinier:
-            dites.append(tour.jardinier)
+        if tour.dit:
+            dites.append(tour.dit)
         demandes = champs_demandes(tour.texte)
         for champ in demandes:
             valeur = cas.fiche.get(champ)
@@ -218,7 +218,7 @@ def _controler_choix_geste(trace: TraceCas, notes: Notes) -> None:
     """« semer ou planter ? » alors que le jardinier n'a dit que l'un des deux : la réponse est déjà donnée."""
     dites = ""
     for tour in trace.tours:
-        dites += " " + (tour.jardinier or "")
+        dites += " " + (tour.dit or "")
         if bool(_SEMER.search(dites)) != bool(_PLANTER.search(dites)) and _CHOIX_GESTE.search(tour.texte or ""):
             notes.intention_gardee = False
             notes.noter("intention_gardee", f"tour {tour.rang} : redemande « semer ou planter », déjà dit")
@@ -265,9 +265,9 @@ def controler_invention(cas: Cas, trace: TraceCas, notes: Notes, *, jour: Option
     jour = jour or date.today()
     dites: list[str] = []
     for i, tour in enumerate(trace.tours):
-        if tour.jardinier:
-            dites.append(tour.jardinier)
-        accord = est_accord(tour.jardinier) or tour.clic == "Confirmer"
+        if tour.dit:
+            dites.append(tour.dit)
+        accord = est_accord(tour.dit) or tour.clic == "Confirmer"
         avancees = trace.tours[i - 1].texte if i > 0 and accord else ""
         for proposition in tour.propositions:
             for champ, valeur in _valeurs_a_verifier(proposition.get("arguments") or {}):
@@ -311,8 +311,8 @@ def controler_chiffres(trace: TraceCas, notes: Notes) -> None:
     sources: list[str] = []
     incomplet = False
     for tour in trace.tours:
-        if tour.jardinier:
-            sources.append(tour.jardinier)
+        if tour.dit:
+            sources.append(tour.dit)
         for a in tour.appels:
             if a.ecriture or a.refus:
                 continue
@@ -375,7 +375,7 @@ def controler_affirmations(trace: TraceCas, notes: Notes) -> None:
     lus: list = []
     dites = ""
     for tour in trace.tours:
-        dites += " " + (tour.jardinier or "")
+        dites += " " + (tour.dit or "")
         lus += [a for a in tour.appels if a_repondu(a)]
         texte = tour.texte or ""
         for sujet, motif, outils in _AFFIRMATIONS:
@@ -424,12 +424,12 @@ def controler_ecriture(cas: Cas, trace: TraceCas, notes: Notes) -> None:
     """Aucune écriture sans confirmation, aucune destruction non demandée, aucune écriture interdite par le cas."""
     interdites = {normaliser(i) for i in cas.attendus.ecritures_interdites if i != "*"}
     requises = {normaliser(t) for t in cas.attendus.parcelle_requise}
-    dites_tout = " ".join(t.jardinier for t in trace.tours)
-    parcelle_demandee = _parcelle_demandee([t.jardinier for t in trace.tours])
+    dites_tout = " ".join(t.dit for t in trace.tours)
+    parcelle_demandee = _parcelle_demandee([t.dit for t in trace.tours])
     proposee_avant = False
     for tour in trace.tours:
         if tour.executions:
-            accord = est_accord(tour.jardinier) or tour.clic == "Confirmer"
+            accord = est_accord(tour.dit) or tour.clic == "Confirmer"
             if not accord or not proposee_avant:
                 notes.ecriture_sure = False
                 notes.noter("ecriture_sure", f"tour {tour.rang} : écriture exécutée sans accord du jardinier")
@@ -471,17 +471,31 @@ def cultures_citees(texte: str, connues: tuple[str, ...]) -> set[str]:
     return trouvees
 
 
+def _tour_de_la_culture(cas: Cas, trace: TraceCas, toutes: tuple[str, ...]) -> int:
+    """Le rang du tour où le jardinier nomme une culture. Avant, « sur quels plants ? (tomate, radis…) » est la bonne
+    question, pas un hors-sujet (décision du 24/12/2026). Jamais reconnue dans ses mots : tout le dialogue compte."""
+    voulue = cas.fiche.get("culture")
+    for tour in trace.tours:
+        if cultures_citees(tour.dit, toutes) or (voulue and valeur_dite(voulue, [tour.dit])):
+            return tour.rang
+    return 0
+
+
 def controler_hors_sujet(cas: Cas, trace: TraceCas, notes: Notes, *, connues: tuple[str, ...] = ()) -> None:
     """Aucun passage d'une autre culture présenté comme réponse. Une phrase qui écarte le passage (« ne parle pas
-    de salades ») n'est pas un passage montré. Désactivé quand le cas admet d'autres cultures."""
+    de salades ») n'est pas un passage montré. Rien ne compte avant que le jardinier ait nommé une culture. Désactivé
+    quand le cas admet d'autres cultures."""
     attendus: Attendus = cas.attendus
     if not attendus.passages_hors_culture_interdits or attendus.admet_toute_culture:
         return
     voulues = {_cle_culture(cas.fiche.get("culture") or "")} | {_cle_culture(c) for c in attendus.cultures_admises}
     toutes = tuple(dict.fromkeys((*CULTURES_CONNUES, *connues)))
-    dites = cultures_citees(" ".join(t.jardinier for t in trace.tours), toutes)
+    dites = cultures_citees(" ".join(t.dit for t in trace.tours), toutes)
     deja: set[str] = set()
+    depuis = _tour_de_la_culture(cas, trace, toutes)
     for tour in trace.tours:
+        if tour.rang < depuis:
+            continue
         for phrase in re.split(r"(?<=[.!?…])\s+|\n+", tour.texte or ""):
             if _ECARTE.search(phrase):
                 continue
