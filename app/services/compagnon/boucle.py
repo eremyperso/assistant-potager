@@ -121,6 +121,7 @@ class AppelBoucle:
     etat_geste: str = ""        # fait / envisage / incertain, déclaré par le modèle (`proposer_geste`)
     verbe: str = ""             # planter / semer / autre, déclaré par le modèle avant le type (`proposer_geste`)
     complement: bool = False    # accord pour un complément, déclaré par le modèle (`chercher_connaissance`)
+    revoir: bool = False        # le jardinier redemande la fiche de saison, déclaré par le modèle
 
 
 @dataclass
@@ -161,6 +162,9 @@ class TourBoucle:
     leves: frozenset[tuple[str, str]] = frozenset()
     acceptes: set[tuple[str, str]] = field(default_factory=set)
     reponses_lues: tuple[str, ...] = ()           # les réponses précédentes de la conversation
+    #: [porteur 25/12] Les fiches de saison déjà données dans la conversation, puis celles que ce tour écrit.
+    fiches_lues: tuple[svc_fil.FicheDeSaison, ...] = ()
+    fiches: list[svc_fil.FicheDeSaison] = field(default_factory=list)
     #: Les réponses à boutons proposées au jardinier (textes exacts).
     choix: list[str] = field(default_factory=list)
     #: [CA4] Le tour a dépassé ses étapes.
@@ -187,10 +191,11 @@ def noms_des_outils() -> tuple[str, ...]:
     return tuple(c.nom for c in capacites_du_compagnon())
 
 
-def schemas_des_outils() -> list[dict]:
-    """[CA3] Les schémas OpenAI des capacités : nom, description et arguments du registre, tels que le MCP les voit."""
+def schemas_des_outils(reponses_ecrites: bool = True) -> list[dict]:
+    """[CA3] Les schémas OpenAI des capacités : nom, description et arguments du registre, tels que le MCP les voit.
+    `reponses_ecrites=False` : sans l'argument qui ne sert qu'à la fiche de saison écrite par l'application."""
     return [{"type": "function", "function": {"name": c.nom, "description": c.description,
-                                              "parameters": _parametres(c)}}
+                                              "parameters": _parametres(c, reponses_ecrites)}}
             for c in capacites_du_compagnon()]
 
 
@@ -237,6 +242,14 @@ _SCHEMA_ENVISAGE = {"type": "string", "enum": [*svc_saison.ENVIES, "aucune"], "d
     "mal écrite, ou demande si c'est possible. aucune : il demande comment faire, vise une autre date ou un autre mois, "
     "parle d'un geste déjà fait, ou d'autre chose.")}
 _LECTURES_DE_SAISON = ("situation_culture", "voir_calendrier")
+#: Argument demandé au modèle du compagnon seulement : la fiche de saison ne se donne qu'une fois par conversation, sauf
+#: si le jardinier la redemande (porteur, 25/12).
+REVOIR = "revoir_la_fiche"
+_SCHEMA_REVOIR = {"type": "boolean", "description": (
+    "Vrai seulement si le jardinier demande à revoir la fiche de saison (les périodes) que l'application a déjà affichée "
+    "pour cette culture. Un accord, une date, une quantité ou une parcelle ne le demandent pas.")}
+NOTE_FICHE_DEJA_DONNEE = ("L'application a déjà affiché la fiche de saison de cette culture : ne la redonne pas, réponds "
+                          "seulement à ce qu'il vient de dire.")
 #: Argument demandé au modèle du compagnon seulement : le jardinier accepte le complément que l'application a proposé.
 COMPLEMENT = "complement_accepte"
 _SCHEMA_COMPLEMENT = {"type": "boolean", "description": (
@@ -263,7 +276,7 @@ _SCHEMA_RECOLTE_OU_REPIQUAGE = {"type": "array", "items": {"type": "string", "en
 _LECTURES_DE_TACHES = ("que_faire_maintenant", "voir_echeances")
 
 
-def _parametres(capacite) -> dict:
+def _parametres(capacite, reponses_ecrites: bool = True) -> dict:
     """Le schéma du registre, plus ce que le compagnon demande au modèle de déclarer. Sans `potager` : le compagnon ne
     répond que pour le potager actif (`registre.appeler`), et le modèle y mettait un nom de parcelle."""
     schema = capacite.schema_entree()
@@ -272,6 +285,8 @@ def _parametres(capacite) -> dict:
     if capacite.nom in _LECTURES_DE_SAISON:
         proprietes[ENVISAGE] = _SCHEMA_ENVISAGE
         requis.append(ENVISAGE)     # facultatif, le modèle l'oubliait
+        if reponses_ecrites:
+            proprietes[REVOIR] = _SCHEMA_REVOIR
     elif capacite.nom in _LECTURES_DE_TACHES:
         proprietes[RECOLTE_OU_REPIQUAGE] = _SCHEMA_RECOLTE_OU_REPIQUAGE
     elif capacite.nom == _CONNAISSANCE:
@@ -592,6 +607,31 @@ RAPPEL_APPEL_ECRIT = (
 TEXTE_APPEL_ECRIT = "Je n'ai pas pu préparer la carte : rien n'est noté. Redis-moi le geste."
 
 
+#: Le modèle n'a rendu que la fiche déjà donnée : il est relancé une fois pour répondre au dernier message.
+RAPPEL_FICHE_DEJA_DONNEE = (
+    "[Application] Tu redonnes la fiche de saison : le jardinier l'a déjà lue. Réponds en une ou deux phrases à son dernier "
+    "message, sans la recopier. S'il demande à la revoir, appelle situation_culture avec revoir_la_fiche.")
+
+
+def _sans_fiche_redonnee(texte: str, tour: TourBoucle) -> tuple[str, Optional[svc_fil.FicheDeSaison]]:
+    """Le texte du modèle sans la fiche de saison qu'il recopie, et cette fiche. Comparé à l'état du fil, pas à la phrase."""
+    net = svc_fil.sans_trace_de_fiche(texte)
+    reprise = tour.fiches_lues[-1] if net != texte and tour.fiches_lues else None
+    for fiche in tour.fiches_lues:
+        reste = svc_ecrites.sans_fiche_recopiee(net, fiche.texte)
+        if reste != net:
+            net, reprise = reste, fiche
+    return net, reprise
+
+
+def _que_la_fiche(tour: TourBoucle) -> bool:
+    """Rien d'autre que la fiche déjà donnée, et l'application n'a rien à écrire à la place."""
+    if tour.propositions or tour.doutes or tour.affichage or any(a.revoir for a in tour.appels):
+        return False
+    net, reprise = _sans_fiche_redonnee(tour.texte, tour)
+    return reprise is not None and not net
+
+
 def _appel_ecrit(texte: str, tour: TourBoucle) -> bool:
     return (not tour.propositions and not any(a.nom.startswith(_PROPOSER) for a in tour.appels)
             and bool(_APPEL_ECRIT.search(texte)))
@@ -710,28 +750,49 @@ def _deja_ecrite(saison: str, tour: TourBoucle) -> bool:
     return any(saison.split("\n\n")[0] in reponse for reponse in tour.reponses_lues)
 
 
+def _fiche_donnee(culture: Any, tour: TourBoucle) -> Optional[svc_fil.FicheDeSaison]:
+    """La dernière fiche de saison déjà donnée sur cette culture dans la conversation."""
+    return next((f for f in reversed(tour.fiches_lues) if _cle(f.culture) == _cle(culture)), None)
+
+
+def _fiche_ou_bref(situation: dict, envie: str, tour: TourBoucle, *, revoir: bool = False, muet: bool = False) -> str:
+    """[porteur 25/12] La fiche entière une seule fois par culture et par conversation, sauf redemandée. Ensuite, sa
+    réponse courte si elle est nouvelle (un autre geste) ou si le modèle n'a rien rédigé (`muet`), sinon rien."""
+    texte = svc_saison.ecrire(situation, svc_saison.ENVIES[envie])
+    if not texte:
+        return ""
+    culture, deja = str(situation.get("culture") or ""), _deja_ecrite(texte, tour)
+    if revoir or not (deja or _fiche_donnee(culture, tour)):
+        tour.fiches.append(svc_fil.FicheDeSaison(culture, envie, texte))
+        return texte
+    return svc_saison.en_bref(texte) if muet or not deja else ""
+
+
 def _repondre_sur_la_saison(tour: TourBoucle, executer: Executeur) -> None:
     """Le modèle a déclaré une envie de planter / semer : l'application écrit la saison et la fiche (porteur, 29/11 ;
-    ton du 23/12)."""
+    ton du 23/12), une fois par conversation (25/12)."""
     if tour.propositions:
         return
-    situations: dict[tuple[str, str], dict] = {}
+    situations: dict[tuple[str, str], tuple[dict, bool]] = {}
     for appel in list(tour.appels):
         culture, envie = str(appel.arguments.get("culture") or ""), "" if appel.refus else appel.envisage
         if not tour.texte and appel.etat_geste == ENVISAGE_SEULEMENT:
             # Le modèle n'a rien rédigé : l'envie déclarée en proposant le geste suffit à répondre.
             envie = _ENVIE_DU_GESTE.get(_type(appel.arguments), "")
-        if envie not in svc_saison.ENVIES or not culture:
+        if not culture or (envie not in svc_saison.ENVIES and not appel.revoir):
             continue
         donnees = appel.donnees if isinstance(appel.donnees, dict) else {}
         if appel.nom != "situation_culture":    # le verdict seul, ou un refus : la fiche complète se lit ici
             donnees = executer("situation_culture", {"culture": culture}).donnees or {}
         nom = str(donnees.get("culture") or "")
-        if nom:
-            situations[(nom, envie)] = donnees
-    reponses = [r for r in (svc_saison.ecrire(s, svc_saison.ENVIES[e]) for (_, e), s in situations.items()) if r]
-    if tour.texte:      # déjà lue plus haut : la réponse du modèle suffit
-        reponses = [r for r in reponses if not _deja_ecrite(r, tour)]
+        if envie not in svc_saison.ENVIES:      # redemandée sans redire le geste : celui de la fiche déjà donnée
+            donnee = _fiche_donnee(nom, tour)
+            envie = donnee.envie if donnee else ""
+        if nom and envie in svc_saison.ENVIES:
+            revoir = appel.revoir or situations.get((nom, envie), ({}, False))[1]
+            situations[(nom, envie)] = (donnees, revoir)
+    reponses = [r for r in (_fiche_ou_bref(s, e, tour, revoir=revoir, muet=not tour.texte)
+                            for (_, e), (s, revoir) in situations.items()) if r]
     if reponses:
         tour.affichage["saison"] = "\n\n".join(reponses)
 
@@ -746,8 +807,8 @@ def _repondre_sur_le_doute(tour: TourBoucle, executer: Executeur) -> None:
         envie = _ENVIE_DU_GESTE.get(type_geste)
         if envie and culture:
             donnees = executer("situation_culture", {"culture": culture}).donnees
-            saison = svc_saison.ecrire(donnees, svc_saison.ENVIES[envie]) if isinstance(donnees, dict) else None
-            if saison and not _deja_ecrite(saison, tour):
+            saison = _fiche_ou_bref(donnees, envie, tour) if isinstance(donnees, dict) else ""
+            if saison:
                 blocs.append(saison)
         blocs.append(_question_du_doute(type_geste, culture))
     tour.affichage["doute"] = "\n\n".join(blocs)
@@ -842,6 +903,9 @@ def _clore(tour: TourBoucle, fil: svc_fil.Fil) -> TourBoucle:
         message[svc_fil.CLE_QUESTION] = en_question
     if tour.suspens or fil.gestes_en_suspens:
         message[svc_fil.CLE_SUSPENS] = [g.en_json() for g in tour.suspens]
+    fiches = [f.en_json() for f in dict.fromkeys(tour.fiches) if f.texte in tour.texte]
+    if fiches:
+        message[svc_fil.CLE_FICHES] = fiches
     tour.messages.append(message)
     return tour
 
@@ -966,12 +1030,14 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
     dernier = next((m.get("content") or "" for m in reversed(fil.messages) if m.get("role") == "assistant"), "")
     tour.reponses_lues = tuple(str(m["content"]) for m in fil.messages if m.get("role") == "assistant"
                                and m.get("content") and not m.get("tool_calls"))
+    tour.fiches_lues = fil.fiches_de_saison
+    tour.reponses_lues += tuple(f.texte for f in tour.fiches_lues)      # le fil n'en montre qu'une trace
     boutons = frozenset((g.type, _cle(g.culture)) for g in tour.suspens if g.boutons)
     if phrase == CHOIX_NOTER:   # texte exact du bouton : le doute est levé pour les gestes dont il parlait
         tour.leves = boutons
     tour.arrosage_en_cours = "as-tu arrosé" in str(dernier).lower()
     tour.messages.append(message_du_jardinier(phrase, local, note))
-    schemas = schemas_des_outils()
+    schemas = schemas_des_outils(ecrites)
     variable = prompt_variable(jour, fil, parcelles)
     rappel: list[dict] = []     # vu du modèle seulement, jamais gardé au fil
     relance = False
@@ -1019,6 +1085,12 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                                   {"role": "user", "content": RAPPEL_APPEL_ECRIT}]
                         continue
                     tour.texte = TEXTE_APPEL_ECRIT
+                elif ecrites and not relance and etape + 1 < limite and _que_la_fiche(tour):
+                    relance, refus_de_suite = True, 0
+                    log.info("[US-342] Fiche de saison déjà donnée, recopiée : le modèle est relancé une fois.")
+                    rappel = [{"role": "assistant", "content": "(fiche de saison déjà donnée)"},
+                              {"role": "user", "content": RAPPEL_FICHE_DEJA_DONNEE}]
+                    continue
                 break
             rappel = []
             if etape == limite:
@@ -1048,6 +1120,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 demandes = arguments.pop(RECOLTE_OU_REPIQUAGE, None)
                 demandes = tuple(d for d in demandes if d in ("recolter", "repiquer")) if isinstance(demandes, list) else ()
                 complement = str(arguments.pop(COMPLEMENT, "")).lower() == "true"
+                revoir = ecrites and str(arguments.pop(REVOIR, "")).lower() == "true"
                 double = None if refus else _proposition_deja_faite(a.nom, arguments, tour)
                 resultat = double or (ResultatOutil(refus, refus=True) if refus else executer(a.nom, arguments))
                 utile = not resultat.refus and svc_ecrites.lecture_utile(a.nom, arguments, resultat.donnees)
@@ -1059,10 +1132,13 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 elif ecrites and a.nom == _CONNAISSANCE and not resultat.refus:
                     note_lue = _note_de_connaissance(arguments, resultat.donnees)
                     resultat = _annoter(resultat, note_lue) if note_lue else resultat
+                elif (ecrites and a.nom in _LECTURES_DE_SAISON and not (resultat.refus or revoir)
+                      and _fiche_donnee(arguments.get("culture"), tour)):
+                    resultat = _annoter(resultat, NOTE_FICHE_DEJA_DONNEE)
                 if proposee and "parcelle" not in arguments and a.nom == "proposer_geste":
                     resultat = _dire_la_parcelle_retiree(resultat, proposee, arguments.get("type") or "")
                 appel = AppelBoucle(a.nom, arguments, resultat.contenu, resultat.refus, resultat.donnees, envisage, demandes,
-                                    etat_geste, verbe, complement)
+                                    etat_geste, verbe, complement, revoir)
                 tour.appels.append(appel)
                 _suivre_l_etat(appel, tour)
                 _retenir(appel, tour)
@@ -1078,6 +1154,10 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
     if any(a.nom != "voir_stock" for a in tour.appels if not a.refus):
         tour.affichage.pop("stock", None)   # lu parmi d'autres, le stock n'est pas la réponse
     if ecrites and not tour.borne:
+        net, reprise = _sans_fiche_redonnee(tour.texte, tour)
+        if reprise:
+            log.info("[US-342] Fiche de saison déjà donnée retirée de la réponse du modèle.")
+            tour.texte = net or svc_saison.en_bref(reprise.texte)
         _repondre_sur_la_saison(tour, executer)
         _repondre_sur_les_taches(tour, executer)
         _repondre_sur_le_doute(tour, executer)

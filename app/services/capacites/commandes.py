@@ -303,8 +303,17 @@ def _proposer_commande(db: Session, appel: AppelCapacite) -> dict:
 
 
 # ── ouvrir_dans_l_application ─────────────────────────────────────────────────
+#: Suit l'éditeur du plan (`EditeurPlan.jsx`, US-333) ; `parcelles-et-plan.md` (« Ajouter une parcelle ») dit la même chose.
+MARCHE_A_SUIVRE = {
+    "ajouter_parcelle": (
+        "Sur ordinateur ou tablette : « Modifier le plan », puis sous « Nouvelle parcelle » une forme (planche, bac, "
+        "pépinière ou serre), puis « Confirmer » sur la carte de Gaston. L'éditeur du plan n'existe pas sur téléphone, "
+        "ni pour un membre en lecture seule. Sur Telegram : dire « crée une parcelle planche 9 », à placer ensuite sur "
+        "le plan. Il n'y a rien à supprimer avant."),
+}
 #: action → (écran de la PWA, besoin d'une parcelle, ce que le jardinier y fait)
 ACTIONS_DANS_L_APPLICATION = {
+    "ajouter_parcelle": ("plan-vue", False, "ajouter une parcelle"),
     "supprimer_parcelle": ("plan-vue", True, "supprimer la parcelle « {parcelle} »"),
     "desactiver_parcelle": ("plan-vue", True, "mettre la parcelle « {parcelle} » hors service"),
     "annuler_geste": ("journal", False, "annuler un geste du carnet"),
@@ -350,11 +359,14 @@ def _ouvrir_dans_l_application(db: Session, appel: AppelCapacite) -> dict:
     else:
         lien = lien_vers_l_ecran(ctx, cible)
     log.info("[US-293] Lien rendu à %s : %s (%s)", appel.appelant.client, action or ecran, ctx.potager_id)
-    return {
+    rendu = {
         "lien": lien,
         "texte": f"Ouvre ce lien dans l'application pour {faire}. Rien n'a été fait : "
                  "l'action se confirme là-bas, au bouton.",
     }
+    if action in MARCHE_A_SUIVRE:
+        rendu["marche_a_suivre"] = MARCHE_A_SUIVRE[action]
+    return rendu
 
 
 # ── Déclarations ──────────────────────────────────────────────────────────────
@@ -395,9 +407,10 @@ enregistrer_capacite(Capacite(
 enregistrer_capacite(Capacite(
     nom="ouvrir_dans_l_application", titre="Ouvrir dans l'application",
     description=(
-        "Rend le lien vers l'écran de l'application où se fait une action irréversible : supprimer ou mettre "
-        "hors service une parcelle, annuler un geste, supprimer le potager, ou confirmer les propositions en "
-        "attente. N'exécute rien : le jardinier confirme au bouton, dans l'application."
+        "Rend le lien vers l'écran de l'application où se fait une action : ajouter une parcelle sur le plan (avec "
+        "la marche à suivre), supprimer ou mettre hors service une parcelle, annuler un geste, supprimer le potager, "
+        "ou confirmer les propositions en attente. Si aucune de ces actions n'est celle demandée, n'en choisis pas "
+        "une autre. N'exécute rien : le jardinier confirme au bouton, dans l'application."
     ),
     proprietes={
         "action": {"type": "string", "enum": list(ACTIONS_DANS_L_APPLICATION), "description": "L'action à faire dans l'application."},

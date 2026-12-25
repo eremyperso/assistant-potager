@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -78,9 +79,37 @@ CLE_LIENS = "_liens"
 CLE_QUESTION = "_question_sur"
 # Les gestes envisagés ou douteux de la conversation, tels que le tour les laisse (état complet, pas un ajout).
 CLE_SUSPENS = "_gestes_en_suspens"
+# Les fiches de saison que l'application a écrites dans cette réponse (`FicheDeSaison`).
+CLE_FICHES = "_fiches_de_saison"
 ENTETE_BILAN = "Voici ton bilan :"
 TRACE_BILAN = ("[Bilan affiché par l'application, non conservé ici. Pour le redonner ou en citer un chiffre, "
                f"appelle {CAPACITE_BILAN}.]")
+
+
+#: [porteur 25/12] Une fiche de saison relue en entier dans le fil était recopiée au premier « oui », sans appel d'outil.
+_TRACE_FICHE = re.compile(r"\[Fiche de saison «[^\]]*(?:\]|$)")
+
+
+def _trace_de_fiche(culture: str, texte: str) -> str:
+    """Ce que le modèle relit à la place de la fiche : le verdict et la bonne fenêtre, pas de quoi la réécrire."""
+    verdict = " ".join(texte.split("\n\n")[0].split("\n")[:2])
+    return (f"[Fiche de saison « {culture} » affichée par l'application, non conservée ici : {verdict} Le jardinier l'a "
+            "lue : ne la redonne pas, réponds seulement à son dernier message. S'il demande à la revoir, "
+            "appelle situation_culture avec revoir_la_fiche.]")
+
+
+def sans_trace_de_fiche(texte: str) -> str:
+    """Contrôle de sortie : la trace s'adresse au modèle, elle ne se montre pas s'il la recopie."""
+    return _TRACE_FICHE.sub("", texte).strip() if _TRACE_FICHE.search(texte or "") else texte
+
+
+def _sans_fiche(message: dict) -> dict:
+    for fiche in message.get(CLE_FICHES) or ():
+        texte = str(fiche.get("texte") or "")
+        if texte:
+            message = {**message, "content": str(message.get("content") or "").replace(
+                texte, _trace_de_fiche(str(fiche.get("culture") or ""), texte))}
+    return message
 
 
 def _sans_bilan(messages: list[dict]) -> list[dict]:
@@ -113,6 +142,17 @@ class GesteEnSuspens:
 
 
 @dataclass(frozen=True)
+class FicheDeSaison:
+    """Une fiche de saison écrite par l'application : sa culture, l'envie à laquelle elle répondait, son texte exact."""
+    culture: str
+    envie: str
+    texte: str
+
+    def en_json(self) -> dict:
+        return {"culture": self.culture, "envie": self.envie, "texte": self.texte}
+
+
+@dataclass(frozen=True)
 class TourFil:
     """Un échange de la conversation : la phrase, la réponse et, pour la boucle à capacités, les messages."""
     texte_jardinier: str
@@ -126,7 +166,8 @@ class TourFil:
     def en_messages(self) -> list[dict]:
         """[CA1] Les messages du tour ; un échange de l'ancien moteur devient phrase + réponse."""
         if self.messages:
-            return _sans_bilan([{k: v for k, v in m.items() if not k.startswith("_")} for m in self.messages])
+            return _sans_bilan([{k: v for k, v in _sans_fiche(m).items() if not k.startswith("_")}
+                                for m in self.messages])
         sortie: list[dict] = []
         if self.texte_jardinier:
             sortie.append({"role": "user", "content": self.texte_jardinier})
@@ -158,6 +199,21 @@ class Fil:
                     return tuple(GesteEnSuspens(str(g.get("type") or ""), str(g.get("culture") or ""),
                                                 bool(g.get("demande")), bool(g.get("boutons"))) for g in m[CLE_SUSPENS] or ())
         return ()
+
+    @property
+    def fiches_de_saison(self) -> tuple[FicheDeSaison, ...]:
+        """Les fiches de saison déjà données dans la séance en cours, tours compactés compris, dans l'ordre."""
+        if not self.tours_complets:
+            return ()
+        fiches: list[FicheDeSaison] = []
+        suivant = self.tours_complets[-1].cree_le
+        for tour in reversed((*self.tours_compactes, *self.tours_complets)):
+            if suivant - tour.cree_le > PAUSE:      # la séance d'avant : une autre conversation
+                break
+            suivant = tour.cree_le
+            fiches[:0] = [FicheDeSaison(str(f.get("culture") or ""), str(f.get("envie") or ""), str(f.get("texte") or ""))
+                          for m in tour.messages or () for f in m.get(CLE_FICHES) or ()]
+        return tuple(fiches)
 
     @property
     def messages_depuis_la_derniere_carte(self) -> tuple[dict, ...]:

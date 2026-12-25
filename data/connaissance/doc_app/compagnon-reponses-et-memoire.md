@@ -189,7 +189,7 @@ Si la fiche ne dit pas le besoin, le compagnon le suppose et vous le dit. La can
 
 Quand une culture n'a pas de fiche de conseils, le compagnon, dans l'application, donne ce que l'application sait puis propose de compléter avec des connaissances générales. Rien n'est ajouté sans votre accord, et le complément commence par un avertissement : il n'est **pas validé** par l'application, à vérifier avant d'agir. Il ne contient ni chiffre, ni dose, ni traitement.
 
-Quand vous envisagez de planter ou de semer hors saison, il ne l'interdit pas : il dit le risque et la bonne fenêtre, le choix reste le vôtre, et le geste se note une fois fait.
+Quand vous envisagez de planter ou de semer hors saison, il ne l'interdit pas : il dit le risque et la bonne fenêtre, le choix reste le vôtre, et le geste se note une fois fait. Il ne donne la fiche de saison d'une culture qu'une fois par conversation, puis répond court ; demandez à la revoir et il la redonne.
 
 ## Demander au compagnon quoi récolter ou repiquer
 

@@ -321,7 +321,7 @@ relève de la relecture éditoriale, pas d'une métrique. Un corpus qui affiche
 
 > **Le point critique :** `RAG_SEUIL_CONFIANCE` vaut `0.6` par défaut, valeur
 > étalonnée sur le repli SQLite des tests (une couverture de termes).
-> PostgreSQL classe avec `ts_rank_cd` normalisé, qui **ne produit pas les mêmes
+> PostgreSQL rend un score `ts_rank_cd` normalisé, qui **ne produit pas les mêmes
 > nombres**. Ingérer un corpus en production sans réétalonner, c'est ouvrir
 > l'étage avec un seuil arbitraire : soit il ne sert jamais rien, soit il sert
 > des passages mal classés comme s'ils étaient sûrs.

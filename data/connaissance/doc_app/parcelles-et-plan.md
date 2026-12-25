@@ -332,12 +332,14 @@ Le bouton **« Modifier le plan »** (au-dessus du plan, et **« Ajuster sur le 
 
 Si la surface posée diffère de la fiche (« Surface posée 60 m², fiche parcelle 69 m² »), l'éditeur propose **« Mettre la fiche à 60 m² »** — il ne le fait jamais seul. **Ctrl+Z** annule la dernière action. Le plan ne change qu'au bouton **« Enregistrer »**, tout d'un coup (ou pas du tout, avec la raison, si une valeur est refusée) ; « Annuler » abandonne les modifications, après confirmation. « Retirer du plan » efface la position, pas la parcelle : elle revient dans « À placer ».
 
-## Créer une parcelle en la posant sur le plan
+## Ajouter une parcelle au potager
 
 **Intention :** procédure
-**On parle aussi de :** nouvelle planche ; poser une forme nouvelle ; créer un bac ; dupliquer une parcelle ; nom proposé Planche 9 ; créer une parcelle avec Gaston
+**On parle aussi de :** créer une parcelle ; nouvelle planche ; poser une forme nouvelle ; créer un bac ; dupliquer une parcelle ; nom proposé Planche 9 ; créer une parcelle avec Gaston
 
-Glisser une forme nouvelle (planche, bac, pépinière, serre) sur le plan, ou **Dupliquer** une parcelle, ouvre Gaston : il propose une carte — « Créer une planche de 3,5 × 3 m · 10,5 m², rangs dans la longueur, à l'endroit posé » — avec un nom unique proposé (« Planche 9 »). La parcelle n'existe qu'après **« Confirmer »** ; elle naît alors avec sa géométrie, et rejoint l'éditeur si celui-ci est resté ouvert. Un lecteur ne peut pas la demander. Dicter « crée une parcelle planche 9 » reste possible, sans position.
+Pour ajouter une parcelle, sur ordinateur ou tablette : ouvrez **Plan**, puis **« Modifier le plan »** ; sous **« Nouvelle parcelle »**, choisissez planche, bac, pépinière ou serre, et touchez **« Confirmer »** sur la carte de Gaston. L'éditeur du plan n'existe pas sur téléphone, ni pour un membre en lecture seule. Sur Telegram, dites « crée une parcelle planche 9 » : elle est créée sans position, à placer ensuite sur le plan. Il n'y a rien à supprimer avant.
+
+Glisser une forme nouvelle (planche, bac, pépinière, serre) sur le plan, ou **Dupliquer** une parcelle, ouvre Gaston : il propose une carte — « Créer une planche de 3,5 × 3 m · 10,5 m², rangs dans la longueur, à l'endroit posé » — avec un nom unique proposé (« Planche 9 »). La parcelle n'existe qu'après **« Confirmer »** ; elle naît alors avec sa géométrie, et rejoint l'éditeur si celui-ci est resté ouvert.
 
 ## Mettre en place le plan d'un potager neuf ou existant
 

@@ -140,6 +140,11 @@ def ecrire(situation: dict, actions: tuple[str, ...]) -> Optional[str]:
     return "\n\n".join(["\n".join(tete), "\n".join(lignes), "\n".join(bas)]).strip()
 
 
+def en_bref(texte: str) -> str:
+    """La réponse courte d'une fiche déjà écrite par `ecrire` : son premier bloc (le verdict, la fenêtre, le choix)."""
+    return texte.split("\n\n")[0]
+
+
 def _chez_toi(situation: dict, nom: str) -> list[str]:
     chez_toi = situation.get("chez_toi") or {}
     en_place = sorted({str(e["parcelle"]) for e in chez_toi.get("en_place") or [] if e.get("parcelle")})

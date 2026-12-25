@@ -1,3 +1,14 @@
+## [v3.164.5] — 2026-12-25
+
+### 🐛 Corrections
+- Donne la fiche de saison d'une culture une seule fois par conversation, puis répond court, sauf si le jardinier la redemande ou change de culture (US-342).
+- Explique comment ajouter une parcelle sur le plan ou sur Telegram, au lieu de parler d'en supprimer une (US-293).
+- Trouve la bonne section de l'aide : une section qui répète un seul mot de la question ne passe plus devant celle qui y répond (US-098).
+
+### 🔧 Améliorations techniques
+- Trie la recherche de savoir par `ts_rank` sous PostgreSQL ; le score comparé au seuil de confiance ne change pas (US-098).
+- Met à jour les fiches d'aide sur les parcelles et sur les réponses du compagnon : corpus à réingérer.
+
 ## [v3.164.4] — 2026-12-25
 
 ### 🐛 Corrections

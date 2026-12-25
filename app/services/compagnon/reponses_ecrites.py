@@ -498,6 +498,20 @@ def sans_question(texte: str) -> str:
     return _filtrer(texte, garder)
 
 
+def _ligne_nue(ligne: str) -> str:
+    return " ".join(re.sub(r"[*_•]", " ", ligne).split()).strip(" -")
+
+
+def sans_fiche_recopiee(texte: str, fiche: str) -> str:
+    """Contrôle de sortie : le texte reprend au moins la moitié des lignes d'une fiche déjà donnée, il les perd. En
+    dessous, il cite une période pour répondre : il est rendu tel quel. Peut être vide."""
+    donnees = {_ligne_nue(l) for l in fiche.split("\n")} - {""}
+    lignes = (texte or "").split("\n")
+    if not donnees or 2 * len(donnees & {_ligne_nue(l) for l in lignes}) < len(donnees):
+        return texte
+    return _sans_titre_orphelin([None if _ligne_nue(l) in donnees else l for l in lignes])
+
+
 def sans_redite(texte: str, reponses: tuple[str, ...]) -> str:
     """Le texte sans les lignes que le jardinier a déjà lues mot pour mot."""
     lignes = [l for l in texte.split("\n") if not l.strip() or not any(l.strip() in r for r in reponses)]

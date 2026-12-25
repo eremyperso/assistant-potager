@@ -24,6 +24,21 @@ Le score n'est PAS sur la même échelle en SQLite (repli de test, couverture de
 termes) et en PostgreSQL (`ts_rank_cd`) : `RAG_SEUIL_CONFIANCE` doit être
 réétalonné contre la production AVANT d'y ingérer un corpus.
 
+Sous PostgreSQL, deux fonctions, deux rôles (`_classer_postgresql`) : l'ORDRE vient de
+`ts_rank` (termes de la question portés par la section, répétitions amorties), le SCORE
+comparé au seuil reste `ts_rank_cd`. Ne pas trier par `ts_rank_cd` : la requête est en OU,
+chaque répétition y compte à plein, et la section qui dit vingt fois « parcelle » battait
+celle qui explique comment en ajouter une. Ne pas rendre `ts_rank` comme score : le meilleur
+passage y vaut 0,52 en médiane, trois bonnes questions sur quatre passeraient sous le seuil. Mesure du 25/12/2026 (`potager_test`, 388
+questions us099, domaine `application`) : hors des 3 premières 131 → 18, en tête 156 → 319 ;
+us140 (66 questions, domaine `jardinage`) : 2 → 1, en tête 59 → 63.
+Le seuil de 0,6 ne filtre presque rien sous PostgreSQL (une question hors sujet peut
+dépasser 0,8) : il reste à réétalonner.
+
+Le repli SQLite n'a jamais eu ce défaut : un changement de classement se vérifie sur
+PostgreSQL (`tests/test_classement_connaissance_postgresql.py`, variable
+`CONNAISSANCE_TEST_DATABASE_URL`, base `…_test` ; le comportement est sauté sans elle).
+
 ```bash
 python tools/mesurer_corpus_savoir.py --ingerer --detail
 ```
@@ -61,8 +76,7 @@ Les deux registres, celui du jardinier ET celui de l'agronome. Mesuré sur 24
 fiches et 19 questions réelles, contre PostgreSQL : 17/19 en tête, 19/19 dans
 les trois premiers. Ne jamais répéter le nom de la culture dans cette ligne :
 le titre du document le porte déjà sur TOUS les fragments de la fiche, et
-`ts_rank_cd` compte les occurrences — la section vole alors le classement à
-ses voisines. L'ingestion retire d'elle-même les lexèmes déjà présents.
+la répétition fait monter la section aux dépens de ses voisines. L'ingestion retire d'elle-même les lexèmes déjà présents.
 `index_terms:` au niveau du DOCUMENT n'est pas indexé (il dilue : 15/19) —
 c'est un index de relecture, il reste dans le fichier.
 

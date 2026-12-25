@@ -1071,6 +1071,11 @@ Cadrage : `docs/EPIC - AGENT INTERPRETEUR/ARCHITECTURE_COMPAGNON_CAPACITES.md` �
 - **Geste en suspens** (24/12) : un geste envisagé ou douteux (`fil.GesteEnSuspens`, gardé avec le tour, type + culture) ne donne pas
   de carte, même si le modèle le déclare ensuite « fait ». Seuls le lèvent le bouton « Noter » ou un message qui dit la quantité et la
   culture. La question « fait, ou tu y penses ? » n'est posée qu'une fois ; ensuite, les boutons restent.
+- **Fiche de saison** (25/12) : donnée en entier une fois par culture et par séance (`fil.FicheDeSaison`, gardée avec le tour).
+  Ensuite, un autre geste sur la même culture n'en rend que le premier bloc (`reponse_saison.en_bref`). Le modèle la redonne en
+  déclarant `revoir_la_fiche`. Il n'en relit qu'une trace dans le fil, sinon il la recopiait au premier « oui » ; s'il la réécrit
+  quand même (la moitié de ses lignes au moins), elle est retirée et, s'il ne reste rien, il est relancé une fois, puis
+  l'application rend le premier bloc. Rien de cela avec `reponses_ecrites=False`, ni l'argument, ni la trace.
 - **Écriture** : `proposer_geste` appelé par le compagnon range la proposition sur le canal du jardinier (`ecritures.canal_de`,
   PWA), trace `[compagnon]`, sans « Proposé par » ; la consigne rendue (`TEXTE_A_FAIRE_COMPAGNON`) renvoie au bouton.
 - **Fil** (US-343) : `echanges_conversation.messages` (v81) garde le tour complet ; résultats datés « [lu le JJ/MM HH:MM] »,
