@@ -541,10 +541,12 @@ def _ranger_les_refus(appels: list, tour: TraceTour) -> None:
     for appel in appels:
         trace = transmis.get(id(appel.arguments))
         if trace is not None:
-            trace.etat_geste = appel.etat_geste
+            trace.etat_geste, trace.verbe_geste = appel.etat_geste, appel.verbe
+            trace.complement_accepte = appel.complement
         elif appel.refus:
             tour.appels_refuses.append(AppelTrace(nom=appel.nom, arguments=dict(appel.arguments), refus=True,
-                                                  resultat=tronquer(appel.contenu), etat_geste=appel.etat_geste))
+                                                  resultat=tronquer(appel.contenu), etat_geste=appel.etat_geste,
+                                                  verbe_geste=appel.verbe))
 
 
 class MoteurBoucleSansEcrites(MoteurBoucle):

@@ -44,7 +44,7 @@ from app.services.compagnon import reponse_saison as svc_saison
 from app.services import bilan_reponse as svc_bilan_reponse
 from app.services.compagnon import reponses_ecrites as svc_ecrites
 from app.services.context import TenantContext
-from utils.actions import normalize_action
+from utils.actions import ACTION_MAP, normalize_action
 
 log = logging.getLogger("potager")
 
@@ -119,6 +119,8 @@ class AppelBoucle:
     envisage: str = ""          # envie de planter / semer déclarée par le modèle
     demandes: tuple = ()        # « récolter » / « repiquer », déclarés par le modèle
     etat_geste: str = ""        # fait / envisage / incertain, déclaré par le modèle (`proposer_geste`)
+    verbe: str = ""             # planter / semer / autre, déclaré par le modèle avant le type (`proposer_geste`)
+    complement: bool = False    # accord pour un complément, déclaré par le modèle (`chercher_connaissance`)
 
 
 @dataclass
@@ -216,6 +218,14 @@ TEXTE_J_Y_PENSE = "D'accord, je ne note rien."
 TEXTE_RIEN_NOTE = "Je ne note rien pour l'instant : si c'est fait, touche « Noter »."
 #: Les gestes qui ont une saison : type du geste → ce que `reponse_saison` sait en dire.
 _ENVIE_DU_GESTE = {"semis": "semer", "plantation": "planter"}
+#: Argument demandé au modèle du compagnon seulement, écrit AVANT `type` : sur un verbe plein de fautes, le modèle mettait
+#: le premier type de la liste (`semis`). Il corrige d'abord le verbe, il classe ensuite.
+VERBE = "verbe_du_jardinier"
+_TYPE_DU_VERBE = {"planter": "plantation", "semer": "semis"}
+_SCHEMA_VERBE = {"type": "string", "enum": [*_TYPE_DU_VERBE, "autre"], "description": (
+    "Le verbe du jardinier pour ce geste, orthographe corrigée, lu dans ce qu'il a écrit et jamais déduit de la culture "
+    "ni de la saison. semer aussi pour « semis » ou des graines, planter aussi pour « plantation » ou des plants. "
+    "autre : un autre geste, ou aucun de ces mots.")}
 #: Les types de geste qui s'écrivent avec un accent quand le jardinier les lit.
 _NOM_DU_GESTE = {"recolte": "récolte", "desherbage": "désherbage", "fin_culture": "fin de culture"}
 
@@ -232,12 +242,17 @@ COMPLEMENT = "complement_accepte"
 _SCHEMA_COMPLEMENT = {"type": "boolean", "description": (
     "Vrai seulement si le jardinier accepte que tu complètes avec tes connaissances générales, après que "
     "l'application le lui a proposé.")}
-TEXTE_COMPLEMENT_VIDE = "Je n'ai rien de plus à t'apprendre sur cette culture."
 TEXTE_COMPLEMENT_ACCORDE = ("Complément accepté : réponds à sa question avec tes connaissances générales, simplement "
-                            "et court. Aucun chiffre, aucune dose, aucun traitement. N'écris pas d'avertissement : "
-                            "l'application l'ajoute. Il sait déjà que l'application ne connaît pas cette culture et "
-                            "comment l'ajouter : ne le redis pas, ne la compare à aucune autre "
-                            "culture et ne pose pas de question.")
+                            "et court. Aucun nombre, ni en chiffres ni en lettres, aucune dose, aucun traitement. "
+                            "N'écris pas d'avertissement : "
+                            "l'application l'ajoute. Il sait déjà que l'application n'a pas de fiche sur cette culture : "
+                            "ne le redis pas, ne cite aucune autre "
+                            "culture, même voisine, et ne pose pas de question.")
+#: Ajouté au résultat lu par le modèle seulement (il vaut pour la conversation, pas pour les autres clients de l'outil).
+NOTE_RIEN_SUR_LA_CULTURE = ("Dis seulement ce que l'application en sait, sans aucun conseil de culture : elle propose "
+                            "elle-même le complément. S'il vient de l'accepter, rappelle cet outil avec complement_accepte.")
+NOTE_CULTURE_NON_VISEE = ("Aucune culture reconnue dans la question : ces passages peuvent porter sur d'autres cultures. "
+                          "S'il parle d'une culture, rappelle cet outil avec l'argument culture.")
 
 
 #: Argument demandé au modèle du compagnon seulement : la question porte sur la récolte ou le repiquage, et rien d'autre.
@@ -262,8 +277,8 @@ def _parametres(capacite) -> dict:
     elif capacite.nom == _CONNAISSANCE:
         proprietes[COMPLEMENT] = _SCHEMA_COMPLEMENT
     elif capacite.nom == "proposer_geste":
-        proprietes[ETAT_GESTE] = _SCHEMA_ETAT_GESTE
-        requis.append(ETAT_GESTE)
+        proprietes = {VERBE: _SCHEMA_VERBE, **proprietes, ETAT_GESTE: _SCHEMA_ETAT_GESTE}   # le verbe d'abord
+        requis = [VERBE, *requis, ETAT_GESTE]
     return {**schema, "properties": proprietes, **({"required": requis} if requis else {})}
 
 
@@ -326,6 +341,31 @@ def _cle(culture: Any) -> str:
 def _type(arguments: dict) -> str:
     brut = str(arguments.get("type") or "")
     return normalize_action(brut) or brut
+
+
+def _accorder_au_verbe(arguments: dict, verbe: str, tour: TourBoucle, executer: Executeur) -> dict:
+    """Le modèle déclare « planter » et `type=semis` (ou l'inverse) : pour un geste que rien d'autre ne précise (ni fait,
+    ni quantité, ni unité), son verbe l'emporte. Sauf si la culture ne connaît pas ce geste : des haricots « plantés »
+    se sèment. La question déjà posée sur un geste, ou « Noter » qui vient d'y répondre, fixe son type.
+    La phrase n'est pas lue : ce sont deux déclarations du modèle."""
+    dit, declare, culture = _TYPE_DU_VERBE.get(verbe), _type(arguments), str(arguments.get("culture") or "")
+    if not dit or not culture or declare == dit or declare not in _ENVIE_DU_GESTE:
+        return arguments
+    if (dit, _cle(culture)) in tour.leves:
+        return {**arguments, "type": dit}
+    if str(arguments.get(ETAT_GESTE) or "").lower() == FAIT:
+        return arguments
+    if (dit, _cle(culture)) in {(g.type, _cle(g.culture)) for g in tour.suspens if g.demande}:
+        return {**arguments, "type": dit}
+    if arguments.get("quantite") is not None or arguments.get("unite"):
+        return arguments
+    donnees = executer("situation_culture", {"culture": culture}).donnees
+    fenetres = (donnees.get("fenetres") if isinstance(donnees, dict) else None) or []
+    actions = {f.get("action") for f in fenetres}
+    if actions and actions.isdisjoint(svc_saison.ENVIES[_ENVIE_DU_GESTE[dit]]):
+        return arguments
+    log.info("[US-342] Type du geste accordé au verbe déclaré : %s → %s (%s)", declare, dit, culture)
+    return {**arguments, "type": dit}
 
 
 def _repere(arguments: dict) -> tuple[str, str]:
@@ -606,15 +646,17 @@ def _retenir_l_affichage(appel: AppelBoucle, tour: TourBoucle) -> None:
 _EN_TETE_DE_LECTURE = re.compile(r"^\[lu le [^\]]*\]\s*")
 
 
-def _sources_du_tour(tour: TourBoucle, messages: list[dict]) -> str:
-    """Ce qui peut porter un chiffre : les paroles du jardinier et les lectures, du fil et de ce tour."""
+def _sources_du_tour(tour: TourBoucle, messages: list[dict], *, utiles: bool = False) -> str:
+    """Ce qui peut porter un chiffre : les paroles du jardinier et les lectures, du fil et de ce tour. `utiles` : sans
+    les passages rendus sur d'autres cultures."""
     dites = [tour.phrase]
     for m in messages:
         if m.get("role") == "user":
             dites.append((m.get("content") or "").split("] ", 1)[-1])
         elif m.get("role") == "tool":
             dites.append(_EN_TETE_DE_LECTURE.sub("", m.get("content") or ""))
-    dites += [a.contenu for a in tour.appels if not a.refus]
+    dites += [a.contenu for a in tour.appels
+              if not a.refus and (not utiles or svc_ecrites.lecture_utile(a.nom, a.arguments, a.donnees))]
     return " ".join(dites)
 
 
@@ -645,8 +687,6 @@ def _composer(texte: str, tour: TourBoucle) -> str:
         return tour.affichage["taches"]
     if "saison" in tour.affichage:
         return tour.affichage["saison"]
-    if "fiche" in tour.affichage:
-        return tour.affichage["fiche"]
     if "semis" in tour.affichage:       # sans introduction du modèle : elle a pu annoncer « à repiquer » à tort
         return tour.affichage["semis"]
     if "stock" in tour.affichage:
@@ -841,9 +881,6 @@ def _retenir(appel: AppelBoucle, tour: TourBoucle) -> None:
         if all(l["url"] != donnees["lien"] for l in tour.liens):
             tour.liens.append({"url": str(donnees["lien"]), "libelle": "Ouvrir dans l'application"})
     elif appel.nom == _CONNAISSANCE:
-        fiche = svc_ecrites.fiche_absente(tour.phrase, donnees)
-        if fiche:
-            tour.affichage["fiche"] = fiche
         for passage in donnees.get("passages") or ():
             source = (passage or {}).get("source") if isinstance(passage, dict) else None
             if source and source not in tour.sources and len(tour.sources) < SOURCES_MAX:
@@ -867,6 +904,41 @@ def _complement_propose(messages: list[dict]) -> bool:
     return False
 
 
+def _annoter(resultat: ResultatOutil, note: str) -> ResultatOutil:
+    return ResultatOutil(f"{note}\n{resultat.contenu}", donnees=resultat.donnees)
+
+
+def _note_de_connaissance(arguments: dict, donnees) -> str:
+    """Ce que la recherche ne dit pas d'elle-même : rien sur cette culture, ou aucune culture visée."""
+    if svc_ecrites.rien_sur_la_culture(donnees):
+        return NOTE_RIEN_SUR_LA_CULTURE
+    vide = not isinstance(donnees, dict) or not donnees.get("passages")
+    return "" if vide or svc_ecrites.lecture_utile(_CONNAISSANCE, arguments, donnees) else NOTE_CULTURE_NON_VISEE
+
+
+_NOMS_DE_GESTE = {unidecode(n).lower() for cle, noms in ACTION_MAP.items() for n in (cle, *noms)}
+
+
+def _est_un_geste(donnees: dict) -> bool:
+    """La « culture » passée à l'outil est un nom de geste (« semis ») : il n'y a rien à compléter sur elle."""
+    return unidecode(str(donnees.get("culture_dite") or donnees.get("culture") or "")).strip().lower() in _NOMS_DE_GESTE
+
+
+def _rien_lu_sur_la_culture(tour: TourBoucle) -> Optional[dict]:
+    """Rien de ce tour ne porte sur la culture, et elle est inconnue de l'application (ou le modèle déclare un accord
+    que personne n'a donné) : son texte ne vient d'aucune lecture, l'application écrit à sa place ce qu'elle sait."""
+    lues = [a for a in tour.appels if not a.refus]
+    if "complement" in tour.affichage or tour.propositions or any(
+            a.nom not in (_CONNAISSANCE, "situation_culture", "voir_calendrier")
+            or svc_ecrites.lecture_utile(a.nom, a.arguments, a.donnees) for a in lues):
+        return None
+    lues = [a for a in lues if isinstance(a.donnees, dict)]
+    inconnue = next((a.donnees for a in lues if svc_ecrites.culture_inconnue(a.donnees)), None)
+    if inconnue is not None:
+        return None if _est_un_geste(inconnue) else inconnue
+    return next((a.donnees for a in lues if a.complement), None)
+
+
 def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, executer: Executeur,
                appeler: Optional[Callable] = None, jour: Optional[date] = None,
                maintenant: Optional[datetime] = None, note: str = "", etapes_max: Optional[int] = None,
@@ -874,7 +946,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                parcelles: tuple[str, ...] = (), reponses_ecrites: Optional[bool] = None) -> TourBoucle:
     """[CA3–CA6] Un tour : la phrase, le fil, les capacités ; le modèle lit puis rédige.
 
-    `reponses_ecrites` [Plan G2, 3.1] : `False` coupe les réponses écrites par le code (demande vague, saison, arrosage,
+    `reponses_ecrites` [Plan G2, 3.1] : `False` coupe les réponses écrites par le code (saison, arrosage,
     fiche, carte, conseil retiré…) et les gardes ou ancrages lus sur la phrase ; le texte du modèle est rendu tel quel.
     Défaut : `config.COMPAGNON_REPONSES_ECRITES` (« oui »).
 
@@ -903,6 +975,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
     variable = prompt_variable(jour, fil, parcelles)
     rappel: list[dict] = []     # vu du modèle seulement, jamais gardé au fil
     relance = False
+    propose = _complement_propose(fil.messages)
     refus_de_suite = 0
 
     def _abandonner() -> None:
@@ -913,11 +986,8 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 log.exception("[US-342 / CA4] Propositions du tour non abandonnées : %s", tour.propositions)
         tour.propositions.clear()
 
-    vague = (svc_ecrites.demande_vague(phrase) or svc_ecrites.explication_de_fonction(phrase)) if ecrites else None
-    if not vague and phrase == CHOIX_J_Y_PENSE and boutons:
-        vague = TEXTE_J_Y_PENSE     # texte exact du bouton : rien à lire ni à rédiger
-    if vague:   # rien à lire ni à rédiger
-        tour.texte = vague
+    if phrase == CHOIX_J_Y_PENSE and boutons:   # texte exact du bouton : rien à lire ni à rédiger
+        tour.texte = TEXTE_J_Y_PENSE
         return _clore(tour, fil)
 
     try:
@@ -966,6 +1036,9 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                                                     [*fil.messages_depuis_la_derniere_carte, *tour.messages[:-1]])
                     proposee = arguments.get("parcelle")
                     arguments = _ancrer_la_parcelle(a.nom, arguments, phrase, [*fil.messages, *tour.messages[:-1]])
+                verbe = str(arguments.pop(VERBE, "") or "").lower()     # inconnu de la capacité
+                if a.nom == "proposer_geste":
+                    arguments = _accorder_au_verbe(arguments, verbe, tour, executer)
                 refus = _garde(a.nom, arguments, tour, lire_la_phrase=ecrites)
                 refuses += bool(refus)
                 etat_geste = str(arguments.pop(ETAT_GESTE, "") or "").lower()   # inconnu de la capacité
@@ -977,15 +1050,19 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 complement = str(arguments.pop(COMPLEMENT, "")).lower() == "true"
                 double = None if refus else _proposition_deja_faite(a.nom, arguments, tour)
                 resultat = double or (ResultatOutil(refus, refus=True) if refus else executer(a.nom, arguments))
-                if complement and _complement_propose(fil.messages):     # jamais sans l'offre de l'application
+                utile = not resultat.refus and svc_ecrites.lecture_utile(a.nom, arguments, resultat.donnees)
+                if complement and propose:     # jamais sans l'offre de l'application
                     tour.affichage["complement"] = "oui"
                     # Relire « culture inconnue » le faisait répéter au lieu de compléter.
-                    lu = "" if svc_ecrites.rien_sur_la_culture(resultat.donnees) else f"\n{resultat.contenu}"
+                    lu = f"\n{resultat.contenu}" if utile else ""
                     resultat = ResultatOutil(f"{TEXTE_COMPLEMENT_ACCORDE}{lu}", donnees=resultat.donnees)
+                elif ecrites and a.nom == _CONNAISSANCE and not resultat.refus:
+                    note_lue = _note_de_connaissance(arguments, resultat.donnees)
+                    resultat = _annoter(resultat, note_lue) if note_lue else resultat
                 if proposee and "parcelle" not in arguments and a.nom == "proposer_geste":
                     resultat = _dire_la_parcelle_retiree(resultat, proposee, arguments.get("type") or "")
                 appel = AppelBoucle(a.nom, arguments, resultat.contenu, resultat.refus, resultat.donnees, envisage, demandes,
-                                    etat_geste)
+                                    etat_geste, verbe, complement)
                 tour.appels.append(appel)
                 _suivre_l_etat(appel, tour)
                 _retenir(appel, tour)
@@ -1005,6 +1082,8 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
         _repondre_sur_les_taches(tour, executer)
         _repondre_sur_le_doute(tour, executer)
         _avertir_du_risque(tour, executer)
+        if (sans_fiche := _rien_lu_sur_la_culture(tour)) is not None:
+            tour.texte = svc_ecrites.savoir_sans_fiche(sans_fiche)
     if tour.borne:
         log.warning("[US-342 / CA4] Tour borné à %s étapes (user_id=%s potager_id=%s) : %s",
                     limite, getattr(ctx, "user_id", None), getattr(ctx, "potager_id", None), tour.outils)
@@ -1018,21 +1097,35 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
     elif not ecrites:   # le modèle rédige seul : son texte est rendu tel quel (Plan G2, 3.1)
         pass
     elif "complement" in tour.affichage and not tour.propositions:
-        # Sans chiffre (porteur, 23/12) : une lecture d'avant, sur un autre sujet, n'en source aucun.
+        # Sans chiffre (porteur, 23/12) : une lecture d'avant, ou sur une autre culture, n'en source aucun.
         paroles = [m for m in fil.messages if m.get("role") == "user"]
-        texte = svc_ecrites.sans_conseil_non_source(tour.texte, _sources_du_tour(tour, paroles),
-                                                    garder_conseils=True)
-        texte = svc_ecrites.sans_redite(texte, tour.reponses_lues) or TEXTE_COMPLEMENT_VIDE
-        tour.texte = f"{svc_ecrites.AVERTISSEMENT_COMPLEMENT}\n\n{texte}"
+        demande = " ".join(str(a.arguments.get(c) or "") for a in tour.appels for c in ("culture", "question"))
+        texte = svc_ecrites.complement_sans_invention(svc_ecrites.sans_redite(tour.texte, tour.reponses_lues),
+                                                      _sources_du_tour(tour, paroles, utiles=True), demande)
+        tour.sources.clear()    # il vient des connaissances générales, d'aucune fiche
+        tour.texte = f"{svc_ecrites.AVERTISSEMENT_COMPLEMENT}\n\n{texte}" if texte else svc_ecrites.COMPLEMENT_VIDE
+        demande = tour.affichage.get("doute") or tour.affichage.get("question")
+        if demande:     # la question de l'application reste, avec ses boutons
+            tour.texte = f"{tour.texte}\n\n{demande}"
     else:
         tour.texte = _sans_repetition(tour.texte, tour)
+        # Le modèle propose lui-même le complément, ou le commence : l'application le propose à sa place.
+        evoque = svc_ecrites.complement_evoque(tour.texte)
+        if evoque:
+            tour.texte = svc_ecrites.sans_offre_du_modele(tour.texte)
         source = svc_ecrites.sans_conseil_non_source(tour.texte, _sources_du_tour(tour, fil.messages))
         if source != tour.texte:
             log.info("[US-342] Conseil ou chiffre sans source retiré de la réponse du modèle.")
+        sans_chemin = svc_ecrites.sans_chemin_invente(source, _sources_du_tour(tour, fil.messages))
+        if sans_chemin != source:
+            log.info("[US-342] Écran ou bouton inexistant retiré de la réponse du modèle.")
+            source = sans_chemin
         tour.texte = _conclure_le_doute(_composer(_sans_carte_annoncee(source, tour), tour), tour)
         attend = tour.choix or "question" in tour.affichage     # une question de l'application à la fois
-        if not tour.propositions and not attend and any(not a.refus and a.nom in (_CONNAISSANCE, "situation_culture")
-                                         and svc_ecrites.rien_sur_la_culture(a.donnees) for a in tour.appels):
+        rien = sans_fiche is not None or any(
+            not a.refus and a.nom in (_CONNAISSANCE, "situation_culture") and svc_ecrites.rien_sur_la_culture(a.donnees)
+            and not _est_un_geste(a.donnees) for a in tour.appels)
+        if not tour.propositions and not attend and (rien or evoque and not tour.affichage):
             # Une seule question à la fois : l'offre de l'application remplace celle du modèle.
             tour.texte = f"{svc_ecrites.sans_question(tour.texte)}\n\n{svc_ecrites.OFFRE_COMPLEMENT}".strip()
     _placer_les_liens(tour)

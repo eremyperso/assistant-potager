@@ -15,6 +15,8 @@ from typing import Optional
 
 from unidecode import unidecode
 
+from utils.date_utils import jour_dit
+
 #: Ce que le modèle peut déclarer, et les actions du calendrier correspondantes.
 ENVIES: dict[str, tuple[str, ...]] = {
     "planter": ("plantation",),
@@ -152,10 +154,14 @@ def _chez_toi(situation: dict, nom: str) -> list[str]:
 
 def _meteo(situation: dict) -> list[str]:
     meteo = situation.get("meteo_a_venir") or {}
-    minimales = [j["temp_min"] for j in meteo.get("jours") or [] if isinstance(j.get("temp_min"), (int, float))]
-    if minimales:
+    jours = [j for j in meteo.get("jours") or [] if isinstance(j.get("temp_min"), (int, float))]
+    if jours:
         ville = f" à {meteo['ville']}" if meteo.get("ville") else ""
-        return [f"Météo{ville} : jusqu'à {str(min(minimales)).replace('.', ',')} °C au plus froid des prochains jours."]
+        froid = min(jours, key=lambda j: j["temp_min"])
+        # Le jour est dit : sans lui, le modèle relisait cette ligne dans le fil et donnait ce froid à demain.
+        jour = f" {jour_dit(froid)}," if jour_dit(froid) else ""
+        return [f"Météo{ville} : jusqu'à {str(froid['temp_min']).replace('.', ',')} °C{jour} au plus froid des "
+                "prochains jours."]
     if "pas de localisation" in str(meteo.get("message") or ""):
         return ["Ton potager n'a pas de ville : je ne peux pas lire la météo."]
     return []

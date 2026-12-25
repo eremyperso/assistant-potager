@@ -27,6 +27,10 @@ class AppelTrace:
     simule: bool = False
     #: `proposer_geste` : ce que le modèle a déclaré du geste (« fait », « envisage », « incertain »).
     etat_geste: str = ""
+    #: Le verbe déclaré avant le type (« planter », « semer », « autre ») : `type` porte la valeur retenue par la boucle.
+    verbe_geste: str = ""
+    #: `chercher_connaissance` : le modèle a déclaré que le jardinier acceptait un complément.
+    complement_accepte: bool = False
 
 
 @dataclass

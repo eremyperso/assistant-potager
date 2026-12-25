@@ -1,3 +1,19 @@
+## [v3.164.4] — 2026-12-25
+
+### 🐛 Corrections
+- Retire d'un complément « non validé par l'application » tout nombre et toute autre culture que rien ne source, quelle que soit l'unité (US-342).
+- N'envoie plus de conseil général sans accord ni avertissement quand la culture est inconnue : l'application le dit et propose le complément (US-342).
+- N'invente plus d'écran ni de bouton pour ajouter une culture absente du catalogue, et dit que l'application ne sait pas encore le faire (US-351).
+- Dit de quel jour vient chaque prévision (« demain », « après-demain ») pour ne plus annoncer demain le gel d'un autre jour (US-351).
+- Demande au modèle le verbe du jardinier avant le type du geste, pour ne plus prendre « planter » mal écrit pour un semis (US-342).
+
+### 🔄 Modifications
+- Laisse le compagnon répondre lui-même à « ajouter une parcelle », « comment ajouter une parcelle ? » et « comment cultiver… ? » : trois réponses écrites d'avance selon la phrase sont retirées (US-342).
+
+### 🔧 Améliorations techniques
+- Compte dans la mesure du compagnon les nombres sans source et les compléments sans avertissement, et signale une météo attribuée au mauvais jour (US-337).
+- Met à jour la fiche d'aide sur les cultures et le guide utilisateur.
+
 ## [v3.164.3] — 2026-12-25
 
 ### 🐛 Corrections

@@ -279,19 +279,22 @@ def test_l_annonce_d_une_question_retiree_part_avec_elle():
 _INCONNUE = {"passages": [], "culture_connue": False, "message": "Culture absente du référentiel."}
 
 
+_PAS_CONNUE = svc_ecrites.savoir_sans_fiche(_INCONNUE)
+
+
 def test_une_seule_question_quand_l_application_propose_le_complement():
     c = Conversation(chercher_connaissance=_INCONNUE)
     lire = _reponse(_appel("chercher_connaissance", question="crosne"))
     texte = c.dire("parle-moi du crosne", lire, _texte("Je n'ai pas de fiche. Veux-tu noter un semis ?")).texte
-    assert texte == f"Je n'ai pas de fiche.\n\n{svc_ecrites.OFFRE_COMPLEMENT}" and texte.count("?") == 1
+    assert texte == f"{_PAS_CONNUE}\n\n{svc_ecrites.OFFRE_COMPLEMENT}" and texte.count("?") == 1
 
 
 def test_apres_accord_le_message_d_absence_ne_revient_pas():
     c = Conversation(chercher_connaissance=_INCONNUE)
     c.dire("parle-moi du crosne", _reponse(_appel("chercher_connaissance", question="crosne")),
-           _texte("Le crosne n'est pas dans l'application."))
+           _texte("Le crosne n'est pas dans l'application."))     # l'application l'écrit à sa place
     oui = _reponse(_appel("chercher_connaissance", question="crosne", complement_accepte=True))
-    tour = c.dire("volontiers", oui, _texte("Le crosne n'est pas dans l'application.\nIl aime un sol léger."))
+    tour = c.dire("volontiers", oui, _texte(f"{_PAS_CONNUE}\nIl aime un sol léger."))
     assert tour.texte == f"{svc_ecrites.AVERTISSEMENT_COMPLEMENT}\n\nIl aime un sol léger."
     lu = [m["content"] for m in c.modele.appels[-1]["historique"] if m["role"] == "tool"][-1]
     assert svc_boucle.TEXTE_COMPLEMENT_ACCORDE in lu and "référentiel" not in lu

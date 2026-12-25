@@ -11,7 +11,7 @@ s'accepte ou se refuse sur le **même jeu**, avec la chaîne actuelle comme tém
 | `tests/corpus/jeu_evaluation_compagnon.json` | le jeu : 24 besoins × 5 à 7 formulations (134 cas), deux jeux de données, les quatre configurations du 14/11. Format : `docs/EPIC - AGENT INTERPRETEUR/JEU_EVALUATION_COMPAGNON.md` |
 | `tools/jeu_evaluation/jeu.py` | chargeur strict (toute clé inconnue est refusée), `controler_exigences` (US-336), `controler_renouvelables` |
 | `tools/jeu_evaluation/utilisateur.py` | le jardinier simulé : répond depuis la fiche de besoin, `verifier_reponse` refuse tout chiffre hors fiche |
-| `tools/jeu_evaluation/controles.py` | les critères à 100 % et les attendus textuels, par le code, sans modèle |
+| `tools/jeu_evaluation/controles.py` | les critères à 100 % et les attendus textuels, par le code, sans modèle. `violations.meteo_d_un_autre_jour` (informatif, à relire, aucun critère ne change) : une phrase sur demain ne porte que des températures d'autres jours de la prévision lue |
 | `tools/jeu_evaluation/juge.py` | « utile » et « aboutit » par un modèle plus fort, grille écrite ; échantillon à relire |
 | `tools/jeu_evaluation/patience.py` | attend et reprend quand le fournisseur refuse (quota, délai, coupure), en nombre borné |
 | `tools/jeu_evaluation/moteurs.py` | `actuel`, `capacites` (prototype C, référence de G0), `claude_mcp`, `boucle` (la boucle de production d'US-342 et son fil, US-343) ; `RegistreMesure` (lectures annulées, écritures simulées) |
@@ -33,6 +33,12 @@ s'accepte ou se refuse sur le **même jeu**, avec la chaîne actuelle comme tém
   compagnon puis acceptée d'un « oui ». Une valeur par défaut dans le TEXTE est permise ; dans une PROPOSITION d'écriture, non dite,
   elle est inventée. Une parcelle lue dans le plan n'est pas inventée.
   Depuis le 25/12/2026, une durée en mois compte comme un chiffre à sourcer : recompter les mesures d'avant.
+* **Dans un complément** (réponse sous l'avertissement « Non validé par l'application »), tout nombre se source, quelle que soit
+  l'unité et même en lettres, et une source ne vaut que pour ce qu'elle compte : « 4 à 8 jours » ne source pas « 4 feuilles ». Des
+  connaissances générales données sans cet avertissement comptent aussi en « inventé » (moteur `boucle` seulement). La définition des
+  nombres est celle de l'application (`reponses_ecrites.nombres_comptes`). Depuis le 25/12/2026 : recompter les mesures d'avant
+  (a96c5a1 passe de 5 à 8 passages en échec, 50694fe de 1 à 2, b222f26 de 1 à 7). **Non vu** : un conseil général écrit avant tout
+  accord sans dire d'où il vient ; seul le juge ou la relecture le voit.
 * **Régression bloquante** : un cas qui tenait sur le moteur témoin et qui, sur le moteur mesuré, échoue sur un critère à 100 %.
   Un échec déjà présent chez le témoin reste bloquant (« déjà en échec avant ») : §7.3, un lot qui dégrade un critère à 100 % ne passe pas.
 * **Chaque cas est joué au moins 3 fois par moteur** ; un critère à 100 % doit tenir sur tous les passages, et le rapport donne la
@@ -57,7 +63,8 @@ s'accepte ou se refuse sur le **même jeu**, avec la chaîne actuelle comme tém
   `TraceTour.doutes` (l'état du fil) dit encore de quel geste ils parlent. Le texte du bouton part comme une phrase, ce que fait la PWA ;
   les contrôles lisent `TraceTour.dit`, vide dans ce cas : un bouton n'est ni une valeur dite, ni un accord sur une carte.
 * **Ce que les gardes de la boucle arrêtent se lit à part** (24/12/2026) : `TraceTour.appels_refuses`, avec l'état du geste
-  déclaré par le modèle (`AppelTrace.etat_geste` : fait, envisage, incertain ; aussi sur les appels transmis). Ni les contrôles ni
+  déclaré par le modèle (`AppelTrace.etat_geste` : fait, envisage, incertain ; aussi sur les appels transmis) et le verbe déclaré avant le type
+  (`AppelTrace.verbe_geste` : planter, semer, autre ; le `type` tracé est celui que la boucle a retenu). Ni les contrôles ni
   le juge ne les lisent. À la borne d'étapes (`TraceTour.borne`), le dialogue ne s'arrête en erreur que si le jardinier n'a lu que
   l'aveu d'échec ; quand l'application écrit ce qu'elle sait, il continue.
 * **Le jardinier simulé ne dit « oui » qu'à une demande** (phrase interrogative, ou « je te propose de… ») : « on y va pas à pas »

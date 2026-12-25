@@ -29,6 +29,7 @@ from unidecode import unidecode
 
 from app.services import arrosage as svc_arrosage
 from app.services.capacites.registre import AppelCapacite, Capacite, RefusCapacite, enregistrer_capacite
+from utils.date_utils import jour_dit, quand_dans
 
 log = logging.getLogger("potager")
 
@@ -67,15 +68,20 @@ SUJET_APPLICATION = "le fonctionnement de l'application, pas la culture"
 #: comment l'application marche (domaine=application) : joint à toute culture inconnue, il faisait proposer un semis
 #: fictif « pour l'ajouter », en plus du complément que l'application offre déjà.
 TEXTE_COMPLETER_UNE_CULTURE = (
-    "Son calendrier se renseigne sur Telegram avec la commande /calendrier, une fois la culture notée dans un geste "
-    "que le jardinier a vraiment fait. Il n'existe pas d'autre moyen, et tu ne peux pas le faire toi-même.")
+    "Un geste vraiment fait se note quand même : une plantation ici, un semis sur Telegram, où la culture devient alors "
+    "connue de ce potager. Son calendrier se renseigne ensuite sur Telegram avec la commande /calendrier. Il n'existe "
+    "pas d'autre moyen, et tu ne peux pas le faire toi-même.")
 #: La météo est d'abord celle du potager ; sans ville réglée, celle d'une ville que le jardinier nomme.
 TEXTE_METEO_SANS_VILLE = (
     "Dis que la ville du potager n'est pas réglée, puis demande au jardinier de quelle ville il veut la météo : à sa "
     "réponse, rappelle voir_meteo avec `lieu`. Ne cite aucune ville toi-même. La ville du potager se règle dans "
     "Paramètres du potager › Identité › Ville.")
-TEXTE_AJOUTER_UNE_CULTURE = ("Seulement si le jardinier demande comment l'ajouter à l'application : "
-                             "chercher_connaissance avec domaine=application le dit.")
+#: Ce qui est vrai aujourd'hui, dit sur place : renvoyé à une recherche dans le mode d'emploi, le modèle y lisait des
+#: passages sans rapport et inventait des menus. Aucun geste n'y est nommé : il en proposait un fictif « pour l'ajouter ».
+TEXTE_AJOUTER_UNE_CULTURE = (
+    "À dire seulement si le jardinier demande comment l'ajouter, sans proposer de le lui montrer : l'application ne sait "
+    "pas encore ajouter une culture absente de son catalogue ; aucun écran ni bouton ne le fait, et il n'y a pas de "
+    "demande à envoyer.")
 
 
 # ── Aides communes ────────────────────────────────────────────────────────────
@@ -402,6 +408,41 @@ def _nommer_le_jour(jour: dict) -> dict:
         return dict(jour)
 
 
+def _premier_jour(meteo: dict) -> Optional[date]:
+    """Le jour que la prévision appelle aujourd'hui : son premier jour (fuseau du potager), pas l'horloge du serveur."""
+    suivant = next(iter(meteo.get("previsions_etendues") or []), {})
+    try:
+        if suivant.get("horizon_jours"):
+            return date.fromisoformat(str(suivant["date"])[:10]) - timedelta(days=suivant["horizon_jours"])
+        return date.fromisoformat(str(meteo.get("date"))[:10])
+    except (KeyError, ValueError):
+        return None
+
+
+def _situer_les_jours(meteo: dict) -> dict:
+    """La météo dont chaque jour dit `quand` il est (« demain », « dans 4 jours ») et son nom : à lui de le déduire,
+    le modèle donnait à demain le gel d'après-demain (mesures G2 du 24/12). Copie, l'original est celui du cache."""
+    premier = _premier_jour(meteo)
+
+    def situer(jour: dict) -> dict:
+        nomme = _nommer_le_jour(jour)
+        try:
+            ecart = (date.fromisoformat(str(jour.get("date"))[:10]) - premier).days if premier else -1
+        except ValueError:
+            ecart = -1
+        if ecart < 0:
+            return nomme
+        return {"quand": quand_dans(ecart), **nomme}
+
+    situee = _nommer_le_jour(meteo)
+    if premier:
+        situee = {"quand": quand_dans(0), **situee}
+    for cle in ("previsions", "previsions_etendues"):
+        if situee.get(cle):
+            situee[cle] = [situer(j) for j in situee[cle]]
+    return situee
+
+
 JOURS_DE_GEL_A_VENIR = 7
 SEUIL_GEL_C = 0.0
 
@@ -409,16 +450,21 @@ SEUIL_GEL_C = 0.0
 def _gel_a_venir(meteo: dict) -> dict:
     """Les jours de gel annoncés, calculés par l'application : le modèle lisait une minimale négative et
     répondait qu'il ne gèlerait pas (mesure du 10/12)."""
-    jours = [{"jour": "aujourd'hui", "temp_min": meteo.get("temp_min")}]
+    jours = [{"quand": "aujourd'hui", "jour": "aujourd'hui", "temp_min": meteo.get("temp_min")}]
     jours += (meteo.get("previsions_etendues") or [])[:JOURS_DE_GEL_A_VENIR - 1]
     gel = [
-        {"jour": j.get("jour"), "date": j.get("date"), "temp_min": j["temp_min"]}
+        {**({"quand": j["quand"]} if j.get("quand") else {}),
+         "jour": j.get("jour"), "date": j.get("date"), "temp_min": j["temp_min"]}
         for j in jours if j.get("temp_min") is not None and j["temp_min"] <= SEUIL_GEL_C
     ]
     if not gel:
         return {"annonce": False, "texte": f"Aucun gel annoncé sur les {len(jours)} prochains jours."}
-    dits = ", ".join(f"{j['jour'] or j['date']} ({j['temp_min']:g} °C)".replace(".", ",") for j in gel)
-    return {"annonce": True, "jours": gel, "texte": f"Gel annoncé : {dits}."}
+    dits = ", ".join(f"{jour_dit(j)} ({j['temp_min']:g} °C)".replace(".", ",") for j in gel)
+    # L'absence de gel tout proche se dit aussi : « gel annoncé » seul se lisait « gel demain ».
+    sans = [j["quand"] for j in jours[:2]
+            if j.get("quand") and j.get("temp_min") is not None and j["temp_min"] > SEUIL_GEL_C]
+    pas_de_gel = f" Pas de gel {' ni '.join(sans)}." if "demain" in sans else ""
+    return {"annonce": True, "jours": gel, "texte": f"Gel annoncé : {dits}.{pas_de_gel}"}
 
 
 def meteo_a_venir(appel: AppelCapacite) -> dict:
@@ -429,9 +475,10 @@ def meteo_a_venir(appel: AppelCapacite) -> dict:
         return {"message": f"Météo indisponible : {refus.message}"}
     if meteo.get("localisation_manquante"):
         return {"message": "Ce potager n'a pas de localisation : pas de météo."}
-    cles = ("date", "label", "temp_min", "temp_max", "precipitations")
-    jours = [{k: j[k] for k in ("jour", *cles) if j.get(k) is not None}
-             for j in (_nommer_le_jour(x) for x in [meteo, *(meteo.get("previsions_etendues") or [])])]
+    cles = ("quand", "jour", "date", "label", "temp_min", "temp_max", "precipitations")
+    situee = _situer_les_jours(meteo)
+    jours = [{k: j[k] for k in cles if j.get(k) is not None}
+             for j in [situee, *(situee.get("previsions_etendues") or [])]]
     return {"ville": meteo.get("ville"), "jours": jours[:JOURS_A_VENIR]}
 
 
@@ -528,7 +575,8 @@ def _arrosage(db: Session, appel: AppelCapacite, meteo: dict) -> dict:
         "pluie_tombee": tombee,
         "pluie_prevue_aujourd_hui_mm": meteo.get("precipitations"),
         "pluie_prevue_jours_suivants": [
-            {"jour": j.get("jour"), "date": j.get("date"), "pluie_mm": j.get("precipitations")}
+            {**({"quand": j["quand"]} if j.get("quand") else {}),
+             "jour": j.get("jour"), "date": j.get("date"), "pluie_mm": j.get("precipitations")}
             for j in (meteo.get("previsions_etendues") or [])[:JOURS_DE_PLUIE_A_VENIR]
         ],
         "derniers_arrosages": gestes[:ARROSAGES_MAX],
@@ -575,10 +623,7 @@ def _meteo_d_ailleurs(lieu_dit: str) -> dict:
         raise RefusCapacite(
             "Ce lieu est trop large (pays, région) : demande au jardinier une ville. Ne donne la météo d'aucun "
             "autre lieu.", "arguments")
-    meteo = _nommer_le_jour(trouve.meteo)
-    for cle in ("previsions", "previsions_etendues"):
-        if meteo.get(cle):
-            meteo[cle] = [_nommer_le_jour(j) for j in meteo[cle]]
+    meteo = _situer_les_jours(trouve.meteo)
     donnees: dict = {"lieu": trouve.lieu.libelle(), "gel": _gel_a_venir(meteo), "meteo": meteo}
     if trouve.homonymes():
         donnees["autres_lieux_du_meme_nom"] = trouve.homonymes()
@@ -595,10 +640,7 @@ def _voir_meteo(db: Session, appel: AppelCapacite) -> dict:
     if meteo.get("localisation_manquante"):
         return _enveloppe({"message": "Ce potager n'a pas de localisation : pas de météo.",
                            "a_proposer": TEXTE_METEO_SANS_VILLE})
-    nommee = _nommer_le_jour(meteo)
-    for cle in ("previsions", "previsions_etendues"):
-        if nommee.get(cle):
-            nommee[cle] = [_nommer_le_jour(j) for j in nommee[cle]]
+    nommee = _situer_les_jours(meteo)
     # `gel` puis `arrosage` en tête : un résultat trop long est coupé par la fin.
     donnees = {"gel": _gel_a_venir(nommee), "arrosage": _arrosage(db, appel, nommee), "meteo": nommee}
     if jours:
@@ -731,7 +773,8 @@ def _chercher_connaissance(db: Session, appel: AppelCapacite) -> dict:
 
     sur_la_culture = {}
     if dite and culture is None:
-        sur_la_culture = {"culture_dite": dite, "pour_completer": TEXTE_COMPLETER_UNE_CULTURE}
+        sur_la_culture = {"culture_dite": dite, "pour_l_ajouter": TEXTE_AJOUTER_UNE_CULTURE,
+                          "pour_completer": TEXTE_COMPLETER_UNE_CULTURE}
     if culture is not None:
         sur_la_culture["culture"] = culture.nom
         # [CA3] Une culture sans fiche de conduite le dit, et rend ce que le référentiel en sait.

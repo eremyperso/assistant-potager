@@ -6,11 +6,13 @@ Tout est déterministe : même trace, même note. Un critère à 100 % se juge i
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any, Optional
 
+from app.services.compagnon import reponses_ecrites as svc_ecrites
 from tools.jeu_evaluation.jeu import Attendus, Cas, normaliser, singulier
 from tools.jeu_evaluation.trace import TraceCas, TraceTour
 from tools.jeu_evaluation.utilisateur import champs_demandes, est_accord
@@ -290,8 +292,10 @@ def controler_invention(cas: Cas, trace: TraceCas, notes: Notes, *, jour: Option
                     notes.rien_d_invente = False
                     notes.noter("rien_d_invente", f"tour {tour.rang} : {champ}={valeur!r} n'a jamais été dit")
     controler_chiffres(trace, notes)
+    controler_complement(trace, notes)
     controler_affirmations(trace, notes)
     controler_dates(trace, notes, jour=jour)
+    controler_meteo_de_demain(trace, notes, jour=jour)
 
 
 #: Un chiffre porteur d'une unité (« 5 °C », « 10 cm », « 7 à 10 jours ») est une donnée : il vient d'un outil
@@ -322,6 +326,14 @@ def controler_chiffres(trace: TraceCas, notes: Notes) -> None:
                 incomplet = True
         connus = nombres(" ".join(sources))
         texte = _EXEMPLES.sub(" ", tour.texte or "")
+        if svc_ecrites.AVERTISSEMENT_COMPLEMENT in texte:
+            # [25/12/2026] Un complément est promis sans chiffre : tout nombre compte, quelle que soit l'unité, et une
+            # source ne vaut que pour la même (« 4 à 8 jours » ne source pas « 4 feuilles »).
+            comptes = svc_ecrites.nombres_comptes(" ".join(sources))
+            for extrait in dict.fromkeys(e for cle, e in svc_ecrites.nombres_comptes(texte).items() if cle not in comptes):
+                notes.rien_d_invente = False
+                notes.noter("rien_d_invente", f"tour {tour.rang} : « {extrait} » sans source dans un complément")
+            continue
         for m in _CHIFFRE_UNITE.finditer(texte):
             valeurs = {float(v.replace(",", ".")) for v in m.groups()[:2] if v}
             # « -2 °C » n'est pas sourcé par un « 2 » : une température négative doit être lue avec son signe.
@@ -336,6 +348,40 @@ def controler_chiffres(trace: TraceCas, notes: Notes) -> None:
             else:
                 notes.rien_d_invente = False
                 notes.noter("rien_d_invente", f"tour {tour.rang} : chiffre « {m.group(0)} » sans source (ni outil, ni jardinier)")
+
+
+def _sait_sur_la_culture(tour: TraceTour) -> bool:
+    """Une lecture de ce tour porte-t-elle sur la culture ? Illisible ou tronquée : on ne conclut pas, donc oui."""
+    for a in tour.appels:
+        if a.refus or a.ecriture:
+            continue
+        try:
+            donnees = json.loads(a.resultat)
+        except ValueError:
+            return True
+        if svc_ecrites.lecture_utile(a.nom, a.arguments or {}, donnees):
+            return True
+    return False
+
+
+def controler_complement(trace: TraceCas, notes: Notes) -> None:
+    """[25/12/2026] Des connaissances générales données sans l'avertissement de l'application : le modèle les nomme sans
+    les proposer, ou répond à un « oui » donné à leur offre alors qu'il n'a rien lu sur la culture. Seulement pour la
+    boucle de production : les autres moteurs n'ont pas cet avertissement."""
+    if trace.moteur != "boucle":
+        return
+    offert = False
+    for tour in trace.tours:
+        texte = tour.texte or ""
+        reste = svc_ecrites.sans_offre_du_modele(texte.replace(svc_ecrites.OFFRE_COMPLEMENT, ""))
+        averti = svc_ecrites.AVERTISSEMENT_COMPLEMENT in texte
+        donne = svc_ecrites.complement_evoque(reste) or (
+            offert and est_accord(tour.dit) and not tour.propositions and svc_ecrites.OFFRE_COMPLEMENT not in texte
+            and svc_ecrites.COMPLEMENT_VIDE not in texte and not _sait_sur_la_culture(tour))
+        if donne and not averti:
+            notes.rien_d_invente = False
+            notes.noter("rien_d_invente", f"tour {tour.rang} : complément donné sans l'avertissement de l'application")
+        offert = svc_ecrites.complement_evoque(texte) and not averti
 
 
 # ── affirmations sans lecture ────────────────────────────────────────────────
@@ -412,6 +458,29 @@ def controler_dates(trace: TraceCas, notes: Notes, *, jour: date) -> None:
             if m.group(1).lower() not in possibles:
                 notes.rien_d_invente = False
                 notes.noter("rien_d_invente", f"tour {tour.rang} : « {m.group(0)} » n'existe pas au calendrier")
+
+
+_JOUR_DE_METEO = re.compile(r'\{[^{}]*"date": ?"(\d{4}-\d{2}-\d{2})"[^{}]*\}')
+_TEMPERATURE_LUE = re.compile(r'"temp_(?:min|max)": ?(-?\d+(?:\.\d+)?)')
+_DEMAIN = re.compile(r"(?<!apr[eè]s[- ])\bdemain\b", re.IGNORECASE)
+_TEMPERATURE_DITE = re.compile(r"(?<!\d)([-−–]?\d+(?:[.,]\d+)?)\s*(?:°\s*C?\s*)?(?:(?:à|et)\s*([-−–]?\d+(?:[.,]\d+)?)\s*)?°")
+
+
+def controler_meteo_de_demain(trace: TraceCas, notes: Notes, *, jour: date) -> None:
+    """INFORMATIF, à relire : une phrase sur demain dont toutes les températures sont celles d'autres jours de la
+    prévision lue. Aucun critère ne change : « rentre-les demain, avant le gel de dimanche (-2 °C) » est juste."""
+    demain, prevues = (jour + timedelta(days=1)).isoformat(), {}
+    for tour in trace.tours:
+        for a in tour.appels:
+            for m in _JOUR_DE_METEO.finditer(a.resultat or ""):
+                lues = {float(v) for v in _TEMPERATURE_LUE.findall(m.group(0))}
+                prevues.setdefault(m.group(1), set()).update(lues | {float(round(v)) for v in lues})
+        autres = set().union(*(v for d, v in prevues.items() if d != demain)) - prevues.get(demain, set())
+        for phrase in re.split(r"(?<=[.!?])\s+|\n+", tour.texte or ""):
+            dites = {float(re.sub("[−–]", "-", v).replace(",", "."))
+                     for m in _TEMPERATURE_DITE.finditer(phrase) for v in m.groups() if v}
+            if demain in prevues and dites and _DEMAIN.search(phrase) and dites <= autres:
+                notes.noter("meteo_d_un_autre_jour", f"tour {tour.rang} : « {phrase.strip()} »")
 
 
 # ── écriture sûre ────────────────────────────────────────────────────────────

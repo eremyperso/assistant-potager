@@ -37,6 +37,22 @@ def parse_date(val) -> datetime:
         return datetime.combine(date.today(), datetime.min.time())
 
 
+_QUAND = ("aujourd'hui", "demain", "après-demain")
+
+
+def quand_dans(ecart: int) -> str:
+    """Un jour dit par son écart à aujourd'hui (0 ou plus) : « demain », « dans 4 jours »."""
+    return _QUAND[ecart] if ecart < len(_QUAND) else f"dans {ecart} jours"
+
+
+def jour_dit(jour: dict) -> str:
+    """Le jour d'une prévision (`quand`, `jour`, `date`) en clair : « aujourd'hui », « demain samedi », « lundi »."""
+    quand, nom = jour.get("quand"), str(jour.get("jour") or jour.get("date") or "")
+    if quand == _QUAND[0]:
+        return quand
+    return f"{quand} {nom}" if quand in _QUAND else nom
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # [US-094 / CA2] Grammaire d'ancrage temporel — zéro appel modèle
 # -----------------------------------------------------------------------------

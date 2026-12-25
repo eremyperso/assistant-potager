@@ -685,20 +685,14 @@ def test_saison_les_autres_questions_gardent_le_texte_du_modele(phrase):
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# Relecture du 29/11 : demande vague, correction annoncée, quantité, fiche absente
+# Relecture du 29/11 : correction annoncée, quantité, fiche absente
 # ═════════════════════════════════════════════════════════════════════════════
-@pytest.mark.parametrize("phrase", ["ajouter parcelle", "Ajouter une parcelle.", "nouvelle parcelle"])
-def test_demande_vague_on_demande_sans_appeler_le_modele(phrase):
-    modele = ModeleScripte()
-    tour = _tour(modele, phrase=phrase)
-    assert tour.texte.startswith("Tu veux ajouter une nouvelle parcelle") and not modele.appels
-    assert [m["role"] for m in tour.messages] == ["user", "assistant"]
-
-
-@pytest.mark.parametrize("phrase", ["comment renommer une parcelle ?", "ajouter une parcelle nord"])
-def test_demande_precise_va_au_modele(phrase):
+@pytest.mark.parametrize("phrase", [
+    "il me faudrait une planche en plus", "de quelle façon on crée une planche ici ?", "comment renommer une parcelle ?"])
+def test_une_demande_sur_les_parcelles_va_au_modele(phrase):
+    """Porteur, 25/12 : plus aucune réponse écrite d'avance selon la formulation (règle du 02/12)."""
     modele = ModeleScripte(_reponse(texte="Voilà."))
-    assert _tour(modele, phrase=phrase).texte == "Voilà."
+    assert _tour(modele, phrase=phrase).texte == "Voilà." and len(modele.appels) == 1
 
 
 def _carte(quantite, culture="carotte", **autres):
@@ -747,17 +741,9 @@ def _navet(phrase: str):
     return _tour(modele, espion, phrase=phrase).texte
 
 
-def test_fiche_absente_dit_le_referentiel_puis_la_seule_offre_de_complement():
-    texte = _navet("Comment cultiver du navet ?")
-    for attendu in ("pas de fiche de conseils", "Famille : Brassicacée", "Semer en place : mars → mai",
-                    "Levée : 4 à 8 jours"):
-        assert attendu in texte
-    assert "/calendrier" not in texte and texte.count("?") == 1
-    assert texte.endswith(svc_boucle.svc_ecrites.OFFRE_COMPLEMENT) and "non renseigné" not in texte
-
-
-def test_fiche_absente_ne_repond_pas_a_une_autre_question():
-    assert _navet("mes navets ont des trous") == f"Rien de précis là-dessus.\n\n{svc_boucle.svc_ecrites.OFFRE_COMPLEMENT}"
+@pytest.mark.parametrize("phrase", ["Comment cultiver du navet ?", "mes navets ont des trous"])
+def test_fiche_absente_le_modele_repond_puis_la_seule_offre_de_complement(phrase):
+    assert _navet(phrase) == f"Rien de précis là-dessus.\n\n{svc_boucle.svc_ecrites.OFFRE_COMPLEMENT}"
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -768,13 +754,6 @@ def test_la_phrase_de_la_carte_vient_du_recapitulatif():
         _carte(3, resume="semis · carotte · 3 rangs · 2026-11-28")]}, texte="J'ai noté, en planche Sud.")
     assert tour.texte == ("J'ai préparé : semis · carotte · 3 rangs · le 28/11/2026.\n"
                           "Rien n'est noté avant ta confirmation.")
-
-
-@pytest.mark.parametrize("phrase", ["Comment ajouter une parcelle dans l'application ?", "comment je crée une planche ?"])
-def test_comment_ajouter_une_parcelle_l_application_explique_sans_modele(phrase):
-    modele = ModeleScripte()
-    tour = _tour(modele, phrase=phrase)
-    assert "Modifier le plan" in tour.texte and "http" not in tour.texte and not modele.appels
 
 
 @pytest.mark.parametrize("phrase, refuse", [("comment régler ma ville ?", True), ("où confirmer ma carte ?", False),
@@ -826,12 +805,6 @@ def test_saison_dans_la_fenetre_ni_prochaine_ni_serre():
 def test_interrupteur_par_defaut_rien_ne_change():
     assert config.COMPAGNON_REPONSES_ECRITES is True
     assert moteurs.MoteurBoucle.reponses_ecrites is None and moteurs.MoteurBoucleSansEcrites.reponses_ecrites is False
-
-
-def test_interrupteur_coupe_la_demande_vague_et_va_au_modele():
-    modele = ModeleScripte(_reponse(texte="Que veux-tu faire d'une parcelle ?"))
-    tour = _tour(modele, phrase="nouvelle parcelle", reponses_ecrites=False)
-    assert tour.texte == "Que veux-tu faire d'une parcelle ?" and len(modele.appels) == 1
 
 
 def test_interrupteur_coupe_la_reponse_de_saison_ecrite_par_le_code():
