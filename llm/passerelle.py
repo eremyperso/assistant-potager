@@ -473,6 +473,9 @@ def _adapter_pour_mistral(kwargs: dict) -> dict:
     adapte = dict(kwargs)
     if adapte.get("temperature") == 0 and "mistral-large" in str(adapte.get("model", "")):
         adapte["top_p"] = 1
+    # Mistral 5 règle la température avec `reasoning_effort` : toute autre valeur que 1.0 est refusée (400).
+    if "mistral-5-" in str(adapte.get("model", "")) and "temperature" in adapte:
+        adapte["temperature"] = 1.0
     if adapte.get("tool_choice") == "required":
         adapte["tool_choice"] = "any"
     messages = [dict(m) for m in adapte.get("messages", [])]
