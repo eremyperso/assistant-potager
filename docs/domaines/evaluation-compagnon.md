@@ -56,7 +56,7 @@ s'accepte ou se refuse sur le **même jeu**, avec la chaîne actuelle comme tém
 * **Le moteur `boucle` est le code de production** (US-342) : `boucle.repondre` en entier depuis le 24/12/2026 (relecture du fil,
   note des cartes, tour, culture en question et gestes en suspens gardés pour le tour suivant), type d'appel `compagnon` (le lanceur y pose
   `--modele`). Seuls les bords changent, le temps du tour (`MoteurBoucle._bords`) : `RegistreMesure(noms=…)` (lectures
-  annulées, `proposer_geste` simulé, toute autre écriture refusée au démarrage), fil en mémoire, horloge d'une minute par tour,
+  annulées, `proposer_geste` simulé, `proposer_commande` validée puis simulée, décisions par phrase simulées (US-344), toute autre écriture refusée au démarrage), fil en mémoire, horloge d'une minute par tour,
   confirmation au bouton (`mode_confirmation="bouton"`). Le moteur `capacites` reste le prototype C, pour comparer.
 * **Un bouton de réponse n'est pas un clic de carte** (24/12/2026) : à « tu l'as déjà fait, ou tu y penses ? », le jardinier simulé
   touche « Noter » si sa fiche porte ce `geste`, « J'y pense » sinon. Quand les boutons reviennent sans la question,
@@ -94,6 +94,30 @@ python tools/evaluer_compagnon.py --comparer avant/resultats_actuel.json apres/r
 Codes de sortie : 0 aucun critère à 100 % en échec, 1 sinon (ou régression bloquante), 2 mesure impossible ou non acceptée.
 Les traces et résultats vont dans `rapports_evaluation/<horodatage>/` (hors dépôt) ; seule la ligne de base de la chaîne actuelle,
 mesurée avec accord, est versée dans `docs/EPIC - AGENT INTERPRETEUR/` (`--verser-ligne-de-base`).
+
+## Rejeu d'une saison imposée (`tools/rejouer_saison.py`, 27/12/2026)
+
+Les 135 messages de `docs/TESTS SAISON 2026/SCENARIO_SAISON_2026_TELEGRAM_GASTON.md`, dans l'ordre, par le code de la PWA
+(`echange_pwa.repondre` puis `confirmer`), avec de **vraies écritures** dans un potager jetable de la base de test.
+
+```powershell
+python tools/rejouer_saison.py --verifier               # l'attendu écrit sans Gaston : le scénario tient-il ? 0 appel
+python tools/rejouer_saison.py --simule                 # un Gaston factice parfait : le plafond atteignable, 0 appel
+python tools/rejouer_saison.py --dry-run --passages 1   # volume et coût, 0 appel
+python tools/rejouer_saison.py --passages 1 --accord <volume>
+```
+
+* Messages, dates et attendus se lisent dans le scénario ; `tests/corpus/scenario_saison_2026.json` ne porte que leur
+  traduction vérifiable. Changer un attendu dans le scénario impose de relire l'étape dans ce fichier.
+* **Le code** compare la base avant et après chaque étape ; **le juge** (Large 3) relève intention, invention et hors-sujet, et
+  décide seul des étapes sans écriture. ✅ du premier coup, 🟠 après question ou reformulation, ❌ sinon ; seuils de G2.
+* Le jardinier est du code : il ne confirme qu'une carte conforme, répond d'après le tableau du scénario, reformule une fois
+  (davantage seulement si Gaston écrit geste par geste).
+* **Remise d'aplomb** : après un ❌, l'attendu est écrit par les services, sans compter pour Gaston. Un refus de l'application
+  elle-même se déclare dans `refus_connu` ; tout autre refus arrête le rejeu.
+* Jour figé au 30/11/2026, météo figée. Les appels s'arrêtent au volume accepté. Rapport, journal et données dans
+  `rapports_evaluation/saison_<horodatage>/`, réécrits à chaque étape.
+* Limites : la météo du scénario n'est pas rejouée ; la fenêtre de la PWA (boutons, affichage) n'est pas testée.
 
 ## Ce qui rend cette fiche fausse
 
