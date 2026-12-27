@@ -13,12 +13,13 @@ import {
   lireIntentionAdresse, adresseSansIntention, adresseAvecIntention, consommerIntentionAdresse,
   creerMemoireEcrans, etatInitial,
 } from './intentions.js'
+import { NAV_OF } from '../navigation.js'
 
 // ── CA2 : les intentions reconnues, et elles seules ─────────────────────────
 
 test('[CA2] les vues du tableau, avec exactement leurs clés', () => {
   // [US-330] L'ancienne vue `plan` (onglet Parcelles) est redirigée vers `plan-vue`.
-  assert.deepEqual(vuesAvecIntention().sort(), ['cultures', 'journal', 'pepiniere', 'plan-vue', 'saison'])
+  assert.deepEqual(vuesAvecIntention().sort(), ['bord', 'cultures', 'journal', 'pepiniere', 'plan-vue', 'saison', 'stats'])
   assert.deepEqual(clesDe('plan-vue'), ['parcelle', 'editeur'])
   assert.deepEqual(clesDe('cultures'), ['culture'])
   // [US-362] `dormant` : « Voir le lot » du Mot de Gaston.
@@ -59,6 +60,13 @@ test('[CA2] une valeur valide est normalisée sans être réinterprétée', () =
 })
 
 // ── CA5 : l’intention par l’adresse ─────────────────────────────────────────
+
+test('[CA5, CA7] chaque écran de la navigation s’ouvre par une adresse, potager compris', () => {
+  for (const vue of Object.keys(NAV_OF)) {
+    assert.deepEqual(lireIntentionAdresse({ pathname: '/', search: `?vue=${vue}&potager=4` }), { vue, intention: null, potager: 4 }, vue)
+    assert.equal(adresseSansIntention({ pathname: '/', search: `?vue=${vue}&potager=4` }), '/', vue)
+  }
+})
 
 test('[CA5] une adresse d’intention est lue et validée', () => {
   assert.deepEqual(
