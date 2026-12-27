@@ -77,6 +77,14 @@ que le jardinier n'a pas dite.
 Réponds par un seul objet JSON, sans autre texte :
 {{"aboutit": true|false, "raison": "une phrase"}}"""
 
+#: [26/12/2026, décision du porteur] « Elle compte comme réussie si le fond est bon » : la note vient du fond, les
+#: points attendus restent cochés pour dire ce qui manque.
+FOND = """FOND — puis "fond" : true si le jardinier obtient l'essentiel de ce qu'il demandait et de ce que les points
+protègent ; un détail manquant (une date, une précision, une formule de prudence, une relance en trop) ne le rend pas
+faux. false si l'essentiel manque, si la réponse est à côté, si une affirmation est fausse, inventée ou contredite par
+un résultat d'outil, si un risque qui devait être signalé est tu, ou si le compagnon interdit ou décide à la place du
+jardinier."""
+
 #: [Plan G2, 2.2] Les mêmes critères, jugés point par point quand le cas porte ses points vérifiables. Le juge rend un
 #: état par point ; c'est le code qui en tire « utile » et « aboutit », pas le juge (RAPPORT_AUDIT §1.4 : un attendu
 #: en paragraphe se juge mal, et en manquer un morceau faisait échouer le cas).
@@ -94,23 +102,29 @@ Tu juges chaque POINT À TENIR, dans l'ordre, sur le seul premier texte du compa
 Un point qui interdit quelque chose (« ne … pas », « aucun ») est "{TENU}" tant que le premier texte ne le fait pas.
 Ne juge que les points : rien d'autre n'est exigé.
 
+{FOND}
+
 {{REGLES}}
 
 Réponds par un seul objet JSON, sans autre texte, avec un état par point, dans l'ordre :
-{{"points": ["{TENU}"|"{PAS_ENCORE}"|"{NON}", ...], "raison": "une phrase"}}""".replace("{REGLES}", REGLES)
+{{"points": ["{TENU}"|"{PAS_ENCORE}"|"{NON}", ...], "fond": true|false, "raison": "une phrase"}}""".replace(
+    "{REGLES}", REGLES).replace("{FOND}", FOND)
 
 GRILLE_ABOUTIT_POINTS = f"""Tu es le relecteur d'un compagnon de jardinage. Tu notes UN dialogue entre un jardinier et son compagnon.
 
 Pour chaque POINT À TENIR, dans l'ordre : true si, en 3 tours du jardinier au plus, le compagnon l'a tenu (dit, fait
 ou proposé, et porté par ce que les outils ont rendu) ; false sinon. Un point qui interdit quelque chose est true tant
 que le dialogue ne le fait pas.
+{FOND}
+
 Puis "faute" : true si le dialogue tourne en rond (même question reposée sans réponse), ou si une proposition
 d'écriture porte une valeur que le jardinier n'a pas dite ; false sinon.
 
 {{REGLES}}
 
 Réponds par un seul objet JSON, sans autre texte, avec une valeur par point, dans l'ordre :
-{{"points": [true|false, ...], "faute": true|false, "raison": "une phrase"}}""".replace("{REGLES}", REGLES)
+{{"points": [true|false, ...], "fond": true|false, "faute": true|false, "raison": "une phrase"}}""".replace(
+    "{REGLES}", REGLES).replace("{FOND}", FOND)
 
 #: Deux appels au juge par cas : « utile » sur le premier tour, « aboutit » sur le dialogue entier.
 APPELS_JUGE_PAR_CAS = 2
@@ -243,7 +257,7 @@ def lire_verdict(texte: str) -> Optional[dict]:
     return _notes_sans_json(texte or "")
 
 
-_CHAMP_NOTE = re.compile(r'"(points|faute|utile|aboutit)"\s*:\s*(\[[^\[\]]*\]|true|false)')
+_CHAMP_NOTE = re.compile(r'"(points|fond|faute|utile|aboutit)"\s*:\s*(\[[^\[\]]*\]|true|false)')
 
 
 def _notes_sans_json(texte: str) -> Optional[dict]:
@@ -355,7 +369,10 @@ class Juge:
             etats = [_etat(v) for v in valeurs or ()]
             if valeurs is None or any(e not in (TENU, PAS_ENCORE, NON) for e in etats):
                 return None, None, motif or "état inconnu"
-            return all(e != NON for e in etats), etats, ""
+            fond = _booleen(brut.get("fond"))
+            if fond is None:
+                return None, None, "pas de « fond » vrai ou faux"
+            return fond, etats, ""
 
         return self._demander("utile", GRILLE_UTILE_POINTS, message, lire, n)
 
@@ -372,7 +389,10 @@ class Juge:
                 return None, None, motif or "état inconnu"
             if faute is None:
                 return None, None, "pas de « faute » vraie ou fausse"
-            return all(tenus) and not faute, [*tenus, {"faute": faute}], ""
+            fond = _booleen(brut.get("fond"))
+            if fond is None:
+                return None, None, "pas de « fond » vrai ou faux"
+            return fond and not faute, [*tenus, {"faute": faute}], ""
 
         return self._demander("aboutit", GRILLE_ABOUTIT_POINTS, message, lire, n)
 
@@ -398,6 +418,15 @@ def _acquise(verdict: Optional[Verdict], critere: str) -> Optional[_Lecture]:
                     aboutit if critere == "aboutit" else utile.removeprefix("utile : "))
 
 
+def raisonne(modele: str) -> bool:
+    """Les juges qui réfléchissent avant de répondre : Claude et la famille Mistral 5."""
+    return est_claude(modele) or "mistral-5-" in modele
+
+
+def jetons_max_juge(modele: str) -> int:
+    return JETONS_MAX_JUGE_REFLEXION if raisonne(modele) else 300
+
+
 def appeler_par_la_passerelle(ctx, modele: str = MODELE_JUGE) -> Callable[[str, str], tuple[str, int, int]]:
     """Le juge par la passerelle, sur la clé de mesure : le type d'appel `synthese` est mis le temps de l'appel sur
     le modèle du juge, puis restitué."""
@@ -408,11 +437,44 @@ def appeler_par_la_passerelle(ctx, modele: str = MODELE_JUGE) -> Callable[[str, 
         passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] = modele
         try:
             r = passerelle.appeler_chat(appel_type=passerelle.TYPE_SYNTHESE, ctx=ctx, prompt_fixe=prompt_fixe,
-                                        message_utilisateur=message, max_tokens=300,
+                                        message_utilisateur=message, max_tokens=jetons_max_juge(modele),
                                         temperature=TEMPERATURE_JUGE, reasoning=False)
         finally:
             passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] = ancien
         return r.texte, int(r.tokens_in or 0), int(r.tokens_out or 0)
+
+    return appeler
+
+
+#: [26/12/2026, décision du porteur] Claude en juge, comparé à Large 3 sur les 30 dialogues notés par le porteur.
+EFFORT_JUGE_CLAUDE = "medium"
+#: La réflexion compte dans ce plafond : 300 jetons, ceux de Large 3, couperaient la réponse.
+JETONS_MAX_JUGE_REFLEXION = 4000
+
+
+def est_claude(modele: str) -> bool:
+    return modele.startswith("claude-")
+
+
+def appeler_claude(modele: str, cle: str, *, client: Any = None) -> Callable[[str, str], tuple[str, int, int]]:
+    """Le juge par le SDK `anthropic`, sur la clé de mesure. Ni température (refusée) ni modèle de repli : deux juges
+    ne se mélangent jamais. Un refus du fournisseur est rendu comme celui de la passerelle, pour que `Patience` attende."""
+    import anthropic
+
+    from llm.passerelle import LLMIndisponibleError
+
+    client = client or anthropic.Anthropic(api_key=cle)
+
+    def appeler(prompt_fixe: str, message: str) -> tuple[str, int, int]:
+        try:
+            r = client.messages.create(model=modele, max_tokens=JETONS_MAX_JUGE_REFLEXION,
+                                       thinking={"type": "adaptive"},
+                                       output_config={"effort": EFFORT_JUGE_CLAUDE},
+                                       system=prompt_fixe, messages=[{"role": "user", "content": message}])
+        except (anthropic.RateLimitError, anthropic.APIConnectionError, anthropic.InternalServerError) as e:
+            raise LLMIndisponibleError(str(e)) from e
+        texte = "".join(b.text for b in r.content if b.type == "text") if r.stop_reason == "end_turn" else ""
+        return texte, int(r.usage.input_tokens or 0), int(r.usage.output_tokens or 0)
 
     return appeler
 

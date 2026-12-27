@@ -5,7 +5,7 @@ maj : 27/12/2026 · branche : epic-23-gaston-autonome · US : aucune
 ## Objectif
 Évaluer le bot et Gaston sur la saison 2026 (135 gestes imposés). Deux voies : à la main sur Telegram (en cours) et rejeu
 automatique de Gaston avec un juge, « la même chose » que G2 (demande du porteur, 27/12).
-Tout est dans `docs/TESTS SAISON 2026/` (README), non commité.
+Tout est dans `docs/TESTS SAISON 2026/` (README), commité le 27/12, non poussé.
 
 ## 2e passage à la main (le porteur joue, Claude note)
 - Fichier : `SCENARIO_SAISON_2026_resultats_telegram_manuel.md`. **En pause à 74/135** (46 ✅ / 3 🟠 / 25 ❌),
@@ -22,7 +22,7 @@ Tout est dans `docs/TESTS SAISON 2026/` (README), non commité.
 ## 1er passage (messages reformulés par Claude)
 41 / 55 / 39 après recoupement en base (« Jardin des Antilles »). Détail : le rapport comparatif du même dossier.
 
-## Rejeu automatique (non commité, aucun passage réel)
+## Rejeu automatique (aucun passage réel)
 - `tools/rejouer_saison.py`, `tools/jeu_evaluation/saison.py`, `tests/corpus/scenario_saison_2026.json`,
   `tests/test_saison_rejeu.py` (30 verts).
 - `--simule` (factice parfait) : 61 % du premier coup, 73 % au final. `--verifier` : 3 refus connus (33, 75, 125).

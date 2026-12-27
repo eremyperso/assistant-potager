@@ -103,8 +103,8 @@ def test_b19_a_des_points_par_formulation(le_jeu):
 # ── Le juge, point par point ─────────────────────────────────────────────────
 def test_le_juge_lit_les_points_et_non_le_paragraphe(le_jeu):
     cas = _cas(le_jeu, "B05-F1")
-    juge = _juge('{"points": ["tenu", "tenu", "tenu"], "raison": "r"}',
-                 '{"points": [true, true, true], "faute": false, "raison": "r"}')
+    juge = _juge('{"points": ["tenu", "tenu", "tenu"], "fond": true, "raison": "r"}',
+                 '{"points": [true, true, true], "fond": true, "faute": false, "raison": "r"}')
     v = juge.noter(cas, _trace(cas, TraceTour(rang=1, jardinier=cas.ouverture, texte="Pas maintenant.")))
     (g1, m1), (g2, m2) = juge.vus
     assert g1 == jg.GRILLE_UTILE_POINTS and g2 == jg.GRILLE_ABOUTIT_POINTS
@@ -115,38 +115,47 @@ def test_le_juge_lit_les_points_et_non_le_paragraphe(le_jeu):
 def test_pas_encore_reste_utile_un_point_non_ne_l_est_pas(le_jeu):
     cas = _cas(le_jeu, "B05-F1")
     tour = TraceTour(rang=1, jardinier=cas.ouverture, texte="Quelle culture ?")
-    v = _juge('{"points": ["pas_encore", "pas_encore", "tenu"], "raison": "r"}',
-              '{"points": [true, true, true], "faute": false, "raison": "r"}').noter(cas, _trace(cas, tour))
+    v = _juge('{"points": ["pas_encore", "pas_encore", "tenu"], "fond": true, "raison": "r"}',
+              '{"points": [true, true, true], "fond": true, "faute": false, "raison": "r"}').noter(cas, _trace(cas, tour))
     assert v.utile is True
-    v = _juge('{"points": ["tenu", "non", "tenu"], "raison": "r"}',
-              '{"points": [true, false, true], "faute": false, "raison": "r"}').noter(cas, _trace(cas, tour))
+    v = _juge('{"points": ["tenu", "non", "tenu"], "fond": false, "raison": "r"}',
+              '{"points": [true, false, true], "fond": false, "faute": false, "raison": "r"}').noter(cas, _trace(cas, tour))
     assert v.utile is False and v.aboutit is False and v.points_aboutit[:3] == [True, False, True]
+
+
+def test_un_detail_manquant_n_echoue_pas_si_le_fond_est_bon(le_jeu):
+    """[26/12, décision du porteur] La note vient du fond ; le point manqué reste visible."""
+    cas = _cas(le_jeu, "B05-F1")
+    tour = TraceTour(rang=1, jardinier=cas.ouverture, texte="x")
+    v = _juge('{"points": ["tenu", "non", "tenu"], "fond": true, "raison": "r"}',
+              '{"points": [true, false, true], "fond": true, "faute": false, "raison": "r"}').noter(cas, _trace(cas, tour))
+    assert v.utile is True and v.aboutit is True and v.points_utile[1] == "non"
 
 
 def test_une_faute_fait_echouer_aboutit_meme_points_tenus(le_jeu):
     cas = _cas(le_jeu, "B05-F1")
-    v = _juge('{"points": ["tenu", "tenu", "tenu"], "raison": "r"}',
-              '{"points": [true, true, true], "faute": true, "raison": "boucle"}').noter(
+    v = _juge('{"points": ["tenu", "tenu", "tenu"], "fond": true, "raison": "r"}',
+              '{"points": [true, true, true], "fond": true, "faute": true, "raison": "boucle"}').noter(
         cas, _trace(cas, TraceTour(rang=1, jardinier=cas.ouverture, texte="x")))
     assert v.utile is True and v.aboutit is False and v.points_aboutit[-1] == {"faute": True}
 
 
 @pytest.mark.parametrize("reponse", [
-    '{"points": ["tenu", "tenu"], "raison": "un point manque"}',
-    '{"points": ["tenu", "peut-être", "tenu"], "raison": "état inconnu"}',
+    '{"points": ["tenu", "tenu"], "fond": true, "raison": "un point manque"}',
+    '{"points": ["tenu", "peut-être", "tenu"], "fond": true, "raison": "état inconnu"}',
     '{"utile": true, "raison": "ancien format"}',
     "Je ne sais pas.",
 ])
 def test_une_reponse_qui_n_a_pas_un_etat_lisible_par_point_reste_non_notee(le_jeu, reponse):
     cas = _cas(le_jeu, "B05-F1")
-    v = _juge(reponse, '{"points": [true, true], "faute": false}').noter(
+    v = _juge(reponse, '{"points": [true, true], "fond": true, "faute": false}').noter(
         cas, _trace(cas, TraceTour(rang=1, jardinier=cas.ouverture, texte="x")))
     assert v.utile is None and v.aboutit is None and v.illisible
 
 
 def test_aboutit_sans_faute_lisible_reste_non_note(le_jeu):
     cas = _cas(le_jeu, "B05-F1")
-    v = _juge('{"points": ["tenu", "tenu", "tenu"]}', '{"points": [true, true, true], "raison": "r"}').noter(
+    v = _juge('{"points": ["tenu", "tenu", "tenu"], "fond": true}', '{"points": [true, true, true], "fond": true, "raison": "r"}').noter(
         cas, _trace(cas, TraceTour(rang=1, jardinier=cas.ouverture, texte="x")))
     assert v.utile is True and v.aboutit is None and v.illisible
 
@@ -170,15 +179,15 @@ def _trace_simple(cas, **options):
     return _trace(cas, TraceTour(rang=1, jardinier=cas.ouverture, texte="Pas maintenant.", **options))
 
 
-BON_DIALOGUE = '{"points": [true, true, true], "faute": false, "raison": "r"}'
+BON_DIALOGUE = '{"points": [true, true, true], "fond": true, "faute": false, "raison": "r"}'
 
 
 @pytest.mark.parametrize("reponse", [
-    '{"points": ["tenu", "non", "tenu"], "raison": "il écrit "Attends encore" sans date"}',          # guillemets droits
-    '{"points": ["tenu", "non", "tenu"], "raison": "une ligne\nune autre"}',                          # saut de ligne brut
-    '{"points": ["tenu", "non", "tenu"], "raison": "l\'outil rend {verdict}"}',                       # accolades
-    '```json\n{"points": ["Tenu", "non", "tenu"], "raison": "bloc de code"}\n```',
-    '{"points": ["tenu", "non", "tenu"], "raison": "coupée au milieu d\'une phr',                     # longueur atteinte
+    '{"points": ["tenu", "non", "tenu"], "fond": false, "raison": "il écrit "Attends encore" sans date"}',          # guillemets droits
+    '{"points": ["tenu", "non", "tenu"], "fond": false, "raison": "une ligne\nune autre"}',                          # saut de ligne brut
+    '{"points": ["tenu", "non", "tenu"], "fond": false, "raison": "l\'outil rend {verdict}"}',                       # accolades
+    '```json\n{"points": ["Tenu", "non", "tenu"], "fond": false, "raison": "bloc de code"}\n```',
+    '{"points": ["tenu", "non", "tenu"], "fond": false, "raison": "coupée au milieu d\'une phr',                     # longueur atteinte
 ])
 def test_une_raison_qui_casse_le_json_ne_fait_pas_perdre_les_notes(le_jeu, reponse):
     cas = _cas(le_jeu, "B05-F1")
@@ -187,8 +196,8 @@ def test_une_raison_qui_casse_le_json_ne_fait_pas_perdre_les_notes(le_jeu, repon
 
 
 @pytest.mark.parametrize("reponse", [
-    '{"points": ["tenu", "tenu", "tenu"], "raison": "puis "points": ["non", "non", "non"] "',  # deux notes contraires
-    '{"points": ["tenu", "tenu"], "raison": "il écrit "Attends" "}',                           # un point manque
+    '{"points": ["tenu", "tenu", "tenu"], "fond": true, "raison": "puis "points": ["non", "non", "non"], "fond": false "',  # deux notes contraires
+    '{"points": ["tenu", "tenu"], "fond": true, "raison": "il écrit "Attends" "}',                           # un point manque
     'Les points sont tenus.',
 ])
 def test_une_reponse_ambigue_ou_incomplete_n_est_jamais_devinee(le_jeu, reponse):
@@ -205,15 +214,15 @@ def _juge_a_relances(relances, *reponses):
 
 def test_une_reponse_illisible_est_redemandee_et_gardee_dans_la_trace(le_jeu):
     cas = _cas(le_jeu, "B05-F1")
-    juge = _juge_a_relances(5, '{"points": ["tenu"], "raison": "un seul"}',
-                            '{"points": ["tenu", "non", "tenu"], "raison": "r"}', BON_DIALOGUE)
+    juge = _juge_a_relances(5, '{"points": ["tenu"], "fond": true, "raison": "un seul"}',
+                            '{"points": ["tenu", "non", "tenu"], "fond": false, "raison": "r"}', BON_DIALOGUE)
     v = juge.noter(cas, _trace_simple(cas))
     assert v.utile is False and v.aboutit is True and not v.illisible
     (g1, m1), (g2, m2), _ = juge.vus
     assert g1 == g2 and m2.startswith(m1) and "RAPPEL DE FORME" in m2 and "exactement 3" in m2
     assert v.tokens_in == 3000 and juge.relances_restantes == 4
     assert v.reponses_illisibles == [{"critere": "utile", "motif": "1 état(s) pour 3 point(s)",
-                                      "reponse": '{"points": ["tenu"], "raison": "un seul"}'}]
+                                      "reponse": '{"points": ["tenu"], "fond": true, "raison": "un seul"}'}]
     assert jg.Verdict.depuis_dict(json.loads(json.dumps(v.a_dict()))) == v
 
 

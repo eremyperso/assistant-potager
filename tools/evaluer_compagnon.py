@@ -47,7 +47,7 @@ except (AttributeError, OSError):
     pass
 
 from tools.jeu_evaluation import campagne, conditions, etat_code, jeu as modele_jeu, moteurs, rapport  # noqa: E402
-from tools.jeu_evaluation.juge import APPELS_JUGE_PAR_CAS, MODELE_JUGE, Juge, relances_max  # noqa: E402
+from tools.jeu_evaluation.juge import APPELS_JUGE_PAR_CAS, MODELE_JUGE, Juge, relances_max, appeler_claude, est_claude, raisonne  # noqa: E402
 from tools.jeu_evaluation.patience import Patience  # noqa: E402
 
 DOSSIER_SORTIE = RACINE / "rapports_evaluation"
@@ -57,7 +57,9 @@ MODELE_PAR_DEFAUT = "mistral/mistral-small-2603"
 #: USD par million de jetons (entrée, sortie). Small 4 : grille du 01/11/2026 (`evaluer_dialogues`). Large 3 : tarif
 #: public de Mistral, À CONFIRMER — c'est une estimation, pas une facture.
 TARIFS = {"mistral/mistral-small-2603": (0.15, 0.60), "mistral/mistral-large-2512": (0.50, 1.50),
-          "mistral/mistral-large-4-0": (0.70, 2.10)}  # Large 4 : grille Mistral relevée le 09/12/2026
+          "mistral/mistral-large-4-0": (0.70, 2.10),
+          "claude-sonnet-5-5": (2.00, 10.00),
+          "mistral/mistral-5-nano": (0.105, 0.30), "mistral/mistral-5-flash": (0.21, 0.60)}  # Flash 5 : tarif de revendeurs, à confirmer chez Mistral  # Large 4 : grille Mistral relevée le 09/12/2026
 
 #: Estimations du volume (annoncées avant tout appel, jamais présentées comme mesurées).
 ETAPES_PAR_TOUR = {moteurs.MOTEUR_ACTUEL: 2.0, moteurs.MOTEUR_CAPACITES: 2.5, moteurs.MOTEUR_CLAUDE_MCP: 2.5,
@@ -65,6 +67,8 @@ ETAPES_PAR_TOUR = {moteurs.MOTEUR_ACTUEL: 2.0, moteurs.MOTEUR_CAPACITES: 2.5, mo
 TOURS_PAR_CAS = 3.0
 JETONS_JUGE = (2600, 80)  # par appel ; relevé sur les mesures des 09 et 24/12/2026 (4 900 à 5 100 par dialogue)
 JETONS_SORTIE_PAR_APPEL = 150
+JETONS_JUGE_REFLEXION = (3500, 700)  # par appel, réflexion comprise ; estimation large, pas encore mesurée
+VARIABLE_CLE_JUGE_CLAUDE = "ANTHROPIC_API_KEY_MESURE"
 
 
 @dataclass
@@ -359,7 +363,8 @@ def rejouer_l_appreciation(args, noms: tuple[str, ...]) -> int:
     relances = relances_max(appels)
     volume = appels + relances
     tarif = TARIFS.get(args.modele_juge)
-    cout = "non chiffré" if not tarif else f"≈ {volume * (JETONS_JUGE[0] * tarif[0] + JETONS_JUGE[1] * tarif[1]) / 1e6:.2f} $"
+    jetons = JETONS_JUGE_REFLEXION if raisonne(args.modele_juge) else JETONS_JUGE
+    cout = "non chiffré" if not tarif else f"≈ {volume * (jetons[0] * tarif[0] + jetons[1] * tarif[1]) / 1e6:.2f} $"
     print("Appréciation rejouée (aucun tour du compagnon) :")
     for m in mesures:
         retenus = rj.a_rejouer(m, cas=cas, relus=relus)
@@ -419,11 +424,17 @@ def _rejouer(args, jeu, mesures, source: Path, sortie: Path, cas, relus, appels:
             from tools import evaluer_dialogues as ed
             from tools.jeu_evaluation.juge import appeler_par_la_passerelle
 
-            contexte_appel.demarrer_outil()
-            pile.enter_context(ed.cle_branchee(ed.cle_de_mesure()))
-            ed.verifier_modeles([args.modele_juge])
-            ctx = _contexte(jeu, args, modele_jeu.JEU_NEUF if args.potager_neuf else modele_jeu.JEU_REMPLI, False)
-            appeler = appeler_par_la_passerelle(ctx, args.modele_juge)
+            if est_claude(args.modele_juge):  # hors passerelle : ni potager ni clé Mistral
+                cle = (os.environ.get(VARIABLE_CLE_JUGE_CLAUDE) or "").strip()
+                if not cle:
+                    raise RuntimeError(f"{VARIABLE_CLE_JUGE_CLAUDE} absente : le juge Claude se joue avec sa propre clé")
+                appeler = appeler_claude(args.modele_juge, cle)
+            else:
+                contexte_appel.demarrer_outil()
+                pile.enter_context(ed.cle_branchee(ed.cle_de_mesure()))
+                ed.verifier_modeles([args.modele_juge])
+                ctx = _contexte(jeu, args, modele_jeu.JEU_NEUF if args.potager_neuf else modele_jeu.JEU_REMPLI, False)
+                appeler = appeler_par_la_passerelle(ctx, args.modele_juge)
 
             def espacer(grille: str, message: str):  # --pause : le quota du juge est vite atteint (26/11)
                 time.sleep(args.pause)
