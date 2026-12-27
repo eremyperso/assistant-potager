@@ -399,7 +399,8 @@ def _proposer_depuis_le_plan(ctx: TenantContext, texte: str, demande: dict) -> R
                 raise svc_contexte_ecran.ContexteIntrouvableError("parcelle") from None
             preambule = svc_plan_gaston.phrase_de_retrait(bilan)
     reponse = _proposer_une_commande(ctx, commande, preambule=preambule)
-    _noter(ctx, (texte or "").strip() or commande.texte_origine, reponse, contexte=None)
+    _noter(ctx, (texte or "").strip() or commande.texte_origine, reponse, contexte=None,
+           proposition_id=reponse.propositions[0]["id"] if reponse.propositions else None)
     return reponse
 
 
@@ -463,14 +464,16 @@ def _repondre(ctx: TenantContext, texte: str, mode: str = MODE_NORMAL,
 
 
 def _noter(ctx: TenantContext, phrase: str, reponse: ReponseCompagnon, outils: tuple[str, ...] = (),
-           contexte: Optional[dict] = None) -> None:
+           contexte: Optional[dict] = None, proposition_id: Optional[int] = None) -> None:
     """[US-259 / CA1] L'échange rejoint la conversation du jardinier, celle que Telegram lira aussi.
 
-    [US-323 / CA6] `contexte` : le contexte d'écran de la phrase, gardé avec l'échange."""
+    [US-323 / CA6] `contexte` : le contexte d'écran de la phrase, gardé avec l'échange.
+    [US-344] `proposition_id` : la carte montrée avec cette réponse, que la phrase suivante peut confirmer."""
     if not reponse.texte:
         return
     try:
-        svc_conversations.noter(ctx, phrase, reponse.texte, canal=CANAL, outils=outils, contexte=contexte)
+        svc_conversations.noter(ctx, phrase, reponse.texte, canal=CANAL, outils=outils, contexte=contexte,
+                               proposition_id=proposition_id)
     except Exception:  # noqa: BLE001 — la mémoire ne casse jamais la réponse
         log.exception("[US-270] Échange non retenu")
 
@@ -559,7 +562,7 @@ def _proposer_un_geste(ctx: TenantContext, phrase: str,
         vers=VERS_GESTE, propositions=[carte_de_geste(geste, avertissements)], avertissements=avertissements,
     )
     _noter(ctx, phrase, ReponseCompagnon(texte="proposition : " + reponse.propositions[0]["resume"]),
-           outils=("geste",), contexte=journal)
+           outils=("geste",), contexte=journal, proposition_id=geste.id)
     return reponse
 
 
@@ -575,16 +578,43 @@ def _avertissements(db, ctx: TenantContext, items: list[dict]) -> list[str]:
 
 
 # ── [US-342] ce que la boucle à capacités a fait ─────────────────────────────
-def _carte_de_la_boucle(ctx: TenantContext, proposition_id: int, avertissements: list[str]) -> Optional[dict]:
+def _carte_de_la_boucle(ctx: TenantContext, proposition_id: int, avertissements: list[str],
+                        decidee: bool = False) -> Optional[dict]:
     """La carte d'une proposition rangée par la boucle, si elle attend encore (une seconde proposition de geste
-    remplace la première) ; None sinon."""
+    remplace la première) ; None sinon. [US-344] `decidee` : dans l'état où la décision l'a mise."""
     try:
         geste = svc_gestes_dits.par_id(ctx, proposition_id)
-        return carte_de_geste(geste, avertissements) if geste.en_attente else None
+        return carte_de_geste(geste, avertissements) if geste.en_attente or decidee else None
     except svc_gestes_dits.GesteIntrouvableError:
         pass
     proposition = svc_propositions.par_id(proposition_id, ctx.user_id, ctx.potager_id)
-    return carte_de_commande(proposition) if proposition is not None and proposition.en_attente else None
+    if proposition is None or not (proposition.en_attente or decidee):
+        return None
+    return carte_de_commande(proposition)
+
+
+def carte_en_attente(ctx: TenantContext, proposition_id: int) -> Optional[dict]:
+    """[US-344] La carte relue en base si elle attend encore la réponse du jardinier, None sinon."""
+    return _carte_de_la_boucle(ctx, proposition_id, [])
+
+
+def _cartes_decidees(ctx: TenantContext, tour: Any) -> list[dict]:
+    """[US-344 / CA4] Les cartes confirmées ou abandonnées par une phrase, comme après le bouton : leur état, l'échec
+    d'écriture s'il y en a un, les bilans à proposer. Puis celles à remontrer, avec leurs boutons."""
+    cartes = []
+    for decision in tour.decisions:
+        carte = _carte_de_la_boucle(ctx, decision.proposition, list(decision.avertissements), decidee=True)
+        if carte is None:
+            continue
+        carte["erreur"] = decision.erreur or None
+        carte["enregistres"] = [{"event_id": i} for i in decision.evenements]
+        bilans = _bilans_apres_fin(ctx, list(decision.evenements)) if decision.evenements else []
+        if bilans:
+            carte["bilans"] = bilans
+        if decision.erreur and carte["nature"] != svc_propositions.NATURE_GESTE:
+            carte.update(etat=ETAT_ECHOUEE, confirmable=False)
+        cartes.append(carte)
+    return cartes + [c for c in (_carte_de_la_boucle(ctx, n, []) for n in tour.a_remontrer) if c is not None]
 
 
 def _presenter_boucle(ctx: TenantContext, tour: Any) -> ReponseCompagnon:
@@ -595,6 +625,10 @@ def _presenter_boucle(ctx: TenantContext, tour: Any) -> ReponseCompagnon:
     vers = VERS_REPONSE
     if cartes:
         vers = VERS_GESTE if any(c["nature"] == svc_propositions.NATURE_GESTE for c in cartes) else VERS_COMMANDE
+    decidees = _cartes_decidees(ctx, tour)
+    if decidees and not cartes:
+        vers = VERS_DECISION
+    cartes = decidees + cartes
     return ReponseCompagnon(
         texte=tour.texte, vers=vers, propositions=cartes,
         avertissements=[a for c in cartes for a in c.get("avertissements", [])],

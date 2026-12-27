@@ -140,14 +140,36 @@ def sans_offre_du_modele(texte: str) -> str:
 _DATE_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 
 
+def sans_dates(texte: str) -> str:
+    return _DATE_ISO.sub(" ", str(texte))
+
+
+def _dates_lisibles(texte: str) -> str:
+    return _DATE_ISO.sub(r"le \3/\2/\1", str(texte))
+
+
 def phrase_de_carte(recapitulatif: list) -> Optional[str]:
     """Ce qui est préparé, tel que la carte le porte, et que rien n'est noté avant la confirmation."""
-    lignes = [_DATE_ISO.sub(r"le \3/\2/\1", str(l["resume"]))
-              for l in recapitulatif or [] if isinstance(l, dict) and l.get("resume")]
+    commande = any(isinstance(l, str) for l in recapitulatif or [])     # [US-344] « Sud : 2 rangs → 3 rangs »
+    lignes = [_dates_lisibles(l if isinstance(l, str) else l["resume"])
+              for l in recapitulatif or [] if l and (isinstance(l, str) or isinstance(l, dict) and l.get("resume"))]
     if not lignes:
         return None
     prepare = f"J'ai préparé : {lignes[0]}." if len(lignes) == 1 else "J'ai préparé :\n" + "\n".join(f"- {l}" for l in lignes)
-    return f"{prepare}\nRien n'est noté avant ta confirmation."
+    return f"{prepare}\nRien n'est {'fait' if commande else 'noté'} avant ta confirmation."
+
+
+def commande_remplacee(anciennes: list) -> str:
+    """[US-344] La commande qui attendait et que cette carte remplace."""
+    return f"Elle remplace la précédente ({' ; '.join(str(a) for a in anciennes)}), qui est annulée."
+
+
+def phrase_de_decision(donnees: dict) -> str:
+    """[US-344 / CA4] Le compte rendu d'une carte confirmée ou abandonnée par une phrase, tel que le bouton le dirait,
+    suivi de ce qui a été écrit."""
+    texte = str(donnees.get("texte") or "").strip()
+    ecrits = [_dates_lisibles(e["resume"]) for e in donnees.get("enregistres") or () if e.get("resume")]
+    return f"{texte} : {' ; '.join(ecrits)}." if texte and ecrits and not donnees.get("erreur") else texte
 
 
 # ── Conseils et chiffres sans source ─────────────────────────────────────────

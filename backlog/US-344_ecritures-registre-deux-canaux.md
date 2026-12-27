@@ -1,6 +1,6 @@
 **ID :** US-344
 **Titre :** Proposer les écritures par le registre, avec carte et confirmation dans les deux canaux
-**Épic :** ÉPIC 20 — Compagnon client des capacités
+**Épic :** ÉPIC 23 — Gaston autonome *(nom à valider ; rattachée le 27/12/2026, auparavant ÉPIC 20 — Compagnon client des capacités)*
 
 **Story :**
 En tant que jardinier
@@ -13,7 +13,7 @@ Lot 3, P5 et §4.5 de `ARCHITECTURE_COMPAGNON_CAPACITES.md`. Le chemin d'écritu
 **Critères d'acceptance :**
 - [ ] CA1 : La boucle crée un geste par `proposer_geste` (dans `gestes_conversation`) et une commande par `proposer_commande` (dans `propositions`) ; rien n'est écrit dans le potager avant confirmation
 - [ ] CA2 : Le contrôle existant refuse une parcelle inconnue, une date future, une quantité non dite, et rend la question à poser ; le compagnon la pose avec ses mots, sans inventer la valeur
-- [ ] CA3 : La carte de proposition et ses boutons partent dans la PWA et dans Telegram (`deux_canaux`, US-272), quel que soit le canal d'origine
+- [ ] CA3 : Une carte se valide dans le canal où elle a été demandée ; la copie de la PWA vers Telegram (`deux_canaux`, US-272) reste en l'état *(réécrit le 27/12/2026 sur décision du porteur, pendant les essais à l'écran)*
 - [ ] CA4 : Le jardinier peut confirmer ou abandonner par une phrase (« oui », « laisse tomber ») ; la confirmation est liée à sa proposition ; une action destructrice ne se confirme qu'au bouton
 - [ ] CA4b : Le compagnon peut suggérer une valeur par défaut (« 10 plants, ça te va ? ») mais elle n'entre dans la proposition qu'une fois acceptée ou reprise par le jardinier ; il ne repose pas à chaque tour une question restée sans réponse (défauts relevés le 14/11 sur les configurations C et D)
 - [ ] CA5 : Pour une culture végétative, une récolte consomme les pieds ; pour une culture reproductive, une récolte s'ajoute au rendement cumulé sans réduire les pieds actifs ; la fin de vie du pied passe par une perte ou une fin de culture explicite

@@ -255,7 +255,8 @@ def test_une_carte_remplacee_est_dite_au_tour_suivant(test_db):
     deux = moteur.jouer(2, phrase="non, 3 kg")
     assert un.propositions and deux.propositions
     moteur.jouer(3, phrase="merci")
-    note = modele.appels[-1]["historique"][-1]["content"]
+    # [US-344] Le premier appel de ce tour : sans outil et carte en attente, le modèle est relancé une fois ensuite.
+    note = modele.appels[4]["historique"][-1]["content"]
     assert f"carte n°{un.propositions[0]['id']}" in note and "Remplacée" in note
     assert f"carte n°{deux.propositions[0]['id']}" not in note
 

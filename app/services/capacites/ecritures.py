@@ -51,8 +51,8 @@ TEXTE_A_FAIRE = (
 )
 #: [US-342] Ce que lit le compagnon de l'application : la carte et ses boutons sont montrés par l'application.
 TEXTE_A_FAIRE_COMPAGNON = (
-    "L'application montre ce récapitulatif au jardinier dans une carte, avec ses boutons : il confirme au "
-    "bouton. Dis-lui en une phrase ce que tu as préparé ; rien n'est écrit avant."
+    "L'application montre ce récapitulatif au jardinier dans une carte, avec ses boutons : il répond au "
+    "bouton ou par une phrase, au tour suivant. Dis-lui en une phrase ce que tu as préparé ; rien n'est écrit avant."
 )
 TEXTE_DESTRUCTION = (
     "Une suppression ne se confirme pas depuis un assistant : ouvre la carte dans l'application "
@@ -403,7 +403,15 @@ def _proposer_geste(db: Session, appel: AppelCapacite) -> dict:
     ctx, client = appel.ctx, appel.appelant.client
     item = _item(appel.arguments)
     if item.get("parcelle"):
-        _controler_parcelle(db, ctx.potager_id, item["parcelle"])
+        try:
+            _controler_parcelle(db, ctx.potager_id, item["parcelle"])
+        except RefusCapacite as refus:
+            if not _du_compagnon(appel.appelant):
+                raise
+            # [US-344] Le compagnon sait créer une parcelle : il le propose, à part du geste.
+            raise RefusCapacite(refus.message.replace(
+                "Une parcelle se crée dans l'application, jamais par un geste.",
+                "Un geste ne crée pas de parcelle : s'il veut la créer, proposer_commande « parcelle ajouter »."), refus.motif)
     requalifier_mise_en_terre(db, ctx.potager_id, item)
     manque = question_de_quantite(item) if item.get("action") != "perte" else None
     if manque:
@@ -564,11 +572,11 @@ def _ident(arguments: dict) -> int:
 
 
 def _destructrice(commande: Any) -> bool:
-    """[CA10, L7] Une annulation de geste (ou toute forme destructrice) ne se confirme pas ici."""
-    from app.services import interpreteur_commandes as svc_interpreteur
+    """[CA10, L7] Une annulation de geste, une suppression ou une mise hors service ne se confirme pas ici : la même
+    règle que dans la conversation (US-260 / CA3)."""
+    from app.services.compagnon import decisions as svc_decisions
 
-    commandes = commande.etapes if isinstance(commande, svc_interpreteur.Plan) else [commande]
-    return any(getattr(getattr(c, "forme", None), "destructrice", False) for c in commandes)
+    return svc_decisions.est_destructrice(commande)
 
 
 def _deja_traitee(erreur) -> RefusCapacite:
@@ -625,7 +633,7 @@ def _abandonner_proposition(db: Session, appel: AppelCapacite) -> dict:
 
 
 # ── Déclarations ──────────────────────────────────────────────────────────────
-_PROPOSITION = {"proposition": {"type": "integer", "description": "L'identifiant rendu par proposer_geste ou proposer_correction."}}
+_PROPOSITION = {"proposition": {"type": "integer", "description": "L'identifiant rendu par proposer_geste, proposer_commande ou proposer_correction."}}
 
 enregistrer_capacite(Capacite(
     nom="proposer_geste", titre="Proposer un geste",

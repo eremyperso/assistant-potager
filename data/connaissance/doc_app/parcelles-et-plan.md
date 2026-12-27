@@ -337,7 +337,7 @@ Si la surface posée diffère de la fiche (« Surface posée 60 m², fiche parce
 **Intention :** procédure
 **On parle aussi de :** créer une parcelle ; nouvelle planche ; poser une forme nouvelle ; créer un bac ; dupliquer une parcelle ; nom proposé Planche 9 ; créer une parcelle avec Gaston
 
-Pour ajouter une parcelle, sur ordinateur ou tablette : ouvrez **Plan**, puis **« Modifier le plan »** ; sous **« Nouvelle parcelle »**, choisissez planche, bac, pépinière ou serre, et touchez **« Confirmer »** sur la carte de Gaston. L'éditeur du plan n'existe pas sur téléphone, ni pour un membre en lecture seule. Sur Telegram, dites « crée une parcelle planche 9 » : elle est créée sans position, à placer ensuite sur le plan. Il n'y a rien à supprimer avant.
+Pour ajouter une parcelle, sur ordinateur ou tablette : ouvrez **Plan**, puis **« Modifier le plan »** ; sous **« Nouvelle parcelle »**, choisissez planche, bac, pépinière ou serre, et touchez **« Confirmer »** sur la carte de Gaston. L'éditeur du plan n'existe pas sur téléphone, ni pour un membre en lecture seule. Sans l'éditeur, téléphone compris, dites à Gaston ou sur Telegram « crée une parcelle planche 9 » : une fois la carte confirmée, elle est créée sans position, à placer ensuite sur le plan. Il n'y a rien à supprimer avant.
 
 Glisser une forme nouvelle (planche, bac, pépinière, serre) sur le plan, ou **Dupliquer** une parcelle, ouvre Gaston : il propose une carte — « Créer une planche de 3,5 × 3 m · 10,5 m², rangs dans la longueur, à l'endroit posé » — avec un nom unique proposé (« Planche 9 »). La parcelle n'existe qu'après **« Confirmer »** ; elle naît alors avec sa géométrie, et rejoint l'éditeur si celui-ci est resté ouvert.
 

@@ -103,7 +103,10 @@ class TestCA3Destruction:
     def test_us293_ouvrir_rend_un_lien_profond_sans_rien_executer(self, client, ecrivain, parcelles, fabrique, jardin):
         donnees = _donnees(_appeler(client, ecrivain, "ouvrir_dans_l_application",
                                     {"action": "supprimer_parcelle", "parcelle": "planche test"}))
-        assert "vue=plan-vue" in donnees["lien"] and "parcelle=planche%20test" in donnees["lien"]
+        with fabrique() as db:
+            pid = db.query(Parcelle).filter(Parcelle.nom == "planche test").one().id
+        assert "vue=plan-vue" in donnees["lien"] and f"parcelle={pid}&" in donnees["lien"]
+        assert "planche test" in donnees["texte"]
         assert f"potager={jardin['mesanges']}" in donnees["lien"]
         assert "Rien n'a été fait" in donnees["texte"]
         assert _parcelle(fabrique, "planche test") is not None

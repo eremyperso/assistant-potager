@@ -207,6 +207,11 @@ def _deserialiser_commande(donnees: dict):
     }))
 
 
+def commandes_de(commande) -> list[str]:
+    """Les commandes équivalentes d'une proposition, une par étape."""
+    return [e.commande_equivalente() for e in getattr(commande, "etapes", None) or (commande,)]
+
+
 def serialiser(commande) -> tuple[str, dict]:
     """(nature, forme JSON) d'une `CommandeInterpretee` ou d'un `Plan`."""
     from app.services.interpreteur_commandes import Plan

@@ -102,9 +102,7 @@ from app.services.interpreteur_commandes import (
     Plan,
     demande_d_agir,
     normaliser,
-    phrase_sans_noms,
 )
-from llm.passerelle import AppelOutil
 
 log = logging.getLogger("potager")
 
@@ -469,11 +467,6 @@ def _donnee(contenu: dict) -> str:
     return json.dumps(contenu, ensure_ascii=False)
 
 
-def _forme(texte: str) -> str:
-    """Un texte réduit à ses lettres et chiffres : « mi-ombre » figure-t-il dans une commande ?"""
-    return re.sub(r"[^a-z0-9]+", "", normaliser(texte or "")[0])
-
-
 def _ecrit(appel) -> bool:
     """[US-281 / CA1] L'appel propose-t-il une écriture (confirmation, correction, geste rapporté) ?"""
     outil = catalogue_outils.outils_par_nom().get(appel.nom)
@@ -692,23 +685,11 @@ class Propositions:
         Une décision ne reprend rien. Si la phrase en donne, elle CHANGE la proposition : « non 4
         rangs » n'est pas un abandon, et « oui, 4 rangs » ne confirme pas le 3 de la carte. Les
         nombres sont lus en chiffres puis en lettres (« quatre rangs »), hors des noms de parcelle.
+        La règle est commune aux deux canaux : `decisions.valeurs_en_plus` [US-344].
         """
         court = self.contexte_court
         visee = " ; ".join(court.commandes) if court.en_attente else (court.traitee.resume if court.traitee else "")
-        reprise = AppelOutil("proposition", {"commande": visee})
-        noms = self.contexte.noms_parcelles
-        sans_noms = phrase_sans_noms(self.phrase, noms)
-        valeurs = filet_fiche.lire_valeurs(sans_noms)
-        nombres = " ".join(str(valeur) for valeur in valeurs.values() if isinstance(valeur, (int, float)))
-        nouveaux = chiffres_non_repris(f"{sans_noms} {nombres}", [reprise])
-        en_plus = [str(nombre).removesuffix(".0") for nombre in nouveaux]
-        forme_visee = _forme(visee)
-        en_plus += [valeur for valeur in valeurs.values()
-                    if isinstance(valeur, str) and _forme(valeur) not in forme_visee]
-        parcelle = filet_fiche.parcelle_dite(self.phrase, noms)
-        if parcelle and not filet_fiche.parcelle_dite(visee, (parcelle,)):
-            en_plus.append(parcelle)
-        return en_plus
+        return decisions.valeurs_en_plus(self.phrase, visee, self.contexte.noms_parcelles)
 
     def _correction_retenue(self) -> bool:
         """Une correction est retenue : un geste (`action corriger`), ou une parcelle corrigée

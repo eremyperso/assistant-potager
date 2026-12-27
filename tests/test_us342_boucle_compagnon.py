@@ -195,6 +195,9 @@ def test_ca3_le_modele_recoit_le_registre_moins_les_capacites_des_lots_suivants(
         elif capacite.nom == "chercher_connaissance":    # l'accord du jardinier pour le complément
             assert svc_boucle.COMPLEMENT in parametres["properties"]
             assert svc_boucle.COMPLEMENT not in capacite.schema_entree()["properties"]
+        elif capacite.nom == "confirmer_proposition":    # [US-344] ce que le jardinier répond à la carte
+            assert svc_boucle.REPONSE in parametres["required"]
+            assert svc_boucle.REPONSE not in capacite.schema_entree()["properties"]
         elif capacite.nom in ("que_faire_maintenant", "voir_echeances"):   # la question de récolte ou de repiquage
             assert svc_boucle.RECOLTE_OU_REPIQUAGE in parametres["properties"]
             assert svc_boucle.RECOLTE_OU_REPIQUAGE not in capacite.schema_entree()["properties"]
@@ -203,8 +206,9 @@ def test_ca3_le_modele_recoit_le_registre_moins_les_capacites_des_lots_suivants(
             assert "potager" in schema_mcp["properties"]
             assert {**parametres, "properties": {**parametres["properties"], "potager": None}} == {
                 **schema_mcp, "properties": {**schema_mcp["properties"], "potager": None}}
-    # Le seul chemin d'écriture de ce lot : proposer un geste (US-344 portera les autres).
-    assert [n for n in noms if svc_registre.REGISTRE[n].ecriture] == ["proposer_geste"]
+    # [US-344] Proposer un geste ou une commande, puis décider ; les corrections attendent US-345.
+    assert [n for n in noms if svc_registre.REGISTRE[n].ecriture] == [
+        "abandonner_proposition", "confirmer_proposition", "proposer_commande", "proposer_geste"]
     assert {"situation_culture", "que_faire_maintenant", "voir_calendrier", "chercher_connaissance"} <= set(noms)
 
 
@@ -222,7 +226,7 @@ def test_ca3_aucun_outil_projete_depuis_les_commandes():
 
 def test_ca3_une_capacite_ecartee_inventee_par_le_modele_n_est_pas_executee():
     espion = ExecuteurEspion()
-    modele = ModeleScripte(_reponse(_appel("confirmer_proposition", proposition=12)), _reponse(texte="ok"))
+    modele = ModeleScripte(_reponse(_appel("proposer_correction", champs={"quantite": 12})), _reponse(texte="ok"))
     tour = _tour(modele, espion)
     assert espion.appels == [] and tour.appels[0].refus and "indisponible" in tour.appels[0].contenu
 
@@ -331,7 +335,6 @@ def test_ca6b_une_consultation_est_lue_et_montree_sans_proposition():
 def test_ca6b_une_consultation_n_est_pas_proposable_au_registre():
     from app.services.capacites import commandes
 
-    assert "proposer_commande" in svc_boucle.CAPACITES_ECARTEES
     proposables = commandes.formes_proposables()
     assert proposables and all(f.confirmation for f in proposables)
     assert ("calendrier", None) not in {f.cle for f in proposables}
@@ -475,7 +478,7 @@ def test_mesure_le_clic_confirmer_est_dit_au_tour_suivant(test_db):
 
 def test_mesure_le_moteur_boucle_refuse_une_ecriture_qu_il_ne_sait_pas_simuler(test_db):
     with pytest.raises(RuntimeError, match="ne sait pas jouer"):
-        moteurs.RegistreMesure(CTX, jour=JOUR, noms=("voir_plan", "proposer_commande"))
+        moteurs.RegistreMesure(CTX, jour=JOUR, noms=("voir_plan", "proposer_correction"))
 
 
 # ═════════════════════════════════════════════════════════════════════════════

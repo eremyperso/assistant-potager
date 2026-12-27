@@ -61,7 +61,10 @@ def _forme_dite(dite: Any):
 
 
 def lien_vers_l_ecran(ctx, ecran: str, **intention: str) -> str:
-    """Le lien profond de la PWA (`/?vue=plan-vue&parcelle=Sud`), potager compris."""
+    """Le lien profond de la PWA (`/?vue=plan-vue&parcelle=12`), potager compris.
+
+    Une clé ou un écran que `frontend/src/lib/intentions.js` ne lit pas est perdu sans erreur :
+    `tests/test_liens_pwa.py` vérifie l'accord des deux côtés."""
     parametres = {"vue": ecran, **intention, "potager": str(ctx.potager_id)}
     return f"{FRONTEND_URL.rstrip('/')}/?{urlencode(parametres, quote_via=quote)}"
 
@@ -238,13 +241,13 @@ def _controler_parcelles(db: Session, ctx, formes: list) -> None:
                         refus.motif)
 
 
-def _proposer_commande(db: Session, appel: AppelCapacite) -> dict:
-    """[CA1–CA7] Valide, range en proposition (commande seule ou plan) ; rien n'est exécuté."""
+def preparer_commande(db: Session, appel: AppelCapacite) -> tuple[Any, dict]:
+    """[CA2–CA7] (commande ou plan validé, ce que la capacité en rend). Lecture seule : rien n'est rangé. La commande est
+    `None` quand il manque une information : le résultat porte alors la question. Lève `RefusCapacite`."""
     from dataclasses import replace
 
     from app.services import interpreteur_commandes as svc_interpreteur
     from app.services.agent.validation import ContexteValidation, valider_plan
-    from app.services.compagnon import deux_canaux as svc_deux_canaux
     from utils.parcelles import resolve_parcelle
 
     ctx, client = appel.ctx, appel.appelant.client
@@ -279,10 +282,21 @@ def _proposer_commande(db: Session, appel: AppelCapacite) -> dict:
         question = (manque.manquants[0].question if manque.manquants else
                     f"Aucune parcelle ne porte exactement ce nom. Voulais-tu dire « {manque.candidats[0]} » ?"
                     if manque.candidats else "Quelle parcelle ?")
-        return {"proposition": None, "question": question,
-                "a_faire": "Pose cette question au jardinier, puis rappelle proposer_commande avec sa réponse."}
+        return None, {"proposition": None, "question": question,
+                      "a_faire": "Pose cette question au jardinier, puis rappelle proposer_commande avec sa réponse."}
+    return commande, {"recapitulatif": [ligne for etape in etapes for ligne in lignes_avant_apres(db, ctx, etape)],
+                      "etapes": [e.commande_equivalente() for e in etapes]}
 
-    recapitulatif = [ligne for etape in etapes for ligne in lignes_avant_apres(db, ctx, etape)]
+
+def _proposer_commande(db: Session, appel: AppelCapacite) -> dict:
+    """[CA1–CA7] Valide, range en proposition (commande seule ou plan) ; rien n'est exécuté."""
+    from app.services import interpreteur_commandes as svc_interpreteur
+    from app.services.compagnon import deux_canaux as svc_deux_canaux
+
+    ctx, client = appel.ctx, appel.appelant.client
+    commande, preparee = preparer_commande(db, appel)
+    if commande is None:
+        return preparee
     db.commit()
 
     ancienne = svc_propositions.en_attente(ctx.user_id, ctx.potager_id)
@@ -294,11 +308,12 @@ def _proposer_commande(db: Session, appel: AppelCapacite) -> dict:
         _noter_client(proposition.id, ctx.potager_id, client)
     svc_deux_canaux.apres_creation(proposition.id, ctx.potager_id)
     log.info("[US-293] Commande proposée par %s : proposition=%s potager=%s (%d étape(s))",
-             client, proposition.id, ctx.potager_id, len(etapes))
+             client, proposition.id, ctx.potager_id, len(preparee["etapes"]))
     return {
         "proposition": proposition.id, "etat": proposition.etat, "expire_le": proposition.expire_le.isoformat(),
-        "recapitulatif": recapitulatif, "etapes": [e.commande_equivalente() for e in etapes],
-        "a_faire": a_faire_pour(appel.appelant),
+        **preparee, "a_faire": a_faire_pour(appel.appelant),
+        # [US-344] La carte précédente tombe : la réponse le dira.
+        **({"remplace": svc_propositions.commandes_de(ancienne.commande)} if ancienne is not None else {}),
     }
 
 
@@ -308,8 +323,8 @@ MARCHE_A_SUIVRE = {
     "ajouter_parcelle": (
         "Sur ordinateur ou tablette : « Modifier le plan », puis sous « Nouvelle parcelle » une forme (planche, bac, "
         "pépinière ou serre), puis « Confirmer » sur la carte de Gaston. L'éditeur du plan n'existe pas sur téléphone, "
-        "ni pour un membre en lecture seule. Sur Telegram : dire « crée une parcelle planche 9 », à placer ensuite sur "
-        "le plan. Il n'y a rien à supprimer avant."),
+        "ni pour un membre en lecture seule. Sans l'éditeur, téléphone compris : dire à Gaston, ici ou sur Telegram, "
+        "« crée une parcelle planche 9 », à placer ensuite sur le plan. Il n'y a rien à supprimer avant."),
 }
 #: action → (écran de la PWA, besoin d'une parcelle, ce que le jardinier y fait)
 ACTIONS_DANS_L_APPLICATION = {
@@ -348,7 +363,7 @@ def _ouvrir_dans_l_application(db: Session, appel: AppelCapacite) -> dict:
             trouvee = resolve_parcelle(db, str(nom), potager_id=ctx.potager_id)
             if trouvee is None:
                 raise RefusCapacite(f"Parcelle « {nom} » introuvable dans ce potager.", "parcelle_introuvable")
-            intention["parcelle"] = trouvee.nom
+            intention["parcelle"] = str(trouvee.id)  # le Plan retrouve une parcelle par son identifiant, pas par son nom
             faire = faire.format(parcelle=trouvee.nom)
         if cible is None:  # les cartes en attente : le panneau du compagnon
             from app.services.capacites.ecritures import lien_vers_la_carte
@@ -370,6 +385,21 @@ def _ouvrir_dans_l_application(db: Session, appel: AppelCapacite) -> dict:
 
 
 # ── Déclarations ──────────────────────────────────────────────────────────────
+def _champs_de_parcelle() -> str:
+    """[US-344] Les caractéristiques d'une parcelle et leurs valeurs admises, lues du catalogue de l'agent : sans elles, le
+    modèle ne sait pas créer une pépinière chaude ou froide."""
+    from app.services.agent.catalogue_outils import OUTIL_CREER_PARCELLE, outils_par_nom
+
+    proprietes = outils_par_nom()[OUTIL_CREER_PARCELLE].schema["function"]["parameters"]["properties"]
+    champs = []
+    for nom, propriete in proprietes.items():
+        if nom == "nom":
+            continue
+        valeurs = [v for v in propriete.get("enum") or () if v is not None]
+        champs.append(f"{nom} ({' / '.join(valeurs) if valeurs else 'vrai / faux' if 'boolean' in propriete['type'] else 'nombre'})")
+    return ", ".join(champs)
+
+
 def _description_proposables() -> str:
     from app.services.menu_commandes import FORMES_DICTABLES  # noqa: F401 — registre lu à l'import
 
@@ -392,8 +422,10 @@ enregistrer_capacite(Capacite(
         "arguments": {
             "type": "object",
             "description": ("Les arguments de la forme, par nom. Pour « parcelle modifier » : `nom` de la parcelle "
-                            "existante, puis les champs de sa fiche (ex. {\"nom\": \"Sud\", \"rangs\": 3}). "
-                            "Pour « parcelle ajouter » : `nom`, et si dits `exposition`, `superficie`."),
+                            "existante, puis les champs qui changent (ex. {\"nom\": \"Sud\", \"nb_rangs\": 3}). "
+                            "Pour « parcelle ajouter » : `nom`, puis les champs que le jardinier a dits. "
+                            f"Champs : {_champs_de_parcelle()}. Une pépinière est une parcelle : est_pepiniere vrai, et "
+                            "type_pepiniere s'il est dit."),
         },
         "plan": {
             "type": "array", "description": "Plusieurs commandes dans l'ordre : une liste de {commande, arguments}.",

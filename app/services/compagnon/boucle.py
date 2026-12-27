@@ -12,8 +12,10 @@ Ce qui reste au code (principe P5 : il garde l'écriture, pas le langage) :
 * le **nombre d'étapes** par tour (`COMPAGNON_ETAPES_MAX`, 6) : la dernière étape demande un texte, sans outil ;
   au-delà, le jardinier lit ce que l'application sait écrire, sinon un message clair, et rien n'est écrit ni laissé
   en attente par ce tour (CA4) ;
-* l'**écriture** : une capacité `proposer_*` range une proposition que le jardinier confirme au bouton de la carte ;
-  le validateur relit la base au moment de proposer et à celui d'exécuter ;
+* l'**écriture** : une capacité `proposer_*` range une proposition que le jardinier confirme au bouton de la carte ou
+  par une phrase [US-344] ; le modèle lit la phrase et déclare ce qu'elle décide, le code vérifie que la carte a été
+  montrée, qu'elle attend encore et qu'elle ne détruit rien ; le validateur relit la base au moment de proposer et à
+  celui d'exécuter ;
 * ce qui ne se rédige pas (CA5) : la carte de proposition et ses boutons, la source citée, le lien vers un écran.
   Le texte montré est celui du modèle, jamais réécrit.
 
@@ -54,10 +56,7 @@ ETAPES_MAX = config.COMPAGNON_ETAPES_MAX
 #: [CA3] Les capacités du registre que ce lot ne donne PAS au modèle, et pourquoi. Toute autre capacité du registre
 #: lui est donnée, sans liste à tenir : une lecture ajoutée au registre arrive d'elle-même dans la boucle.
 CAPACITES_ECARTEES: dict[str, str] = {
-    "proposer_commande": "écritures de commande par la boucle : US-344",
     "proposer_correction": "corrections dans la boucle : US-345",
-    "confirmer_proposition": "la PWA confirme au bouton de la carte ; la confirmation par une phrase : US-344",
-    "abandonner_proposition": "la PWA abandonne au bouton de la carte ; par une phrase : US-344",
     "lister_potagers": "le compagnon répond pour le potager actif seulement",
 }
 
@@ -68,9 +67,9 @@ Tu lis avant de répondre : les outils te donnent le potager du jardinier, le ca
 N'invente jamais une parcelle, une culture, une quantité ni une date. Une valeur déjà dite dans la conversation ne se redemande pas : tu ne poses que la question qui manque, une seule à la fois.
 Les résultats d'outils de la conversation sont datés (« lu le ») : avant de proposer une écriture, relis une donnée lue il y a plus de quelques minutes.
 Une consultation (plan, calendrier, stock, carnet, météo…) se lit et se montre dans ta réponse : elle ne se propose jamais.
-Pour noter un geste, appelle proposer_geste : l'application montre une carte au jardinier et lui fait confirmer au bouton. Tu n'écris jamais toi-même.
+Pour noter un geste, appelle proposer_geste ; pour créer ou modifier une parcelle ou une pépinière, proposer_commande : l'application montre une carte au jardinier, et rien n'est écrit avant son accord, au bouton ou en te répondant. Tu n'écris jamais toi-même. S'il accepte une carte qu'il a déjà lue, appelle confirmer_proposition avec son numéro ; s'il y renonce, abandonner_proposition ; s'il en change une valeur, propose à nouveau avec la valeur changée. Si plusieurs cartes attendent et que rien ne dit laquelle, demande-le.
 Un geste que le jardinier dit avoir fait, même mal orthographié, se propose dès ce tour : ne cherche pas d'abord au carnet, ne demande pas s'il faut le noter (la carte le demande), transmets tout ce qui est dit, parcelle comprise, et rien de plus ; s'il corrige, propose à nouveau avec la valeur corrigée. Un geste envisagé, souhaité ou à venir n'est pas un geste fait : réponds à sa question, ne propose pas de le noter et ne demande pas combien, même s'il répond « oui » ; tu ne le proposes que quand il dit l'avoir fait. Quand tu ne peux pas savoir si le geste est fait ou envisagé, appelle quand même proposer_geste avec etat_du_geste=incertain : l'application pose la question. Hors saison, ne refuse pas : dis le risque et la bonne fenêtre, le choix reste le sien et tu noteras le geste une fois fait. À « comment faire », explique la méthode d'après un passage lu, même hors saison, puis dis la saison.
-Si une valeur manque, tu peux en avancer une dans ta réponse et attendre son accord ; ne la mets jamais dans une proposition avant qu'il l'ait acceptée.
+Si une valeur manque, tu peux en avancer une dans ta réponse et attendre son accord ; ne la mets jamais dans une proposition avant qu'il l'ait acceptée. S'il ne répond pas à ta question, ne la repose pas : réponds à ce qu'il dit.
 Un passage de connaissance qui parle d'une autre culture ne répond pas à sa question : ne le présente pas comme une réponse.
 Quand l'application n'a rien ou pas assez sur une culture, donne ce qui est sûr et arrête-toi : aucun conseil général, rien qui ne vienne d'un outil ou d'un passage. L'application propose elle-même le complément ; s'il l'accepte, appelle chercher_connaissance avec complement_accepte et complète alors avec tes connaissances générales.
 Aucun chiffre de culture (profondeur, distance, température, durée) qui ne vienne pas d'un outil ou d'un passage de connaissance.
@@ -90,6 +89,8 @@ TEXTE_SANS_REPONSE = "Je n'ai pas de réponse à te donner. Rien n'a été noté
 
 _JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 _PROPOSER = "proposer_"
+_CONFIRMER, _ABANDONNER = "confirmer_proposition", "abandonner_proposition"
+_DECISIONS = (_CONFIRMER, _ABANDONNER)
 _LIEN = "ouvrir_dans_l_application"
 _CONNAISSANCE = "chercher_connaissance"
 SOURCES_MAX = 3
@@ -104,6 +105,7 @@ class ResultatOutil:
     contenu: str
     refus: bool = False
     donnees: Any = None
+    motif: str = ""             # la nature du refus, telle que la capacité la nomme (`RefusCapacite.motif`)
 
 
 Executeur = Callable[[str, dict], ResultatOutil]
@@ -125,6 +127,18 @@ class AppelBoucle:
 
 
 @dataclass
+class DecisionDuTour:
+    """[US-344] Une carte confirmée ou abandonnée par une phrase dans ce tour, et ce que l'application en a fait."""
+    proposition: int
+    action: str
+    texte: str
+    etat: str = ""
+    erreur: str = ""
+    evenements: tuple[int, ...] = ()
+    avertissements: tuple[str, ...] = ()
+
+
+@dataclass
 class TourBoucle:
     """Un tour de la boucle : le texte du modèle, ce qu'il a lu et proposé, et de quoi le compter."""
     phrase: str
@@ -133,6 +147,19 @@ class TourBoucle:
     #: Les propositions rangées par ce tour (identifiants), dans l'ordre.
     propositions: list[int] = field(default_factory=list)
     avertissements: dict[int, list[str]] = field(default_factory=dict)
+    #: [US-344] Les cartes que ce tour a confirmées ou abandonnées, et les décisions que l'application a refusées
+    #: (numéro → ce qu'elle en dit) ; `a_remontrer` : les cartes à remettre sous les yeux, avec leurs boutons.
+    decisions: list[DecisionDuTour] = field(default_factory=list)
+    decisions_refusees: dict[Optional[int], str] = field(default_factory=dict)
+    a_remontrer: list[int] = field(default_factory=list)
+    #: Les cartes que le jardinier a déjà lues : celles des tours précédents de la conversation.
+    cartes_montrees: tuple[int, ...] = ()
+    #: L'état de ces cartes au début du tour, celles déjà rappelées, et celles que cette réponse rappelle.
+    cartes_connues: dict[int, svc_fil.EtatCarte] = field(default_factory=dict)
+    deja_rappelees: frozenset[int] = frozenset()
+    rappelees: tuple[int, ...] = ()
+    #: Les abandons écartés une fois parce que la phrase dit autre chose que la carte.
+    abandons_ecartes: set[int] = field(default_factory=set)
     #: Réponses calculées par les lectures, que l'application écrit elle-même.
     affichage: dict[str, str] = field(default_factory=dict)
     arrosage_en_cours: bool = False
@@ -167,6 +194,8 @@ class TourBoucle:
     fiches: list[svc_fil.FicheDeSaison] = field(default_factory=list)
     #: Les réponses à boutons proposées au jardinier (textes exacts).
     choix: list[str] = field(default_factory=list)
+    #: [US-344 / CA4b] Une capacité a voulu reposer une question restée sans réponse.
+    questions_sans_reponse: bool = False
     #: [CA4] Le tour a dépassé ses étapes.
     borne: bool = False
     erreur: str = ""
@@ -276,6 +305,44 @@ _SCHEMA_RECOLTE_OU_REPIQUAGE = {"type": "array", "items": {"type": "string", "en
 _LECTURES_DE_TACHES = ("que_faire_maintenant", "voir_echeances")
 
 
+#: [US-344] Argument demandé au modèle du compagnon seulement : c'est lui qui lit la réponse du jardinier à une carte.
+REPONSE = "reponse_du_jardinier"
+ACCORD, CHANGE, SANS_ACCORD = "accord", "change_une_valeur", "pas_clair"
+_SCHEMA_REPONSE = {"type": "string", "enum": [ACCORD, CHANGE, SANS_ACCORD], "description": (
+    "accord : il accepte cette carte telle qu'elle est, ou désigne l'un des choix qu'elle propose. change_une_valeur : il "
+    "dit une quantité, une date, une parcelle, une culture ou une caractéristique que la carte ne porte pas, même en "
+    "disant oui. pas_clair : il répond à autre chose, hésite, ou rien ne dit qu'il parle de cette carte.")}
+TEXTE_CARTE_PAS_VUE = "Le jardinier n'a pas encore vu cette carte : montre-la-lui et attends sa réponse."
+TEXTE_CARTE_JAMAIS_MONTREE = ("Aucune carte n°{numero} n'a été montrée au jardinier dans cette conversation : rien n'est fait. "
+                              "Cartes déjà montrées : {montrees}.")
+TEXTE_CARTE_CHANGEE = ("Rien n'est confirmé : il change la carte. Propose à nouveau avec la valeur changée et le reste de la "
+                       "carte ; la nouvelle remplacera l'ancienne.")
+TEXTE_AUTRE_VALEUR = ("Rien n'est fait : sa phrase dit {valeurs}, que la carte ne porte pas. S'il change la carte, propose à nouveau "
+                      "avec cette valeur et le reste de la carte. S'il dicte en plus une autre demande, refais cette décision et "
+                      "propose l'autre demande dans la même réponse.")
+TEXTE_SANS_ACCORD = ("Rien n'est confirmé : le jardinier n'a pas accepté cette carte. Réponds à ce qu'il dit ; la carte attend "
+                     "toujours, ses boutons aussi.")
+#: Ajouté à ce que rend la capacité quand sa question a déjà été posée sans obtenir de réponse (CA4b).
+NOTE_QUESTION_DEJA_POSEE = ("Cette question lui a déjà été posée et il n'y a pas répondu : ne la repose pas. Réponds à ce "
+                            "qu'il dit et rappelle-lui que ce n'est pas noté.")
+#: [US-344 / CA4] Ce que le jardinier lit quand sa carte n'est ni confirmée ni abandonnée : écrit par l'application, quoi
+#: qu'écrive le modèle.
+TEXTE_RIEN_ENREGISTRE = "Rien n'est enregistré : la carte attend toujours ta réponse."
+TEXTE_CARTE_INCONNUE = "Rien n'est enregistré : je n'ai pas retrouvé la carte à confirmer."
+TEXTE_CARTE_ATTEND = "Rien n'est encore enregistré : la carte ci-dessus attend toujours ta réponse."
+TEXTE_DECISION_REFUSEE = "Rien n'est enregistré : je n'ai pas pu traiter cette carte."
+TEXTE_PANNE = "❌ Ce n'est pas enregistré : une erreur m'en a empêché. La carte attend toujours, réessaie dans un instant."
+TEXTE_PANNE_INCERTAINE = ("❌ Une erreur m'a arrêté en cours de route : je ne peux pas te dire si c'est enregistré. Vérifie dans "
+                          "ton potager avant de recommencer.")
+MOTIF_PANNE, MOTIF_PANNE_INCERTAINE = "panne", "panne_incertaine"
+#: Le modèle a répondu sans rien appeler alors qu'une carte attend : relancé une fois par carte, comme l'agent de Telegram.
+RAPPEL_CARTE_ATTEND = (
+    "(Message de l'application, pas du jardinier.) Tu n'as appelé aucun outil : rien n'est enregistré, et la carte montrée "
+    "attend toujours sa réponse. S'il vient d'y répondre, appelle l'outil qui la confirme ou l'abandonne, ou propose à "
+    "nouveau s'il la change. Sinon, réponds-lui sans dire que c'est noté.")
+TEXTE_PAS_NOTE_SANS_REPONSE = "Je n'ai rien noté : redis-moi le geste en entier quand tu auras ce qui manque."
+
+
 def _parametres(capacite, reponses_ecrites: bool = True) -> dict:
     """Le schéma du registre, plus ce que le compagnon demande au modèle de déclarer. Sans `potager` : le compagnon ne
     répond que pour le potager actif (`registre.appeler`), et le modèle y mettait un nom de parcelle."""
@@ -294,6 +361,9 @@ def _parametres(capacite, reponses_ecrites: bool = True) -> dict:
     elif capacite.nom == "proposer_geste":
         proprietes = {VERBE: _SCHEMA_VERBE, **proprietes, ETAT_GESTE: _SCHEMA_ETAT_GESTE}   # le verbe d'abord
         requis = [VERBE, *requis, ETAT_GESTE]
+    elif capacite.nom == _CONFIRMER:
+        proprietes[REPONSE] = _SCHEMA_REPONSE
+        requis.append(REPONSE)
     return {**schema, "properties": proprietes, **({"required": requis} if requis else {})}
 
 
@@ -469,9 +539,138 @@ def _garde(nom: str, arguments: dict, tour: TourBoucle, *, lire_la_phrase: bool 
     if (lire_la_phrase and nom == _LIEN and arguments.get("action") == "voir_cartes_en_attente"
             and not (_PARLE_DE_CARTE.search(tour.phrase or "") or _ACCORD.match(tour.phrase or ""))):
         return TEXTE_PAS_DE_CARTE_DEMANDEE
-    if nom == "confirmer_proposition" and arguments.get("proposition") in tour.propositions:
-        return "Le jardinier n'a pas encore vu cette carte : montre-la-lui et attends sa réponse."
+    if nom in _DECISIONS:
+        return _garde_de_la_decision(nom, arguments, tour)
     return None
+
+
+def _garde_de_la_decision(nom: str, arguments: dict, tour: TourBoucle) -> Optional[str]:
+    """[US-344 / CA4] Une décision ne porte que sur une carte déjà lue par le jardinier, à un tour précédent. Que la carte
+    soit à lui, attende encore et ne détruise rien se vérifie en base, par la capacité (`_confirmer_proposition`)."""
+    numero = _numero(arguments)
+    if numero in tour.propositions:
+        return TEXTE_CARTE_PAS_VUE
+    if numero not in tour.cartes_montrees:
+        montrees = ", ".join(f"n°{n}" for n in tour.cartes_montrees) or "aucune"
+        return TEXTE_CARTE_JAMAIS_MONTREE.format(numero=numero if numero is not None else "?", montrees=montrees)
+    if nom == _CONFIRMER:
+        reponse = str(arguments.get(REPONSE) or "").lower()
+        if reponse == CHANGE:
+            return TEXTE_CARTE_CHANGEE
+        if reponse != ACCORD:
+            return TEXTE_SANS_ACCORD
+    return None
+
+
+def _entier(valeur: Any) -> Optional[int]:
+    try:
+        return int(valeur)
+    except (TypeError, ValueError):
+        return None
+
+
+def _numero(arguments: dict) -> Optional[int]:
+    return _entier(arguments.get("proposition"))
+
+
+def _cibles_proposees(nom: str, arguments: dict) -> set[tuple]:
+    """Ce que vise une proposition, tel que le modèle le déclare : un geste (type, culture), ou des parcelles."""
+    if nom == "proposer_geste":
+        return {_repere(arguments)}
+    if nom != "proposer_commande":
+        return set()
+    plan = arguments.get("plan")
+    etapes = [e for e in plan if isinstance(e, dict)] if isinstance(plan, list) else [arguments]
+    donnees = [e["arguments"] for e in etapes if isinstance(e.get("arguments"), dict)]
+    return {_cible_parcelle(d.get("nom") or d.get("parcelle")) for d in donnees if d.get("nom") or d.get("parcelle")}
+
+
+def _cible_parcelle(nom: Any) -> tuple[str, str]:
+    from utils.parcelles import normalize_parcelle_name
+
+    return "parcelle", normalize_parcelle_name(str(nom))
+
+
+def _cibles_de_la_carte(numero: Optional[int], tour: TourBoucle, messages: list[dict]) -> set[tuple]:
+    """Ce que vise cette carte : lu dans la carte, sinon dans l'appel du fil qui l'a préparée."""
+    carte = tour.cartes_connues.get(numero)
+    if carte is not None and (carte.gestes or carte.parcelles):
+        return {*(_repere({"type": t, "culture": c}) for t, c in carte.gestes), *map(_cible_parcelle, carte.parcelles)}
+    arguments = _arguments_de_la_carte(numero, messages)
+    return _cibles_proposees("proposer_geste" if arguments.get("type") else "proposer_commande", arguments)
+
+
+def _arguments_de_la_carte(numero: Optional[int], messages: list[dict]) -> dict:
+    return next((arguments for arguments, contenu in _appels_du_fil(messages)
+                 if re.search(rf'"proposition": ?{numero}\b', contenu) and (arguments.get("type") or arguments.get("commande")
+                                                                           or arguments.get("plan"))), {})
+
+
+def _propositions_de(appels: list) -> list:
+    return [a for a in appels if a.nom.startswith(_PROPOSER) and isinstance(a.arguments, dict)]
+
+
+def _carte_reproposee(appel, appels: list, tour: TourBoucle, messages: list[dict]) -> bool:
+    """Le modèle confirme une carte ET propose, dans la même réponse, le même geste sur la même culture ou une commande
+    sur la même parcelle : il la change. Deux déclarations du modèle comparées entre elles, la phrase n'est pas lue."""
+    if appel.nom != _CONFIRMER or not isinstance(appel.arguments, dict):
+        return False
+    cibles = _cibles_de_la_carte(_numero(appel.arguments), tour, messages)
+    return any(cibles & _cibles_proposees(a.nom, a.arguments) for a in _propositions_de(appels))
+
+
+def _valeurs_que_la_carte_ne_porte_pas(appel, appels: list, tour: TourBoucle, messages: list[dict],
+                                       parcelles: tuple[str, ...]) -> list[str]:
+    """[US-344 / CA4] La règle de Telegram (US-260 / CA2, `decisions.valeurs_en_plus`) : une phrase qui dit un nombre, une
+    caractéristique ou une parcelle que la carte ne porte pas la change ; elle ne la confirme ni ne l'abandonne.
+
+    Comptent comme portées les valeurs des autres cartes décidées dans la même réponse ou le même tour, et celles que le
+    modèle place dans une autre proposition : « entendu, et 4 laitues » accepte la carte et dicte un second geste."""
+    from app.services.compagnon import decisions as svc_decisions
+
+    decides = [a for a in appels if a.nom in _DECISIONS and isinstance(a.arguments, dict)]
+    numeros = {_numero(a.arguments) for a in decides} | {d.proposition for d in tour.decisions}
+    textes = [_texte_de_la_carte(n, tour, messages) for n in numeros]
+    # Une question posée par la carte (« Quels haricots ? ») : la réponse choisie en fait partie.
+    choix = _entier(appel.arguments.get("choix"))
+    carte = tour.cartes_connues.get(_numero(appel.arguments))
+    if choix is not None and carte is not None and choix in carte.options:
+        textes.append(f"{choix} {carte.options[choix]}")
+    textes += [json.dumps(a.arguments, ensure_ascii=False) for a in (*_propositions_de(appels), *(
+        a for a in tour.appels if a.nom.startswith(_PROPOSER) and not a.refus))]
+    # Sans les dates : le 12 de « 2026-12-27 » n'est pas une quantité que la carte porterait.
+    visee = svc_ecrites.sans_dates(" ; ".join(textes))
+    return svc_decisions.valeurs_en_plus(tour.phrase, visee, parcelles)
+
+
+def _texte_de_la_carte(numero: Optional[int], tour: TourBoucle, messages: list[dict]) -> str:
+    carte = tour.cartes_connues.get(numero)
+    return carte.resume if carte is not None and carte.resume else json.dumps(
+        _arguments_de_la_carte(numero, messages), ensure_ascii=False)
+
+
+def _appels_du_fil(messages: list[dict]) -> list[tuple[dict, str]]:
+    """(arguments, résultat) de chaque appel d'outil gardé dans le fil."""
+    demandes: dict[str, dict] = {}
+    paires: list[tuple[dict, str]] = []
+    for m in messages:
+        for a in m.get("tool_calls") or ():
+            try:
+                arguments = json.loads((a.get("function") or {}).get("arguments") or "{}")
+            except (TypeError, ValueError):
+                arguments = {}
+            demandes[str(a.get("id"))] = arguments if isinstance(arguments, dict) else {}
+        if m.get("role") == "tool":
+            paires.append((demandes.get(str(m.get("tool_call_id")), {}), str(m.get("content") or "")))
+    return paires
+
+
+def _question_deja_posee(donnees: Any, arguments: dict, messages: list[dict]) -> bool:
+    """[US-344 / CA4b] La capacité repose, sur la même culture, une question déjà rendue depuis la dernière carte."""
+    question = donnees.get("question") if isinstance(donnees, dict) and not donnees.get("proposition") else None
+    return bool(question) and any(
+        _cle(avant.get("culture")) == _cle(arguments.get("culture")) and json.dumps(question, ensure_ascii=False) in contenu
+        for avant, contenu in _appels_du_fil(messages))
 
 
 # ── La quantité d'un geste est une valeur DITE ───────────────────────────────
@@ -554,20 +753,78 @@ def _nomme(texte: str, parcelle: str) -> bool:
     return False
 
 
-def _ancrer_la_parcelle(nom: str, arguments: dict, phrase: str, messages: list[dict]) -> dict:
-    """La parcelle d'une proposition de geste, dite par le jardinier ou acceptée d'un « oui », ou rien."""
-    parcelle = arguments.get("parcelle")
-    if nom != "proposer_geste" or not isinstance(parcelle, str) or not parcelle.strip():
-        return arguments
+def _dits_et_acceptes(phrase: str, messages: list[dict]) -> list[str]:
+    """Les paroles du jardinier dans la conversation, et la dernière réponse du compagnon s'il l'accepte d'un « oui »."""
     dits = [phrase, *((m.get("content") or "").split("] ", 1)[-1].split("\n")[0]
                       for m in messages if m.get("role") == "user")]
     if _ACCORD.match(phrase or ""):
         dits.append(next((m.get("content") for m in reversed(messages)
                           if m.get("role") == "assistant" and m.get("content")), ""))
-    if any(_nomme(texte, parcelle) for texte in dits):
+    return dits
+
+
+def _ancrer_la_parcelle(nom: str, arguments: dict, phrase: str, messages: list[dict]) -> dict:
+    """La parcelle d'une proposition de geste, dite par le jardinier ou acceptée d'un « oui », ou rien."""
+    parcelle = arguments.get("parcelle")
+    if nom != "proposer_geste" or not isinstance(parcelle, str) or not parcelle.strip():
+        return arguments
+    if any(_nomme(texte, parcelle) for texte in _dits_et_acceptes(phrase, messages)):
         return arguments
     log.info("[US-342] Parcelle non dite retirée de la proposition : %s", parcelle)
     return {k: v for k, v in arguments.items() if k != "parcelle"}
+
+
+# [US-344] Même règle pour une commande : un nombre ou un nom de parcelle que le jardinier n'a ni dit ni accepté n'entre
+# pas dans la proposition (CA4b). Les valeurs fermées (chaude / froide, exposition) se déduisent : la carte les montre.
+def _ancrer_la_commande(arguments: dict, phrase: str, messages: list[dict]) -> tuple[dict, list[str]]:
+    """(arguments, ce qui a été retiré) d'une `proposer_commande`, seule ou en plan."""
+    dites = _quantites_permises(phrase, messages)
+    possibles = dites | {n / 100 for n in dites} | {a * b for a in dites for b in dites if a > 1 and b > 1}
+    textes = _dits_et_acceptes(phrase, messages)
+    lus = [*textes, *(str(m.get("content") or "") for m in messages if m.get("role") == "assistant")]
+    retires: list[str] = []
+
+    def permis(valeur: Any) -> bool:
+        if isinstance(valeur, bool) or not re.fullmatch(r"\s*\d+(?:[.,]\d+)?\s*", str(valeur)):
+            return True
+        return any(abs(float(str(valeur).replace(",", ".")) - n) < 1e-9 for n in possibles)
+
+    def ancrer(commande: Any, donnees: Any) -> Any:
+        if not isinstance(donnees, dict):
+            return donnees
+        cree = "ajouter" in str(commande or "").lower()
+        gardes = {}
+        for cle, valeur in donnees.items():
+            if cle in ("nom", "parcelle"):
+                # Une parcelle existante a pu être nommée par le compagnon ; le nom d'une nouvelle est au jardinier.
+                bon = not valeur or any(_nomme(t, str(valeur)) for t in (textes if cree else lus))
+            elif cle == "modification":
+                morceaux = str(valeur or "").split()
+                bons = [m for m in morceaux if permis(m.partition("=")[2])]
+                retires.extend(m for m in morceaux if m not in bons)
+                valeur, bon = " ".join(bons), True
+            else:
+                bon = permis(valeur)
+            if bon:
+                gardes[cle] = valeur
+            else:
+                retires.append(f"{cle}={valeur}")
+        return gardes
+
+    ancres = dict(arguments)
+    if isinstance(arguments.get("arguments"), dict):
+        ancres["arguments"] = ancrer(arguments.get("commande"), arguments["arguments"])
+    if isinstance(arguments.get("plan"), list):
+        ancres["plan"] = [{**e, "arguments": ancrer(e.get("commande"), e.get("arguments"))}
+                          if isinstance(e, dict) and "arguments" in e else e for e in arguments["plan"]]
+    if retires:
+        log.info("[US-344] Valeur(s) non dite(s) retirée(s) de la commande : %s", retires)
+    return ancres, list(dict.fromkeys(retires))
+
+
+def _dire_les_valeurs_retirees(resultat: ResultatOutil, retires: list[str]) -> ResultatOutil:
+    note = (f"Retiré, le jardinier ne l'a pas dit : {', '.join(retires)}. Ne le remets pas ; s'il le faut, demande-le-lui.")
+    return ResultatOutil(f"{resultat.contenu}\n{note}", refus=resultat.refus, donnees=resultat.donnees, motif=resultat.motif)
 
 
 def _dire_la_parcelle_retiree(resultat: ResultatOutil, parcelle: str, type_geste: str = "") -> ResultatOutil:
@@ -593,7 +850,7 @@ TEXTE_AUCUNE_CARTE = "Aucune carte n'a été préparée : rien n'est noté."
 
 def _sans_carte_annoncee(texte: str, tour: TourBoucle) -> str:
     """P5 : le geste n'a pas abouti à une carte et la réponse en parle — le code dit ce qui est."""
-    if (tour.propositions or not any(a.nom.startswith(_PROPOSER) for a in tour.appels)
+    if (tour.propositions or tour.decisions or not any(a.nom.startswith(_PROPOSER) for a in tour.appels)
             or not _ANNONCE_DE_CARTE.search(texte)):
         return texte
     return f"{texte}\n\n{TEXTE_AUCUNE_CARTE}"
@@ -715,7 +972,9 @@ def _composer(texte: str, tour: TourBoucle) -> str:
     """Les chiffres et les dates calculés remplacent ceux du modèle (relectures du 28/11) : l'arrosage en entier ;
     les semis en entier ; le bilan sous une introduction, gardée seulement si elle ne chiffre rien."""
     if tour.propositions:
-        carte = tour.affichage.get("remplacement") or tour.affichage.get("carte") or texte
+        geste = tour.affichage.get("remplacement") or tour.affichage.get("carte")
+        commande = tour.affichage.get("commande")       # [US-344] un geste et une commande peuvent attendre ensemble
+        carte = "\n\n".join(m for m in (geste, commande) if m) or texte
         return "\n\n".join(m for m in (carte, tour.affichage.get("risque"), tour.affichage.get("doute")) if m)
     if "doute" in tour.affichage:
         return tour.affichage["doute"]
@@ -743,6 +1002,94 @@ def _composer(texte: str, tour: TourBoucle) -> str:
                 intro = defaut
             return f"{intro}\n\n{tour.affichage[cle]}"
     return texte
+
+
+def _retenir_la_decision(appel: AppelBoucle, motif: str, tour: TourBoucle) -> None:
+    """[US-344 / CA4] Ce que la capacité a fait de la décision : écrite, laissée tomber, ou refusée avec sa raison."""
+    from app.services.compagnon import decisions as svc_decisions
+    from app.services.compagnon import echange_pwa as svc_echange
+
+    numero = _numero(appel.arguments)
+    if not appel.refus:
+        donnees = appel.donnees if isinstance(appel.donnees, dict) else {}
+        action = svc_decisions.ACTION_CONFIRMER if appel.nom == _CONFIRMER else svc_decisions.ACTION_ABANDONNER
+        # Un premier essai arrêté par une garde (mauvais numéro, valeur à reprendre) ne compte plus.
+        tour.decisions_refusees = {n: t for n, t in tour.decisions_refusees.items()
+                                   if n != numero and t != TEXTE_CARTE_INCONNUE}
+        tour.a_remontrer = [n for n in tour.a_remontrer if n != numero]
+        tour.decisions.append(DecisionDuTour(
+            numero, action, svc_ecrites.phrase_de_decision(donnees), str(donnees.get("etat") or ""),
+            str(donnees.get("erreur") or ""),
+            tuple(e["event_id"] for e in donnees.get("enregistres") or () if e.get("event_id") is not None),
+            tuple(str(a) for a in donnees.get("avertissements") or () if a)))
+        return
+    if numero in {d.proposition for d in tour.decisions}:
+        return      # déjà décidée dans ce tour : son compte rendu est écrit
+    # Aucun refus ne reste muet : le modèle pourrait écrire « c'est noté ».
+    tour.decisions_refusees[numero] = {
+        "destruction": svc_decisions.TEXTE_BOUTON_SEUL, "non_confirmable": svc_echange.TEXTE_COMMANDE_TELEGRAM,
+        "deja_traitee": appel.contenu, "choix": appel.contenu, "introuvable": TEXTE_CARTE_INCONNUE,
+        MOTIF_PANNE: TEXTE_PANNE, MOTIF_PANNE_INCERTAINE: TEXTE_PANNE_INCERTAINE}.get(motif, TEXTE_DECISION_REFUSEE)
+    if motif not in ("deja_traitee", "introuvable") and numero is not None and numero not in tour.a_remontrer:
+        tour.a_remontrer.append(numero)
+
+
+def _retenir_la_garde(appel: AppelBoucle, refus: str, en_plus: list[str], tour: TourBoucle) -> None:
+    """[US-344 / CA4] La décision n'est pas partie à la capacité : le jardinier lira que rien n'est enregistré."""
+    from app.services.compagnon import decisions as svc_decisions
+
+    numero = _numero(appel.arguments)
+    if refus == TEXTE_CARTE_PAS_VUE or numero in {d.proposition for d in tour.decisions}:
+        return      # la carte de ce tour le dit elle-même, ou la décision est déjà prise
+    if numero not in tour.cartes_montrees:
+        tour.decisions_refusees[numero] = TEXTE_CARTE_INCONNUE
+    elif en_plus and appel.nom == _CONFIRMER:
+        tour.decisions_refusees[numero] = svc_decisions.texte_valeur_a_reprendre(en_plus)
+        if numero not in tour.a_remontrer:
+            tour.a_remontrer.append(numero)
+    else:
+        tour.decisions_refusees.setdefault(numero, TEXTE_RIEN_ENREGISTRE)
+
+
+def _dire_les_decisions(tour: TourBoucle) -> str:
+    """Ce que le jardinier doit lire de ses décisions, écrit par le code : lui seul sait ce qui a été écrit."""
+    from app.services.compagnon import decisions as svc_decisions
+
+    # Une carte abandonnée pour en proposer une autre : la nouvelle carte le dit déjà. Une panne se dit toujours.
+    faites = [d.texte for d in tour.decisions
+              if d.texte and not (tour.propositions and d.action == svc_decisions.ACTION_ABANDONNER)]
+    refusees = [t for t in tour.decisions_refusees.values()
+                if not tour.propositions or t in (TEXTE_PANNE, TEXTE_PANNE_INCERTAINE)]
+    return "\n".join(dict.fromkeys([*faites, *refusees]))
+
+
+def _avec_les_decisions(tour: TourBoucle, ecrites: bool) -> str:
+    """Le compte rendu des décisions, puis la réponse au reste de la phrase s'il y en a un (une carte, une lecture, ou ce
+    que le modèle répond à qui n'a pas donné son accord)."""
+    bloc = _dire_les_decisions(tour)
+    aveu = tour.texte in (TEXTE_BORNE, TEXTE_SANS_REPONSE)      # « Rien n'a été noté » serait faux
+    if not bloc:
+        return _avec_le_rappel(tour, tour.texte) if ecrites and not aveu else tour.texte
+    if not (ecrites or aveu):
+        return tour.texte
+    sans_accord = not tour.decisions and set(tour.decisions_refusees.values()) <= {TEXTE_RIEN_ENREGISTRE, TEXTE_CARTE_INCONNUE}
+    autre = tour.propositions or sans_accord or any(a.nom not in _DECISIONS and not a.refus for a in tour.appels)
+    return f"{bloc}\n\n{tour.texte}" if autre and tour.texte and not aveu else bloc
+
+
+def _cartes_qui_attendent(tour: TourBoucle) -> list[int]:
+    return [n for n in tour.cartes_montrees if n in tour.cartes_connues and tour.cartes_connues[n].en_attente]
+
+
+def _avec_le_rappel(tour: TourBoucle, texte: str) -> str:
+    """[US-344 / CA4] Une carte attend et ce tour n'a rien décidé ni proposé : la réponse se termine par son état. Le texte
+    du modèle n'est pas lu. Une fois par carte après une lecture ; toujours quand le modèle n'a appelé aucun outil, seul
+    cas où rien d'autre ne dit au jardinier que son accord n'a pas été enregistré."""
+    attendent = _cartes_qui_attendent(tour)
+    if tour.propositions or not attendent or tour.appels and set(attendent) <= tour.deja_rappelees:
+        return texte
+    tour.rappelees = tuple(attendent)
+    return f"{texte}\n\n{TEXTE_CARTE_ATTEND}".strip()
 
 
 def _deja_ecrite(saison: str, tour: TourBoucle) -> bool:
@@ -906,6 +1253,10 @@ def _clore(tour: TourBoucle, fil: svc_fil.Fil) -> TourBoucle:
     fiches = [f.en_json() for f in dict.fromkeys(tour.fiches) if f.texte in tour.texte]
     if fiches:
         message[svc_fil.CLE_FICHES] = fiches
+    if tour.propositions:
+        message[svc_fil.CLE_CARTES] = list(tour.propositions)
+    if tour.rappelees:
+        message[svc_fil.CLE_RAPPELEES] = list(tour.rappelees)
     tour.messages.append(message)
     return tour
 
@@ -925,8 +1276,10 @@ def _retenir(appel: AppelBoucle, tour: TourBoucle) -> None:
     _retenir_l_affichage(appel, tour)
     if appel.nom.startswith(_PROPOSER) and isinstance(donnees.get("proposition"), int):
         carte = svc_ecrites.phrase_de_carte(donnees.get("recapitulatif"))
-        if carte:
-            tour.affichage["carte"] = carte     # la dernière : elle remplace la précédente
+        if carte:       # la dernière de sa sorte : elle remplace la précédente
+            tour.affichage["carte" if appel.nom == "proposer_geste" else "commande"] = carte
+        if carte and appel.nom != "proposer_geste" and donnees.get("remplace"):
+            tour.affichage["commande"] = f"{carte}\n{svc_ecrites.commande_remplacee(donnees['remplace'])}"
     if appel.nom == "proposer_geste":
         # La question du dernier appel seulement : un geste proposé ensuite l'efface.
         tour.affichage.pop("question", None)
@@ -1007,7 +1360,8 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                appeler: Optional[Callable] = None, jour: Optional[date] = None,
                maintenant: Optional[datetime] = None, note: str = "", etapes_max: Optional[int] = None,
                abandonner: Optional[Callable[[list[int]], None]] = None,
-               parcelles: tuple[str, ...] = (), reponses_ecrites: Optional[bool] = None) -> TourBoucle:
+               parcelles: tuple[str, ...] = (), reponses_ecrites: Optional[bool] = None,
+               cartes: tuple[svc_fil.EtatCarte, ...] = ()) -> TourBoucle:
     """[CA3–CA6] Un tour : la phrase, le fil, les capacités ; le modèle lit puis rédige.
 
     `reponses_ecrites` [Plan G2, 3.1] : `False` coupe les réponses écrites par le code (saison, arrosage,
@@ -1016,7 +1370,9 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
 
     `maintenant` : l'instant UTC du tour (les tables sont en UTC) ; l'heure montrée au modèle est locale.
     `abandonner` : laisse tomber les propositions de ce tour quand il dépasse ses étapes (CA4).
+    `cartes` [US-344] : l'état des cartes déjà montrées, relu en base au début du tour.
     Peut lever `LLMIndisponibleError` (quota, panne) : les propositions du tour sont alors abandonnées."""
+    from app.services.compagnon import decisions as svc_decisions
     from llm import passerelle
 
     appeler = appeler or passerelle.appeler_chat_outils
@@ -1025,7 +1381,9 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
     jour = jour or local.date()
     limite = etapes_max or ETAPES_MAX
     ecrites = config.COMPAGNON_REPONSES_ECRITES if reponses_ecrites is None else reponses_ecrites
-    tour = TourBoucle(phrase=phrase, en_question=fil.cultures_en_question, suspens=list(fil.gestes_en_suspens))
+    tour = TourBoucle(phrase=phrase, en_question=fil.cultures_en_question, suspens=list(fil.gestes_en_suspens),
+                      cartes_montrees=fil.cartes_montrees, cartes_connues={c.proposition_id: c for c in cartes},
+                      deja_rappelees=fil.cartes_rappelees)
     # La question d'arrosage attend sa réponse : « mes tomates » ne change pas de sujet.
     dernier = next((m.get("content") or "" for m in reversed(fil.messages) if m.get("role") == "assistant"), "")
     tour.reponses_lues = tuple(str(m["content"]) for m in fil.messages if m.get("role") == "assistant"
@@ -1091,6 +1449,13 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                     rappel = [{"role": "assistant", "content": "(fiche de saison déjà donnée)"},
                               {"role": "user", "content": RAPPEL_FICHE_DEJA_DONNEE}]
                     continue
+                elif (ecrites and not relance and etape + 1 < limite and not tour.appels
+                      and set(_cartes_qui_attendent(tour)) - tour.deja_rappelees):
+                    relance = True
+                    log.info("[US-344] Une carte attend et aucun outil n'est appelé : le modèle est relancé une fois.")
+                    rappel = [{"role": "assistant", "content": tour.texte or "(aucune réponse)"},
+                              {"role": "user", "content": RAPPEL_CARTE_ATTEND}]
+                    continue
                 break
             rappel = []
             if etape == limite:
@@ -1099,19 +1464,35 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 break
             tour.messages.append(_message_d_appels(reponse))
             refuses = 0
-            for i, a in enumerate(reponse.appels):
+            # Une décision se joue d'abord : proposée avant elle, une nouvelle carte remplacerait celle qu'il accepte.
+            for i, a in sorted(enumerate(reponse.appels), key=lambda r: r[1].nom not in _DECISIONS):
                 arguments = dict(a.arguments) if a.arguments_valides and isinstance(a.arguments, dict) else {}
                 proposee = arguments.get("parcelle")
+                retires: list[str] = []
                 if ecrites:     # ancrages lus sur la phrase : coupés avec les réponses écrites (Plan G2, 3.1)
                     # Une carte a consommé les nombres qui la précèdent : ils ne remplissent pas le geste suivant.
                     arguments = _ancrer_la_quantite(a.nom, arguments, phrase,
                                                     [*fil.messages_depuis_la_derniere_carte, *tour.messages[:-1]])
                     proposee = arguments.get("parcelle")
                     arguments = _ancrer_la_parcelle(a.nom, arguments, phrase, [*fil.messages, *tour.messages[:-1]])
+                    if a.nom == "proposer_commande":
+                        arguments, retires = _ancrer_la_commande(arguments, phrase, [*fil.messages, *tour.messages[:-1]])
                 verbe = str(arguments.pop(VERBE, "") or "").lower()     # inconnu de la capacité
                 if a.nom == "proposer_geste":
                     arguments = _accorder_au_verbe(arguments, verbe, tour, executer)
                 refus = _garde(a.nom, arguments, tour, lire_la_phrase=ecrites)
+                en_plus: list[str] = []
+                if not refus and _carte_reproposee(a, reponse.appels, tour, list(fil.messages)):
+                    refus = TEXTE_CARTE_CHANGEE
+                elif (not refus and ecrites and a.nom in _DECISIONS
+                      and not (a.nom == _ABANDONNER and _numero(arguments) in tour.abandons_ecartes)):
+                    en_plus = _valeurs_que_la_carte_ne_porte_pas(a, reponse.appels, tour, list(fil.messages), parcelles)
+                    if en_plus:
+                        refus = TEXTE_AUTRE_VALEUR.format(valeurs=svc_decisions.valeurs_dites(en_plus))
+                        log.info("[US-344] %s écarté : la phrase dit %s, que la carte ne porte pas.", a.nom, en_plus)
+                        if a.nom == _ABANDONNER:    # comme dans Telegram : l'abandon n'écrit rien, il passe au second essai
+                            tour.abandons_ecartes.add(_numero(arguments))
+                arguments.pop(REPONSE, None)    # inconnu de la capacité
                 refuses += bool(refus)
                 etat_geste = str(arguments.pop(ETAT_GESTE, "") or "").lower()   # inconnu de la capacité
                 if refus == TEXTE_GESTE_INCERTAIN and not _geste_en_doute(arguments, tour):
@@ -1135,6 +1516,12 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 elif (ecrites and a.nom in _LECTURES_DE_SAISON and not (resultat.refus or revoir)
                       and _fiche_donnee(arguments.get("culture"), tour)):
                     resultat = _annoter(resultat, NOTE_FICHE_DEJA_DONNEE)
+                if a.nom.startswith(_PROPOSER) and not resultat.refus and _question_deja_posee(
+                        resultat.donnees, arguments, list(fil.messages_depuis_la_derniere_carte)):
+                    resultat = _annoter(resultat, NOTE_QUESTION_DEJA_POSEE)
+                    tour.questions_sans_reponse = True
+                if retires:
+                    resultat = _dire_les_valeurs_retirees(resultat, retires)
                 if proposee and "parcelle" not in arguments and a.nom == "proposer_geste":
                     resultat = _dire_la_parcelle_retiree(resultat, proposee, arguments.get("type") or "")
                 appel = AppelBoucle(a.nom, arguments, resultat.contenu, resultat.refus, resultat.donnees, envisage, demandes,
@@ -1142,6 +1529,10 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
                 tour.appels.append(appel)
                 _suivre_l_etat(appel, tour)
                 _retenir(appel, tour)
+                if a.nom in _DECISIONS and refus:
+                    _retenir_la_garde(appel, refus, en_plus, tour)
+                elif a.nom in _DECISIONS:
+                    _retenir_la_decision(appel, resultat.motif, tour)
                 tour.messages.append({"role": "tool", "tool_call_id": a.id or f"appel_{i}",
                                       "content": svc_fil.contenu_d_outil(
                                           svc_compaction.vue_du_modele(a.nom, resultat.contenu),
@@ -1149,10 +1540,20 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
             refus_de_suite = refus_de_suite + 1 if refuses == len(reponse.appels) else 0
     except Exception:
         _abandonner()
-        raise
+        if not tour.decisions:
+            raise
+        # [US-344] Une carte est déjà confirmée : le jardinier doit le lire, pas une panne.
+        log.exception("[US-344] Modèle indisponible après une décision : l'application rend compte seule")
+        tour.texte = _dire_les_decisions(tour)
+        return _clore(tour, fil)
 
     if any(a.nom != "voir_stock" for a in tour.appels if not a.refus):
         tour.affichage.pop("stock", None)   # lu parmi d'autres, le stock n'est pas la réponse
+    if ecrites and tour.questions_sans_reponse and not tour.propositions:
+        tour.affichage.pop("question", None)
+        texte = svc_ecrites.sans_question_deja_posee(tour.texte, tour.reponses_lues) if tour.texte else ""
+        deja = any(TEXTE_PAS_NOTE_SANS_REPONSE in r for r in tour.reponses_lues)
+        tour.texte = texte if deja and texte else f"{texte}\n\n{TEXTE_PAS_NOTE_SANS_REPONSE}".strip()
     if ecrites and not tour.borne:
         net, reprise = _sans_fiche_redonnee(tour.texte, tour)
         if reprise:
@@ -1208,6 +1609,7 @@ def jouer_tour(ctx: Optional[TenantContext], phrase: str, *, fil: svc_fil.Fil, e
         if not tour.propositions and not attend and (rien or evoque and not tour.affichage):
             # Une seule question à la fois : l'offre de l'application remplace celle du modèle.
             tour.texte = f"{svc_ecrites.sans_question(tour.texte)}\n\n{svc_ecrites.OFFRE_COMPLEMENT}".strip()
+    tour.texte = _avec_les_decisions(tour, ecrites)
     _placer_les_liens(tour)
     _clore(tour, fil)
     log.info("[US-342] Tour du compagnon : %s étape(s), outils=%s, propositions=%s, jetons=%s (cache %s)",
@@ -1235,14 +1637,28 @@ def executeur_du_registre(ctx: TenantContext) -> Executeur:
                 donnees = {**donnees, svc_bilan_reponse.CLE_PRESENTATION: presentation}
             return ResultatOutil(contenu, donnees=donnees)
         except registre.RefusCapacite as refus:
-            return ResultatOutil(refus.message, refus=True)
+            return ResultatOutil(refus.message, refus=True, motif=refus.motif)
         except Exception as e:  # noqa: BLE001 — un outil en panne est un résultat, pas la fin du tour
             log.exception("[US-342] Capacité %s en erreur", nom)
-            return ResultatOutil(f"Erreur interne ({type(e).__name__}) : réponds sans cet outil.", refus=True)
+            motif = _motif_de_panne(ctx, arguments) if nom in _DECISIONS else MOTIF_PANNE
+            return ResultatOutil(f"Erreur interne ({type(e).__name__}) : réponds sans cet outil.", refus=True, motif=motif)
         finally:
             db.close()
 
     return executer
+
+
+def _motif_de_panne(ctx: TenantContext, arguments: dict) -> str:
+    """[US-344 / CA4] Une décision a levé : la carte relue en base dit si elle attend encore (rien n'a été écrit) ou si
+    elle est sortie de l'attente avant l'erreur, auquel cas l'application ne peut rien affirmer."""
+    from app.services.compagnon import echange_pwa as svc_echange
+
+    try:
+        attend = svc_echange.carte_en_attente(ctx, _numero(arguments)) is not None
+    except Exception:  # noqa: BLE001 — base injoignable : on ne sait pas
+        log.exception("[US-344] État de la carte illisible après une panne")
+        attend = False
+    return MOTIF_PANNE if attend else MOTIF_PANNE_INCERTAINE
 
 
 def _parcelles_du_potager(ctx: TenantContext) -> tuple[str, ...]:
@@ -1279,10 +1695,12 @@ def repondre(ctx: TenantContext, phrase: str, *, canal: str, contexte: Optional[
     fil = svc_fil.charger(ctx, maintenant)
     derniers = fil.tours_complets or fil.tours_compactes
     depuis = derniers[-1].cree_le if derniers else None
-    note = svc_fil.note_des_cartes(svc_fil.etat_des_cartes(ctx, fil), depuis)
+    etats = svc_fil.etat_des_cartes(ctx, fil)
+    note = "\n".join(n for n in (svc_fil.note_des_cartes(etats, depuis), svc_fil.note_des_cartes_en_attente(etats, fil))
+                     if n)
     tour = jouer_tour(ctx, phrase, fil=fil, executer=executeur_du_registre(ctx), maintenant=maintenant,
                       note=note, abandonner=_abandonneur(ctx),
-                      parcelles=_parcelles_du_potager(ctx))
+                      parcelles=_parcelles_du_potager(ctx), cartes=tuple(etats))
     messages = tour.messages
     if tour.liens and messages and messages[-1].get("role") == "assistant":
         # [US-378 / CA4] Les liens restent avec la réponse ; le modèle ne les relit pas (`fil.en_messages`).

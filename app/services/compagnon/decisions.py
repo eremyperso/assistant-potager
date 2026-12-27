@@ -20,13 +20,15 @@ modèle écrit :
   prête : elle se complète avant de se confirmer ;
 * une phrase qui dit AUTRE CHOSE que la proposition — un nombre, une valeur, une
   parcelle qu'elle ne porte pas — la change : « non 4 rangs » est une correction, pas
-  un abandon, et « oui, 4 rangs » ne confirme pas l'ancienne valeur (CA2).
+  un abandon, et « oui, 4 rangs » ne confirme pas l'ancienne valeur (CA2). La même règle sert
+  à l'agent de Telegram et à la boucle de la PWA : `valeurs_en_plus` [US-344].
 
 L'abandon n'a aucune de ces restrictions de sécurité : il ne fait rien, il est toujours
 permis — sauf qu'une phrase qui corrige est d'abord renvoyée à l'outil de commande.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
@@ -129,6 +131,37 @@ def deja_traitee(etat: str, traite_le: Optional[datetime], canal: Optional[str])
     quand = f" à {heure_locale(traite_le)}" if traite_le is not None else ""
     ou = f", {_CANAUX_DITS[canal]}" if canal in _CANAUX_DITS else ""
     return f"Cette proposition a déjà été {dit}{quand}{ou} : je ne refais rien."
+
+
+def _forme(texte: str) -> str:
+    """Un texte réduit à ses lettres et chiffres : « mi-ombre » figure-t-il dans une commande ?"""
+    from app.services.interpreteur_commandes import normaliser
+
+    return re.sub(r"[^a-z0-9]+", "", normaliser(texte or "")[0])
+
+
+def valeurs_en_plus(phrase: str, visee: str, noms_parcelles: tuple[str, ...]) -> list[str]:
+    """[US-260 / CA2, US-344 / CA4] Ce que la phrase dit et que la proposition `visee` (son texte) ne porte pas : un
+    nombre, une valeur de fiche, une parcelle. Une seule règle pour Telegram et pour la boucle de la PWA.
+
+    Les nombres sont lus en chiffres, et en lettres devant une unité de fiche (« quatre rangs »), hors des noms de
+    parcelle. C'est une comparaison de valeurs : elle ne dit rien de l'accord, que le modèle interprète."""
+    from app.services.agent import filet_fiche
+    from app.services.agent.validation import chiffres_non_repris
+    from app.services.interpreteur_commandes import phrase_sans_noms
+    from llm.passerelle import AppelOutil
+
+    sans_noms = phrase_sans_noms(phrase, noms_parcelles)
+    valeurs = filet_fiche.lire_valeurs(sans_noms)
+    nombres = " ".join(str(valeur) for valeur in valeurs.values() if isinstance(valeur, (int, float)))
+    nouveaux = chiffres_non_repris(f"{sans_noms} {nombres}", [AppelOutil("proposition", {"commande": visee})])
+    en_plus = [str(nombre).removesuffix(".0") for nombre in nouveaux]
+    forme_visee = _forme(visee)
+    en_plus += [valeur for valeur in valeurs.values() if isinstance(valeur, str) and _forme(valeur) not in forme_visee]
+    parcelle = filet_fiche.parcelle_dite(phrase, noms_parcelles)
+    if parcelle and not filet_fiche.parcelle_dite(visee, (parcelle,)):
+        en_plus.append(parcelle)
+    return en_plus
 
 
 def valeurs_dites(valeurs: list[str]) -> str:

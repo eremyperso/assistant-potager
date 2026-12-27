@@ -194,9 +194,13 @@ const bulleAbsente = (fil, phrase, cleJ) => (
  */
 export function ajouterEchange(fil, phrase, reponse, cleJ = null) {
   // [US-289] « Vas-y » dit dans le panneau : la carte déjà affichée change d'état, elle n'est pas dupliquée.
-  if (reponse.vers === 'decision' && reponse.propositions?.length) {
-    fil = reponse.propositions.reduce(remplacerCarte, fil)
-    reponse = { ...reponse, propositions: [] }
+  // [US-344] La même phrase peut confirmer une carte et en proposer une autre : seule une carte décidée ET déjà
+  // affichée se met à jour sur place ; une nouvelle, ou une carte remontrée avec ses boutons, suit la réponse.
+  const surPlace = (c) => etatCarte(c).finale && fil.some((e) => e.cartes?.some((x) => x.id === c.id))
+  const [connues, aMontrer] = [reponse.propositions?.filter(surPlace) ?? [], reponse.propositions?.filter((c) => !surPlace(c)) ?? []]
+  if (connues.length) {
+    fil = connues.reduce(remplacerCarte, fil)
+    reponse = { ...reponse, propositions: aMontrer }
   }
   return [
     ...fil,
@@ -240,13 +244,16 @@ export const cartesEnAttente = (fil) =>
 
 /** Quand une réponse propose une nouvelle carte, les anciennes cartes d'attente deviennent « remplacées » côté écran. */
 export function remplacerLesAnciennes(fil, nouvelles) {
-  if (!nouvelles?.length) return fil
+  // [US-344] Une carte que la phrase vient de confirmer ou d'abandonner ne remplace rien.
+  const arrivees = (nouvelles ?? []).filter((c) => !etatCarte(c).finale)
+  if (!arrivees.length) return fil
   const nouveaux = new Set(nouvelles.map((c) => c.id))
+  const natures = new Set(arrivees.map((c) => c.nature))
   return fil.map((entree) => (entree.cartes
     ? {
       ...entree,
       cartes: entree.cartes.map((c) => (
-        nouveaux.has(c.id) || etatCarte(c).finale || c.nature !== nouvelles[0].nature
+        nouveaux.has(c.id) || etatCarte(c).finale || !natures.has(c.nature)
           ? c
           : { ...c, etat: 'remplacee' }
       )),
@@ -291,6 +298,11 @@ export const texteACorriger = (carte) => carte?.phrase ?? ''
 export const aEnregistre = (issue) => Boolean(issue && !issue.erreur && (
   (issue.enregistres?.length ?? 0) > 0
   || (issue.carte?.nature !== 'geste' && issue.carte?.etat === 'confirmee')
+))
+
+/** [US-344] La phrase a confirmé une carte et quelque chose est écrit : les écrans se rechargent, comme après le bouton. */
+export const reponseAEcrit = (reponse) => (reponse?.propositions ?? []).some((c) => (
+  aEnregistre({ carte: c, erreur: c.etat === 'confirmee' ? c.erreur : 'non confirmée', enregistres: c.enregistres })
 ))
 
 // ── La maquette « Compagnon.html » : Gaston, trois états ────────────────────

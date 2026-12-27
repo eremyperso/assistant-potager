@@ -81,6 +81,10 @@ CLE_QUESTION = "_question_sur"
 CLE_SUSPENS = "_gestes_en_suspens"
 # Les fiches de saison que l'application a écrites dans cette réponse (`FicheDeSaison`).
 CLE_FICHES = "_fiches_de_saison"
+# [US-344] Les cartes montrées avec cette réponse : une décision par phrase ne porte que sur une carte déjà lue.
+CLE_CARTES = "_cartes"
+# [US-344 / CA4] Les cartes dont cette réponse a rappelé qu'elles attendent toujours : dit une fois par carte.
+CLE_RAPPELEES = "_cartes_rappelees"
 ENTETE_BILAN = "Voici ton bilan :"
 TRACE_BILAN = ("[Bilan affiché par l'application, non conservé ici. Pour le redonner ou en citer un chiffre, "
                f"appelle {CAPACITE_BILAN}.]")
@@ -163,6 +167,19 @@ class TourFil:
     proposition_id: Optional[int] = None
     id: Optional[int] = None
 
+    @property
+    def cartes(self) -> tuple[int, ...]:
+        """[US-344] Les cartes montrées pendant ce tour (un geste et une commande peuvent l'être ensemble)."""
+        numeros = [int(n) for m in self.messages or () for n in m.get(CLE_CARTES) or ()]
+        if self.proposition_id is not None:
+            numeros.append(self.proposition_id)
+        return tuple(dict.fromkeys(numeros))
+
+    @property
+    def cartes_rappelees(self) -> tuple[int, ...]:
+        """[US-344] Les cartes dont ce tour a rappelé qu'elles attendent toujours une réponse."""
+        return tuple(int(n) for m in self.messages or () for n in m.get(CLE_RAPPELEES) or ())
+
     def en_messages(self) -> list[dict]:
         """[CA1] Les messages du tour ; un échange de l'ancien moteur devient phrase + réponse."""
         if self.messages:
@@ -183,6 +200,11 @@ class Fil:
     messages: tuple[dict, ...] = ()
     tours_complets: tuple[TourFil, ...] = ()
     tours_compactes: tuple[TourFil, ...] = ()
+
+    @property
+    def cartes_rappelees(self) -> frozenset[int]:
+        """[US-344] Les cartes en attente déjà rappelées au jardinier dans la conversation."""
+        return frozenset(n for tour in (*self.tours_compactes, *self.tours_complets) for n in tour.cartes_rappelees)
 
     @property
     def cultures_en_question(self) -> frozenset[str]:
@@ -214,6 +236,11 @@ class Fil:
             fiches[:0] = [FicheDeSaison(str(f.get("culture") or ""), str(f.get("envie") or ""), str(f.get("texte") or ""))
                           for m in tour.messages or () for f in m.get(CLE_FICHES) or ()]
         return tuple(fiches)
+
+    @property
+    def cartes_montrees(self) -> tuple[int, ...]:
+        """[US-344] Les cartes que le jardinier a lues dans la conversation, de la plus ancienne à la plus récente."""
+        return tuple(dict.fromkeys(n for tour in (*self.tours_compactes, *self.tours_complets) for n in tour.cartes))
 
     @property
     def messages_depuis_la_derniere_carte(self) -> tuple[dict, ...]:
@@ -427,6 +454,13 @@ class EtatCarte:
     etat: str
     dit: str = ""
     traite_le: Optional[datetime] = None
+    #: [US-344] Elle attend encore la réponse du jardinier (ni traitée, ni expirée).
+    en_attente: bool = False
+    #: [US-344] Ce sur quoi elle porte : (type, culture) pour un geste, les noms de parcelle pour une commande.
+    gestes: tuple[tuple[str, str], ...] = ()
+    parcelles: tuple[str, ...] = ()
+    #: [US-364] Les réponses possibles quand elle pose une question : numéro → ce que dit le bouton.
+    options: dict[int, str] = field(default_factory=dict)
 
 
 def etat_des_cartes(ctx: TenantContext, fil: Fil) -> list[EtatCarte]:
@@ -436,10 +470,7 @@ def etat_des_cartes(ctx: TenantContext, fil: Fil) -> list[EtatCarte]:
     from app.services.compagnon import propositions as svc_propositions
     from app.services.compagnon import deux_canaux as svc_deux_canaux
 
-    ids = []
-    for tour in (*fil.tours_compactes, *fil.tours_complets):
-        if tour.proposition_id is not None and tour.proposition_id not in ids:
-            ids.append(tour.proposition_id)
+    ids = fil.cartes_montrees
     etats: list[EtatCarte] = []
     for pid in ids[-5:]:
         try:
@@ -447,16 +478,22 @@ def etat_des_cartes(ctx: TenantContext, fil: Fil) -> list[EtatCarte]:
                 geste = svc_gestes_dits.par_id(ctx, pid)
                 resume = " ; ".join(svc_gestes_dits.resume(i) for i in geste.items)
                 etat, canal, le = geste.etat, geste.traite_canal, geste.traite_le
+                attend = geste.en_attente and not geste.expiree()
+                vise = {"gestes": tuple((str(i.get("action") or ""), str(i.get("culture") or "")) for i in geste.items),
+                        "options": {int(o["numero"]): f"{o.get('libelle') or ''} {o.get('parcelle') or ''}"
+                                    for o in (svc_gestes_dits.question_de(geste) or {}).get("options") or ()}}
             except svc_gestes_dits.GesteIntrouvableError:
                 proposition = svc_propositions.par_id(pid, ctx.user_id, ctx.potager_id)
                 if proposition is None:
                     continue
                 commande = proposition.commande
-                resume = (" ; ".join(e.commande_equivalente() for e in commande.etapes)
-                          if hasattr(commande, "etapes") else commande.commande_equivalente())
+                etapes = commande.etapes if hasattr(commande, "etapes") else (commande,)
+                resume = " ; ".join(e.commande_equivalente() for e in etapes)
+                vise = {"parcelles": tuple(str(e.valeurs["nom"]) for e in etapes if e.valeurs.get("nom"))}
                 etat, canal, le = proposition.etat, proposition.traite_canal, proposition.traite_le
+                attend = proposition.en_attente and not proposition.expiree()
             dit = svc_deux_canaux.texte_etat(etat, canal, le) or etat.replace("_", " ")
-            etats.append(EtatCarte(pid, resume, etat, dit, le))
+            etats.append(EtatCarte(pid, resume, etat, dit, le, attend, **vise))
         except Exception:  # noqa: BLE001 — une carte illisible ne prive pas le tour de sa réponse
             log.exception("[US-343] État de la carte %s illisible", pid)
     return etats
@@ -470,3 +507,13 @@ def note_des_cartes(etats: list[EtatCarte], depuis: Optional[datetime]) -> str:
         return ""
     lignes = [f"carte n°{e.proposition_id} ({e.resume}) : {e.dit}" for e in nouvelles]
     return "[Lu dans l'application depuis ton dernier message] " + " · ".join(lignes)
+
+
+def note_des_cartes_en_attente(etats: list[EtatCarte], fil: Fil) -> str:
+    """[US-344 / CA4] Les cartes qui attendent et dont le modèle ne lit plus le numéro : posées sans lui (raccourci
+    « Noter », plan) ou sorties des tours gardés en entier. Sans ce numéro, un « oui » ne désigne rien."""
+    lus = " ".join(str(m.get("content") or "") for m in fil.messages if m.get("role") == "tool")
+    cachees = [e for e in etats if e.en_attente and not re.search(rf'"proposition": ?{e.proposition_id}\b', lus)]
+    if not cachees:
+        return ""
+    return "[Cartes qui attendent sa réponse] " + " · ".join(f"carte n°{e.proposition_id} ({e.resume})" for e in cachees)

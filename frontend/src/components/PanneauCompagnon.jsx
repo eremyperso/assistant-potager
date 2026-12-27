@@ -34,7 +34,7 @@ import {
   GASTON, MODE_DEFAUT, ACCUEIL, SUGGESTIONS, PLACEHOLDER, questionDeSuggestion, messageErreur,
   carteDefinitivementFermee, carteFermee, carteApresIssue, filDepuisHistorique, filApresRecommencer,
   ajouterEchange, ajouterErreur, ajouterPhrase, cleDePhrase, remplacerCarte, remplacerLesAnciennes, peutEnvoyer, texteACorriger,
-  aEnregistre, LONGUEUR_MAX, fusionnerEtat, INTERVALLE_OUVERT_MS,
+  aEnregistre, reponseAEcrit, LONGUEUR_MAX, fusionnerEtat, INTERVALLE_OUVERT_MS,
   MODE_ANALYSE, TEXTE_ANALYSE_EN_COURS, peutApprofondir, peutApprofondirEntree, analyseBornee,
 } from '../lib/compagnon.js'
 import { placerLiens } from '../lib/liensBulle.js'
@@ -432,6 +432,7 @@ export default function PanneauCompagnon({
         carteAPlacer || undefined, demandeDuPlan || undefined, echangeRef || undefined,
       )
       setFil((f) => ajouterEchange(remplacerLesAnciennes(f, reponse.propositions), phrase, reponse, cleJ))
+      if (reponseAEcrit(reponse)) onEnregistre?.() // [US-344] confirmée par la phrase
       // [US-304 / CA2, CA3] Une phrase DICTÉE, lecture automatique active : la réponse est lue
       // aussitôt (le tap sur 🎤 a déverrouillé le son sur iPhone et iPad). Jamais une phrase tapée.
       if (lectureAutomatique({ modeVocal, lectureAuto, dictee, echangeId: reponse.echange_id })) {
@@ -448,7 +449,7 @@ export default function PanneauCompagnon({
       setAnalyse(false)
       saisie.current?.focus()
     }
-  }, [texte, occupe, mode, modeVocal, lectureAuto, lecture.lireAutomatiquement, barreContexte, contexte, sujet, attente])
+  }, [texte, occupe, mode, modeVocal, lectureAuto, lecture.lireAutomatiquement, barreContexte, contexte, sujet, attente, onEnregistre])
 
   // [US-328 / CA4] Une carte « À placer » posée sur un rang : la proposition part aussitôt, une
   // fois la conversation chargée (sinon la relecture du fil l'effacerait). Rien n'est écrit :

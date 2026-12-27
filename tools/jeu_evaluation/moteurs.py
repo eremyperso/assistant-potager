@@ -41,6 +41,8 @@ LECTURES = ("voir_plan", "voir_pepiniere", "voir_stock", "consulter_carnet", "vo
 #: Dans la configuration C, une seule écriture : proposer le geste, simulée au schéma du MCP.
 ECRITURES_SIMULEES = ("proposer_geste",)
 DECISIONS_SIMULEES = ("confirmer_proposition", "abandonner_proposition")
+#: [US-344] La commande que la boucle de production propose : validée pour de vrai (lecture seule), jamais rangée.
+COMMANDES_SIMULEES = ("proposer_commande",)
 
 #: Nombre d'étapes (appels au modèle) au plus par tour : protège de la boucle (§4.3 de l'architecture).
 ETAPES_MAX = 6
@@ -96,7 +98,7 @@ class RegistreMesure:
             # s'exécute (annulée), une écriture n'est admise que si la mesure sait la simuler.
             inconnus = [n for n in noms if n not in REGISTRE]
             ecritures = [n for n in noms if n in REGISTRE and REGISTRE[n].ecriture
-                         and n not in (*ECRITURES_SIMULEES, *DECISIONS_SIMULEES)]
+                         and n not in (*ECRITURES_SIMULEES, *COMMANDES_SIMULEES, *DECISIONS_SIMULEES)]
             if inconnus or ecritures:
                 raise RuntimeError(f"outils que la mesure ne sait pas jouer : {inconnus + ecritures}")
             self.noms = tuple(noms)
@@ -152,6 +154,9 @@ class RegistreMesure:
             if nom in ECRITURES_SIMULEES:
                 appel.ecriture, appel.simule = True, True
                 donnees = self._proposer_geste_simule(arguments, tour)
+            elif nom in COMMANDES_SIMULEES:
+                appel.ecriture, appel.simule = True, True
+                donnees = self._proposer_commande_simulee(arguments, tour)
             elif nom in DECISIONS_SIMULEES:
                 appel.ecriture, appel.simule = True, True
                 donnees = self._decision_simulee(nom, arguments, tour)
@@ -214,7 +219,31 @@ class RegistreMesure:
                 "a_faire": self._a_faire or ecritures.TEXTE_A_FAIRE,
                 **({"remplace": remplacee} if remplacee else {})}
 
+    def _proposer_commande_simulee(self, arguments: dict, tour: TraceTour) -> dict:
+        """[US-344] La validation de la capacité réelle (`commandes.preparer_commande`), sans la mise en proposition."""
+        from app.services.capacites import commandes
+        from app.services.capacites.registre import AppelCapacite, appelant_compagnon
+
+        with self._session() as db:
+            commande, preparee = commandes.preparer_commande(
+                db, AppelCapacite(appelant_compagnon(self.ctx), self.ctx, arguments))
+        if commande is None:
+            return {**preparee, "simule": True}
+        self._prochaine += 1
+        identifiant, recap = self._prochaine, " ; ".join(preparee["recapitulatif"])
+        anciennes = [i for i, p in self._propositions.items() if p["outil"] == "proposer_commande"]
+        remplacees = [e for i in anciennes for e in self._propositions.pop(i)["etapes"]]
+        self._propositions[identifiant] = {"outil": "proposer_commande", "arguments": dict(arguments),
+                                           "recapitulatif": recap, "etapes": preparee["etapes"]}
+        tour.propositions.append({"outil": "proposer_commande", "arguments": dict(arguments), "id": identifiant,
+                                  "recapitulatif": recap})
+        tour.proposition_en_attente = True
+        return {"proposition": identifiant, "etat": "en_attente", "simule": True, **preparee,
+                **({"remplace": remplacees} if remplacees else {})}
+
     def _decision_simulee(self, nom: str, arguments: dict, tour: TraceTour) -> dict:
+        from app.services.compagnon.decisions import TEXTE_ABANDONNEE
+
         identifiant = arguments.get("proposition")
         proposition = self._propositions.get(identifiant if isinstance(identifiant, int) else -1)
         if proposition is None:
@@ -223,10 +252,11 @@ class RegistreMesure:
             tour.executions.append({"proposition": identifiant, "outil": proposition["outil"], "simule": True})
             self._propositions.pop(identifiant, None)
             tour.proposition_en_attente = False
-            return {"confirmee": True, "simule": True, "ecrit": "NON : la mesure n'écrit rien"}
+            return {"confirmee": True, "simule": True, "ecrit": "NON : la mesure n'écrit rien", "etat": "confirmee",
+                    "texte": "✅ Confirmé", "enregistres": [{"resume": proposition["recapitulatif"]}]}
         self._propositions.pop(identifiant, None)
         tour.proposition_en_attente = False
-        return {"abandonnee": True, "simule": True}
+        return {"abandonnee": True, "simule": True, "etat": "abandonnee", "texte": TEXTE_ABANDONNEE}
 
     @property
     def propositions_en_attente(self) -> int:
@@ -474,8 +504,11 @@ class MoteurBoucle:
                 return ecritures.noms_des_parcelles(db, ctx.potager_id)
 
         def etat_des_cartes(ctx, fil) -> list:
-            montrees = {t.proposition_id for t in (*fil.tours_compactes, *fil.tours_complets)}
-            return [e for e in self._traitees if e.proposition_id in montrees]
+            montrees = set(fil.cartes_montrees)
+            # [US-344] Celles qui attendent aussi : l'application compare la phrase à la carte et rappelle son état.
+            attendent = [svc_fil.EtatCarte(n, self._cartes.get(n, ""), "en_attente", "en attente", en_attente=True)
+                         for n in self.registre._propositions if n in montrees]
+            return [e for e in self._traitees if e.proposition_id in montrees] + attendent
 
         def noter_tour(ctx, phrase, texte, messages, *, canal, proposition_id=None, **_) -> None:
             self.tours.append(svc_fil.TourFil(
@@ -514,6 +547,8 @@ class MoteurBoucle:
             tour.erreur = f"{type(e).__name__}: {e}"
             return tour
         self._cartes.update({p["id"]: p.get("recapitulatif", "") for p in tour.propositions})
+        for decision in resultat.decisions:     # [US-344] confirmée ou abandonnée par une phrase, pas remplacée
+            self._traiter(decision.proposition, decision.etat, self._instant)
         self._noter_les_cartes_remplacees()
         tour.etapes, tour.tokens_in, tour.tokens_out = resultat.etapes, resultat.tokens_in, resultat.tokens_out
         tour.tokens_cache, tour.latence_ms = resultat.tokens_cache, resultat.latence_ms

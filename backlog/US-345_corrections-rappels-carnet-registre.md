@@ -1,6 +1,6 @@
 **ID :** US-345
 **Titre :** Porter corrections, annulations, rappels et carnet dans le registre de capacités
-**Épic :** ÉPIC 20 — Compagnon client des capacités
+**Épic :** ÉPIC 23 — Gaston autonome *(nom à valider ; rattachée le 27/12/2026, auparavant ÉPIC 20 — Compagnon client des capacités)*
 
 **Story :**
 En tant que jardinier
@@ -63,3 +63,5 @@ And la correction ne s'applique qu'après confirmation
 Production : 345a, puis 345c, puis 345b. Ni Opus ni Fable requis.
 
 **Décision du porteur (17/12/2026) :** US-345 reste après les tests G2 et sera implémentée en entier à ce moment-là. Pas de correctif intermédiaire, pas de regex.
+
+**Décision du porteur (27/12/2026), remplace celle du 17/12 :** US-345 rejoint l'épic 23 et n'attend plus la fin des tests G2. Son démarrage reste soumis au GO du porteur.
