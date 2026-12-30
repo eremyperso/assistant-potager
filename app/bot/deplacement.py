@@ -6,6 +6,7 @@ from telegram import Update, ReplyKeyboardMarkup
 from telegram.ext import ContextTypes
 from database.db import SessionLocal
 from utils.parcelles import calcul_occupation_parcelles, find_doublon, create_parcelle, get_all_parcelles, resolve_parcelle
+from utils.reste_pieds import texte_quantite  # [US-402]
 from app.services.context import current_context
 from app.services import evenements as svc_evenements
 from app.services import parcelles as svc_parcelles
@@ -128,8 +129,7 @@ async def _depl_show_parcelles(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 cult_label = c['culture']
                 if c.get('variete'):
                     cult_label += f" {c['variete']}"
-                nb = int(c['nb_plants']) if c['nb_plants'] == int(c['nb_plants']) else c['nb_plants']
-                resumes.append(f"{cult_label} ({nb} {c.get('unite', 'plants')})")
+                resumes.append(f"{cult_label} ({texte_quantite(c)})")
             suffix = " …" if len(cultures_p) > 3 else ""
             lines.append(f"📍 *{p.nom.upper()}* — {', '.join(resumes)}{suffix}")
 

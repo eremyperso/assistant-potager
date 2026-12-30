@@ -1114,7 +1114,7 @@ def _stock_graines(
     avec_ligne: set[str] = set()
     for ligne in svc_stock.calcul_stock_varietes(db, ctx, date_ref):
         avec_ligne.add(_cle_culture(ligne.get("culture")))
-        if (ligne.get("stock_actuel") or 0) <= 0:
+        if (ligne.get("stock_actuel") or 0) <= 0 and not ligne.get("en_place"):   # [US-402]
             continue
         varietes = par_culture.setdefault(_cle_culture(ligne.get("culture")), [])
         variete = ligne.get("variete")

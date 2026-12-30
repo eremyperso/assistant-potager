@@ -28,6 +28,7 @@ from app.services import repartition_rangs as svc_rangs
 from app.services.parcelles import get_parcelle
 from database.models import Evenement
 from utils.culture_resolve import normaliser_culture
+from utils.reste_pieds import libelle_sans_nombre
 from utils.stock import calcul_lots_pepiniere
 
 log = logging.getLogger("potager")
@@ -346,6 +347,10 @@ def suivi_culture(
         "culture": entree.get("culture"),
         "variete": entree.get("variete"),
         "quantite": entree.get("nb_plants"),
+        # [US-402] Sans nombre sûr : la phrase à dire, et ce qui a été récolté, unité par unité.
+        "etat_reste": entree.get("etat_reste"),
+        "libelle_quantite": libelle_sans_nombre(entree),
+        "recolte_texte": entree.get("recolte_texte"),
         "unite": unite,
         "date_ref_effective": jour.isoformat(),
         "rangs": ligne.get("numeros_rangs") or [],

@@ -25,6 +25,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 
+from app.services import contexte_semis as svc_contexte_semis
+from app.services import evenements as svc_evenements
 from app.services import gestes as svc_gestes
 from app.services import rattachement_culture as svc_rattachement
 from app.services import lots_pepiniere as svc_lots
@@ -43,8 +45,11 @@ log = logging.getLogger("potager")
 #: La marque des gestes dits en conversation, qui les distingue de la file d'US-224.
 ECRAN_COMPAGNON = "compagnon"
 
-#: Les actions dont la quantité est demandée avant de confirmer (US-021 / CA9), comme le bot.
-_ACTIONS_QUANTITE_OBLIGATOIRE = ("recolte", "semis", "plantation")
+#: [US-402 / CA20, CA23] Un semis dont on ignore le lieu : c'est lui qui se demande, pas la quantité.
+TEXTE_OU_SEMER = (
+    "Où as-tu semé ? Redis ta phrase avec la parcelle : en pleine terre, la quantité est facultative ; "
+    "en pépinière, dis aussi combien de graines."
+)
 
 
 class GesteIntrouvableError(Exception):
@@ -111,6 +116,7 @@ class Preparation:
     items: list[dict] = field(default_factory=list)
     precision: Optional[str] = None
     question: bool = False
+    rien_a_noter: bool = False   # [US-402] `precision` est une réponse, pas une question
 
 
 def _en_geste(ligne: Proposition) -> GesteDit:
@@ -222,6 +228,7 @@ def controler(db, ctx: TenantContext, items: list[dict], texte: str) -> Preparat
         item["culture"] = resolve_culture(db, ctx.potager_id, item["culture"])
         if item.get("variete"):
             item["variete"] = resolve_variete(db, ctx.potager_id, item["culture"], item["variete"])
+    svc_gestes.privilegier_le_nombre(db, ctx.potager_id, items)
 
     preparation = Preparation()
     # [US-362] Aucune proposition sur un lot clôturé : elle serait refusée à la confirmation.
@@ -255,12 +262,19 @@ def controler(db, ctx: TenantContext, items: list[dict], texte: str) -> Preparat
         )
         return preparation
     if (
-        len(items) == 1
-        and normalize_action(premier.get("action")) in _ACTIONS_QUANTITE_OBLIGATOIRE
-        and not premier.get("quantite")
+        len(items) == 1 and svc_evenements.quantite_a_demander(db, ctx, premier, texte)
     ):
+        if (normalize_action(premier.get("action")) == "semis" and not premier.get("parcelle")
+                and svc_contexte_semis.contexte_depuis_saisie(premier, texte) is None):
+            preparation.precision = TEXTE_OU_SEMER
+            return preparation
         preparation.precision = "Quelle quantité ? Redis ta phrase avec la quantité (2 kg, 15 plants, 1 sachet…)."
         return preparation
+    if len(items) == 1 and normalize_action(premier.get("action")) == "fin_culture":
+        deja = svc_evenements.culture_deja_terminee(db, ctx, premier)   # [US-402]
+        if deja:
+            preparation.precision, preparation.rien_a_noter = deja, True
+            return preparation
 
     # [US-037 / CA7] Semis d'une culture inconnue de CultureConfig : le bot demande par boutons si
     # elle est végétative ou reproductive. La PWA n'a pas ce dialogue : elle le dit, rien n'est proposé.
@@ -293,7 +307,6 @@ def controler(db, ctx: TenantContext, items: list[dict], texte: str) -> Preparat
 
 def _refus_de_validation(db, ctx: TenantContext, items: list[dict], texte: str) -> Optional[str]:
     """Le motif de refus de la validation centrale (US-049) pour l'un des items, ou None."""
-    from app.services import evenements as svc_evenements
     from utils.parcelles import resolve_parcelle
 
     for item in items:
@@ -535,7 +548,7 @@ def resume(item: dict) -> str:
             str(item["quantite"]).rstrip("0").rstrip(".") if isinstance(item.get("quantite"), float)
             else (str(item["quantite"]) if item.get("quantite") is not None else None),
             item.get("unite"),
-        ])),
+        ])) + (f" et {item['poids_recolte']} {item.get('unite_poids') or 'kg'}" if item.get("poids_recolte") else ""),
         f"rang {item['rang']}" if item.get("rang") else None,
         f"parcelle {item['parcelle']}" if item.get("parcelle") else None,
         item.get("date"),

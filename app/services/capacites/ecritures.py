@@ -24,9 +24,11 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from utils.date_utils import parse_date
+from utils.reste_pieds import est_en_pieds
 from unidecode import unidecode
 
 from app.config import FRONTEND_URL
+from app.services import evenements as svc_evenements
 from app.services.compagnon import propositions as svc_propositions
 from app.services.capacites.registre import AppelCapacite, Capacite, RefusCapacite, enregistrer_capacite
 from database.models import Parcelle, Proposition
@@ -222,6 +224,8 @@ def effet_sur_le_stock(db: Session, ctx, item: dict) -> str:
     reproductrice = _organe(db, ctx, culture, stock) == ORGANE_REPRODUCTEUR if culture else False
     actifs = float(stock.stock_plants) if stock is not None else 0.0
 
+    if action == "semis" and not quantite:
+        return "Semis en pleine terre sans quantité : la culture est en place, sans nombre de pieds."   # [US-402]
     if action == "semis":
         if reproductrice:
             return "Chaque graine levée donnera un pied qui produira plusieurs récoltes."
@@ -240,10 +244,12 @@ def effet_sur_le_stock(db: Session, ctx, item: dict) -> str:
             if avant == 0:
                 return f"{pieds}, premier rendement de la saison : {_chiffre(apres)} {u}."
             return f"{pieds}, cumul saison : {_chiffre(avant)} → {_chiffre(apres)} {u}."
+        if stock is not None and stock.nb_en_recolte:   # [US-402 / CA2] aucun reste, même approché
+            return "La récolte est ajoutée ; le nombre de pieds restants n'est pas connu, la culture reste en récolte."
         if unite in _UNITES_PIEDS or not unite:
             return f"Pieds restants : {_chiffre(actifs)} → {_chiffre(max(0.0, actifs - quantite))} (pieds arrachés)."
-        return (f"Rendement : +{_chiffre(quantite)} {unite}. Les pieds restants ({_chiffre(actifs)}) ne "
-                "baissent que si le nombre de pieds arrachés est dit.")
+        return (f"Récolte : +{_chiffre(quantite)} {unite}. Le nombre de pieds arrachés n'est pas dit : la culture "
+                "passe « en récolte », sans nombre de pieds restants.")
     if action == "fin_culture":
         return (f"Tout ce qui reste de la culture sur la parcelle sort du potager (pieds actifs avant : "
                 f"{_chiffre(actifs)}). Les récoltes déjà notées restent.")
@@ -275,6 +281,13 @@ def requalifier_mise_en_terre(db: Session, potager_id: int, item: dict) -> bool:
     return True
 
 
+def _defini(culture: str) -> str:
+    """« tes carottes », sans avoir à connaître le genre."""
+    from app.services.rattachement_culture import _pluriel
+
+    return f"tes {_pluriel(culture.strip().lower())}"
+
+
 def question_de_quantite(item: dict) -> Optional[str]:
     """[US-342] La quantité qui manque se demande dans l'unité de la culture, et l'application l'écrit elle-même."""
     action = item.get("action")
@@ -285,9 +298,11 @@ def question_de_quantite(item: dict) -> Optional[str]:
     culture = item["culture"]
     de = f"d'{culture}" if unidecode(culture[:1]).lower() in "aeiouy" else f"de {culture}"
     return {
-        "semis": f"Combien de graines {de} as-tu semées ?",
+        "semis": (f"Combien de graines {de} as-tu semées ?" if item.get("parcelle") else
+                  f"Où as-tu semé {_defini(culture)} ? En pleine terre, la quantité est facultative ; en "
+                  "pépinière, dis aussi combien de graines."),
         "plantation": f"Combien de plants {de} as-tu plantés ?",
-        "recolte": f"Quelle quantité {de} as-tu récoltée (en kg ou en pièces) ?",
+        "recolte": f"Quelle quantité {de} as-tu récoltée (en kg, en bottes ou en pieds) ?",
         "perte": f"Combien de plants {de} as-tu perdus ?",
     }[action]
 
@@ -367,6 +382,8 @@ def _item(arguments: dict) -> dict:
         "quantite": _nombre(arguments, "quantite"), "unite": _texte(arguments, "unite"),
         "parcelle": _texte(arguments, "parcelle"), "rang": _entier(arguments, "rang"),
         "date": _date(arguments) or date.today().isoformat(),
+        # [US-402 / CA7] Une récolte comptée en pieds ET pesée : les deux nombres sont gardés.
+        "poids_recolte": (_nombre(arguments, "poids_kg") or None) if type_geste == "recolte" else None,
         "commentaire": _texte(arguments, "cause") if type_geste == "perte" else _texte(arguments, "note"),
     }
     lot = _entier(arguments, "lot")
@@ -413,7 +430,16 @@ def _proposer_geste(db: Session, appel: AppelCapacite) -> dict:
                 "Une parcelle se crée dans l'application, jamais par un geste.",
                 "Un geste ne crée pas de parcelle : s'il veut la créer, proposer_commande « parcelle ajouter »."), refus.motif)
     requalifier_mise_en_terre(db, ctx.potager_id, item)
-    manque = question_de_quantite(item) if item.get("action") != "perte" else None
+    if item.get("poids_recolte") and (item.get("quantite") is None or not est_en_pieds(item.get("unite"))):
+        if item.get("quantite") is None:
+            item["quantite"], item["unite"] = item["poids_recolte"], "kg"
+        item.pop("poids_recolte")   # rien à jumeler : une récolte pesée, ou dite en bottes
+    elif item.get("poids_recolte"):
+        item["unite_poids"] = "kg"
+    svc_gestes.privilegier_le_nombre(db, ctx.potager_id, [item])
+    a_demander = (item.get("action") != "semis"
+                  or svc_evenements.quantite_a_demander(db, ctx, item))   # [US-402 / CA20]
+    manque = question_de_quantite(item) if item.get("action") != "perte" and a_demander else None
     if manque:
         return {"proposition": None, "question": manque, "a_afficher": manque,
                 "a_faire": "Pose cette question au jardinier, puis rappelle proposer_geste avec sa réponse."}
@@ -425,6 +451,9 @@ def _proposer_geste(db: Session, appel: AppelCapacite) -> dict:
     texte = _phrase(item, client, origine_de(appel.appelant))
 
     preparation = svc_gestes_dits.controler(db, ctx, [item], texte)
+    if preparation.rien_a_noter:   # [US-402] la culture est déjà terminée : une réponse, pas une question
+        return {"proposition": None, "a_afficher": preparation.precision,
+                "a_faire": "Dis-le au jardinier : rien n'est à noter."}
     if preparation.precision:
         # [CA7] Ce qui manque revient en question : rien n'est proposé.
         return {"proposition": None, "question": preparation.precision,
@@ -650,7 +679,8 @@ enregistrer_capacite(Capacite(
                                            "quantité à demander) ; ce n'est pas une `perte`.")},
         "culture": {"type": "string", "description": "La culture (fève, tomate…). Facultative pour un arrosage : ne la suppose jamais."},
         "variete": {"type": "string", "description": "La variété, si elle est dite."},
-        "quantite": {"type": "number", "minimum": 0, "description": "La quantité dite (obligatoire pour semis, plantation, récolte)."},
+        "quantite": {"type": "number", "minimum": 0, "description": "La quantité dite (obligatoire pour plantation, récolte et semis en pépinière ; facultative pour un semis en pleine terre : ne la demande pas)."},
+        "poids_kg": {"type": "number", "minimum": 0, "description": "Récolte dite en pieds ET pesée : `quantite` porte les pieds, `poids_kg` le poids en kg. Ne demande jamais le nombre de pieds d'une récolte pesée ou en bottes."},
         "unite": {"type": "string", "description": "L'unité : graines, plants, kg, g, rangs, godets…"},
         "parcelle": {"type": "string", "description": "Le nom d'une parcelle existante : transmets-la dès qu'elle est dite."},
         "sans_parcelle": {"type": "boolean", "description": "Vrai si le jardinier, interrogé, ne veut pas dire de parcelle (plantation), ou choisit « Sans parcelle » quand la question le propose (récolte, perte)."},

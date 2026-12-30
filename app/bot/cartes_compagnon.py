@@ -23,6 +23,7 @@ from app.services.compagnon import gestes_conversation as svc_gestes_dits
 from app.services.compagnon import propositions as svc_propositions
 from app.services.permissions import PermissionInsuffisanteError, PotagerArchiveError
 from .bilan import proposer_bilan  # [US-371]
+from .derniere_recolte import proposer_derniere  # [US-402]
 from .interpretation import _MSG_DEMANDE_EXPIREE, _MSG_POTAGER_PERDU, _armer, _contexte_sur, _jardinier_au_clic
 from .noyau import log
 
@@ -50,7 +51,7 @@ def texte_apres_confirmation(geste: svc_gestes_dits.GesteDit, resultat) -> str:
     if resultat.complet:
         texte = f"✅ Confirmé\n{_lignes(geste)}"
     else:
-        texte = f"❌ {resultat.erreur}"
+        texte = f"{resultat.signe} {resultat.erreur}"
         if resultat.enregistres:
             texte += "\nDéjà enregistré avant l'erreur : " + ", ".join(
                 svc_gestes_dits.resume(item) for item, _ in resultat.enregistres)
@@ -108,3 +109,4 @@ async def carte_compagnon_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> 
     log.info("[US-272 / CA1] Geste %s confirmé depuis Telegram : %s écrit(s)", geste.code, len(resultat.enregistres))
     await query.edit_message_text(texte_apres_confirmation(confirme, resultat), reply_markup=None)
     await proposer_bilan(query.message, contexte, [i for _, i in resultat.enregistres])  # [US-371 / CA6]
+    await proposer_derniere(query.message, contexte, [i for _, i in resultat.enregistres])  # [US-402 / CA11]

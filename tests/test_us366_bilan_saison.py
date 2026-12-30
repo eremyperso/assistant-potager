@@ -224,7 +224,7 @@ def test_ca1_saisons_disponibles(db, patisson):
 def test_ca6_vegetatif_semis_et_recolte_terminale(db):
     ctx = _potager(db)
     p = create_parcelle(db, "planche", potager_id=ctx.potager_id)
-    _geste(db, ctx, "semis", date(2026, 4, 1), "radis", p, quantite=30, unite="graines")
+    _geste(db, ctx, "semis", date(2026, 4, 1), "radis", p, quantite=30, unite="pieds")
     _geste(db, ctx, "recolte", date(2026, 5, 10), "radis", p, quantite=30, unite="pièces")
     radis = svc_bilan.cultures_de_saison(db, ctx, 2026, LU_LE)[0]
     assert radis["origine"]["type"] == svc_bilan.ORIGINE_SEMIS_DIRECT
@@ -232,7 +232,7 @@ def test_ca6_vegetatif_semis_et_recolte_terminale(db):
     assert radis["fin"] == "2026-05-10" and radis["fin_notee"] is False
     assert radis["recolte"]["kg"] == 0.0
     assert radis["recolte"]["autres"] == [{"unite": "pièces", "quantite": 30.0}]
-    assert radis["en_terre"]["semis"] == {"quantite": 30.0, "unite": "graines"}
+    assert radis["en_terre"]["semis"] == {"quantite": 30.0, "unite": "pieds"}
     libelles = [m["libelle"] for m in radis["manquants"]]
     assert "fin non notée" in libelles and "récolte sans poids" in libelles
 
@@ -331,9 +331,9 @@ def test_ca6_ail_en_hiver_reste_en_cours_si_la_recolte_est_attendue(db):
 
 
 # ── Vérifications de l'audit (CA8) ───────────────────────────────────────────
-def test_ca8a_semis_pleine_terre_non_diminue_par_l_occupation(db):
-    """[Audit § 3.8, `utils/parcelles.py:1299`] Tranché : l'occupation du Plan NE diminue PAS
-    une ligne de semis en pleine terre par ses pertes ni ses récoltes ; le bilan, lui, les compte."""
+def test_ca8a_semis_pleine_terre_compte_en_pieds_diminue_par_l_occupation(db):
+    """[Audit § 3.8, puis US-402 / CA22] Des pieds semés sont un stock de départ : le Plan les diminue
+    des pertes et des récoltes, comme le bilan."""
     ctx = _potager(db)
     p = create_parcelle(db, "planche", potager_id=ctx.potager_id)
     _geste(db, ctx, "semis", date(2026, 4, 1), "radis", p, quantite=30, unite="plants")
@@ -341,7 +341,7 @@ def test_ca8a_semis_pleine_terre_non_diminue_par_l_occupation(db):
     _geste(db, ctx, "recolte", date(2026, 5, 1), "radis", p, quantite=5, unite="pièces")
     occupation = calcul_occupation_parcelles(db, date_ref=date(2026, 5, 2), potager_id=ctx.potager_id)
     lignes = [l for l in occupation.get("planche", []) if l["culture"] == "radis"]
-    assert [l["nb_plants"] for l in lignes] == [30]
+    assert [l["nb_plants"] for l in lignes] == [15]
     radis = svc_bilan.cultures_de_saison(db, ctx, 2026, date(2026, 5, 2))[0]
     assert radis["en_terre"]["pieds_perdus"] == 10
     assert radis["statut"] == svc_bilan.STATUT_EN_COURS

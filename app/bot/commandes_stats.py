@@ -203,7 +203,9 @@ async def cmd_stats(update, ctx):
                         total         = s.get("total_seme", 0)
                         unite         = s.get("unite", "graines")
                         parcelles_str = ", ".join(s["parcelles_pleine_terre"])
-                        lines_out.append(f"  • {culture} : *{int(total)} {unite}* · _{parcelles_str}_")
+                        # [US-402 / CA21] Semé sans quantité : « en place », jamais « 0 graines ».
+                        seme = f"{int(total)} {unite}" if total else "en place"
+                        lines_out.append(f"  • {culture} : *{seme}* · _{parcelles_str}_")
 
                 # Pépinière — semences en stock
                 if semis_pep:

@@ -24,6 +24,7 @@ import LoadingSkeleton from './LoadingSkeleton.jsx'
 import ApiError from './ApiError.jsx'
 import ReferenceCulture from './ReferenceCulture.jsx'
 import { Frise } from './SuiviCulture.jsx'
+import { totalParUnite } from '../lib/suiviCulture.js'
 import { PuceEtape, IconeLot } from './ui'
 import EnTeteDeFiche from './ui/EnTeteDeFiche.jsx'
 
@@ -197,7 +198,7 @@ export default function FicheCommune({ selection, onglet: ongletInitial = ONGLET
   const carnet = carnetDeCulture(evenements || [], { variete: selection.serieId != null ? null : sel.variete })
   // Récolte cumulée : le total du serveur, le nombre et la dernière date lus dans le carnet ; masquée à zéro.
   const recoltes = carnet.filter((l) => l.type === 'recolte').sort((x, y) => String(y.iso).localeCompare(String(x.iso)))
-  const totalServeur = suivi?.recolte?.quantite ? `${String(suivi.recolte.quantite).replace('.', ',')} ${suivi.recolte.unite}` : null
+  const totalServeur = totalParUnite(suivi) || (suivi?.recolte?.quantite ? `${String(suivi.recolte.quantite).replace('.', ',')} ${suivi.recolte.unite}` : null)
   const totalCarnet = recoltes.reduce((n, l) => n + kilosDe(l.titre), 0)
   const totalRecolte = totalServeur || (totalCarnet ? kilosLisibles(totalCarnet) : null)
   // L'étape franchie chaque mois (étapes notées seulement), pour les blocs du carnet.

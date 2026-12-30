@@ -98,6 +98,19 @@ Le journal, le stock et les quantités d'occupation ne sont jamais modifiés.
 Les événements postérieurs à la date de référence sont exclus ; les dimensions
 et espacements restent les valeurs courantes, comme avant cette évolution.
 
+## Reste en pieds : sûr ou pas dit (US-402)
+
+`utils/reste_pieds.py` est la seule source de la règle, lue par le stock, le plan, le bilan, les réponses et le
+compagnon. Une ligne (culture × variété × parcelle) se découpe en **cycles**, de l'installation à la fin notée ou au
+reste connu à zéro. Pour une culture destructive non vivace, le reste ne se dit que si l'installation et toutes les
+récoltes du cycle sont en pieds ; sinon l'entrée d'occupation porte `etat_reste` (`en_recolte`, `en_place`),
+`recolte_cumul`, `recolte_texte`, et `nb_plants` vaut **None**. `emprise` garde ce qui a été installé : elle sert à la
+**place** (rangs, surface), jamais à dire une quantité. Un type d'organe inconnu est traité comme destructif.
+
+Une récolte pesée et comptée reste **deux événements** (US-036 / CA3), rapprochés en lecture par `poids_et_pieds`
+(même culture, variété, parcelle, jour et même `texte_original`, hors traces de correction). `GET /historique` le dit
+par `accompagne_id`. Une vue qui lit `nb_plants` doit traiter None : elle affiche `libelle_quantite`.
+
 ## Ce qu'une récolte retire, et où (INC-007)
 
 Une ligne dont la quantité nette diffère de la somme de ses installations —

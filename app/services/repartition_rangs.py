@@ -36,6 +36,7 @@ from sqlalchemy.orm import Session
 
 from database.models import Evenement, Parcelle
 from utils.stock import _cutoff_dt, calcul_lots_pepiniere, graines_restantes
+from utils.reste_pieds import libelle_sans_nombre
 
 log = logging.getLogger("potager")
 
@@ -358,6 +359,12 @@ def _parts_des_rangs(affectations: dict[tuple, list[dict]], longueur: Optional[f
             rang.pop("part_dite_m", None)
 
 
+def _emprise(entree: dict) -> float:
+    """[US-402 / CA5] Ce que la ligne occupe : ses pieds, ou ce qui a été installé quand le reste n'est
+    pas connu. Sert à la PLACE, jamais à dire une quantité."""
+    return (entree.get("emprise") if entree.get("etat_reste") else entree.get("nb_plants")) or 0
+
+
 def _quantite_par_rang(quantite: float, rangs: int, mode: str) -> float:
     """
     [R3] Quantité portée par CHAQUE rang d'une ligne : quantité ÷ rangs, arrondie
@@ -446,7 +453,7 @@ def _affectations_par_rang(
     for entree in entrees:
         cle = cle_ligne(parcelle.nom, entree)
         affectations[cle] = []
-        quantite = entree.get("nb_plants") or 0
+        quantite = _emprise(entree)
         gestes = gestes_par_ligne.get(cle, [])
         capacite = _places_du_rang(
             longueur, (attributs.get((entree.get("culture") or "").lower()) or {}).get("espacement_rang_cm"),
@@ -665,11 +672,12 @@ def repartition_du_plan(
             numeros = [rang["numero"] for rang in repartition]
             rangs = len(numeros)
 
-            quantite = _quantite_par_rang(entree.get("nb_plants") or 0, rangs, mode)
+            quantite = _quantite_par_rang(_emprise(entree), rangs, mode)
+            sans_nombre = libelle_sans_nombre(entree)   # [US-402] aucun compte par rang à dire
             lignes[cle] = {
                 "mode_implantation": mode,
                 "rangs": rangs,
-                "quantite_par_rang": quantite,
+                "quantite_par_rang": None if sans_nombre else quantite,
                 "date_installation": _jour(entree.get("date_plantation")),
                 "numeros_rangs": numeros,
                 # [US-326 / G3] « jardinier » si la position a été dite, sinon
@@ -701,6 +709,8 @@ def repartition_du_plan(
                     "culture": entree.get("culture"),
                     "variete": entree.get("variete"),
                     "unite": cle[3],
+                    "etat_reste": entree.get("etat_reste"),
+                    "libelle_quantite": sans_nombre,
                     **mesures,
                 })
 

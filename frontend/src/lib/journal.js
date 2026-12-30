@@ -68,13 +68,14 @@ export function phraseEvenement(e) {
   const segments = [libelleAction(e.type_action)]
 
   const quantites = []
-  if (e.quantite != null) {
-    quantites.push(`${fmtQuantite(e.quantite)}${e.unite ? ` ${formatUnite(e.unite)}` : ''}`)
+  // [US-402 / CA7] `pesee` : le poids de la même récolte, dit avec ses pieds (`uneRecolteParPesee`).
+  for (const q of [e, e.pesee]) {
+    if (q?.quantite != null) quantites.push(`${fmtQuantite(q.quantite)}${q.unite ? ` ${formatUnite(q.unite)}` : ''}`)
   }
   if (e.nb_plants_godets != null) {
     quantites.push(`${e.nb_plants_godets} godet${e.nb_plants_godets > 1 ? 's' : ''}`)
   }
-  if (quantites.length) segments.push(avecDe(quantites.join(' ')))
+  if (quantites.length) segments.push(avecDe(quantites.join(e.pesee ? ' et ' : ' ')))
 
   if (e.culture) {
     // Culture en minuscule (elle est stockée capitalisée) pour qu'elle se fonde
@@ -85,6 +86,20 @@ export function phraseEvenement(e) {
   }
 
   return segments.join(' ')
+}
+
+/**
+ * [US-402 / CA7] Une récolte dite en pieds ET en poids tient en deux événements : le serveur les rapproche
+ * (`accompagne_id`, porté par le poids). Ils se lisent en une seule récolte, « 6 pieds et 1,5 kg ».
+ */
+export function uneRecolteParPesee(evenements) {
+  const liste = evenements || []
+  const presents = new Set(liste.map((e) => e.id))
+  const accompagne = (e) => e.accompagne_id != null && presents.has(e.accompagne_id)
+  const poids = new Map(liste.filter(accompagne).map((e) => [e.accompagne_id, e]))
+  return liste
+    .filter((e) => !accompagne(e))
+    .map((e) => (poids.has(e.id) ? { ...e, pesee: poids.get(e.id) } : e))
 }
 
 /** Libellé du bandeau de journée : « Aujourd'hui · 18 août », « Hier · 17 août »,

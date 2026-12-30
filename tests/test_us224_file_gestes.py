@@ -1102,35 +1102,6 @@ async def test_inc003_quantite_manquante_garde_le_geste_file(monkeypatch):
     assert espion.await_args.kwargs["geste_file"] == geste_file
 
 
-@pytest.mark.asyncio
-async def test_inc003_nb_pieds_manquant_garde_le_geste_file(monkeypatch):
-    """[US-036 CA10] Même relais, pour la récolte végétative pesée sans nombre
-    de pieds — la même perte de `geste_file` s'y produisait."""
-    from app.bot import messages, saisie
-
-    espion = AsyncMock()
-    monkeypatch.setattr(messages, "_parse_and_save", espion)
-    monkeypatch.setattr(messages, "_verifier_liaison_ou_onboarding", AsyncMock(return_value=True))
-
-    geste_file = {"id": 9, "potager_id": 1, "user_id": 1, "position": 1, "total": 1}
-    saisie._RECOLTE_PIECES_PENDING[555] = {
-        "items": [{"action": "recolte", "culture": "epinard", "quantite": "2", "unite": "kg"}],
-        "texte": "recolte epinard 2 kg", "ts": 0, "geste_file": geste_file,
-    }
-    update = SimpleNamespace(
-        message=SimpleNamespace(text="6 pieds"),
-        effective_user=SimpleNamespace(id=555),
-    )
-
-    try:
-        await messages.handle_text(update, SimpleNamespace(user_data={}))
-    finally:
-        saisie._RECOLTE_PIECES_PENDING.pop(555, None)
-
-    espion.assert_awaited_once()
-    assert espion.await_args.kwargs["geste_file"] == geste_file
-
-
 # ══════════════════════════════════════════════════════════════════════════════
 # Mise en godet de la file — nombre de plants demandé, geste retiré de la file
 # ══════════════════════════════════════════════════════════════════════════════

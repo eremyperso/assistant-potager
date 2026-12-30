@@ -139,7 +139,8 @@ export function lignesAuPotager(plan, vue, aujourdhui = null) {
         parcelle: p.nom,
         rang: rangs.length ? Math.min(...rangs) : null,
         etapes: e,
-        quantiteTexte: c.nb_plants != null ? `${c.nb_plants} ${c.nb_plants > 1 ? 'plants' : 'plant'}` : '',
+        quantiteTexte: c.libelle_quantite   // [US-402] sans nombre sûr, la phrase du serveur
+          || [c.nb_plants != null ? `${c.nb_plants} ${c.nb_plants > 1 ? 'plants' : 'plant'}` : '', c.recolte_texte].filter(Boolean).join(' · '),
         selection: { parcelleId: p.id, parcelle: p.nom, culture: c.culture, variete: c.variete || null, rang: rangs.length ? Math.min(...rangs) : null },
       })
     }

@@ -131,7 +131,8 @@ class TestCA1Messages:
         assert reponse.propositions == []
 
     def test_ca1_ce_qui_manque_devient_une_question_et_rien_n_est_propose(self, potager, monkeypatch):
-        sans_quantite = dict(ITEM_GHERKIN, quantite=None, unite=None)
+        # [US-402 / CA20, CA23] Un semis en pleine terre se note sans quantité ; une plantation la demande.
+        sans_quantite = dict(ITEM_GHERKIN, action="plantation", quantite=None, unite=None)
         monkeypatch.setattr(svc_normalisation, "parser_saisie", _parseur({GHERKIN: [sans_quantite]}))
         with _nature_action(None):
             reponse = svc_echange.repondre(CTX, GHERKIN)

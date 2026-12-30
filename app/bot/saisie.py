@@ -26,13 +26,11 @@ from .etat import (
     _GODET_PENDING,
     _PERTE_PENDING,
     _QUANTITE_PENDING,
-    _RECOLTE_PENDING,
-    _RECOLTE_PIECES_PENDING,
-    _RECOLTE_TIMEOUT,
     _SEMIS_CULTURE_PENDING,
     _SEMIS_CULTURE_TIMEOUT,
     _VENDU_PENDING,
 )
+from app.services import gestes as svc_gestes
 from .normalisation import _normalize_items, _parser_items
 from .enregistrement import (
     _boutons_confirmation,
@@ -44,7 +42,9 @@ from .godets import (
     _demander_graines_godet_si_manquant, _demander_lot_godet_si_ambigu, _poser_question_quantite_pepiniere,
     _preparer_deplacement, _preparer_levee, _preparer_origine_sortie, _quantite_pepiniere_manquante,
 )
-from .pertes import _save_perte_item, _stock_variete_jardin, _variete_reelle
+from utils.stock import variete_en_place  # [US-402]
+from .enregistrement import lieu_de_semis_inconnu, quantite_manquante  # [US-402]
+from .pertes import _save_perte_item, _stock_dit, _variete_reelle
 from .interpretation import _UpdateCommande, _message_de
 from .questions import _ask_question
 
@@ -140,45 +140,6 @@ async def _creation_parcelle_geste_cb(update: Update, ctx: ContextTypes.DEFAULT_
     # La phrase d'origine est rejouée telle quelle : le jardinier n'a rien à
     # redire, et le geste part au flux de validation habituel (US-021).
     await _parse_and_save(_UpdateCommande(update), texte, pre_parsed_items=items)
-
-
-async def _recolte_variete_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
-    """Callback inline — sélection de variété pour une récolte ambiguë."""
-    query = update.callback_query
-    await query.answer()
-
-    user_id = update.effective_user.id
-    pending = _RECOLTE_PENDING.pop(user_id, None)
-
-    if pending is None:
-        await query.edit_message_text("⏱ Action expirée. Veuillez re-saisir votre récolte.")
-        return
-
-    import time as _time_mod
-    if _time_mod.time() - pending["ts"] > _RECOLTE_TIMEOUT:
-        await query.edit_message_text("⏱ *Action annulée* (timeout 60 s). Veuillez re-saisir.", parse_mode="Markdown")
-        return
-
-    data = query.data  # recolte_var:{variete} | recolte_cancel
-
-    if data == "recolte_cancel":
-        await query.edit_message_text("❌ Récolte annulée.", reply_markup=None)
-        return
-
-    if data.startswith("recolte_var:"):
-        variete = data[len("recolte_var:"):]
-        item    = pending["item"]
-        texte   = pending["texte"]
-        item["variete"] = variete
-        log.info("[recolte_cb] Variété '%s' sélectionnée pour '%s' — user_id=%s", variete, item.get("culture"), user_id)
-
-        await query.edit_message_text(
-            f"✅ Variété *{variete}* sélectionnée.",
-            parse_mode="Markdown",
-            reply_markup=None,
-        )
-        # Relancer le flux de confirmation avec la variété renseignée
-        await _parse_and_save(update, texte, pre_parsed_items=[item])
 
 
 async def _semis_organe_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
@@ -338,6 +299,8 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
                     if variete_resolue != item["variete"]:
                         log.info(f"[resolve] Variété '{item['variete']}' → '{variete_resolue}'")
                     item["variete"] = variete_resolue
+            # [US-402 / CA7] Avant la carte : comptée et pesée, seul le nombre est gardé.
+            svc_gestes.privilegier_le_nombre(db_resolve, current_context().potager_id, items)
         finally:
             db_resolve.close()
 
@@ -671,84 +634,8 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
     ):
         return  # attente réponse — pas de sauvegarde immédiate
 
-    # ── Disambiguation récolte — variété + parcelle ──────────────────────────────
-    if (
-        len(items) == 1
-        and normalize_action(items[0].get("action")) == "recolte"
-        and items[0].get("culture")
-        and not items[0].get("variete")
-    ):
-        item_r  = items[0]
-        culture = item_r["culture"]
-        user_id = update.effective_user.id
-
-        from utils.stock import calcul_stock_par_variete
-        db_tmp = SessionLocal()
-        try:
-            varietes_stock = [
-                v for v in calcul_stock_par_variete(db_tmp, culture, potager_id=current_context().potager_id)
-                if (v["plants_plantes"] - v["plants_perdus"] - v.get("plants_termines", 0)) > 0
-                and v["variete"] != "Variété non précisée"
-            ]
-        finally:
-            db_tmp.close()
-
-        if len(varietes_stock) > 1:
-            # Plusieurs variétés en stock → menu inline
-            _RECOLTE_PENDING[user_id] = {"item": item_r, "texte": texte, "ts": _time.time()}
-            buttons = [
-                [InlineKeyboardButton(
-                    f"🌿 {v['variete']} ({int(v['plants_plantes'] - v['plants_perdus'] - v.get('plants_termines', 0))} plants)",
-                    callback_data=f"recolte_var:{v['variete']}"
-                )]
-                for v in varietes_stock
-            ]
-            buttons.append([InlineKeyboardButton("❌ Annuler", callback_data="recolte_cancel")])
-            await message.reply_text(
-                f"🥬 *{culture.capitalize()}* — Quelle variété récoltez-vous ?",
-                parse_mode="Markdown",
-                reply_markup=InlineKeyboardMarkup(buttons),
-            )
-            log.info("[recolte] %d variétés pour '%s' — menu inline user_id=%s", len(varietes_stock), culture, user_id)
-            return
-
-        elif len(varietes_stock) == 1:
-            # Une seule variété → auto-remplir silencieusement
-            item_r["variete"] = varietes_stock[0]["variete"]
-            log.info("[recolte] Variété '%s' auto-déduite pour '%s'", item_r["variete"], culture)
-            # pas de return → continue vers la confirmation normale
-
-    # ── [US-036 CA10] Récolte végétative pesée sans nombre de pieds — clarification ──
-    if (
-        len(items) == 1
-        and normalize_action(items[0].get("action")) == "recolte"
-        and items[0].get("culture")
-        and (items[0].get("unite") or "").lower() in {"kg", "g", "mg"}
-    ):
-        culture_p = items[0]["culture"]
-        from utils.stock import get_type_organe
-        db_tmp = SessionLocal()
-        try:
-            type_organe_p = get_type_organe(db_tmp, culture_p)
-        finally:
-            db_tmp.close()
-
-        if type_organe_p == "végétatif":
-            user_id = update.effective_user.id
-            # [INC-003] `geste_file` doit survivre à cette clarification, sinon la
-            # reprise dans messages.py rappelle `_parse_and_save` sans lui : le
-            # geste finit enregistré hors du contrat de la file (jamais retiré,
-            # réapparaît à chaque /gestes).
-            _RECOLTE_PIECES_PENDING[user_id] = {
-                "items": items, "texte": texte, "ts": _time.time(), "geste_file": geste_file,
-            }
-            log.info("[US-036 CA10] Poids sans nb de pieds pour '%s' (végétatif) — user_id=%s", culture_p, user_id)
-            await message.reply_text(
-                f"🌿 Combien de pieds de *{culture_p}* avez-vous récoltés au total ? "
-                "_(le poids sera conservé séparément pour le rendement)_",
-                parse_mode="Markdown",
-            )
-            return
+    # [US-402] Aucune variété n'est déduite ici pour une récolte : le rattachement (US-364, plus bas) lit
+    # TOUTES les cultures en place, avec ou sans variété, et demande dès qu'il y en a plusieurs.
 
     # ── Disambiguation vendu — variété godet ─────────────────────────────────────
     if (
@@ -830,7 +717,7 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
         finally:
             db_perte.close()
 
-        jardin_actif  = [v for v in varietes_jardin if _stock_variete_jardin(v) > 0]
+        jardin_actif  = [v for v in varietes_jardin if variete_en_place(v)]
 
         # ── 4. Fuzzy match variété sur les candidats disponibles ─────────────
         def _fuzzy_variete(needle: str, candidates: list[str]) -> str | None:
@@ -878,9 +765,8 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
                 buttons = []
                 for v in jardin_actif:
                     var   = v["variete"] or "non précisée"
-                    stock = _stock_variete_jardin(v)
                     cb    = _variete_reelle(v) or "__none__"
-                    buttons.append([InlineKeyboardButton(f"🌿 {var} ({stock} plants actifs)", callback_data=f"perte_var_j:{cb}")])
+                    buttons.append([InlineKeyboardButton(f"🌿 {var} ({_stock_dit(v)})", callback_data=f"perte_var_j:{cb}")])
                 buttons.append([InlineKeyboardButton("❌ Annuler", callback_data="perte_cancel")])
                 await message.reply_text(
                     f"🌿 Quelle variété de *{_md(culture)}* au potager ?",
@@ -976,7 +862,7 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
                 }
                 buttons_var = [
                     [InlineKeyboardButton(
-                        f"🌿 {v['variete'] or 'non précisée'} ({_stock_variete_jardin(v)} plants actifs)",
+                        f"🌿 {v['variete'] or 'non précisée'} ({_stock_dit(v)})",
                         callback_data=f"perte_var_j:{_variete_reelle(v) or '__none__'}",
                     )]
                     for v in jardin_actif
@@ -1005,11 +891,9 @@ async def _parse_and_save(update: Update, texte: str, msg=None, pre_parsed_items
     # sans repasser par ici — un semis ou une plantation sans quantité s'écrivait
     # donc après « Confirmer ».
     # [US-021 CA9] Quantité manquante pour actions clés → demander avant confirmation
-    if (
-        len(items) == 1
-        and normalize_action(items[0].get("action")) in ["recolte", "semis", "plantation"]
-        and not items[0].get("quantite")
-    ):
+    # [US-402 / CA20] Un semis en pleine terre n'en a pas besoin ; tant que son lieu n'est pas connu,
+    # c'est le lieu qui se demande (la quantité d'un semis en pépinière l'est à la confirmation).
+    if len(items) == 1 and quantite_manquante(items[0], texte) and not lieu_de_semis_inconnu(items[0], texte):
         user_id = update.effective_user.id
         # [INC-003] Idem : sans `geste_file` ici, un semis/récolte/plantation de
         # la file dont la quantité manque perd son rattachement à la file dès

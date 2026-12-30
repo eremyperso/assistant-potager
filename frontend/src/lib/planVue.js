@@ -87,6 +87,9 @@ export function uniteCourte(unite) {
   return UNITES_COURTES[(u || '').trim().toLowerCase()] || u
 }
 
+/** [US-402] Les deux états d'une culture dont le nombre n'est pas connu, en deux mots. */
+const ETATS_RESTE = Object.freeze({ en_recolte: 'en récolte', en_place: 'en place' })
+
 export function quantiteTexteCourt(quantite, unite) {
   const q = nombre(quantite)
   if (!q) return ''
@@ -153,6 +156,7 @@ export function longueurRang(ligne, maxima = {}) {
     return (segmentsPoquet(quantite).segments / MAX_SEGMENTS) * PLAFOND_PCT
   }
   const max = maxima[cleUnite(ligne.unite)] ?? 0
+  if (ligne.etat_reste) return PLAFOND_PCT   // [US-402 / CA5] sans compte sûr, le rang est dit occupé, pas presque vide
   if (max <= 0 || quantite <= 0) return PLANCHER_PCT
   const brut = (quantite / max) * PLAFOND_PCT
   return Math.min(PLAFOND_PCT, Math.max(PLANCHER_PCT, arrondiPair(brut)))
@@ -207,6 +211,9 @@ export function pisteDuRang(rang) {
   // mettrait. La piste est entièrement en creux.
   if (rang.libre) return { ...vide, variante: PISTE_LIBRE, fentes: MAX_FENTES }
 
+  // [US-402] Reste inconnu : le rang est occupé, sans place comptée.
+  if (rang.etatReste) return { ...vide, remplissage: PLAFOND_PCT }
+
   // [P7] La part semée est calculée par le serveur (US-227 / R15), plafonnée à 1.
   if (estSemisEnLigne(rang.unite)) {
     const part = Math.min(1, Math.max(0, Number(rang.partSemee) || 0))
@@ -252,7 +259,7 @@ export function pisteDuRang(rang) {
  * rien du tout — un semis en ligne et un rang libre n'ont pas de reste.
  */
 export function resteDuRang(rang, piste = pisteDuRang(rang)) {
-  if (!rang || rang.libre || piste.variante === PISTE_LIGNE) return null
+  if (!rang || rang.libre || rang.etatReste || piste.variante === PISTE_LIGNE) return null
 
   if (piste.variante === PISTE_PLACES) {
     if (piste.exces) return { prefixe: '', valeur: String(piste.exces), unite: 'en trop', alerte: true }
@@ -278,9 +285,9 @@ export function resteDuRang(rang, piste = pisteDuRang(rang)) {
  */
 export function sousLibelleRang(rang) {
   if (!rang || rang.libre) return null
-  const quantite = estSemisEnLigne(rang.unite)
+  const quantite = rang.libelleQuantite || (estSemisEnLigne(rang.unite)
     ? `${nombre(rang.quantite)} m semés`
-    : quantiteTexte(rang.quantite, rang.unite)
+    : quantiteTexte(rang.quantite, rang.unite))
   return { quantite, espacement: rang.espacement ? `${nombre(rang.espacement)} cm` : null }
 }
 
@@ -311,8 +318,8 @@ export function sousLibelleLibre(rang) {
 export function libelleRang(rang) {
   if (!rang) return ''
   if (rang.libre) return 'libre'
-  const quantite = quantiteTexte(rang.quantite, rang.unite)
-  if (rang.suite) return quantite
+  if (rang.suite) return rang.etatReste ? ETATS_RESTE[rang.etatReste] : quantiteTexte(rang.quantite, rang.unite)
+  const quantite = rang.libelleQuantite || quantiteTexte(rang.quantite, rang.unite)
   const nom = [capitaliser(rang.culture), rang.variete].filter(Boolean).join(' ')
   return [nom, quantite].filter(Boolean).join(' · ')
 }
@@ -321,7 +328,7 @@ export function libelleRang(rang) {
 export function libelleRangCourt(rang) {
   if (!rang) return ''
   if (rang.libre) return 'libre'
-  const quantite = quantiteTexteCourt(rang.quantite, rang.unite)
+  const quantite = ETATS_RESTE[rang.etatReste] || quantiteTexteCourt(rang.quantite, rang.unite)
   if (rang.suite) return quantite
   return [capitaliser(rang.culture), quantite].filter(Boolean).join(' · ')
 }
@@ -363,13 +370,13 @@ export function nomAccessibleRang(rang) {
   }
   const nom = [rang.culture, rang.variete].filter(Boolean).join(' ')
   if (nom) morceaux.push(nom)
-  const quantite = estSemisEnLigne(rang.unite)
+  const quantite = rang.libelleQuantite || (estSemisEnLigne(rang.unite)
     ? `${nombre(rang.quantite)} mètres semés`
-    : quantiteTexte(rang.quantite, rang.unite)
+    : quantiteTexte(rang.quantite, rang.unite))
   if (quantite) morceaux.push(quantite)
   // [CA10] « 9 plants sur 24 places, 15 restantes » — ce que le dessin montre
   // est dit en toutes lettres, parce que la piste est décorative (aria-hidden).
-  if (rang.places) {
+  if (rang.places && !rang.etatReste) {
     morceaux.push(`sur ${rang.places} places`)
     if ((rang.depassementPlaces ?? 0) > 0) morceaux.push(`${rang.depassementPlaces} en trop`)
     else morceaux.push(`${rang.placesRestantes ?? 0} restantes`)
@@ -433,6 +440,9 @@ export function rangsDeLaCarte(parcelle) {
         // jardinier recompose 72. La quantité par rang est arrondie (R3) — le
         // total, lui, est celui de la base.
         quantiteTotale: c.nb_plants,
+        // [US-402] Sans nombre sûr, la phrase du serveur (« en récolte · 2 kg récoltés », « en place »).
+        etatReste: c.etat_reste ?? null,
+        libelleQuantite: c.libelle_quantite ?? null,
         nbRangsLigne: numeros.length,
         unite: c.unite,
         mode,
@@ -680,7 +690,7 @@ export function vueDuPlan(plan) {
     mode: c.mode_implantation || MODE_RANG,
     libelle: [
       [capitaliser(c.culture), c.variete].filter(Boolean).join(' '),
-      quantiteTexte(c.nb_plants, c.unite),
+      c.libelle_quantite || quantiteTexte(c.nb_plants, c.unite),
     ].filter(Boolean).join(' · '),
   }))
 

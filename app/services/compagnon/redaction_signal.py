@@ -153,6 +153,8 @@ def _culture(entree: dict) -> str:
 
 
 def _plants(entree: dict) -> str:
+    if not entree.get("nb_plants"):
+        return _culture(entree)   # [US-402] en place, sans nombre à dire
     return f"{nombre(entree.get('nb_plants'))} {entree.get('unite') or 'plants'} de {_culture(entree)}"
 
 

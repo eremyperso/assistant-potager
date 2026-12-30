@@ -36,7 +36,9 @@ export function enTete(s) {
   return {
     emoji: symboleDeCulture(s.culture, s.variete || ''),
     titre: nomCulture(s.culture, null),
-    sousTitre: [s.variete, s.quantite != null ? `${nombre(Number(s.quantite))} ${unite}` : null].filter(Boolean).join(' · '),
+    // [US-402 / CA2, CA5] Sans nombre sûr, la phrase du serveur ; sinon le compte, et ce qui a été pesé en plus.
+    sousTitre: [s.variete, s.libelle_quantite || (s.quantite != null ? `${nombre(Number(s.quantite))} ${unite}` : null),
+      s.libelle_quantite ? null : s.recolte_texte].filter(Boolean).join(' · '),
   }
 }
 
@@ -108,8 +110,12 @@ export function libelleNoter(s, { compact = false } = {}) {
   return 'Noter'
 }
 
+/** [US-402 / CA3] « 3 bottes et 2 kg » : tout ce qui a été récolté, unité par unité. `null` : le total simple suffit. */
+export const totalParUnite = (s) => (s?.recolte_texte ? s.recolte_texte.replace(/ récoltée?s?$/, '') : null)
+
 /** [S7] « 2,9 kg récoltés », si la culture a été récoltée. */
 export function texteRecolte(s) {
+  if (s?.recolte_texte) return s.recolte_texte   // [US-402] chaque unité, jamais additionnées
   const r = s?.recolte
   if (!r || !r.quantite) return null
   return `${nombre(r.quantite)} ${r.unite} récoltés`

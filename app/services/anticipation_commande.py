@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.services import interpreteur_commandes as interpreteur
 from app.services import plan as svc_plan
 from app.services import stock as svc_stock
+from utils.reste_pieds import libelle_sans_nombre
 from app.services.context import TenantContext
 
 log = logging.getLogger("potager")
@@ -62,11 +63,14 @@ def _cultures_en_place(db: Session, ctx: TenantContext, parcelle) -> list[str]:
         for nom, entrees in svc_plan.get_occupation(db, ctx).items()
         if nom is not None and interpreteur._cle_nom(nom) == cle
         for entree in entrees
-        if (entree.get("nb_plants") or 0) > 0
+        if (entree.get("nb_plants") or 0) > 0 or entree.get("etat_reste")
     ]
-    portees.sort(key=lambda entree: -entree["nb_plants"])
+    portees.sort(key=lambda entree: -(entree["nb_plants"] or 0))
     morceaux = []
     for entree in portees:
+        if entree.get("etat_reste"):   # [US-402] en place, sans nombre à dire
+            morceaux.append(f"{entree['culture']} ({libelle_sans_nombre(entree)})")
+            continue
         unite = entree.get("unite") or "plants"
         if entree["nb_plants"] == 1 and unite.endswith("s"):
             unite = unite[:-1]

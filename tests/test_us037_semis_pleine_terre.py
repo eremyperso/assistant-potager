@@ -82,8 +82,9 @@ class TestNormalisationUnite:
         """Seule une unité vraiment inconnue retombe sur 'graines' par défaut."""
         assert _normalize_unite_semis(brute) == "graines"
 
-    def test_toutes_les_cles_canoniques_couvrent_les_3_unites(self):
-        assert set(_UNITES_SEMIS_CANONIQUES.values()) == {"graines", "pieds", "m²"}
+    def test_toutes_les_cles_canoniques_couvrent_les_4_unites(self):
+        # [US-402 / CA22] « sachets » : un sachet noté n'est plus écrit « 1 graine ».
+        assert set(_UNITES_SEMIS_CANONIQUES.values()) == {"graines", "pieds", "m²", "sachets"}
 
 
 class TestSauvegardeUniteM2:
@@ -150,7 +151,7 @@ class TestStockVegetatifSemisPleineTerre:
         assert stocks["carotte"].unite == "graines"
         assert stocks["carotte"].type_organe == "végétatif"
 
-    def test_ca4_recolte_terminale_decremente_le_stock_vegetatif(self, db_with_parcelle_et_cultures):
+    def test_us402_ca22_des_graines_semees_ne_sont_pas_un_stock_de_pieds(self, db_with_parcelle_et_cultures):
         db = db_with_parcelle_et_cultures
         nord = db.query(Parcelle).filter_by(nom_normalise="nord").first()
         db.add(Evenement(
@@ -163,8 +164,10 @@ class TestStockVegetatifSemisPleineTerre:
         ))
         db.commit()
 
-        stocks = calcul_stock_cultures(db)
-        assert stocks["carotte"].stock_plants == 50
+        # [US-402 / CA22] 80 graines moins 30 pieds ne fait pas « 50 graines » : elle est en récolte.
+        carotte = calcul_stock_cultures(db)["carotte"]
+        assert carotte.stock_plants == 0 and carotte.est_en_place
+        assert carotte.texte_reste == "en récolte · 30 pieds récoltés"
 
     def test_ca4_semis_nursery_sans_parcelle_nest_pas_compte(self, db_with_parcelle_et_cultures):
         """Un semis SANS parcelle_id (barquette pépinière) ne doit pas fausser le stock potager."""

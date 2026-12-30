@@ -62,7 +62,8 @@ def _chez_toi(culture: str, plan: dict, pepiniere: dict, recoltes: list[dict]) -
     """[CA3] Où en est la culture chez le jardinier : en place, en pépinière, récoltée cette saison."""
     cle = _cle(culture)
     en_place = [
-        {"parcelle": p.get("nom"), "variete": c.get("variete"), "pieds": c.get("nb_plants"), "unite": c.get("unite"),
+        {"parcelle": p.get("nom"), "variete": c.get("variete"), "pieds": c.get("nb_plants"),
+         "quantite_a_dire": c.get("libelle_quantite"), "unite": c.get("unite"),
          "etape": (c.get("etapes") or {}).get("etape"), "rang": c.get("rang")}
         for p in plan.get("parcelles") or [] if not p.get("est_pepiniere")
         for c in p.get("cultures") or [] if _cle(c.get("culture")) == cle

@@ -6,13 +6,40 @@
 // rien d'elle-même — « Confirmer » appelle `onConfirmer(cartes)`, que l'écran exécute proposition
 // par proposition par le chemin existant (`lib/carteAEnregistrer.confirmerEnSerie`). Aucune écriture
 // sans ce geste.
-import { Check, Pencil, Wheat } from 'lucide-react'
+import { useState } from 'react'
+import { Check, CheckCheck, Pencil, Wheat } from 'lucide-react'
 import { useFiches } from '../hooks/useFiches.jsx'
 import CarteProposition from './CarteProposition.jsx'
-import { etatCarte } from '../lib/compagnon.js'
+import { etatCarte, messageErreur, texteFinNotee } from '../lib/compagnon.js'
 import { cartesAConfirmer, carteACorriger, carteEnAttente, questionDeCarte, TITRE_CARTE } from '../lib/carteAEnregistrer.js'
 
-export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, onConfirmer, onAbandonner }) {
+const BOUTON_SUITE = 'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border-[1.5px] border-brand bg-card px-3.5 text-[13px] font-semibold text-brand-text hover:bg-brand-soft disabled:opacity-40'
+
+/** [US-402 / CA11, CA12] « C'était la dernière », facultatif : un appui note la fin de cette seule culture. */
+function DerniereRecolte({ recolte, nommer, onDerniere, onBilans }) {
+  const [etat, setEtat] = useState({})
+  const noter = async () => {
+    setEtat({ occupe: true })
+    try {
+      const fin = await onDerniere(recolte.evenement_id)
+      setEtat({ fin })
+      onBilans(fin.bilans ?? [])
+    } catch (err) {
+      setEtat({ erreur: messageErreur(err) })
+    }
+  }
+  if (etat.fin) return <p role="status" className="py-1 text-[13px] font-semibold text-brand-text">{texteFinNotee(etat.fin)}</p>
+  return (
+    <>
+      <button type="button" disabled={Boolean(etat.occupe)} onClick={noter} className={BOUTON_SUITE}>
+        <CheckCheck size={14} aria-hidden="true" />{recolte.libelle}{nommer ? ` : ${[recolte.culture, recolte.parcelle].filter(Boolean).join(' · ')}` : ''}
+      </button>
+      {etat.erreur && <p role="alert" className="text-[12.5px] text-red">{etat.erreur}</p>}
+    </>
+  )
+}
+
+export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, onConfirmer, onAbandonner, onDerniere }) {
   const enAttente = carteEnAttente(cartes)
   const aConfirmer = cartesAConfirmer(cartes)
   const aCorriger = carteACorriger(cartes)
@@ -20,7 +47,9 @@ export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, 
   const question = questionDeCarte(cartes)
   // [US-371 / CA6] Les cultures dont la fin vient d'être notée proposent leur carte bilan.
   const { ouvrirBilan } = useFiches()
-  const bilans = cartes.flatMap((c) => c.bilans ?? [])
+  const [bilansApresFin, setBilansApresFin] = useState([])
+  const bilans = [...cartes.flatMap((c) => c.bilans ?? []), ...bilansApresFin]
+  const dernieres = cartes.flatMap((c) => c.dernieres ?? [])
 
   return (
     <section
@@ -34,11 +63,20 @@ export default function CarteAEnregistrer({ cartes, occupe = false, onCorriger, 
         {cartes.map((carte) => <CarteProposition key={carte.id} carte={carte} />)}
       </ul>
 
+      {dernieres.length > 0 && (
+        <div className="flex flex-col gap-1.5 px-3 pb-3">
+          {dernieres.map((r) => (
+            <DerniereRecolte key={r.evenement_id} recolte={r} nommer={dernieres.length > 1} onDerniere={onDerniere}
+              onBilans={(b) => setBilansApresFin((avant) => [...avant, ...b])} />
+          ))}
+        </div>
+      )}
+
       {bilans.length > 0 && (
         <div className="flex flex-col gap-1.5 px-3 pb-3">
           {bilans.map((b) => (
             <button key={b.id} type="button" onClick={() => ouvrirBilan({ annee: b.annee, id: b.id, culture: b.culture, variete: b.variete })}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border-[1.5px] border-brand bg-card px-3.5 text-[13px] font-semibold text-brand-text hover:bg-brand-soft">
+              className={BOUTON_SUITE}>
               <Wheat size={14} aria-hidden="true" />Voir le bilan{bilans.length > 1 ? ` : ${[b.culture, b.parcelle].filter(Boolean).join(' · ')}` : ''}
             </button>
           ))}

@@ -51,10 +51,6 @@ _UNITES_SEMIS_VALIDES: frozenset[str] = frozenset({"graine", "graines", "plant",
 # [US-037] La normalisation d'unité de semis ("graines"|"pieds"|"m²") vit désormais
 # dans app/services/evenements.py (seul appelant : creer_evenement_confirme).
 
-_RECOLTE_PENDING: dict[int, dict] = {}
-
-
-_RECOLTE_TIMEOUT = 60  # secondes
 
 
 _VENDU_PENDING: dict[int, dict] = {}
@@ -76,13 +72,6 @@ _CULTURE_PENDING: dict[int, dict] = {}
 
 
 _CULTURE_TIMEOUT = 300  # secondes
-
-
-# [US-036 CA10] Récolte végétative pesée sans nombre de pieds → clarification {user_id: {items, texte, ts}}
-_RECOLTE_PIECES_PENDING: dict[int, dict] = {}
-
-
-_RECOLTE_PIECES_TIMEOUT = 60  # secondes
 
 
 # [US-037 CA7] Semis d'une culture absente de CultureConfig → clarification végétatif/reproducteur

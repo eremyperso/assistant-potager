@@ -348,7 +348,8 @@ class TestCA7Controles:
 
     def test_us292_semis_sans_quantite_revient_avec_la_question(self, client, fabrique, ecrivain, mesanges):
         donnees = _donnees(_proposer(client, ecrivain, type="semis", culture="fève"))
-        assert donnees["proposition"] is None and donnees["question"] == "Combien de graines de fève as-tu semées ?"
+        assert donnees["proposition"] is None and donnees["question"].startswith("Où as-tu semé tes fèves ?")
+        assert "en pépinière, dis aussi combien de graines" in donnees["question"]   # [US-402 / CA20, CA23]
         assert _nb(fabrique, Proposition) == 0
 
     def test_us292_date_future_refusee(self, client, fabrique, ecrivain, mesanges):

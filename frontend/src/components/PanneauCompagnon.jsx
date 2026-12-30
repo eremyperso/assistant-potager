@@ -119,7 +119,7 @@ function LigneEcoute({ echangeId, lecture, onEcouter, bloque = false }) {
   )
 }
 
-function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis, avisDonnes, onApprofondir, modeVocal, lecture, onEcouter, microOuvert, onChoix }) {
+function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis, avisDonnes, onApprofondir, modeVocal, lecture, onEcouter, microOuvert, onChoix, onDerniere }) {
   const { role, texte } = entree
 
   if (role === 'jardinier') {
@@ -208,6 +208,7 @@ function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis,
         <CarteAEnregistrer
           cartes={cartes} occupe={occupe}
           onCorriger={onCorriger} onConfirmer={onConfirmer} onAbandonner={onAbandonner}
+          onDerniere={onDerniere}
         />
       )}
       {peutNoter && (
@@ -281,6 +282,12 @@ export default function PanneauCompagnon({
   noter = false, onRetourPlan, placement = null,
 }) {
   const [mode, setMode] = useState(MODE_DEFAUT)
+  // [US-402 / CA12] « C'était la dernière » : la fin de la culture, puis les vues derrière le panneau se relisent.
+  const noterDerniere = useCallback(async (evenementId) => {
+    const fin = await api.noterDerniereRecolte(evenementId)
+    onEnregistre?.()
+    return fin
+  }, [onEnregistre])
   const [fil, setFil] = useState([])
   const [texte, setTexte] = useState('')
   const [occupe, setOccupe] = useState(false)
@@ -713,6 +720,7 @@ export default function PanneauCompagnon({
         {fil.map((entree, rang) => (
           <Entree key={entree.cle} entree={entree} occupe={occupe}
             onCorriger={corrigerCarte} onConfirmer={confirmerCartes} onAbandonner={abandonnerCartes}
+            onDerniere={noterDerniere}
             onAvis={donnerAvis} avisDonnes={avisDonnes} onApprofondir={approfondir}
             onChoix={rang === fil.length - 1 ? envoyer : undefined}
             modeVocal={modeVocal} lecture={lecture.etat} onEcouter={lecture.ecouter}

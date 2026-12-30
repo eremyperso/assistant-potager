@@ -15,6 +15,7 @@ from app.services.evenements import _normalize_unite_semis
 from llm.groq_client import parse_commande
 from llm.parseur_deterministe import ORIGINE_LLM, parser_saisie
 from utils.actions import normalize_action
+from utils.reste_pieds import en_kg, est_en_pieds
 from utils.unites_implantation import UNITES_IMPLANTATION, normaliser_unite_implantation
 
 log = logging.getLogger("potager")
@@ -162,6 +163,37 @@ def parser_items(
     return items
 
 
+def reunir_recoltes(items: list[dict]) -> list[dict]:
+    """[US-402 / CA7] « 6 betteraves, 1,5 kg » : le nombre (pieds ou bottes) et le poids de la même récolte ne
+    font qu'un geste, qui porte les deux (`poids_recolte`, `unite_poids`). Lu sur les unités, jamais sur les mots."""
+    def compte(unite) -> bool:
+        return est_en_pieds(unite) or str(unite or "").strip().lower() in ("botte", "bottes")
+
+    def cle(i: dict) -> tuple:
+        return tuple(str(i.get(c) or "").strip().lower() for c in ("culture", "variete", "parcelle", "date"))
+
+    def mesurable(i: dict) -> bool:
+        return (isinstance(i, dict) and normalize_action(i.get("action")) == "recolte" and bool(i.get("culture"))
+                and bool(i.get("quantite")) and not i.get("poids_recolte"))
+
+    reunis: list[dict] = []
+    for item in items:
+        if mesurable(item):
+            pese = en_kg(1, item.get("unite")) is not None
+            jumeau = next((
+                r for r in reunis if mesurable(r) and cle(r) == cle(item)
+                and (compte(r.get("unite")) if pese
+                     else compte(item.get("unite")) and en_kg(1, r.get("unite")) is not None)
+            ), None)
+            if jumeau is not None:
+                poids, pieds = (item, jumeau) if pese else (jumeau, item)
+                jumeau.update(quantite=pieds["quantite"], unite=pieds.get("unite") or "plants",
+                              poids_recolte=poids["quantite"], unite_poids=poids["unite"])
+                continue
+        reunis.append(item)
+    return reunis
+
+
 def normaliser_items(items: list, texte_original: str = "") -> list:
     """
     Normalise la réponse Groq :
@@ -226,4 +258,4 @@ def normaliser_items(items: list, texte_original: str = "") -> list:
                 new_item["quantite"] = None
             normalized.append(new_item)
 
-    return normalized
+    return reunir_recoltes(normalized)

@@ -628,6 +628,8 @@ Semé 2 m² de haricots à la volée parcelle sud
 
 Rattaché à une parcelle ordinaire, le semis est compris comme un semis **en place** : il entre directement au stock de la culture, et aucun godet ne viendra jamais le consommer.
 
+**En pleine terre, la quantité est facultative.** *« Semé des carottes parcelle est »* suffit : la culture est aussitôt « en place », avec sa date de semis. Si vous connaissez le nombre de **pieds** (*« semé 20 pieds de betterave »*), dites-le : il devient votre stock de départ. Des graines ou un sachet sont gardés tels quels, mais ne valent pas un nombre de pieds.
+
 Une surface se dicte telle quelle (`2 m²`) et est conservée telle quelle : elle n'est jamais convertie en nombre de pieds.
 
 ### 7.3 Si la culture est inconnue de l'assistant
@@ -994,7 +996,7 @@ C'est la question la plus fréquente, et la réponse tient en une distinction.
 
 **Les cultures reproductrices** produisent plusieurs fois sans mourir : on en mange le fruit ou la gousse, et le pied continue de pousser. Tomate, courgette, haricot, concombre, poivron, aubergine. Prendre un fruit ne retire **aucun** pied du jardin : le nombre de pieds reste identique après la cueillette, et c'est le poids cumulé qui augmente. Voir le compteur immobile n'est pas un oubli de l'assistant, c'est la réalité du jardin.
 
-**Les cultures végétatives** ne se récoltent qu'une fois : on en mange la feuille, la racine ou le bulbe, et le pied disparaît avec elle. Salade, carotte, radis, poireau, oignon, pomme de terre. Chaque récolte retire alors du stock autant de pieds qu'il en a été récolté.
+**Les cultures végétatives** ne se récoltent qu'une fois : on en mange la feuille, la racine ou le bulbe, et le pied disparaît avec elle. Salade, carotte, radis, poireau, oignon, pomme de terre. Chaque récolte dite en pieds retire alors du stock autant de pieds ; en bottes ou au poids, la culture passe « en récolte » (section 12.3).
 
 C'est cette différence, et elle seule, qui explique que deux cultures récoltées le même jour ne se comportent pas de la même façon au compteur.
 
@@ -1003,9 +1005,15 @@ C'est cette différence, et elle seule, qui explique que deux cultures récolté
 Une salade se compte en pieds, mais on peut vouloir en connaître le poids. Les deux comptes coexistent sans jamais se mêler :
 
 - le **rendement** additionne les poids récoltés, en kilos ou en grammes — il vaut pour toutes les cultures ;
-- le **stock** compte les pieds récoltés à la pièce, et ne sert qu'à retrancher.
+- le **stock** compte les pieds récoltés à la pièce, et ne sert qu'à retrancher ; les **bottes** sont dites à part, jamais converties.
 
-Dictez les deux si vous les avez : *« récolté 2 betteraves 250 g »* enregistre à la fois deux pieds en moins et 250 g de rendement. Si vous ne donnez qu'un poids sur une culture végétative, le bot vous demande combien de pieds ont été récoltés, plutôt que de risquer une déduction de stock fausse.
+Dictez les deux si vous les avez : *« récolté 2 betteraves 250 g »* enregistre à la fois deux pieds en moins et 250 g de rendement, en une seule récolte.
+
+**Si vous ne donnez qu'un poids ou des bottes, on ne vous demande rien.** Le nombre de pieds restants n'est plus connu : la culture est dite **en récolte**, avec ce qui a déjà été ramassé (« En récolte · 3 bottes et 2 kg récoltés »), et garde sa place sur le plan. Aucun reste n'est estimé.
+
+**« C'était la dernière ».** Après une récolte de ce genre, un bouton facultatif propose de noter la fin de la culture. Ne pas y toucher ne change rien : trente jours après la dernière récolte, la culture passe « à clore ».
+
+**Récolter plus que prévu n'est jamais refusé.** S'il restait 5 pieds au carnet et que vous en récoltez 8, les 8 sont notés et l'écart est signalé une fois.
 
 ### 12.4 Récolte de graines
 
@@ -1050,7 +1058,7 @@ Une perte retire des pieds du stock **sans rien ajouter à la production** : c'e
 
 ### 13.2 Comment libérer une parcelle en fin de culture
 
-Une culture reste affichée sur le plan **tant qu'il lui reste des pieds**. Pour une culture végétative, récolter suffit : le dernier pied récolté fait disparaître la ligne, et la parcelle réapparaît comme disponible.
+Une culture reste affichée sur le plan **tant qu'il lui reste des pieds**. Pour une culture végétative **comptée en pieds**, récolter suffit : le dernier pied récolté fait disparaître la ligne, et la parcelle réapparaît comme disponible. Récoltée en bottes ou au poids, elle reste « en récolte » jusqu'à « C'était la dernière » ou une fin de culture.
 
 Pour une culture **reproductrice**, la récolte ne retire aucun pied — les tomates resteront donc affichées sur la planche jusqu'à ce que vous disiez ce qui leur est arrivé. En fin de saison, dictez l'arrachage :
 

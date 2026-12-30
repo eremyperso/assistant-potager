@@ -825,10 +825,13 @@ def executer(db, ctx: TenantContext, commande) -> str:
     resume = (commande.valeurs or {}).get("resume") or ""
     try:
         if commande.sous_commande == SOUS_ANNULER:
+            # [US-402 / CA7] Lu avant : une récolte pesée et comptée part en entier.
+            double = svc_evenements.jumeau_de_recolte(db, ctx, event) is not None
             if not svc_evenements.supprimer_evenement(db, ctx, evenement_id):
                 return TEXTE_DISPARU
             log.info("[US-262 / CA2] Évènement %s annulé par une phrase", evenement_id)
-            return f"🗑 Annulé : {resume} — retiré du carnet."
+            suite = " (poids et nombre de pieds)" if double else ""
+            return f"🗑 Annulé : {resume}{suite} — retiré du carnet."
         corrections = dict(champs)
         if "parcelle" in corrections:
             from utils.parcelles import find_doublon, normalize_parcelle_name

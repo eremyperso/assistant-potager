@@ -1,3 +1,27 @@
+## [v3.165.0] — 2026-12-30
+
+### 🚀 Nouveautés
+- Note une récolte en kilos, en bottes ou en pieds sans jamais demander combien de pieds elle représente (US-402).
+- Affiche « En récolte · 3 bottes et 2 kg récoltés » dès que le nombre de pieds restants n'est plus sûr, partout de la même façon (US-402).
+- Quand un nombre et un poids sont dits ensemble, garde le nombre seul pour les cultures dont la récolte arrache le pied ; tomates, haricots et vivaces gardent les deux (US-402).
+- Annonce « culture terminée » quand une récolte comptée vide le stock (US-402).
+- Propose le bouton facultatif « C'était la dernière » après une récolte non comptée, dans Telegram et dans l'application (US-402).
+- Accepte un semis en pleine terre sans quantité : la culture est aussitôt « en place », avec sa date (US-402).
+
+### 🐛 Corrections
+- Enregistre une récolte qui dépasse le stock au lieu de la refuser, et signale l'écart une fois (US-402).
+- Ne compte plus une botte pour un pied, ni des graines pour des pieds (US-402).
+- Ne termine plus une culture à la récolte quand son nombre de pieds n'est pas connu, et n'invente plus de pieds à sa fin (US-402).
+- Répond « déjà terminée depuis le… » à une fin de culture dite deux fois, au lieu d'une erreur (US-402).
+- Affiche au Journal une récolte pesée et comptée sur une seule ligne, et l'annule en une fois (US-402).
+- Ne suppose plus la variété d'une récolte : les cultures avec et sans variété sont toutes proposées (US-402).
+- Comprend « bottes » et « pièces » comme des unités, sans les changer en poquets (US-402).
+
+### 🔧 Améliorations techniques
+- Regroupe la règle du reste en pieds dans `utils/reste_pieds.py`, lue par le plan, le stock, le bilan et le compagnon (US-402).
+- Rend `nb_plants` nul dans `GET /plan` quand le nombre n'est pas connu, avec la phrase à afficher dans `libelle_quantite` (US-402).
+- Met à jour les fiches d'aide, l'aide du bot et le guide utilisateur : corpus à réingérer (US-402).
+
 ## [v3.164.5] — 2026-12-25
 
 ### 🐛 Corrections

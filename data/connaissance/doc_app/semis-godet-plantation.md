@@ -96,7 +96,7 @@ Quand le lot est connu — cité par son numéro, ou seul lot de la culture —,
 
 Pour une mise en godet seulement, « Je ne sais pas » enregistre sans nombre : c'est un choix explicite, annoncé comme tel (aucun plant n'entre en stock, l'avancement du lot reste indéterminé). Pour une perte ou une vente, le nombre est nécessaire.
 
-Un **semis** aussi demande sa quantité (graines, plants, sachets ou mètres) : sans elle, rien n'est enregistré.
+Un **semis en pépinière** aussi demande sa quantité (graines, plants ou sachets) : sans elle, rien n'est enregistré. En pleine terre, elle est facultative.
 
 ## Noter la levée d'un semis en pleine terre
 
@@ -104,3 +104,10 @@ Un **semis** aussi demande sa quantité (graines, plants, sachets ou mètres) : 
 **On parle aussi de :** les carottes ont levé ; levée en pleine terre ; semis direct levé ; ça a germé ; levée vue
 
 Un semis fait directement en pleine terre se note levé d'une phrase : « les carottes ont levé », ou « les fèves ont levé sur la planche centrale ». Il n'y a rien à compter : constater la levée suffit, et elle valide l'étape « levé » de ce semis sur le plan. La levée est rattachée au semis le plus récent de cette culture en pleine terre, sur la parcelle dite si vous en citez une. En pépinière, la levée d'un lot reste un comptage (« levée du lot 128 : 40 »).
+
+## Semer en pleine terre sans dire de quantité
+
+**Intention :** comprendre
+**On parle aussi de :** semis à la volée ; sans compter les graines ; en place ; quantité facultative ; dire la quantité ; semer sans compter
+
+En pleine terre, la quantité est facultative : « semé des carottes sur la planche est » suffit, sans question. La culture est aussitôt « en place », avec sa date de semis, et occupe sa place sur le plan ; aucun « 0 pied » n'est affiché. Dites un nombre de pieds quand vous le connaissez — vingt pieds de betterave, douze choux — : il devient le stock de départ, et les récoltes en pieds s'en retirent. Des graines, un sachet ou des mètres carrés sont gardés tels quels, mais ne valent pas un nombre de pieds : à la première récolte, la culture passe « en récolte ». Pour un semis en pépinière et pour une plantation, la quantité est toujours demandée, car les lots, les godets et le stock en dépendent. Sans lieu dit, le compagnon demande où vous avez semé.

@@ -35,6 +35,7 @@ from typing import Any, Optional
 from sqlalchemy import or_
 
 from app.services import bilan_saison as svc_bilan_saison  # [US-371]
+from app.services import derniere_recolte as svc_derniere  # [US-402]
 from app.services import interpreteur_commandes as svc_interpreteur
 from app.services.permissions import require_role  # [US-332]
 from app.services.agent import executeurs as svc_executeurs
@@ -611,6 +612,9 @@ def _cartes_decidees(ctx: TenantContext, tour: Any) -> list[dict]:
         bilans = _bilans_apres_fin(ctx, list(decision.evenements)) if decision.evenements else []
         if bilans:
             carte["bilans"] = bilans
+        dernieres = _dernieres_recoltes(ctx, list(decision.evenements)) if decision.evenements else []
+        if dernieres:
+            carte["dernieres"] = dernieres
         if decision.erreur and carte["nature"] != svc_propositions.NATURE_GESTE:
             carte.update(etat=ETAT_ECHOUEE, confirmable=False)
         cartes.append(carte)
@@ -736,10 +740,12 @@ class ResultatConfirmation:
     annonce: Optional[str] = None
     #: [US-371 / CA6] Les cartes bilan à proposer après une fin de culture.
     bilans: list[dict] = field(default_factory=list)
+    #: [US-402 / CA11] Les récoltes dont la culture peut être dite terminée : « C'était la dernière ».
+    dernieres: list[dict] = field(default_factory=list)
 
     def en_donnees(self) -> dict:
         return {
-            "bilans": self.bilans,
+            "bilans": self.bilans, "dernieres": self.dernieres,
             "carte": self.carte, "texte": self.texte, "enregistres": self.enregistres,
             "erreur": self.erreur, "avertissements": self.avertissements, "annonce": self.annonce,
         }
@@ -778,8 +784,9 @@ def confirmer(
             avertissements=resultat.avertissements,
             annonce=svc_noter.annonce_apres_confirmation([item for item, _ in resultat.enregistres]),
             bilans=_bilans_apres_fin(ctx, [eid for _, eid in resultat.enregistres]),
+            dernieres=_dernieres_recoltes(ctx, [eid for _, eid in resultat.enregistres]),
         )
-    texte = f"❌ {resultat.erreur}"
+    texte = f"{resultat.signe} {resultat.erreur}"
     if enregistres:
         texte += " — déjà enregistré avant l'erreur : " + ", ".join(e["resume"] for e in enregistres) + "."
     if resultat.parcelle_inconnue:
@@ -788,6 +795,24 @@ def confirmer(
         carte=carte_de_geste(geste), texte=texte, enregistres=enregistres, erreur=resultat.erreur,
         avertissements=resultat.avertissements,
     )
+
+
+def _dernieres_recoltes(ctx: TenantContext, evenement_ids: list[int]) -> list[dict]:
+    """[US-402 / CA11] La récolte est déjà écrite : une lecture qui échoue ne doit rien casser."""
+    try:
+        with svc_propositions.session_sur(ctx.potager_id) as db:
+            return svc_derniere.a_proposer(db, ctx, evenement_ids)
+    except Exception:
+        log.exception("[US-402] Lecture des cultures en récolte impossible")
+        return []
+
+
+def noter_derniere_recolte(ctx: TenantContext, evenement_id: int) -> dict:
+    """[US-402 / CA12] « C'était la dernière » : la fin de la culture, et sa carte bilan à proposer."""
+    with svc_propositions.session_sur(ctx.potager_id) as db:
+        fin = svc_derniere.noter(db, ctx, evenement_id)
+    fin["bilans"] = _bilans_apres_fin(ctx, [fin["evenement_id"]]) if fin["evenement_id"] else []
+    return fin
 
 
 def _bilans_apres_fin(ctx: TenantContext, evenement_ids: list[int]) -> list[dict]:

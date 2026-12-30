@@ -117,7 +117,14 @@ export function boutonsCarte(carte, occupe = false) {
 export function carteApresIssue(carte, issue) {
   if (!issue?.carte) return carte
   return { ...carte, ...issue.carte, erreur: issue.erreur ?? null, enregistres: issue.enregistres ?? [],
-    ...(issue.bilans?.length && { bilans: issue.bilans }) }
+    ...(issue.bilans?.length && { bilans: issue.bilans }),
+    ...(issue.dernieres?.length && { dernieres: issue.dernieres }) }   // [US-402 / CA11]
+}
+
+/** [US-402 / CA11, CA12] Ce que dit la carte après l'appui sur « C'était la dernière ». */
+export function texteFinNotee(fin) {
+  const nom = [fin?.culture, fin?.variete].filter(Boolean).join(' ')
+  return `${nom ? nom[0].toUpperCase() + nom.slice(1) : 'Culture'} : ${fin?.deja ? 'déjà terminée' : 'fin de culture notée'}`
 }
 
 /** Une carte dont le serveur dit qu'elle n'attend plus (409/404) : fermée, avec la raison. */

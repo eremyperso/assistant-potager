@@ -6,6 +6,7 @@ from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton
 from telegram.ext import ContextTypes
 from database.db import SessionLocal
 from utils.tts import send_voice_reply
+from utils.stock import variete_en_place  # [US-402]
 from app.services.context import current_context
 from app.services import evenements as svc_evenements
 from app.services import rattachement_culture as svc_rattachement  # [US-364]
@@ -131,6 +132,13 @@ def _stock_variete_jardin(v: dict) -> int:
     return stock_actif_variete(v)
 
 
+def _stock_dit(v: dict, mot: str = "plants actifs") -> str:
+    """[US-402] « 12 plants actifs », ou « en récolte », « en place » quand le nombre n'est pas connu."""
+    if v.get("en_place") and _stock_variete_jardin(v) <= 0:
+        return "en récolte" if v.get("nb_en_recolte") else "en place"
+    return f"{_stock_variete_jardin(v)} {mot}"
+
+
 def _variete_reelle(v: dict) -> str | None:
     """[fix bug EN PLACE non déduit] `calcul_stock_par_variete()` substitue déjà
     `variete=None` par le libellé humain LABEL_VARIETE_NON_PRECISEE pour l'affichage.
@@ -195,7 +203,7 @@ async def _handle_perte_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
     # ── ÉTAPE 1 : contexte choisi → maintenant sélection variété ────────────
 
     if data == "perte_source:jardin":
-        jardin_varietes = [v for v in pending.get("jardin_varietes", []) if _stock_variete_jardin(v) > 0]
+        jardin_varietes = [v for v in pending.get("jardin_varietes", []) if variete_en_place(v)]
 
         if len(jardin_varietes) == 0:
             # Aucune variété active au jardin → enregistrer sans variété
@@ -217,9 +225,8 @@ async def _handle_perte_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
             buttons = []
             for v in jardin_varietes:
                 var   = v["variete"] or "non précisée"
-                stock = _stock_variete_jardin(v)
                 cb    = _variete_reelle(v) or "__none__"
-                buttons.append([InlineKeyboardButton(f"🌿 {var} ({stock} plants actifs)", callback_data=f"perte_var_j:{cb}")])
+                buttons.append([InlineKeyboardButton(f"🌿 {var} ({_stock_dit(v)})", callback_data=f"perte_var_j:{cb}")])
             buttons.append([InlineKeyboardButton("❌ Annuler", callback_data="perte_cancel")])
             await query.edit_message_text(
                 f"🌿 Quelle variété de *{_md(culture)}* au potager ?",

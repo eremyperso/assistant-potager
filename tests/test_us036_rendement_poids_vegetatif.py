@@ -268,13 +268,16 @@ class TestSauvegardeDoubleEvenement:
 # CA10 — Récolte végétative pesée sans nombre de pieds → clarification
 # ══════════════════════════════════════════════════════════════════════════════
 
-class TestClarificationPiecesManquantes:
+class TestPoidsSeulSansQuestion:
+    """[US-402 / CA6] Remplace le CA10 d'US-036 : une récolte pesée ne demande plus jamais le nombre de pieds."""
 
     @pytest.mark.asyncio
-    async def test_ca10_poids_seul_vegetatif_demande_clarification(self):
-        """[CA10] Poids seul sur une culture végétative → demande le nombre de pieds, pas de sauvegarde."""
+    @pytest.mark.parametrize("culture,organe,quantite,unite", [
+        ("betterave", "végétatif", 250, "g"), ("carotte", "végétatif", 3, "bottes"), ("tomate", "reproducteur", 2, "kg"),
+    ])
+    async def test_us402_ca6_la_recolte_va_droit_a_la_confirmation(self, culture, organe, quantite, unite):
         from app import bot as bot_module
-        from app.bot import _RECOLTE_PIECES_PENDING
+        from app.bot import _ACTION_PENDING
 
         user_id = 100
         update = MagicMock()
@@ -282,89 +285,24 @@ class TestClarificationPiecesManquantes:
         update.message = AsyncMock()
         update.message.reply_text = AsyncMock()
         update.callback_query = None
-
-        parsed_item = {"action": "recolte", "culture": "betterave", "quantite": 250, "unite": "g"}
+        item = {"action": "recolte", "culture": culture, "quantite": quantite, "unite": unite, "parcelle": "est"}
 
         with (
-            patch("app.bot.parse_commande", return_value=[parsed_item]),
-            patch("app.bot._normalize_items", return_value=[parsed_item]),
+            patch("app.bot.parse_commande", return_value=[item]),
+            patch("app.bot._normalize_items", return_value=[item]),
             patch("utils.validation.validate_parsed_action", return_value=(True, "")),
-            patch("utils.stock.get_type_organe", return_value="végétatif"),
+            patch("utils.stock.get_type_organe", return_value=organe),
             patch("utils.culture_resolve.culture_deja_plantee", return_value=True),
-            patch("app.bot.SessionLocal"),
-        ):
-            _RECOLTE_PIECES_PENDING.pop(user_id, None)
-            await bot_module._parse_and_save(update, "récolté 250g de betterave")
-
-        assert update.message.reply_text.called
-        texte_envoye = update.message.reply_text.call_args[0][0]
-        assert "pieds" in texte_envoye.lower()
-
-        assert user_id in _RECOLTE_PIECES_PENDING
-        assert _RECOLTE_PIECES_PENDING[user_id]["items"] == [parsed_item]
-        _RECOLTE_PIECES_PENDING.pop(user_id, None)
-
-    @pytest.mark.asyncio
-    async def test_ca10_poids_seul_reproducteur_pas_de_clarification(self):
-        """[CA10] Poids seul sur une culture reproductrice → comportement normal, pas de clarification."""
-        from app import bot as bot_module
-        from app.bot import _RECOLTE_PIECES_PENDING
-
-        user_id = 101
-        update = MagicMock()
-        update.effective_user.id = user_id
-        update.message = AsyncMock()
-        update.message.reply_text = AsyncMock()
-        update.callback_query = None
-
-        parsed_item = {"action": "recolte", "culture": "tomate", "quantite": 2, "unite": "kg"}
-
-        with (
-            patch("app.bot.parse_commande", return_value=[parsed_item]),
-            patch("app.bot._normalize_items", return_value=[parsed_item]),
-            patch("utils.validation.validate_parsed_action", return_value=(True, "")),
-            patch("utils.stock.get_type_organe", return_value="reproducteur"),
             patch("app.bot.SessionLocal"),
             patch("app.bot.get_all_parcelles", return_value=[]),
         ):
-            _RECOLTE_PIECES_PENDING.pop(user_id, None)
-            await bot_module._parse_and_save(update, "récolté 2 kg de tomates")
-
-        # Pas de clarification déclenchée pour le reproducteur
-        assert user_id not in _RECOLTE_PIECES_PENDING
-        from app.bot import _ACTION_PENDING
-        _ACTION_PENDING.pop(user_id, None)
-
-    @pytest.mark.asyncio
-    async def test_ca10_reponse_nombre_pieds_combine_les_deux_items(self):
-        """[CA10] La réponse au nombre de pieds reconstruit un item pièces et relance le parsing."""
-        from app import bot as bot_module
-        from app.bot import _RECOLTE_PIECES_PENDING
-
-        user_id = 102
-        poids_item = {"action": "recolte", "culture": "betterave", "quantite": 250, "unite": "g"}
-        _RECOLTE_PIECES_PENDING[user_id] = {
-            "items": [poids_item], "texte": "récolté 250g de betterave", "ts": time.time(),
-        }
-
-        update = MagicMock()
-        update.effective_user.id = user_id
-        update.message = MagicMock()
-        update.message.text = "2"
-        update.message.reply_text = AsyncMock()
-
-        with patch("app.bot._parse_and_save", new_callable=AsyncMock) as mock_parse_save, \
-             patch("app.bot._verifier_liaison_ou_onboarding", new_callable=AsyncMock, return_value=True):
-            await bot_module.handle_text(update, MagicMock())
-
-        assert user_id not in _RECOLTE_PIECES_PENDING
-        mock_parse_save.assert_awaited_once()
-        _, items_passed = mock_parse_save.call_args[0][0], mock_parse_save.call_args[1].get("pre_parsed_items")
-        assert len(items_passed) == 2
-        pieces = next(i for i in items_passed if i["unite"] == "plants")
-        poids  = next(i for i in items_passed if i["unite"] == "g")
-        assert pieces["quantite"] == "2"
-        assert poids["quantite"] == 250
+            _ACTION_PENDING.pop(user_id, None)
+            await bot_module._parse_and_save(update, f"récolté {quantite} {unite} de {culture}")
+        try:
+            envoyes = " ".join(str(a.args[0]) for a in update.message.reply_text.call_args_list)
+            assert "combien de pieds" not in envoyes.lower()
+        finally:
+            _ACTION_PENDING.pop(user_id, None)
 
 
 # ══════════════════════════════════════════════════════════════════════════════

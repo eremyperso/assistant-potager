@@ -334,7 +334,7 @@ class TestCA3Bot:
 
     @pytest.mark.asyncio
     async def test_us069_ca3_corriger_en_un_geste_enregistre(self):
-        items = [{"action": "semis", "culture": "carotte", "_contexte_propose": "pleine_terre"}]
+        items = [{"action": "semis", "culture": "carotte", "quantite": 3, "_contexte_propose": "pleine_terre"}]
         bot_module._ACTION_PENDING[69] = {"items": items, "texte": "semé des carottes", "ts": __import__("time").time()}
         with patch.object(bot_module, "_do_save_items", new=AsyncMock()) as sauver:
             await bot_module._action_confirm_cb(_update_callback("action_contexte:pepiniere"), MagicMock())
@@ -344,7 +344,7 @@ class TestCA3Bot:
     @pytest.mark.asyncio
     async def test_us069_ca3_sans_preciser_enregistre_sans_contexte(self, db):
         """Gherkin — semis laissé sans contexte : la phrase n'est pas relue derrière le choix."""
-        items = [{"action": "semis", "culture": "carotte", "_contexte_propose": "pleine_terre"}]
+        items = [{"action": "semis", "culture": "carotte", "quantite": 3, "_contexte_propose": "pleine_terre"}]
         bot_module._ACTION_PENDING[69] = {"items": items, "texte": "semé des carottes", "ts": __import__("time").time()}
         with patch.object(bot_module, "_do_save_items", new=AsyncMock()) as sauver:
             await bot_module._action_confirm_cb(_update_callback("action_contexte:aucun"), MagicMock())

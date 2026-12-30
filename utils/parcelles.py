@@ -23,6 +23,7 @@ from sqlalchemy import func
 from unidecode import unidecode
 
 from database.models import Evenement, Parcelle
+from utils import reste_pieds as _reste
 from utils.stock import (
     calcul_stock_cultures, get_type_organe, _cutoff_dt, _cond_semis_pleine_terre,
     _norm_variete, LABEL_VARIETE_NON_PRECISEE,
@@ -993,7 +994,20 @@ def calcul_occupation_parcelles(
 
     # ── 1. Cultures actives (stock > 0) ──────────────────────────────────────
     stocks = calcul_stock_cultures(db, date_ref, potager_id=potager_id)
-    cultures_actives = {c for c, s in stocks.items() if s.stock_plants > 0}
+    # [US-402] Une culture en récolte, au reste inconnu, occupe toujours sa place.
+    cultures_actives = {c for c, s in stocks.items() if s.est_en_place}
+    # Chaque ligne (culture × variété × parcelle) a ses cycles rejoués : seul le cycle ouvert est au
+    # plan, et les gestes qu'il s'est vu attribuer se retirent de LUI, sans prorata.
+    cycle_ouvert: Dict[int, _reste.Cycle] = {}   # id d'une installation → son cycle encore ouvert
+    installations_closes: set[int] = set()
+    gestes_attribues: set[int] = set()
+    for cycle in _reste.lire_cycles(db, potager_id, cutoff):
+        gestes_attribues.update(e.id for e in (*cycle.recoltes, *cycle.pertes))
+        for e in cycle.installations:
+            if cycle.clos_le is None:
+                cycle_ouvert[e.id] = cycle
+            else:
+                installations_closes.add(e.id)
 
     # ── 2. Événements de plantation pour cultures actives ────────────────────
     # [US-332 / CA4] Le nom d'une parcelle inactive reste lu : ses gestes lui sont encore rattachés.
@@ -1007,6 +1021,7 @@ def calcul_occupation_parcelles(
             Evenement.rang,
             Evenement.unite,
             Evenement.date,
+            Evenement.id,
         )
         .outerjoin(Parcelle, Evenement.parcelle_id == Parcelle.id)
         .filter(Evenement.type_action == "plantation")
@@ -1057,9 +1072,9 @@ def calcul_occupation_parcelles(
     # (culture, variété, parcelle).
     groupes: Dict[tuple, dict] = {}
 
-    for culture, variete, parcelle, quantite, rang, unite, date_evt in rows:
+    for culture, variete, parcelle, quantite, rang, unite, date_evt, ident in rows:
         variete_norm = variete or ""
-        if _terminee(culture, variete_norm, parcelle, date_evt):   # [US-320]
+        if ident in installations_closes or _terminee(culture, variete_norm, parcelle, date_evt):   # [US-320]
             continue
         unite_norm = unite or "plants"
         key = (culture, variete_norm, parcelle, unite_norm)
@@ -1072,6 +1087,7 @@ def calcul_occupation_parcelles(
                 "nb_plants": 0.0,
                 "unite": unite_norm,
                 "date_premiere": date_evt,
+                "cycle": cycle_ouvert.get(ident),
             }
 
         groupes[key]["nb_plants"] += total
@@ -1100,6 +1116,7 @@ def calcul_occupation_parcelles(
             Evenement.quantite,
             Evenement.unite,
             Evenement.date,
+            Evenement.id,
         )
         .outerjoin(Parcelle, Evenement.parcelle_id == Parcelle.id)
         .filter(Evenement.type_action == "semis")
@@ -1116,9 +1133,9 @@ def calcul_occupation_parcelles(
     semis_pt_rows = _q_semis_pt.all()
 
     groupes_semis: Dict[tuple, dict] = {}
-    for culture, variete, parcelle, quantite, unite, date_evt in semis_pt_rows:
+    for culture, variete, parcelle, quantite, unite, date_evt, ident in semis_pt_rows:
         variete_norm = variete or ""
-        if _terminee(culture, variete_norm, parcelle, date_evt):   # [US-320]
+        if ident in installations_closes or _terminee(culture, variete_norm, parcelle, date_evt):   # [US-320]
             continue
         unite_norm = unite or "graines"
         # [US-037 / CA2] L'unité fait partie de la clé de regroupement — jamais de
@@ -1133,6 +1150,7 @@ def calcul_occupation_parcelles(
                 "nb_plants": 0.0,
                 "unite": unite_norm,
                 "date_premiere": date_evt,
+                "cycle": cycle_ouvert.get(ident),
             }
 
         groupes_semis[key]["nb_plants"] += total
@@ -1163,7 +1181,7 @@ def calcul_occupation_parcelles(
             Evenement.culture, Evenement.variete, Evenement.quantite,
             Parcelle.nom.label("parcelle_nom"),
             Evenement.date,
-            Evenement.source_evenement_ids,
+            Evenement.id,
         )
         .outerjoin(Parcelle, Evenement.parcelle_id == Parcelle.id)
         .filter(Evenement.type_action == "perte")
@@ -1175,22 +1193,12 @@ def calcul_occupation_parcelles(
         _q_pertes = _q_pertes.filter(Evenement.date <= cutoff)
     # [US-320] Une perte notée sur une ligne terminée depuis appartient à cette ligne :
     # elle ne se répartit pas sur les parcelles encore en place.
-    # [US-364 / CA6] Une perte ou une récolte rattachée à sa culture (lien écrit, avec sa
-    # parcelle) se retire de SA ligne : ni répartition par variété, ni prorata.
-    retraits_ligne: Dict[tuple, float] = {}
-
-    def _cle_ligne(c, v, p_nom) -> tuple:
-        return ((c or "").strip().lower(), (v or "").strip().lower(), p_nom)
-
-    pertes_raw = []
-    for c, v, q, p_nom, d, lien in _q_pertes.all():
-        if _terminee(c, v or "", p_nom, d):
-            continue
-        if lien and p_nom is not None:
-            cle = _cle_ligne(c, v, p_nom)
-            retraits_ligne[cle] = retraits_ligne.get(cle, 0) + (q or 0)
-            continue
-        pertes_raw.append((c, v, q))
+    # [US-364 / CA6 ; US-402] Un geste attribué à une ligne (sa parcelle, sa variété, ou la seule
+    # ligne possible) se retire d'elle seule : ne se répartit ici que ce qui peut venir de plusieurs.
+    pertes_raw = [
+        (c, v, q) for c, v, q, p_nom, d, ident in _q_pertes.all()
+        if ident not in gestes_attribues and not _terminee(c, v or "", p_nom, d)
+    ]
     pertes_var: Dict[tuple, float] = {}
     pertes_sans_variete: Dict[str, float] = {}
     for c, v, q in pertes_raw:
@@ -1208,32 +1216,28 @@ def calcul_occupation_parcelles(
     # [US-036 / CA6] Ne compter QUE les récoltes en nombre de pièces (unité hors
     # kg/g/mg) — une récolte pesée (rendement) ne doit jamais réduire le nombre
     # de pieds en terre, sous peine de double déduction avec l'événement "pièces".
-    _UNITES_POIDS = ("kg", "g", "mg")
+    # [US-402 / CA1] Ni une botte, ni une surface : seules les unités de `est_en_pieds`.
     _q_recoltes = (
         db.query(
             Evenement.culture, Evenement.variete, Evenement.quantite,
             Parcelle.nom.label("parcelle_nom"),
             Evenement.date,
-            Evenement.source_evenement_ids,
+            Evenement.id,
+            Evenement.unite,
         )
         .outerjoin(Parcelle, Evenement.parcelle_id == Parcelle.id)
         .filter(Evenement.type_action == "recolte")
         .filter(Evenement.culture.isnot(None))
-        .filter(~func.lower(func.coalesce(Evenement.unite, "")).in_(_UNITES_POIDS))
     )
     if potager_id is not None:
         _q_recoltes = _q_recoltes.filter(Evenement.potager_id == potager_id)
     if cutoff is not None:
         _q_recoltes = _q_recoltes.filter(Evenement.date <= cutoff)
-    recoltes_raw = []   # [US-320] même règle que les pertes ; [US-364] même lien
-    for c, v, q, p_nom, d, lien in _q_recoltes.all():
-        if _terminee(c, v or "", p_nom, d):
-            continue
-        if lien and p_nom is not None:
-            cle = _cle_ligne(c, v, p_nom)
-            retraits_ligne[cle] = retraits_ligne.get(cle, 0) + (q or 0)
-            continue
-        recoltes_raw.append((c, v, q))
+    recoltes_raw = [   # [US-320, US-364] mêmes règles que les pertes
+        (c, v, q) for c, v, q, p_nom, d, ident, unite in _q_recoltes.all()
+        if _reste.est_en_pieds(unite) and ident not in gestes_attribues and not _terminee(c, v or "", p_nom, d)
+        and not (c in stocks and stocks[c].recolte_sans_retrait)
+    ]
     recoltes_var: Dict[tuple, float] = {}
     recoltes_sans_variete: Dict[str, float] = {}
     for c, v, q in recoltes_raw:
@@ -1281,17 +1285,58 @@ def calcul_occupation_parcelles(
 
     result: Dict[Optional[str], list] = {}
 
+    # Ce que les gestes attribués à un cycle retirent encore de ses groupes (un par unité installée).
+    a_retirer: Dict[int, float] = {}
+
+    def _retirer_du_groupe(data: dict, semis: bool) -> float:
+        """Les pieds sortis de ce groupe ; un semis en graines ou en surface n'en compte pas."""
+        cycle = data["cycle"]
+        if cycle is None or (semis and not _reste.est_en_pieds(data["unite"], semis=True)):
+            return 0.0
+        if id(cycle) not in a_retirer:
+            sorties = [*cycle.pertes, *(e for e in cycle.recoltes if cycle.destructive and _reste.est_en_pieds(e.unite))]
+            a_retirer[id(cycle)] = sum(float(e.quantite or 0) for e in sorties)
+        pris = min(a_retirer[id(cycle)], data["nb_plants"])
+        a_retirer[id(cycle)] -= pris
+        return pris
+
+    lignes_dites: set[int] = set()   # un cycle au reste inconnu fait UNE ligne, quelles que soient ses unités
+
+    def _reste_de_l_entree(data: dict, nb: Optional[float]) -> dict:
+        """[US-402 / CA2, CA5, CA21] Ce que l'entrée dit de sa quantité. `nb_plants` vaut None quand
+        elle ne se dit pas ; `emprise` garde ce qui a été installé, pour la place sur le plan."""
+        cycle = data["cycle"]
+        inconnu = cycle is not None and cycle.reste_inconnu
+        etat = _reste.ETAT_EN_RECOLTE if inconnu else (None if nb or data["nb_plants"] else _reste.ETAT_EN_PLACE)
+        pesee = inconnu or (cycle is not None and cycle.destructive)
+        cumul = cycle.cumul if pesee else []
+        if not inconnu:
+            cumul = [x for x in cumul if x["unite"] == "kg"]   # « 14 pieds · 1,5 kg récolté »
+        return {
+            "nb_plants": None if etat else nb,
+            "emprise": data["nb_plants"] if etat else nb,
+            "etat_reste": etat,
+            "recolte_cumul": cumul,
+            "recolte_texte": _reste.texte_cumul(cumul) or None,
+        }
+
     for (culture, variete, parcelle, _unite_cle), data in groupes.items():
         stock = stocks.get(culture)
         # [CA1] Ne garder que les cultures avec stock actif
-        if not stock or stock.stock_plants <= 0:
+        cycle = data["cycle"]
+        inconnu = cycle is not None and cycle.reste_inconnu   # [US-402 / CA5] garde sa place
+        if inconnu and id(cycle) in lignes_dites:
+            continue
+        if not stock or (stock.stock_plants <= 0 and not inconnu):
             continue
 
         nb_plantes_brut = data["nb_plants"]
         nb_plants = round(max(0.0, nb_plantes_brut - _perte_pour_groupe(culture, variete, nb_plantes_brut)
-                                   - retraits_ligne.get(_cle_ligne(culture, variete, parcelle), 0)))
-        if nb_plants <= 0:
+                                   - _retirer_du_groupe(data, semis=False)))
+        if nb_plants <= 0 and not inconnu:
             continue
+        if inconnu:
+            lignes_dites.add(id(cycle))
 
         date_plantation = data["date_premiere"]
         if date_plantation and hasattr(date_plantation, "date"):
@@ -1304,7 +1349,7 @@ def calcul_occupation_parcelles(
         entree = {
             "culture": culture,
             "variete": variete,
-            "nb_plants": nb_plants,
+            **_reste_de_l_entree(data, nb_plants),
             "unite": data["unite"],
             "type_organe": stock.type_organe,           # [CA3] pour seuil alerte
             "date_plantation": date_plantation,
@@ -1317,6 +1362,16 @@ def calcul_occupation_parcelles(
 
     # ── 4b. Semis pleine terre dans le résultat ───────────────────────────────
     for (culture, variete, parcelle, _unite_cle), data in groupes_semis.items():
+        cycle = data["cycle"]
+        inconnu = cycle is not None and cycle.reste_inconnu
+        if inconnu and id(cycle) in lignes_dites:
+            continue
+        if inconnu:
+            lignes_dites.add(id(cycle))
+        retire = _retirer_du_groupe(data, semis=True)   # [US-402 / CA22] des pieds semés sont un stock
+        nb_semes = data["nb_plants"] - retire
+        if retire and nb_semes <= 0 and not inconnu:
+            continue
         date_semis = data["date_premiere"]
         if date_semis and hasattr(date_semis, "date"):
             age_jours = (today - date_semis.date()).days
@@ -1328,7 +1383,7 @@ def calcul_occupation_parcelles(
         entree_semis = {
             "culture": culture,
             "variete": variete,
-            "nb_plants": data["nb_plants"],
+            **_reste_de_l_entree(data, nb_semes),
             "unite": data["unite"],
             "type_organe": get_type_organe(db, culture, potager_id=potager_id),
             "date_plantation": date_semis,

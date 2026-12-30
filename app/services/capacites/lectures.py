@@ -173,6 +173,8 @@ def _voir_plan(db: Session, appel: AppelCapacite) -> dict:
             "cultures": [
                 {
                     "culture": c["culture"], "variete": c["variete"], "nb_plants": c["nb_plants"],
+                    # [US-402] Sans nombre sûr : « en récolte · 2 kg récoltés », « en place ».
+                    "quantite_a_dire": c.get("libelle_quantite"), "recolte": c.get("recolte_texte"),
                     "unite": c["unite"], "type_organe": c["type_organe"], "phase": c.get("phase"),
                     "phase_depuis": _iso_court(c.get("phase_depuis")),
                     "mode_implantation": c.get("mode_implantation"), "rangs": c.get("rangs"),
@@ -348,7 +350,7 @@ def _ligne_statistique(entree: dict) -> dict:
     aucun pied) ; végétative → pieds restants et rendement des pieds récoltés."""
     reproductrice = entree.get("type_organe") == "reproducteur"
     ligne: dict = {
-        "culture": entree["culture"],
+        "culture": entree["culture"], "en_place": entree.get("texte_reste") if entree.get("en_place") else "non",
         "nature": "reproductrice (la récolte ne retire pas le pied)" if reproductrice
                   else "végétative (la récolte retire le pied)",
         "pieds_plantes": entree["plants_plantes"], "pieds_perdus": entree["plants_perdus"],
@@ -357,6 +359,10 @@ def _ligne_statistique(entree: dict) -> dict:
     }
     if reproductrice:
         ligne["pieds_actifs"] = entree["stock_plants"]
+    elif entree.get("nb_en_recolte") and not entree["stock_plants"]:
+        # [US-402 / CA2] Récoltée au poids ou en bottes : aucun reste, même approché.
+        ligne["pieds_restants"] = None
+        ligne["a_dire"] = "Le nombre de pieds restants n'est pas connu : dis « en récolte » et le récolté."
     else:
         ligne["pieds_restants"] = entree["stock_plants"]
     if "rendement_total" in entree:
