@@ -108,7 +108,11 @@ python tools/rejouer_saison.py --passages 1 --accord <volume>
 ```
 
 * Messages, dates et attendus se lisent dans le scénario ; `tests/corpus/scenario_saison_2026.json` ne porte que leur
-  traduction vérifiable. Changer un attendu dans le scénario impose de relire l'étape dans ce fichier.
+  traduction vérifiable, complétée par `lecture_saison_2026.json`. **Le rejeu et l'essai de lecture partagent ces attendus**
+  (`saison.charger`). Changer un attendu dans le scénario impose de relire l'étape dans ces deux fichiers.
+* **Récoltes** (US-402) : le nombre de pieds l'emporte sur le poids, d'où 76,5 kg attendus et non 107. `vu` porte ce que le Plan dit
+  après chaque récolte ; `deja_terminee`, le jour que l'application doit citer sans rien écrire. `--verifier` contrôle les deux, puis
+  joue `scenario_recoltes_us402.json` (12 étapes, potager vide) pour les règles que la saison ne montre pas.
 * **Le code** compare la base avant et après chaque étape ; **le juge** (Large 3) relève intention, invention et hors-sujet, et
   décide seul des étapes sans écriture. ✅ du premier coup, 🟠 après question ou reformulation, ❌ sinon ; seuils de G2.
 * Le jardinier est du code : il ne confirme qu'une carte conforme, répond d'après le tableau du scénario, reformule une fois
@@ -118,6 +122,33 @@ python tools/rejouer_saison.py --passages 1 --accord <volume>
 * Jour figé au 30/11/2026, météo figée. Les appels s'arrêtent au volume accepté. Rapport, journal et données dans
   `rapports_evaluation/saison_<horodatage>/`, réécrits à chaque étape.
 * Limites : la météo du scénario n'est pas rejouée ; la fenêtre de la PWA (boutons, affichage) n'est pas testée.
+
+## Essai de lecture (`tools/essai_lecture.py`, 30/12/2026)
+
+Une phrase, l'état du potager calculé en mémoire, un outil typé `noter` : la fiche rendue est comparée à l'attendu. Ni Gaston ni la
+base ne servent.
+
+```powershell
+python tools/essai_lecture.py --simule              # le correcteur éprouvé par de fausses réponses, 0 appel
+python tools/essai_lecture.py --rejuger <dossier>   # renote un essai enregistré, ancien et nouveau score, 0 appel
+python tools/essai_lecture.py --dry-run --modeles mistral/mistral-large-4-0 --passages 2 --reflexion low   # volume et coût, 0 appel
+```
+
+* **La fiche et la consigne sont celles de l'application** : `app/services/operations/contrat.py` (US-394), branché nulle part ailleurs
+  jusqu'au GO du porteur. Parcelle, variété, quantité, poids et date y portent leur `source` : dite, déduite ou inconnue.
+* **Une valeur dite inconnue n'est jamais comptée juste** quand l'attendu la porte : « question à relire » si ni la phrase ni l'état du
+  potager ne la montrent, « question inutile » sinon. Une valeur donnée comme dite que la phrase ne montre pas est signalée, sans
+  effet sur la note.
+* **Le rapport** donne chaque passage face aux seuils (90 % sur la saison, 85 % sur les reformulations, aucun geste perdu), les étapes
+  instables et les erreurs par nature. Il porte l'empreinte de la fiche : deux passages ne se comparent qu'à empreinte égale.
+* `lecture.aplatir` ramène l'ancienne et la nouvelle fiche à la même forme : les réponses du 30/12/2026 gardent leur note.
+
+* **Note à relire** (jamais comptée juste) : un chiffre de la note ne vient ni de la phrase ni de l'état du potager, ou une quantité
+  dite n'est que dans la note. Le code ne sait pas voir qu'un texte sans chiffre contredit la phrase.
+* **Étapes à trancher** (`a_trancher`) : l'attendu n'est pas décidé par le porteur, le score est donné avec et sans elles.
+* Les reformulations restent hors du dépôt et ne sont jamais citées. Un jeu déjà joué ne prouve plus rien si la fiche change.
+* L'état montré suit l'US-402 : un reste seulement s'il est sûr, sinon « en récolte » et le cumul ; les cultures terminées depuis
+  moins de 30 jours restent citées.
 
 ## Ce qui rend cette fiche fausse
 

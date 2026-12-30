@@ -16,6 +16,7 @@ import math
 import os
 import sys
 from contextlib import ExitStack, contextmanager
+from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 
@@ -114,7 +115,7 @@ class GastonParfait:
             return None
         arguments = {"verbe_du_jardinier": {"semis": "semer", "plantation": "planter"}.get(e["action"], "autre"),
                      "type": e["action"], "etat_du_geste": "fait", "date": e["date"]}
-        arguments |= {c: e[c] for c in ("culture", "variete", "quantite", "unite", "parcelle") if e.get(c) is not None}
+        arguments |= {c: e[c] for c in ("culture", "variete", "quantite", "unite", "poids_kg", "parcelle") if e.get(c) is not None}
         if e["action"] == "observation":
             arguments["note"] = self.etape.message
             if e.get("culture_appli"):
@@ -241,28 +242,85 @@ def verifier(etapes) -> int:
     with conditions.figees(JOUR):
         ctx, session = preparer_potager("verification")
         potager, kg = saison.Potager(ctx, session), {}
-        defauts = connus = 0
+        defauts, connus = [], 0
         for etape in etapes:
+            avant, erreur = potager.photo(), ""
+            try:
+                potager.ecrire(etape.etat or etape.effets, etape.message)
+            except saison.RemiseDAplombError as e:
+                erreur = str(e)
+            apres = potager.photo()
+            if etape.deja_terminee:   # [US-392 / CA13] elle le dit, avec la date, et n'écrit rien
+                if apres != avant:
+                    defauts.append(f"étape {etape.n} : une fin en double est écrite")
+                elif saison._jour_dit(etape.deja_terminee) not in erreur:
+                    if not etape.refus_connu:
+                        defauts.append(f"étape {etape.n} : la date de fin n'est pas dite ({erreur})")
+                    else:
+                        print(f"ℹ️ étape {etape.n} : {etape.refus_connu}")
+                        connus += 1
+                continue
+            if erreur:
+                if etape.refus_connu:
+                    print(f"ℹ️ étape {etape.n} : refusée par l'application, connu ({etape.refus_connu})")
+                    connus += 1
+                else:
+                    defauts.append(f"étape {etape.n} : {erreur}")
+                continue
+            controle = saison.rapprocher_etape(replace(etape, effets=etape.etat) if etape.etat else etape,
+                                               potager.changements(avant, apres), potager)
+            defauts += [f"étape {etape.n} : {m}" for m in controle.motifs]
+            defauts += controler_vu(etape, potager)
+            if {"recolte", "fin_culture"} <= {e["action"] for e in etape.effets} \
+                    and potager.boutons_derniere(nouvelles_recoltes(avant, apres)):   # [US-392 / CA14]
+                defauts.append(f"étape {etape.n} : « C'était la dernière » proposé alors que la fin est dite")
+        for g in potager.photo()["gestes"].values():
+            if g["action"] == "recolte" and g["unite"] == "kg":
+                kg[g["culture"]] = kg.get(g["culture"], 0) + g["quantite"]
+    print("".join(f"❌ {d}\n" for d in defauts)
+          + f"Saison : {len(etapes)} étapes, {connus} écart(s) connu(s), {len(defauts)} défaut(s). Récoltes pesées : "
+          + ", ".join(f"{c} {q:g}" for c, q in kg.items()))
+    return 1 if defauts else 0
+
+
+def nouvelles_recoltes(avant: dict, apres: dict) -> list[int]:
+    return [i for i, g in apres["gestes"].items() if i not in avant["gestes"] and g["action"] == "recolte"]
+
+
+def controler_vu(etape, potager) -> list[str]:
+    """[US-392 / CA12] Ce que le jardinier voit de la culture après l'étape."""
+    if not etape.vu:
+        return []
+    dit = potager.dit_du_plan(etape.vu["culture"], etape.jour)
+    return [] if dit == etape.vu["dit"] else [f"étape {etape.n} : {etape.vu['culture']} « {dit} » au lieu de « {etape.vu['dit']} »"]
+
+
+def verifier_recoltes() -> int:
+    """[US-392 / CA16] Les règles de récolte que la saison ne montre pas, dans un potager vide, sans Gaston."""
+    defauts, etapes = [], saison.charger_recoltes()
+    with conditions.figees(JOUR):
+        ctx, session = preparer_potager("recoltes")
+        potager = saison.Potager(ctx, session)
+        for etape, d in etapes:
             avant = potager.photo()
             try:
                 potager.ecrire(etape.effets, etape.message)
             except saison.RemiseDAplombError as e:
-                if etape.refus_connu:
-                    print(f"ℹ️ étape {etape.n} : refusée par l'application, connu ({etape.refus_connu})")
-                    connus += 1
-                    continue
-                print(f"❌ étape {etape.n} : {e}")
-                defauts += 1
+                defauts.append(f"étape {etape.n} : {e}")
                 continue
-            controle = saison.rapprocher_etape(etape, potager.changements(avant, potager.photo()), potager)
-            if not controle.conforme:
-                print(f"❌ étape {etape.n} : {' ; '.join(controle.motifs)}")
-                defauts += 1
-        for g in potager.photo()["gestes"].values():
-            if g["action"] == "recolte" and g["unite"] == "kg":
-                kg[g["culture"]] = kg.get(g["culture"], 0) + g["quantite"]
-    print(f"{len(etapes) - defauts - connus}/{len(etapes)} étapes écrites et reconnues, {connus} refus connu(s), {defauts} défaut(s). Récoltes pesées : "
-          + ", ".join(f"{c} {q:g}" for c, q in kg.items()))
+            apres = potager.photo()
+            defauts += [f"étape {etape.n} : {m}" for m in saison.rapprocher_etape(etape, potager.changements(avant, apres), potager).motifs]
+            boutons = potager.boutons_derniere(nouvelles_recoltes(avant, apres))
+            if "bouton" in d and bool(boutons) is not d["bouton"]:
+                defauts.append(f"étape {etape.n} : bouton « C'était la dernière » {'absent' if d['bouton'] else 'en trop'}")
+            elif d.get("appuyer"):
+                premier, second = (potager.toucher_derniere(boutons[0]["evenement_id"]) for _ in range(2))
+                if premier["deja"] or not second["deja"]:
+                    defauts.append(f"étape {etape.n} : la fin doit s'écrire au premier appui, et à lui seul")
+            defauts += controler_vu(etape, potager)
+            if d.get("a_clore") and potager.est_a_clore(d["a_clore"]["culture"], etape.jour) is not d["a_clore"]["oui"]:
+                defauts.append(f"étape {etape.n} : {d['a_clore']['culture']} {'pas ' if d['a_clore']['oui'] else 'encore '}« à clore »")
+    print("".join(f"❌ {d}\n" for d in defauts) + f"Récoltes : {len(etapes)} étapes, {len(defauts)} défaut(s).")
     return 1 if defauts else 0
 
 
@@ -344,7 +402,7 @@ def main(argv=None) -> int:
         p.error("au moins un passage")
     toutes = saison.charger()
     if args.verifier:
-        return verifier(toutes)
+        return verifier(toutes) | verifier_recoltes()
     premier, dernier = args.etapes
     plan = volume(dernier - premier + 1, args.passages)
     if not args.simule:

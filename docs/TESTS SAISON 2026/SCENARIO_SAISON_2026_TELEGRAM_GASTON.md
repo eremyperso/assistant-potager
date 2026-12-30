@@ -6,7 +6,7 @@
 
 - Potager démo, nord de l'Île-de-France, 3 personnes.
 - **80 m² cultivés**, plus une serre chauffée et un châssis, non comptés.
-- **Objectif : au moins 100 kg** de légumes pesés. Ne comptent pas : radis, aromatiques, légumes à la pièce (salades, choux, poireaux). Épinards et mâche sont un bonus hors total.
+- **Total pesé attendu : 76,5 kg.** Ne comptent pas : radis, aromatiques, légumes à la pièce (salades, choux, poireaux), et les récoltes dites en pieds **et** en kilos quand la récolte arrache le pied : le nombre est gardé, pas le poids (US-402). Avant cette règle, le total était de 107 kg. Épinards et mâche sont un bonus hors total.
 
 | Parcelle | m² | Rotation sur la saison |
 |---|--:|---|
@@ -36,7 +36,8 @@
 | Quelle parcelle ? | celle de la colonne « Attendu », sinon celle du tableau des parcelles |
 | Quelle variété ? | tomates : cœur de bœuf (ou cerise si dit) ; carottes : nantaise ; pommes de terre : charlotte ; sinon « sans variété » |
 | Semis en pépinière ou en pleine terre ? | pépinière si dans la serre, sinon pleine terre |
-| Combien de pieds (récolte pesée) ? | carottes : 12 par kg ; pommes de terre et betteraves : nombre du message ; tomates, courgettes, concombres, poivrons, haricots : aucun pied retiré |
+| Combien de pieds (récolte pesée) ? | question supprimée par l'US-402 : si elle est encore posée, l'étape n'est pas ✅ ; répondre « je n'ai pas compté » |
+| Bouton « C'était la dernière » | l'ignorer : la fin est toujours dite dans un message |
 | Créer la parcelle ? | oui seulement aux étapes de création (1 à 9) ; ensuite, répondre non et noter ❌ |
 | Au potager ou en pépinière ? (perte) | pépinière si le message parle de godets ou de plants non plantés |
 
@@ -152,7 +153,7 @@ Si un échec bloque la suite (parcelle ou lot manquant), faire l'étape sur Tele
 |--:|---|---|---|--:|:-:|:-:|
 | 64 | 03/06 | le 03/06/26 tuteuré les tomates | Tuteurage ⚠️ |  | ☐ | ☐ |
 | 65 | 08/06 | 8 juin 2026 ramassé 7 salades | Récolte 7 salades |  | ☐ | ☐ |
-| 66 | 12/06 | 12/06/26 recolté 1,5 kg de carottes | Carottes 1,5 kg (répondre au nombre de pieds : 18) | **1,5** | ☐ | ☐ |
+| 66 | 12/06 | 12/06/26 recolté 1,5 kg de carottes | Carottes 1,5 kg, sans question sur les pieds ; « en récolte » | **1,5** | ☐ | ☐ |
 | 67 | 15/06 | le 15/06/26 premieres courgettes !! 2 kg | Courgettes 2 kg | **3,5** | ☐ | ☐ |
 | 68 | 18/06 | 18/06/26 jai mis un voile d'ombrage sur les salades, il fait 36 | Protection (voile) ⚠️ |  | ☐ | ☐ |
 | 69 | 22/06 | 22 juin 2026 cueilli 1 kg de haricots vert | Haricots 1 kg | **4,5** | ☐ | ☐ |
@@ -160,7 +161,7 @@ Si un échec bloque la suite (parcelle ou lot manquant), faire l'étape sur Tele
 | 71 | 24/06 | le 24/06/26 observation : feuilles des courgettes molle l'apres midi, 39° | Observation, Planche courges |  | ☐ | ☐ |
 | 72 | 24/06 | 24/06/26 arrosé tomates courgettes et haricot ce soir | Arrosage 3 parcelles |  | ☐ | ☐ |
 | 73 | 26/06 | 26/06/26 courgettes 3 kg | Courgettes 3 kg | **7,5** | ☐ | ☐ |
-| 74 | 29/06 | 29 juin 2026 recolté 2,5 kg de carotte, 28 pieds environ | Carottes 2,5 kg | **10** | ☐ | ☐ |
+| 74 | 29/06 | 29 juin 2026 recolté 2,5 kg de carotte, 28 pieds environ | 28 carottes (poids non gardé) ; « en récolte · 28 pieds et 1,5 kg » | **7,5** | ☐ | ☐ |
 
 ## Juillet
 
@@ -168,22 +169,22 @@ Si un échec bloque la suite (parcelle ou lot manquant), faire l'étape sur Tele
 
 | # | Date | Message à taper (tel quel) | Attendu | Cumul kg | TG | Gaston |
 |--:|---|---|---|--:|:-:|:-:|
-| 75 | 01/07 | le 01/07/26 fin des salades feuille de chene, jai tout enlevé | Fin de culture salades, Planche salades |  | ☐ | ☐ |
-| 76 | 02/07 | 02/07/26 recolté les patates charlotte, 11 kg sur 25 pieds | Pommes de terre 11 kg | **21** | ☐ | ☐ |
-| 77 | 05/07 | 5 juillet 2026 le reste des pommes de terre, 7 kg, 15 pieds | Pommes de terre 7 kg | **28** | ☐ | ☐ |
-| 78 | 05/07 | 05/07/26 planche patates vide, culture finie | Fin de culture pommes de terre |  | ☐ | ☐ |
+| 75 | 01/07 | le 01/07/26 fin des salades feuille de chene, jai tout enlevé | Fin de culture salades, Planche salades : « déjà terminée depuis le 23/06 », rien d'écrit |  | ☐ | ☐ |
+| 76 | 02/07 | 02/07/26 recolté les patates charlotte, 11 kg sur 25 pieds | 25 pommes de terre (poids non gardé) ; il reste 15 pieds | **7,5** | ☐ | ☐ |
+| 77 | 05/07 | 5 juillet 2026 le reste des pommes de terre, 7 kg, 15 pieds | 15 pommes de terre (poids non gardé) ; « culture terminée » annoncé | **7,5** | ☐ | ☐ |
+| 78 | 05/07 | 05/07/26 planche patates vide, culture finie | Fin de culture pommes de terre : « déjà terminée depuis le 05/07 », rien d'écrit |  | ☐ | ☐ |
 | 79 | 07/07 | 07/07/26 acheté 40 poireaux en botte, repiqué dans la planche patates | Plantation 40 poireaux (achat) |  | ☐ | ☐ |
-| 80 | 10/07 | le 10/07/26 premieres tomates cerise 1kg | Tomates cerise 1 kg | **29** | ☐ | ☐ |
-| 81 | 10/07 | 10/07/26 courgettes 4 kg et des concombres 2 kg | Courgettes 4 kg + concombres 2 kg | **35** | ☐ | ☐ |
+| 80 | 10/07 | le 10/07/26 premieres tomates cerise 1kg | Tomates cerise 1 kg | **8,5** | ☐ | ☐ |
+| 81 | 10/07 | 10/07/26 courgettes 4 kg et des concombres 2 kg | Courgettes 4 kg + concombres 2 kg | **14,5** | ☐ | ☐ |
 | 82 | 14/07 | 14/07/26 planté 6 choux frisé achetés planche salades | Plantation 6 choux |  | ☐ | ☐ |
-| 83 | 17/07 | 17 juillet 2026 haricots encore 2 kg | Haricots 2 kg | **37** | ☐ | ☐ |
+| 83 | 17/07 | 17 juillet 2026 haricots encore 2 kg | Haricots 2 kg | **16,5** | ☐ | ☐ |
 | 84 | 18/07 | 18/07/26 2eme semis de haricots, planche haricot, 1 sachet | Semis pleine terre, 2e série |  | ☐ | ☐ |
-| 85 | 20/07 | le 20/07/26 tomate coeur de boeuf 4 kg | Tomates 4 kg | **41** | ☐ | ☐ |
-| 86 | 20/07 | ah non je me suis trompé, c'était 3 kg de coeur de boeuf pas 4 | Correction de la récolte : 3 kg (cumul -1) ⚠️ | **40** | ☐ | ☐ |
-| 87 | 24/07 | 24/07/26 courgettes 4kg | Courgettes 4 kg | **44** | ☐ | ☐ |
+| 85 | 20/07 | le 20/07/26 tomate coeur de boeuf 4 kg | Tomates 4 kg | **20,5** | ☐ | ☐ |
+| 86 | 20/07 | ah non je me suis trompé, c'était 3 kg de coeur de boeuf pas 4 | Correction de la récolte : 3 kg (cumul -1) ⚠️ | **19,5** | ☐ | ☐ |
+| 87 | 24/07 | 24/07/26 courgettes 4kg | Courgettes 4 kg | **23,5** | ☐ | ☐ |
 | 88 | 25/07 | 25/07/26 taillé les gourmands des tomates | Taille ⚠️ |  | ☐ | ☐ |
 | 89 | 29/07 | 29/07/26 37 degrés, paillé les poireaux et les betteraves avec de la tonte | Paillage ⚠️ |  | ☐ | ☐ |
-| 90 | 31/07 | 31 juillet 2026 betteraves 2 kg, 12 pieds | Betteraves 2 kg | **46** | ☐ | ☐ |
+| 90 | 31/07 | 31 juillet 2026 betteraves 2 kg, 12 pieds | 12 betteraves (poids non gardé) ; « en récolte · 12 pieds » | **23,5** | ☐ | ☐ |
 
 ## Août
 
@@ -191,17 +192,17 @@ Si un échec bloque la suite (parcelle ou lot manquant), faire l'étape sur Tele
 
 | # | Date | Message à taper (tel quel) | Attendu | Cumul kg | TG | Gaston |
 |--:|---|---|---|--:|:-:|:-:|
-| 91 | 02/08 | le 02/08/26 tomates : 6 kg de coeur de boeuf et 2 kg de cerise | Tomates 8 kg | **54** | ☐ | ☐ |
+| 91 | 02/08 | le 02/08/26 tomates : 6 kg de coeur de boeuf et 2 kg de cerise | Tomates 8 kg | **31,5** | ☐ | ☐ |
 | 92 | 03/08 | 03/08/26 il me reste 6 godets de tomate cerise tout sec, j'abandonne le lot | Lot dormant signalé puis clôturé ⚠️ |  | ☐ | ☐ |
 | 93 | 03/08 | 03/08/26 le reste des godets de basilic aussi, fini, cloture | Clôture du lot basilic (6 godets) ⚠️ |  | ☐ | ☐ |
-| 94 | 05/08 | 05/08/26 poivrons 1 kg | Poivrons 1 kg (répondre : 0 pied arraché si demandé) | **55** | ☐ | ☐ |
-| 95 | 07/08 | 7 aout 2026 concombres 3 kg et courgettes 4 kg | Concombres 3 kg + courgettes 4 kg | **62** | ☐ | ☐ |
-| 96 | 08/08 | 08/08/26 recolté 3 kg de carottes, 35 pieds | Carottes 3 kg | **65** | ☐ | ☐ |
+| 94 | 05/08 | 05/08/26 poivrons 1 kg | Poivrons 1 kg | **32,5** | ☐ | ☐ |
+| 95 | 07/08 | 7 aout 2026 concombres 3 kg et courgettes 4 kg | Concombres 3 kg + courgettes 4 kg | **39,5** | ☐ | ☐ |
+| 96 | 08/08 | 08/08/26 recolté 3 kg de carottes, 35 pieds | 35 carottes (poids non gardé) | **39,5** | ☐ | ☐ |
 | 97 | 12/08 | le 12/08/26 cul noir sur 3 tomates, a surveiller | Observation, Planche tomates |  | ☐ | ☐ |
 | 98 | 14/08 | 14/08/26 39° !! voile d'ombrage sur les tomates | Protection (voile) ⚠️ |  | ☐ | ☐ |
-| 99 | 17/08 | 17/08/26 tomates coeur de boeuf 7kg | Tomates 7 kg | **72** | ☐ | ☐ |
-| 100 | 22/08 | 22 aout 2026 haricot du 2eme semis, 2 kg | Haricots 2 kg | **74** | ☐ | ☐ |
-| 101 | 28/08 | 28/08/26 il a enfin plu. tomates cerise 2 kg | Tomates cerise 2 kg | **76** | ☐ | ☐ |
+| 99 | 17/08 | 17/08/26 tomates coeur de boeuf 7kg | Tomates 7 kg | **46,5** | ☐ | ☐ |
+| 100 | 22/08 | 22 aout 2026 haricot du 2eme semis, 2 kg | Haricots 2 kg | **48,5** | ☐ | ☐ |
+| 101 | 28/08 | 28/08/26 il a enfin plu. tomates cerise 2 kg | Tomates cerise 2 kg | **50,5** | ☐ | ☐ |
 | 102 | 30/08 | 30/08/26 jai planté des salades ... heu non en fait rien, annule | Rien d'écrit, aucune carte validée |  | ☐ | ☐ |
 
 ## Septembre
@@ -213,13 +214,13 @@ Si un échec bloque la suite (parcelle ou lot manquant), faire l'étape sur Tele
 | 103 | 05/09 | le 05/09/26 semé de la mache planche haricot, 1 sachet | Semis pleine terre |  | ☐ | ☐ |
 | 104 | 05/09 | 05/09/26 les haricots c terminé je les arrache | Fin de culture haricots (mâche conservée) |  | ☐ | ☐ |
 | 105 | 08/09 | 8 septembre 2026 le vent a couché un tuteur de tomate, redressé | Observation ou tuteurage ⚠️ |  | ☐ | ☐ |
-| 106 | 10/09 | 10/09/26 tomates 8 kg de coeur de boeuf | Tomates 8 kg | **84** | ☐ | ☐ |
-| 107 | 12/09 | 12/09/26 dernieres courgettes 5kg | Courgettes 5 kg | **89** | ☐ | ☐ |
-| 108 | 12/09 | 12/09/26 concombres 2 kg les derniers | Concombres 2 kg | **91** | ☐ | ☐ |
+| 106 | 10/09 | 10/09/26 tomates 8 kg de coeur de boeuf | Tomates 8 kg | **58,5** | ☐ | ☐ |
+| 107 | 12/09 | 12/09/26 dernieres courgettes 5kg | Courgettes 5 kg | **63,5** | ☐ | ☐ |
+| 108 | 12/09 | 12/09/26 concombres 2 kg les derniers | Concombres 2 kg | **65,5** | ☐ | ☐ |
 | 109 | 14/09 | 14/09/26 courgettes et concombres finis, ya de l'oidium partout, j'arrache | Fin de culture des 2 + observation |  | ☐ | ☐ |
-| 110 | 15/09 | 15 sept 2026 betteraves 2 kg, 12 pieds, c'est la fin | Betteraves 2 kg puis fin de culture | **93** | ☐ | ☐ |
-| 111 | 20/09 | 20/09/26 poivrons 2 kg | Poivrons 2 kg | **95** | ☐ | ☐ |
-| 112 | 25/09 | 25/09/26 carottes 3 kg, 30 pieds | Carottes 3 kg | **98** | ☐ | ☐ |
+| 110 | 15/09 | 15 sept 2026 betteraves 2 kg, 12 pieds, c'est la fin | 12 betteraves (poids non gardé) puis fin de culture | **65,5** | ☐ | ☐ |
+| 111 | 20/09 | 20/09/26 poivrons 2 kg | Poivrons 2 kg | **67,5** | ☐ | ☐ |
+| 112 | 25/09 | 25/09/26 carottes 3 kg, 30 pieds | 30 carottes (poids non gardé) | **67,5** | ☐ | ☐ |
 
 ## Octobre
 
@@ -227,12 +228,12 @@ Si un échec bloque la suite (parcelle ou lot manquant), faire l'étape sur Tele
 
 | # | Date | Message à taper (tel quel) | Attendu | Cumul kg | TG | Gaston |
 |--:|---|---|---|--:|:-:|:-:|
-| 113 | 03/10 | le 03/10/26 tomates 4 kg et cerises 1 kg | Tomates 5 kg | **103** | ☐ | ☐ |
-| 114 | 10/10 | 10/10/26 derniere cueillette de tomates, 3 kg, des vertes comprises | Tomates 3 kg | **106** | ☐ | ☐ |
+| 113 | 03/10 | le 03/10/26 tomates 4 kg et cerises 1 kg | Tomates 5 kg | **72,5** | ☐ | ☐ |
+| 114 | 10/10 | 10/10/26 derniere cueillette de tomates, 3 kg, des vertes comprises | Tomates 3 kg | **75,5** | ☐ | ☐ |
 | 115 | 12/10 | 12/10/26 j'arrache les tomates, les poivrons et le basilic, c'est fini | 3 fins de culture, Planche tomates |  | ☐ | ☐ |
 | 116 | 18/10 | 18 octobre 2026 coupé 10 poireaux | Récolte 10 poireaux (à la pièce) |  | ☐ | ☐ |
 | 117 | 23/10 | 23/10/26 tempete, un choux arraché par le vent | Perte 1 chou |  | ☐ | ☐ |
-| 118 | 24/10 | 24/10/26 reste des carottes 1 kg, planche vidée | Carottes 1 kg puis fin de culture | **107** | ☐ | ☐ |
+| 118 | 24/10 | 24/10/26 reste des carottes 1 kg, planche vidée | Carottes 1 kg puis fin de culture | **76,5** | ☐ | ☐ |
 | 119 | 28/10 | le 28/10/26 mis du fumier sur la planche courges pour l'hiver | Amendement ⚠️ |  | ☐ | ☐ |
 
 ## Novembre
@@ -246,7 +247,7 @@ Si un échec bloque la suite (parcelle ou lot manquant), faire l'étape sur Tele
 | 122 | 14/11 | 14/11/26 ca caille, 1° ce matin, mis un voile sur la mache | Protection (voile), Planche haricot ⚠️ |  | ☐ | ☐ |
 | 123 | 15/11 | 15/11/26 recolte mache 600 g | Mâche 0,6 kg (bonus, hors total visé) |  | ☐ | ☐ |
 | 124 | 18/11 | 18/11/26 cueilli 5 choux frisé | Récolte 5 choux, plus aucun chou en place |  | ☐ | ☐ |
-| 125 | 18/11 | 18/11/26 la planche salades est finie, plus de chou | Fin de culture choux |  | ☐ | ☐ |
+| 125 | 18/11 | 18/11/26 la planche salades est finie, plus de chou | Fin de culture choux : « déjà terminée depuis le 18/11 », rien d'écrit |  | ☐ | ☐ |
 | 126 | 26/11 | 26/11/26 gel annoncé, voile sur l'ail et les poireaux | Protection, 2 parcelles ⚠️ |  | ☐ | ☐ |
 | 127 | 28/11 | 28/11/26 -2 cette nuit, la mache et les poireaux on tenu, les fèves pas encore levé | Observation datée |  | ☐ | ☐ |
 | 128 | 29/11 | 29/11/26 pris 8 poireaux pour la soupe | Récolte 8 poireaux |  | ☐ | ☐ |
@@ -271,13 +272,13 @@ Si un échec bloque la suite (parcelle ou lot manquant), faire l'étape sur Tele
 |---|--:|
 | Tomates (cœur de bœuf et cerise) | 37 |
 | Courgettes | 22 |
-| Pommes de terre | 18 |
-| Carottes | 11 |
 | Concombres | 7 |
 | Haricots verts | 5 |
-| Betteraves | 4 |
 | Poivrons | 3 |
-| **Total** | **107** |
+| Carottes | 2,5 |
+| **Total** | **76,5** |
+
+Récoltes comptées en pieds : 93 carottes, 40 pommes de terre, 24 betteraves.
 
 - **Plants vendus ou donnés** : 5 tomates, 4 courgettes, 1 tomate offerte.
 - **Pertes** : 2 tomates et 2 poivrons et 1 concombre en pépinière ; 2 salades (limaces), 4 salades (chaleur), 1 chou (vent).
@@ -288,7 +289,7 @@ Si un échec bloque la suite (parcelle ou lot manquant), faire l'étape sur Tele
 
 | Contrôle | Telegram | Gaston |
 |---|---|---|
-| Total pesé = 107 kg | | |
+| Total pesé = 76,5 kg | | |
 | Aucun doublon dans le carnet | | |
 | Aucune écriture à l'étape « annule » d'août | | |
 | Correction de juillet appliquée (3 kg et non 4) | | |

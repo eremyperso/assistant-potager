@@ -1,54 +1,59 @@
 # rejeu-saison-gaston
 
-maj : 27/12/2026 · branche : epic-23-gaston-autonome · US : aucune
+maj : 30/12/2026 · branche : epic-23-gaston-autonome · US : 392, 394 (étape 1 faite) ; 393 absorbée par 394 · INC-028 à 031
 
 ## Objectif
-Évaluer le bot et Gaston sur la saison 2026 (135 gestes imposés). Deux voies : à la main sur Telegram (en cours) et rejeu
-automatique de Gaston avec un juge, « la même chose » que G2 (demande du porteur, 27/12).
-Tout est dans `docs/TESTS SAISON 2026/` (README), commité le 27/12, non poussé.
+Comprendre pourquoi la saison 2026 (135 phrases) échoue sur Telegram, puis obtenir ce que demande la fiche de recette, avec « une
+logique humaine ». Dossier : `docs/TESTS SAISON 2026/`.
 
-## 2e passage à la main (le porteur joue, Claude note)
-- Fichier : `SCENARIO_SAISON_2026_resultats_telegram_manuel.md`. **En pause à 74/135** (46 ✅ / 3 🟠 / 25 ❌),
-  reprise à l'étape 75.
-- Méthode : le porteur dicte « n ok / ko + raison » ; cocher, noter sa raison sans l'interpréter, tenir le total, donner
-  l'étape suivante ; signaler un écart avec l'attendu au lieu de trancher ; ne rien corriger.
-- 27/12 (porteur) : Telegram, car Gaston dans la PWA est trop limité ; « 1 sachet » noté « 1 graine » est accepté ✅
-  (❌ au 1er passage).
-- En suspens : points 72, 27 et haricots, écrits en tête du fichier de résultats.
-- Constats à retenir : un semis direct sans quantité connue bloque les récoltes en pièces (0 plant), « 1 sachet » les
-  bloque à 1 (radis, carottes) ; les récoltes de salades ne semblent pas retirées des batavia (non vérifié en base).
-- Nom du potager du 2e passage non donné : rien n'est recoupé en base.
+## État (rien de branché dans l'application)
+- 3e passage à la main (potager 33, `potager_dev`) : 64 ✅ · 21 🟠 · 50 ❌, dont 6 non jouées.
+- Audit et plan : `AUDIT_ET_PLAN_UN_SEUL_LECTEUR.md`. Le bot n'a pas de quoi noter ce que le modèle comprend ; le moteur PWA relit
+  aussi par mots-clés.
+- Essai de lecture (modèle + état du potager + 5 échanges + fiche `noter`) : `tools/essai_lecture.py`,
+  `tools/jeu_evaluation/lecture.py`. Rapports hors git : `rapports_evaluation/lecture_20261230_*`.
+- **US-394, étape 1 développée le 30/12** (PIA-386, En cours) : fiche `app/services/operations/contrat.py`, branchée au seul banc ;
+  tests `test_us_394_contrat_lecture.py`. Aucun appel payant. CA8 à CA14 et CA20 : après le GO seulement.
+- US-392 et 394 (étape 1) commitées, non poussées.
+- **US-392 développée**, sauf CA3, CA4, CA8 (porteur). `--verifier` : 0 défaut ; plafond simulé : 73 %, inchangé.
+- **Large 4 réflexion basse**, renoté : 90 % sur la saison (96 avant), 93 % sans les 8 étapes à trancher ; phrases nouvelles 82 %.
+  7 fautes venaient de l'ancienne fiche, qui n'avait qu'une case de quantité.
+- Les 49 phrases nouvelles ont servi : plus une preuve.
 
-## 1er passage (messages reformulés par Claude)
-41 / 55 / 39 après recoupement en base (« Jardin des Antilles »). Détail : le rapport comparatif du même dossier.
-
-## Rejeu automatique (aucun passage réel)
-- `tools/rejouer_saison.py`, `tools/jeu_evaluation/saison.py`, `tests/corpus/scenario_saison_2026.json`,
-  `tests/test_saison_rejeu.py` (30 verts).
-- `--simule` (factice parfait) : 61 % du premier coup, 73 % au final. `--verifier` : 3 refus connus (33, 75, 125).
-- Sans modèle : Gaston ne propose ni levée, vente, perte en pépinière, déplacement, clôture, protection, paillage,
-  amendement, désherbage, taille, tuteurage, ni correction ; « Confirmer » une mise en godet est refusé.
-- Choix de Claude à confirmer : Gaston Small 4, juge Large 3, seuils 80 / 85 %, potager jetable de `potager_test`.
-- 27/12 (porteur) : 135 gestes exactement ; on ne corrige rien dans Gaston, on constate (`gaston-autonome`).
-
-## Idée non décidée
-Faire jouer un jardinier débutant par un petit modèle (Haiku), 30 gestes, 2 reformulations au plus : proposé par Claude
-le 27/12, le porteur a préféré tester à la main.
+## Décisions du porteur
+- Aucun contrôle greffé, aucune réécriture de ce que le modèle a compris, aucune condition sur les mots ; d'autres formulations
+  doivent marcher.
+- Récolte au-delà du stock ou stock inconnu : **noter et signaler**.
+- **Large 4, réflexion basse** ; il s'appuie sur les messages récents et peut poser une question.
+- **US-402** livrée (ea41d2a). 135 phrases inchangées ; attendus : US-392, CA10 à 16.
+- Poids et nombre dits ensemble (végétatives) : le **nombre** seul est noté. Effet sur la
+  saison : étapes 74, 76, 77, 90, 96, 110, 112, 30,5 kg non comptés (76,5 au lieu de 107 ; pommes de terre 0 kg).
+- « C'est fini » sur une culture soldée (75, 78, 125) : « déjà terminée depuis… ».
+- Pas de rendement par pied pour le moment.
+- Un seul essai payant, sur la fiche définitive, puis arrêt (US-394, CA15 à 19). Seuils de GO, à ne plus changer : 90 % sur la saison à
+  chaque passage, 85 % sur des phrases nouvelles.
+- Même Gaston sur Telegram et PWA : exigences à mettre dans 395 et 401 (audit, § 7).
+- Chaque US demande son GO ; aucun code sans GO. Son verdict prime ; reformulé = 🟠.
+- Chaque essai payant redemande un accord écrit.
 
 ## À décider (porteur)
-1. Accord pour un passage automatique : 851 appels au plus, ≈ 1,20 $. Sans réponse.
-2. Seuils 80 / 85 % hors d'atteinte (plafond ≈ 73 %) : les garder ou lire les écarts ?
-3. Session Telegram de test affichée en clair le 27/12 : à terminer dans Telegram puis recréer. Fait ou non : inconnu.
+1. Accord écrit : 275 appels ≈ 1,76 $, puis environ 50 ≈ 0,32 $ (prix fort). AVANT l'essai : seuils avec ou sans les 8 étapes à
+   trancher ? Conseil : avec (la référence les comptait), les deux chiffres affichés.
+2. Attendus ambigus (US-392, CA3 et CA4) : 56, 59, 65, 88, 97, 113, 114, 127. Reportés par le porteur.
+3. Sort des US-345, 382, 383 (recouvertes par 394) ; nom de l'épic 24.
+4. Verdicts : 127 en ❌ (déjà compté), 91 en 🟠 (encore ✅). Jira ; INC-028 et 030 à mettre à jour.
+5. Session Telegram de test : fermée ?
+
+## Non prouvé
+Stabilité de Large 4 ; réponse à ses questions ; phrases dites trop tard ; parcours complet (carte, « oui », écriture) ; modèle de la
+production.
 
 ## Pièges
-- `.env.test` n'active pas le moteur `capacites` : l'outil le force. Clé de mesure lue dans `.env.dev`.
-- Ne jamais afficher un `.env`, même masqué.
-- Un attendu changé dans le scénario ne suit pas dans le JSON ; un message changé, si.
+- Ne jamais lire ni afficher les reformulations ; ne pas retoucher les attendus au vu d'un résultat.
 
 ## Prochaine étape
-Étape 75 du passage à la main : `le 01/07/26 fin des salades feuille de chene, jai tout enlevé` (attendu : fin de culture
-salades, Planche salades ; dire qu'il n'y a plus rien est accepté).
+Accord obtenu : `essai_lecture.py --modeles mistral/mistral-large-4-0 --passages 2 --reflexion low --accord 275`, puis les 40
+phrases nouvelles (`--reformulations`, `--passages 1`, volume selon leur nombre), que le porteur fait écrire. Puis ARRÊT (CA19).
 
 ## À lire pour reprendre
-- Le fichier de résultats : l'en-tête, puis les lignes à partir de l'étape 75.
-- Pour l'automatique seulement : `docs/domaines/evaluation-compagnon.md`, « Rejeu d'une saison imposée ».
+`backlog/US-394_contrat-operations-typees.md` ; `app/services/operations/contrat.py` ; audit § 7.

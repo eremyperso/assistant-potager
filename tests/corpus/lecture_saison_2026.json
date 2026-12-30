@@ -1,0 +1,30 @@
+{
+ "lecture": "Complète scenario_saison_2026.json, pour l'essai de lecture ET pour le rejeu. Réponses acceptées, FIXÉES AVANT tout appel. a_trancher : attendu pas encore décidé par le porteur, compté à part. vegetatives : la récolte retire le pied. variete_dite : la phrase la nomme, elle est donc exigée. autres_actions : gestes acceptés aussi. semis_vise : rang du semis que la phrase désigne. sans_variete : cette réponse ne vaut que si aucune variété n'est précisée. variete_libre : la phrase ne la dit pas et plusieurs sont en place. don : la phrase offre, elle ne vend pas (US-394). question_admise : demander est correct, compté à part. etat : ce qui est réellement arrivé, pour l'état du potager des étapes suivantes.",
+ "synonymes": {"patate": "pomme de terre", "laitue": "salade", "kale": "chou frise"},
+ "a_trancher": [56, 59, 65, 88, 97, 113, 114, 127],
+ "vegetatives": ["radis", "salade", "épinard", "carotte", "betterave", "pomme de terre", "poireau", "chou frisé", "mâche", "ail"],
+ "suites": [2, 3, 6, 9, 13, 16, 28, 53, 54, 55, 86, 93],
+ "etapes": {
+  "19": {"variete_dite": "batavia"},
+  "20": {"autres_actions": ["observation"], "motif": "un voile posé : protection, ou observation"},
+  "24": {"variete_dite": "nantaise"},
+  "26": {"autres_actions": ["protection"], "motif": "voile envolé puis remis : observation, ou protection"},
+  "29": {"autres_actions": ["observation"], "motif": "voile posé : protection, ou observation"},
+  "30": {"variete_dite": "charlotte"},
+  "46": {"alternatives": [[{"action": "deplacement", "culture": "tomate", "parcelle": "Chassis", "sans_variete": true}]], "motif": "un déplacement par variété, ou un seul pour toutes les tomates"},
+  "60": {"don": true, "motif": "des plants offerts : un don, pas une vente (US-394, CA7)"},
+  "63": {"variete_dite": "feuille de chêne"},
+  "65": {"sans_variete": true, "question_admise": true, "motif": "7 salades sans variété, deux en place : le total suffit, demander est permis",
+         "etat": [{"action": "recolte", "culture": "salade", "variete": "batavia", "quantite": 1, "unite": "plants"}, {"action": "recolte", "culture": "salade", "variete": "feuille de chêne", "quantite": 6, "unite": "plants"}],
+         "alternatives": [[{"action": "recolte", "culture": "salade", "quantite": 1, "unite": "plants", "parcelle": "Planche salades", "variete": "batavia"}, {"action": "recolte", "culture": "salade", "quantite": 6, "unite": "plants", "parcelle": "Planche salades", "variete": "feuille de chêne"}]]},
+  "70": {"variete_dite": "feuille de chêne"},
+  "75": {"variete_dite": "feuille de chêne", "etat": [{"action": "fin_culture", "culture": "salade", "parcelle": "Planche salades"}]},
+  "76": {"variete_dite": "charlotte"},
+  "92": {"autres_actions": ["perte_godet"], "motif": "clôture du lot, ou perte des godets restants"},
+  "93": {"autres_actions": ["perte_godet"], "motif": "clôture du lot, ou perte des godets restants"},
+  "100": {"semis_vise": 2, "motif": "le 2e semis doit être désigné, pas seulement les haricots"},
+  "113": {"variete_libre": true, "question_admise": true, "motif": "les 4 kg n'ont pas de variété dite : cœur de bœuf, sans variété, ou question"},
+  "114": {"variete_libre": true, "question_admise": true, "motif": "3 kg sans variété dite : une seule récolte de 3 kg, ou question"},
+  "127": {"motif": "une seule observation, ou une par culture"}
+ }
+}

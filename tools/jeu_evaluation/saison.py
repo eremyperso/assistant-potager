@@ -26,6 +26,7 @@ from unidecode import unidecode
 
 RACINE = Path(__file__).resolve().parents[2]
 CORPUS = RACINE / "tests" / "corpus" / "scenario_saison_2026.json"
+COMPLEMENT = RACINE / "tests" / "corpus" / "lecture_saison_2026.json"
 NB_ETAPES = 135
 TOURS_MAX = 7
 
@@ -47,7 +48,14 @@ class Etape:
     faits: str = ""
     note: str = ""
     question_admise: bool = False
-    pieds: Optional[int] = None
+    #: Ce qui est réellement arrivé, quand l'attendu ne le détaille pas (7 salades : 1 batavia et 6 feuille de chêne).
+    etat: tuple = ()
+    #: Le jour où la culture s'est terminée d'elle-même : l'application le dit et n'écrit rien (US-392 / CA13).
+    deja_terminee: str = ""
+    #: `{"culture", "dit"}` : ce que le Plan dit de la culture après l'étape (US-392 / CA12).
+    vu: Optional[dict] = None
+    #: L'attendu n'est pas encore décidé par le porteur : l'étape se compte à part.
+    a_trancher: bool = False
     #: Pourquoi l'application refuse elle-même cette écriture : la remise d'aplomb s'en passe.
     refus_connu: str = ""
 
@@ -85,18 +93,36 @@ def _parcelle_souple(effet: dict, ligne: dict) -> dict:
     return {"parcelle_souple": True} if effet["action"] in _PARCELLE_DEDUITE and not nommee else {}
 
 
+def complement() -> dict:
+    return json.loads(COMPLEMENT.read_text(encoding="utf-8"))
+
+
+def _completer(effet: dict, c: dict) -> dict:
+    """Un effet, avec les réponses acceptées fixées dans le complément : les mêmes pour la lecture et pour le rejeu."""
+    effet = dict(effet)
+    if c.get("variete_dite"):
+        effet["variete"] = c["variete_dite"]
+    if c.get("autres_actions"):
+        effet["autres_actions"] = list(dict.fromkeys([*effet.get("autres_actions", ()), *c["autres_actions"]]))
+    return effet | {champ: c[champ] for champ in ("semis_vise", "variete_libre", "sans_variete", "don") if c.get(champ)}
+
+
 def charger(corpus: Path = CORPUS) -> list[Etape]:
     doc = json.loads(Path(corpus).read_text(encoding="utf-8"))
     lignes = lire_scenario((RACINE / doc["scenario"]).read_text(encoding="utf-8"), doc["annee"])
     if sorted(lignes) != list(range(1, NB_ETAPES + 1)) or {int(k) for k in doc["etapes"]} != set(lignes):
         raise ValueError(f"le scénario et le corpus doivent porter les étapes 1 à {NB_ETAPES}, une fois chacune")
-    etapes = []
+    ajouts, etapes = complement(), []
     for n in sorted(lignes):
         d = dict(doc["etapes"][str(n)])
         dater = lambda jeu, ligne=lignes[n]: tuple(  # noqa: E731
             {"date": ligne["jour"].isoformat(), **e, **_parcelle_souple(e, ligne)} for e in jeu)
-        d["effets"] = dater(d.get("effets", ()))
-        d["alternatives"] = tuple(dater(j) for j in d.get("alternatives", ()))
+        c = ajouts["etapes"].get(str(n), {})
+        d["effets"] = dater([_completer(e, c) for e in d.get("effets", ())])
+        d["alternatives"] = tuple(dater(j) for j in (*d.get("alternatives", ()), *c.get("alternatives", ())))
+        d["etat"] = dater(c.get("etat", ()))
+        d["question_admise"] = bool(d.get("question_admise") or c.get("question_admise"))
+        d["a_trancher"] = n in ajouts["a_trancher"]
         etapes.append(Etape(n=n, **lignes[n], **d))
     return etapes
 
@@ -110,11 +136,34 @@ def cle(texte: Any) -> str:
     return " ".join(m[:-1] if len(m) > 3 and m[-1] in "sx" else m for m in mots if m)
 
 
+COMPLEMENT_RECOLTES = RACINE / "tests" / "corpus" / "scenario_recoltes_us402.json"
+
+
+def charger_recoltes() -> list[tuple[Etape, dict]]:
+    """[US-392 / CA16] Le court scénario des récoltes : `(étape, ce qu'il faut encore contrôler)`."""
+    etapes = []
+    for n, d in enumerate(json.loads(COMPLEMENT_RECOLTES.read_text(encoding="utf-8"))["etapes"], 1):
+        etapes.append((Etape(n, date.fromisoformat(d["jour"]), d["message"], d.get("motif", ""),
+                             tuple({"date": d["jour"], **e} for e in d["effets"]), vu=d.get("vu")), d))
+    return etapes
+
+
 def _nombre(valeur: Any) -> Optional[float]:
     try:
         return None if valeur is None else float(valeur)
     except (TypeError, ValueError):
         return None
+
+
+def famille(unite: Any) -> str:
+    """Ce que compte une unité : un poids, une longueur, des bottes, des graines…, ou des pièces."""
+    u = cle(unite)
+    if u in ("kg", "kilo", "kilogramme", "g", "gr", "gramme"):
+        return "poids"
+    if u.split(" ")[:1] in (["m"], ["metre"], ["ml"]):
+        return "longueur"
+    premier = u.split(" ")[0] if u else ""
+    return premier if premier in ("botte", "sachet", "graine", "godet") else "pièce"
 
 
 def _quantites(ecrit: dict) -> set[float]:
@@ -141,7 +190,9 @@ def ecarts(effet: dict, ecrit: dict) -> list[str]:
     differences = []
     if effet.get("culture") and cle(ecrit.get("culture")) != cle(effet["culture"]):
         differences.append(f"culture « {ecrit.get('culture')} » au lieu de « {effet['culture']} »")
-    if effet.get("variete") and cle(effet["variete"]) not in cle(ecrit.get("variete")):
+    if effet.get("sans_variete") and ecrit.get("variete"):
+        differences.append(f"une seule variété (« {ecrit['variete']} ») au lieu de toutes")
+    if effet.get("variete") and not effet.get("variete_libre") and cle(effet["variete"]) not in cle(ecrit.get("variete")):
         differences.append(f"variété « {ecrit.get('variete')} » au lieu de « {effet['variete']} »")
     if effet.get("parcelle") and cle(ecrit.get("parcelle")) != cle(effet["parcelle"]) \
             and (ecrit.get("parcelle") or not effet.get("parcelle_souple")):
@@ -157,6 +208,8 @@ def ecarts(effet: dict, ecrit: dict) -> list[str]:
         elif round(float(effet["quantite"]), 3) not in _quantites(ecrit):
             differences.append(f"quantité {ecrit.get('quantite')} {ecrit.get('unite') or ''}".rstrip()
                                + f" au lieu de {effet['quantite']}")
+        elif effet["action"] == "recolte" and famille(ecrit.get("unite")) != famille(effet["unite"]):
+            differences.append(f"unité « {ecrit.get('unite') or 'absente'} » au lieu de « {effet['unite']} »")
     return differences
 
 
@@ -285,9 +338,9 @@ class Potager:
     def ecrire_etape(self, etape: Etape) -> None:
         """L'attendu de l'étape ; un refus connu de l'application n'arrête pas le rejeu, tout autre refus si."""
         try:
-            self.ecrire(etape.effets, etape.message)
+            self.ecrire(etape.etat or etape.effets, etape.message)
         except RemiseDAplombError:
-            if not etape.refus_connu:
+            if not (etape.refus_connu or etape.deja_terminee):
                 raise
 
     def _ecrire_un(self, db, e: dict, texte: str) -> None:
@@ -312,10 +365,38 @@ class Potager:
         if e["action"] == "observation":
             item["commentaire"] = texte
         r = gestes.enregistrer_gestes(db, self.ctx, [dict(item)], texte)
-        if r.erreur and not e.get("variete") and item["variete"]:   # Gaston a écrit la culture sans variété : on le suit
+        if r.erreur and item["variete"]:   # Gaston a écrit la culture sans variété : on le suit
             r = gestes.enregistrer_gestes(db, self.ctx, [{**item, "variete": None}], texte)
         if r.erreur:
             raise ValueError(r.erreur)
+
+    def dit_du_plan(self, culture: str, jour: date) -> str:
+        """Ce que le Plan dit de cette culture : « 15 plants », « en récolte · 2 bottes récoltées » ; vide si elle n'y est plus."""
+        from utils.parcelles import calcul_occupation_parcelles
+        from utils.reste_pieds import texte_quantite
+
+        def lire(db):
+            lignes = [x for ceux in calcul_occupation_parcelles(db, date_ref=jour, potager_id=self.ctx.potager_id).values()
+                      for x in ceux if cle(x.get("culture")) == cle(culture)]
+            return " + ".join(texte_quantite(x) for x in lignes)
+        return self._dans(lire)
+
+    def boutons_derniere(self, gestes: list[int]) -> list[dict]:
+        """Les « C'était la dernière » que l'application propose après ces récoltes."""
+        from app.services import derniere_recolte
+
+        return self._dans(lambda db: derniere_recolte.a_proposer(db, self.ctx, gestes))
+
+    def toucher_derniere(self, geste: int) -> dict:
+        from app.services import derniere_recolte
+
+        return self._dans(lambda db: derniere_recolte.noter(db, self.ctx, geste))
+
+    def est_a_clore(self, culture: str, jour: date) -> bool:
+        from app.services import bilan_saison
+
+        return self._dans(lambda db: any(cle(c.culture) == cle(culture) and c.statut == bilan_saison.STATUT_A_CLORE
+                                         for c in bilan_saison.lire_bilan(db, self.ctx, jour).cultures))
 
     def _cible_de_correction(self, db, e: dict):
         from database.models import Evenement
@@ -509,10 +590,8 @@ def repondre_a(etape: Etape, question: str, choix: list[str], deja: set[str]) ->
     if "creer" in q and "parcelle" in q:
         return retenir("non")
     morceaux = []
-    if "pied" in q and etape.pieds is not None:
-        morceaux.append(f"{etape.pieds} pieds" if etape.pieds else "aucun pied arraché")
-    elif "pied" in q and premier.get("action") == "recolte" and premier.get("unite") == "kg":
-        morceaux.append("aucun pied arraché")
+    if "pied" in q and premier.get("action") == "recolte" and premier.get("unite") == "kg":
+        morceaux.append("je n'ai pas compté")   # [US-402] la question ne se pose plus : l'étape n'est plus juste
     if "variete" in q:
         morceaux.append(" et ".join(varietes) if varietes else "sans variété")
     if "pleine terre" in q or "pepiniere" in q:

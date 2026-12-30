@@ -1,5 +1,8 @@
 # Résultats : saison 2026 jouée à la main sur Telegram
 
+> **⚠ Passage contaminé, archivé le 28/12/2026 (ne pas compter).** Joué dans « Jardin des Antilles » (n° 31) qui contenait déjà les événements d'un passage plus ancien ; les résultats à partir de l'étape ~73 au moins sont faussés. Conservé pour comparaison avec [le nouveau passage](SCENARIO_SAISON_2026_resultats_telegram_manuel_passage3_potager33.md).
+
+
 Gestes joués par le porteur à partir du 27/12/2026, résultats notés par Claude au fur et à mesure.
 Scénario et règles : [SCENARIO_SAISON_2026_TELEGRAM_GASTON.md](SCENARIO_SAISON_2026_TELEGRAM_GASTON.md).
 
@@ -139,11 +142,11 @@ Scénario et règles : [SCENARIO_SAISON_2026_TELEGRAM_GASTON.md](SCENARIO_SAISON
 
 | # | Date | Message | Attendu | Cumul kg | Résultat | Ce qui s'est passé |
 |--:|---|---|---|--:|:-:|---|
-| 75 | 01/07 | le 01/07/26 fin des salades feuille de chene, jai tout enlevé | Fin de culture salades, Planche salades |  | ☐ |  |
-| 76 | 02/07 | 02/07/26 recolté les patates charlotte, 11 kg sur 25 pieds | Pommes de terre 11 kg | **21** | ☐ |  |
-| 77 | 05/07 | 5 juillet 2026 le reste des pommes de terre, 7 kg, 15 pieds | Pommes de terre 7 kg | **28** | ☐ |  |
-| 78 | 05/07 | 05/07/26 planche patates vide, culture finie | Fin de culture pommes de terre |  | ☐ |  |
-| 79 | 07/07 | 07/07/26 acheté 40 poireaux en botte, repiqué dans la planche patates | Plantation 40 poireaux (achat) |  | ☐ |  |
+| 75 | 01/07 | le 01/07/26 fin des salades feuille de chene, jai tout enlevé | Fin de culture salades, Planche salades |  | ✅ |  |
+| 76 | 02/07 | 02/07/26 recolté les patates charlotte, 11 kg sur 25 pieds | Pommes de terre 11 kg | **21** | ❌ | « Récolte de 25 « pomme de terre charlotte » impossible : il n'y a que 0 plant(s) au jardin actuellement dans ce potager. » |
+| 77 | 05/07 | 5 juillet 2026 le reste des pommes de terre, 7 kg, 15 pieds | Pommes de terre 7 kg | **28** | ❌ | « Récolte de 15 « pomme de terre » impossible : il n'y a que 0 plant(s) au jardin actuellement dans ce potager. » |
+| 78 | 05/07 | 05/07/26 planche patates vide, culture finie | Fin de culture pommes de terre |  | ✅ | Pommes de terre bien terminées ; message jugé ambigu : « potager2026_pc : ⏳ Analyse en cours... » |
+| 79 | 07/07 | 07/07/26 acheté 40 poireaux en botte, repiqué dans la planche patates | Plantation 40 poireaux (achat) |  | ✅ | 40 poireaux bien repiqués en planche patates ; message jugé ambigu : « Récolte de 40 « poireau » impossible : il n'y a que 22 plant(s) au jardin actuellement dans ce potager. » |
 | 80 | 10/07 | le 10/07/26 premieres tomates cerise 1kg | Tomates cerise 1 kg | **29** | ☐ |  |
 | 81 | 10/07 | 10/07/26 courgettes 4 kg et des concombres 2 kg | Courgettes 4 kg + concombres 2 kg | **35** | ☐ |  |
 | 82 | 14/07 | 14/07/26 planté 6 choux frisé achetés planche salades | Plantation 6 choux |  | ☐ |  |

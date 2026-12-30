@@ -1,4 +1,5 @@
 """Le rejeu noté de la saison 2026 (`tools/rejouer_saison.py`) : aucun appel de modèle, aucune base réelle."""
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -15,10 +16,11 @@ def geste(action="semis", **champs):
     return {"action": action, "date": "2026-02-20", **champs}
 
 
-def test_le_scenario_porte_135_etapes_et_107_kg(etapes):
+def test_le_scenario_porte_135_etapes_et_76_kg_et_demi(etapes):
     assert list(etapes) == list(range(1, 136))
     kg = sum(e["quantite"] for x in etapes.values() for e in x.effets if e["action"] == "recolte" and e["unite"] == "kg")
-    assert round(kg - 0.8 - 0.6 - 1, 3) == 107   # épinards et mâche en bonus, correction de juillet
+    assert round(kg - 0.8 - 0.6 - 1, 3) == 76.5   # épinards et mâche en bonus, correction de juillet
+    assert round(kg - 2.4, 3) == sum(json.loads(saison.CORPUS.read_text(encoding="utf-8"))["totaux_kg"].values())
 
 
 def test_les_messages_viennent_du_scenario_tels_quels(etapes):
@@ -58,6 +60,27 @@ def test_les_grammes_valent_des_kilos(etapes):
     assert saison.rapprocher_etape(etapes[123], [ecrit]).conforme
 
 
+def test_le_poids_ne_remplace_pas_le_nombre_de_pieds(etapes):
+    base = {"action": "recolte", "culture": "carotte", "variete": "nantaise", "parcelle": "Planche racines", "date": "2026-06-29"}
+    assert saison.rapprocher_etape(etapes[74], [{**base, "quantite": 28, "unite": "plants"}]).conforme
+    assert not saison.rapprocher_etape(etapes[74], [{**base, "quantite": 2.5, "unite": "kg"}]).conforme
+    assert not saison.rapprocher_etape(etapes[74], [{**base, "quantite": 28, "unite": "kg"}]).conforme
+
+
+def test_la_lecture_et_le_rejeu_partagent_les_memes_attendus(etapes):
+    """[US-392 / CA6] Seule différence : une lecture ne peut pas se passer de fiche."""
+    from tools.jeu_evaluation import lecture
+
+    for e in lecture.charger():
+        assert e.effets == etapes[e.n].effets and e.alternatives == tuple(j for j in etapes[e.n].alternatives if j), e.n
+
+
+def test_le_scenario_des_recoltes_se_charge_et_controle_quelque_chose():
+    etapes = saison.charger_recoltes()
+    assert len(etapes) == 12 and all(e.effets for e, _ in etapes)
+    assert {d.get("bouton") for _, d in etapes} == {True, False, None} and any(d.get("appuyer") for _, d in etapes)
+
+
 def test_rien_ne_doit_s_ecrire_quand_rien_n_est_attendu(etapes):
     assert saison.rapprocher_etape(etapes[102], []).conforme
     assert not saison.rapprocher_etape(etapes[102], [geste("plantation", culture="salade")]).conforme
@@ -81,8 +104,7 @@ def test_la_carte_d_une_autre_parcelle_est_refusee(etapes):
 
 
 @pytest.mark.parametrize("n, question, reponse", [
-    (66, "Combien de pieds as-tu arrachés ?", "18 pieds"),
-    (94, "Combien de pieds as-tu arrachés ?", "aucun pied arraché"),
+    (66, "Combien de pieds as-tu arrachés ?", "je n'ai pas compté"),
     (12, "Quelle variété ?", "coeur de boeuf"),
     (52, "Sur quelle parcelle ?", "sur Planche tomates"),
     (30, "Veux-tu créer la parcelle ?", "non"),
