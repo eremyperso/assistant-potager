@@ -366,6 +366,7 @@ export function tracabilite(lot) {
     ligne('repiques', 'Repiqués en godet', lot?.plants_obtenus, { tiret: !aGodets }),
     ligne('pertes', 'Pertes déclarées', lot?.nb_pertes_godet, { tiret: !(lot?.nb_pertes_godet > 0) }),
     ligne('vendus', 'Vendus', lot?.nb_vendus, { tiret: !(lot?.nb_vendus > 0) }),
+    ...(lot?.nb_donnes > 0 ? [ligne('donnes', 'Donnés', lot.nb_donnes)] : []),   // [US-394]
     ligne('en_terre', 'Mis en terre', lot?.nb_plantes, { tiret: !(lot?.nb_plantes > 0) }),
     ligne('godets', 'Godets restants', lot?.stock_residuel_godet, { tiret: !aGodets }),
     ligne('germination', 'Encore en germination', lot?.graines_en_germination, { tiret: sansSemis || !(lot?.graines_semees > 0) }),

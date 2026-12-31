@@ -98,6 +98,7 @@ export function partsDuLot(lot) {
   const pl = lot?.nb_plantes ?? 0
   const go = lot?.stock_residuel_godet ?? 0
   const vd = lot?.nb_vendus ?? 0
+  const dn = lot?.nb_donnes ?? 0
   const pe = lot?.nb_pertes_godet ?? 0
   const obtenus = lot?.plants_obtenus ?? 0
   let le = estCloture(lot) ? 0 : grainesRestantes(lot)
@@ -107,13 +108,13 @@ export function partsDuLot(lot) {
   // ne doivent pas se lire « levées » dans la barre ni dans le bilan.
   let ge = 0
   if (!(lot?.levee_terminee && lot?.nb_leves != null)) { ge = le; le = 0 }
-  const parts = { pl, go, le, ge, vd, pe, nl }
-  const somme = pl + go + le + ge + vd + pe + nl
+  const parts = { pl, go, le, ge, vd, pe, nl, ...(dn > 0 ? { dn } : {}) }
+  const somme = pl + go + le + ge + vd + dn + pe + nl
   return { parts, base: Math.max(graines, somme) }
 }
 
 export const SEGMENTS = Object.freeze([
-  ['pl', 'mis en terre'], ['go', 'en godet'], ['le', 'levés à repiquer'], ['ge', 'en germination'], ['vd', 'vendus'], ['pe', 'pertes'], ['nl', 'non levées'],
+  ['pl', 'mis en terre'], ['go', 'en godet'], ['le', 'levés à repiquer'], ['ge', 'en germination'], ['vd', 'vendus'], ['dn', 'donnés'], ['pe', 'pertes'], ['nl', 'non levées'],
 ])
 
 /** La barre : `[{ cle, valeur, libelle, largeur }]`, sans les parts nulles. */
@@ -225,6 +226,8 @@ export function gestesDates(lot) {
       out.push({ code: 'T', date, titre: 'Mis en terre', detail: `${plants} · ${x.parcelle ?? 'parcelle non renseignée'}` })
     } else if (x.nature === 'vente') {
       out.push({ code: 'V', date, titre: 'Vendu', detail: plants })
+    } else if (x.nature === 'don') {
+      out.push({ code: 'O', date, titre: 'Donné', detail: plants })   // [US-394]
     } else if (x.nature === 'perte') {
       out.push({ code: 'P', date, titre: 'Perte en godet', detail: plants })
     }
@@ -233,7 +236,7 @@ export function gestesDates(lot) {
   if (dernier && !out.some((g) => g.date === dernier)) {
     out.push({ code: 'X', date: dernier, titre: 'Dernier geste', detail: 'type non transmis' })
   }
-  const rang = { S: 0, G: 1, D: 2, L: 3, C: 4, T: 5, V: 6, P: 7, X: 8 }
+  const rang = { S: 0, G: 1, D: 2, L: 3, C: 4, T: 5, V: 6, O: 7, P: 8, X: 9 }
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : rang[a.code] - rang[b.code]))
 }
 
@@ -243,12 +246,13 @@ export function gestesDates(lot) {
  * chaque plant est daté — jamais de date inventée (RT2).
  */
 export function gestesNonDates(lot) {
-  const datees = { plantation: 0, vente: 0, perte: 0 }
+  const datees = { plantation: 0, vente: 0, don: 0, perte: 0 }
   for (const x of lot?.sorties_datees ?? []) if (x.date && x.nature in datees) datees[x.nature] += x.quantite ?? 0
   const out = []
   const reste = (total, nature) => Math.max(0, (total ?? 0) - datees[nature])
   if (reste(lot?.nb_plantes, 'plantation') > 0) out.push({ code: 'T', titre: 'Mis en terre', detail: pluriel(reste(lot.nb_plantes, 'plantation'), 'plant') })
   if (reste(lot?.nb_vendus, 'vente') > 0) out.push({ code: 'T', titre: 'Vendus', detail: pluriel(reste(lot.nb_vendus, 'vente'), 'plant') })
+  if (reste(lot?.nb_donnes, 'don') > 0) out.push({ code: 'T', titre: 'Donnés', detail: pluriel(reste(lot.nb_donnes, 'don'), 'plant') })
   if (reste(lot?.nb_pertes_godet, 'perte') > 0) out.push({ code: 'T', titre: 'Pertes en godet', detail: pluriel(reste(lot.nb_pertes_godet, 'perte'), 'plant') })
   return out
 }
@@ -372,6 +376,7 @@ export function bilanDesLots(lots, aujourdhui = null) {
     s.semees += l.graines_semees > 0 ? l.graines_semees : 0
     s.obtenus += (l.plants_obtenus ?? 0) > 0 ? l.plants_obtenus : (l.nb_leves ?? 0)
     for (const k of ['pl', 'go', 'le', 'ge', 'vd', 'pe', 'nl']) s[k] += parts[k]
+    if (parts.dn) s.dn = (s.dn ?? 0) + parts.dn   // [US-394] les dons, quand il y en a
   }
   const pourcent = s.semees ? Math.round((s.obtenus / s.semees) * 100) : null
   // Le lot dont la mise en terre est à faire (fenêtre atteinte ou dépassée), le plus pressé.

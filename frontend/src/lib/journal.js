@@ -38,6 +38,7 @@ export const ACTION_LABEL = {
   deplacement: 'Déplacement de lot',   // [US-211]
   levee: 'Levée',                      // [US-212]
   vendu: 'Vente',
+  don: 'Don',                          // [US-394]
   observation: 'Note',
 }
 

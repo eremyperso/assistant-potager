@@ -1,3 +1,17 @@
+## [v3.166.0] — 2026-12-31
+
+### 🚀 Nouveautés
+- Prépare le contrôle et l'écriture des fiches de gestes : chaque opération est prête, à préciser ou impossible, et rien ne s'écrit sans accord ; Telegram et l'application ne s'en servent pas encore (US-394).
+- Affiche un don sous le nom « Don », sans symbole d'argent, au Journal, dans le carnet et la fiche d'un lot et dans l'historique du bot (US-394).
+
+### 🔧 Améliorations techniques
+- Ajoute les contrôles sur les faits du potager, sans lecture de la phrase, et l'écriture une opération par transaction, sans doublon à la reprise (US-394).
+- Distingue un don d'une vente dans les comptes de stock et de pépinière (US-394).
+- Fait écrire la saison entière à `rejouer_saison.py --simule` à partir des fiches attendues, sans modèle, et garde l'ancienne simulation avec `--ancien` (US-394).
+
+### 💾 Base de données
+- Ajoute `migration_v85.sql` : table `operations_proposees`, colonnes `motif`, `destinataire` et `est_don` sur `evenements`, à jouer avant de relancer le bot ou l'API (US-394).
+
 ## [v3.165.0] — 2026-12-30
 
 ### 🚀 Nouveautés

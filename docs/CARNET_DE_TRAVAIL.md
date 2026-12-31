@@ -2,10 +2,9 @@
 
 Tableau de bord du porteur (L'ESSENTIEL uniquement, 60 lignes au plus). Détail par chantier : `contextes/`. Règle dans `CLAUDE.md`, section
 « Carnet de travail et contextes ».
-
 Marques : `[ ]` à faire · `[~]` en cours · `[x]` fait · `[?]` à vérifier ou à décider · 💡 pense-bête, plus tard.
 
-Dernière mise à jour : **30/12/2026**.
+Dernière mise à jour : **31/12/2026**.
 
 ---
 # L'ESSENTIEL
@@ -22,7 +21,7 @@ Dernière mise à jour : **30/12/2026**.
 | **Sauvegarde du contexte des sessions** | Commande `/contexte` essayée ; carnet agent remplacé le 24/12 par un fichier par chantier ; commité le 27/12, mais la commande reste sur ce PC (dossier ignoré par git) | Décider si la commande doit aussi être commitée |
 | **Copier les réponses de Gaston** (US-379) | Rédigée le 24/12 : symbole de copie par réponse et « Copier la conversation » (ce qui est à l'écran) ; dans Jira (PIA-366), pas de code | La faire développer |
 | **Gaston autonome** (épic 23) | Décision du 27/12, définitive : plus aucun passage par Telegram pour une action demandée dans la PWA. 14 US : 344 et 345, rattachées le 27/12, et 380 à 391 (tous dans Jira). US-344 (noter un geste ou une commande) refusée au contrôle le 27/12, 4 défauts corrigés, second contrôle à faire. Aucun moyen de ranger un lot de pépinière aujourd'hui | **Votre GO est attendu avant toute suite.** Décidé le 27/12 : une carte se valide là où elle est demandée ; la copie de la PWA vers Telegram reste. Essais du 27/12 non convaincants : vous jugez le moteur corrompu par le code qui contrôle et réécrit ; aucune correction, votre décision est attendue. Saison complète rejouée sur Telegram le 27/12 : 41 étapes réussies, 55 après reformulation, 39 échecs (reprendre : `gaston-autonome`, `rejeu-saison-gaston`) |
-| **Rejeu de la saison 2026** (135 gestes imposés) | 3e passage à la main terminé le 29/12, dans un potager vide : 64 étapes réussies, 21 après reformulation, 50 échecs dont 6 non jouées. **Audit des échecs fait le 29/12** : le plus souvent, le bot n'a pas de quoi noter ce que le modèle a compris (outil vide, « oui » perdu, choix selon les premiers mots, code qui devine). Décidé par vous : une récolte qui dépasse le stock se note et se signale. Conception arrêtée à votre demande, aucun code touché. Quatre défauts déclarés, aucun corrigé : INC-028 à INC-031 (PIA-379 à PIA-382). Rejeu automatique : aucun passage réel ; même un modèle parfait plafonne vers 73 %. US-392 et 394 alignées le 30/12 sur « le nombre l’emporte » (30,5 kg de la saison non comptés). | **Essais de lecture faits le 30/12, même fiche** : Small 4, 79 % de fiches justes, 1,3 s ; Large 4 en réflexion basse, 95 % sur un passage, 2,4 s, 5 à 9 fois plus cher : **retenu par vous** pour la suite. Avec 49 phrases nouvelles : 42 justes (86 %), toutes les conversations justes, aucun geste perdu. Une faute venait d'une phrase ambiguë : 43 sur 49 (88 %). Vous jugez cela suffisant : les fiches US-392 et 394 sont réécrites (la 393 est fondue dans la 394 : un seul essai payant). Seuils fixés par vous avant l'essai : 90 % sur la saison, 85 % sur des phrases nouvelles. À vous : l'US-402 (récolter en kg ou en bottes sans compter) est développée à part ; les 135 phrases restent, leurs attendus changent (US-392). « C'est fini » sur une culture déjà vide : le bot répond « déjà terminée depuis… » (fait avec l'US-402). US-392 (attendus complétés) développée le 30/12, commitée, non poussée ; 8 étapes ambiguës remises à plus tard. **US-394 commencée le 30/12** : la nouvelle fiche est écrite (poids et nombre séparés, valeur dite, déduite ou inconnue), testée sans aucun appel payant, branchée nulle part, commitée, non poussée. À vous : accord pour l'essai (325 appels environ, 2,08 $ au prix fort), compte des seuils avec ou sans les 8 étapes ambiguës, et faire écrire 40 phrases nouvelles. Restent aussi : verdicts 127 et 91, Jira ; fermer la session Telegram de test, affichée par erreur (reprendre : `rejeu-saison-gaston`) ; total attendu ramené de 107 à 76,5 kg, car le nombre de pieds l'emporte sur le poids (US-402) |
+| **Rejeu de la saison 2026** (135 gestes imposés) | 3e passage à la main le 29/12 : 64 réussies, 21 après reformulation, 50 échecs. Essai de lecture avec Large 4 (retenu) : 94 puis 97 % sur la saison, 92 % sur 49 phrases nouvelles. **US-394 développée en entier le 31/12, commitée, non poussée (v3.166.0)** : contrôles et écriture après accord ; les 135 étapes s'écrivent quand la fiche est juste (étape 75 faussée par le stock). Branché ni sur Telegram ni dans la PWA ; dans Jira (PIA-386), en revue | Valider les réserves (nombre non gardé quand on déplace tous les godets ; plants achetés retirés d'un lot de même variété) ; relire les US-395 et 396 (branchement de Telegram, rédigées le 31/12, sans code ni ticket Jira) et trancher leurs choix (voir 🟠 7). Restent : verdicts 127 et 91, fermer la session Telegram de test (reprendre : `rejeu-saison-gaston`) |
 | **Récolter sans compter** (US-402) | Recettée sur Telegram et commitée le 30/12 (v3.165.0), non poussée : « en récolte » dès qu'une récolte est en kilos ou en bottes, bouton « C'était la dernière », semis en pleine terre sans quantité, dépassement noté et signalé. Totaux récoltés inchangés sur vos 8 potagers de développement | Essais 1 à 10 et 15 à 17 réussis, les autres non faits à votre demande ; reste à réingérer l’aide, puis pousser quand vous le demanderez |
 | **Potager Découverte** (bêta-testeurs) | Cadré | Valider le tableau du jeu de données |
 | **Vidéo « Mouvement iPhone »** | Troisième version rendue et contrôlée le 25/12 : 29,8 s, iPhone remodélisés, nouvelle introduction, fin avec Telegram et connecteur MCP  ; gardée sur ce PC seulement, hors de git (votre décision du 27/12) | Choisir le fond parmi trois essais (le blanc est jugé trop neutre ; voix et son plus tard) ; décider si « 100 % compatible » reste avant la recette du connecteur (reprendre : `video-test`) |
@@ -30,6 +29,7 @@ Dernière mise à jour : **30/12/2026**.
 
 ## 🔴 Bloquants
 
+- **Base de dev à mettre à jour avant de relancer le bot ou l'API sur ce PC** (31/12) : la migration v85 (US-394) n'y est pas jouée, l'application échouerait (`scripts/update_dev.ps1`).
 - **Bilan de saison absent de la PWA sur le serveur de dev** (23/12) : Gaston propose une note à la place. Cause probable : le nouveau moteur du compagnon n'est pas activé dans la configuration du serveur (à vérifier). Réglage à faire avant la recette, et aussi en production avant d'y livrer.
 - **Gaston n'est pas fiable sur le mode d'emploi** (essais du 23/12) : PWA 0 réponse juste sur 5, avec des inventions ; Telegram 0 sur 3, mauvaise section recopiée en entier. Méthode retenue : comme l'épic 20 (jeu de scénarios, mesure, diagnostic, correction, nouvelle mesure). Prochain pas : cadrage et premier jeu de questions ; vos questions à ajouter.
 - **Compagnon, correction d'un geste déjà noté** (constaté le 23/12, pâtisson : deux entrées en base) : il ne sait pas corriger et crée un **second** geste en disant « je corrige ». Version jugée non recevable par le porteur. Prévu après la porte G2 : US-344 puis US-345.
@@ -43,6 +43,7 @@ Dernière mise à jour : **30/12/2026**.
 4. Potager Découverte : valider le tableau, le rôle des testeurs, le rattachement à la première connexion.
 5. Clôture d'un lot depuis la conversation : l'agent répond « je corrige » sans rien faire. Prévu (avec US-345) ou à interdire de dire ? De même, « annuler un geste » mène au Journal, qui n'a pas de bouton : indiquer `/corriger` sur Telegram (petit), ajouter un bouton (une US) ou attendre US-345 ? Les liens vers Statistiques et vers une parcelle sont réparés, commités le 27/12.
 6. « Bilan des tomates » écrit en toutes lettres sur Telegram ouvre encore les statistiques, pas le nouveau bilan : retirer cette ancienne règle ?
+7. **Branchement de Telegram** (US-395, US-396) : si un « oui » arrive alors qu'un geste reste à préciser, noter tout de suite les gestes prêts ? Une demande sans réponse est-elle oubliée après 30 minutes ?
 
 ## 🟡 À vérifier à l'écran
 
@@ -56,5 +57,4 @@ Dernière mise à jour : **30/12/2026**.
 retouche des écrans avec Impeccable · plan mobile · supprimer le cadre « Aujourd'hui au potager » devenu inutile.
 
 > **État du dépôt** : épic 22 fusionné dans `dev` (PR #209, commit 440f593) et déployé avec succès sur le serveur de dev le 23/12 (v3.163.2) ; production non touchée.
-
 > Détail par chantier (réservé à Claude) : [contextes/](contextes/). Archives : [CARNET_HISTORIQUE.md](CARNET_HISTORIQUE.md).

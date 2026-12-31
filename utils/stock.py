@@ -1645,6 +1645,8 @@ def calcul_godets(
         _q_vendus = _q_vendus.filter(Evenement.date <= cutoff)
     vendus_rows = _q_vendus.all()
     vendus: Dict[tuple, int] = {(c, v): int(q or 0) for c, v, q in vendus_rows}
+    # [US-394 / CA7] Les dons sortent du stock comme les ventes, sans être comptés comme des ventes.
+    dons: Dict[tuple, int] = {(c, v): int(q or 0) for c, v, q in _q_vendus.filter(Evenement.est_don.is_(True)).all()}
 
     _q_pertes_g = (
         db.query(Evenement.culture, Evenement.variete, func.sum(Evenement.quantite))
@@ -1682,7 +1684,8 @@ def calcul_godets(
             "nb_graines_semees":    nb_g,
             "nb_plants_godets":     nb_p,
             "nb_plantes":           nb_plantes,
-            "nb_vendus":            nb_vendus_val,
+            "nb_vendus":            nb_vendus_val - dons.get((culture, variete), 0),
+            "nb_donnes":            dons.get((culture, variete), 0),        # [US-394]
             "nb_pertes_godet":      nb_pertes_val,
             "stock_residuel_godet": stock_residuel,
             "taux_reussite":        taux,
@@ -1834,6 +1837,10 @@ def calcul_godets_par_culture(
     if cutoff is not None:
         _q_sorties_var = _q_sorties_var.filter(Evenement.date <= cutoff)
     sorties_par_variete_rows = _q_sorties_var.all()
+    # [US-394 / CA7] Part des sorties qui sont des dons, et non des ventes.
+    dons_var: Dict[Optional[str], int] = {}
+    for variete, _action, qte in _q_sorties_var.filter(Evenement.est_don.is_(True)).all():
+        dons_var[variete] = dons_var.get(variete, 0) + int(qte or 0)
     vendus_var: Dict[Optional[str], int]      = {}
     pertes_godet_var: Dict[Optional[str], int] = {}
     for variete, action, qte in sorties_par_variete_rows:
@@ -1844,7 +1851,7 @@ def calcul_godets_par_culture(
 
     # CA6-reverse pour vendu/perte_godet (godet sans variété + sortie avec variété unique)
     if any(r[0] is None for r in rows):
-        for d in (vendus_var, pertes_godet_var):
+        for d in (vendus_var, pertes_godet_var, dons_var):
             varietes_non_none = [v for v in d if v is not None]
             if len(varietes_non_none) == 1:
                 v_unique = varietes_non_none[0]
@@ -1871,7 +1878,8 @@ def calcul_godets_par_culture(
             "variete":                    variete,
             "nb_plants_godets":           nb_p,
             "nb_plantes":                 nb_plantes,
-            "nb_vendus":                  nb_v,
+            "nb_vendus":                  nb_v - dons_var.get(variete, 0),
+            "nb_donnes":                  dons_var.get(variete, 0),        # [US-394]
             "nb_pertes_godet":            nb_pg,
             "stock_residuel_godet":       stock_residuel,
             "nb_graines_semees":          nb_g,
@@ -2282,6 +2290,7 @@ def calcul_lots_pepiniere(
             "date_derniere_mise_en_godet": None,
             "nb_plantes":                 0,
             "nb_vendus":                  0,
+            "nb_donnes":                  0,          # [US-394 / CA7] sorties sans vente
             "nb_pertes_godet":            0,
             # [US-214 / CA1, CA4] Dernier geste du lot (semis, mise en godet,
             # déplacement, plantation, vente, perte) et dernier déplacement :
@@ -2538,6 +2547,7 @@ def calcul_lots_pepiniere(
             Evenement.origine_graines_id,
             Evenement.id,
             Evenement.parcelle_origine_id,
+            Evenement.est_don,
         )
         .filter(Evenement.type_action.in_(["vendu", "perte_godet"]))
         .filter(Evenement.culture.isnot(None))
@@ -2546,9 +2556,12 @@ def calcul_lots_pepiniere(
         _q_sorties = _q_sorties.filter(Evenement.potager_id == potager_id)
     if cutoff is not None:
         _q_sorties = _q_sorties.filter(Evenement.date <= cutoff)
-    def _sortir(culture_s, variete_s, action_s, qte_s, _date_s, lot_cite_s, id_s, origine_s) -> None:
+    def _sortir(culture_s, variete_s, action_s, qte_s, _date_s, lot_cite_s, id_s, origine_s, don_s) -> None:
         champ = "nb_vendus" if action_s == "vendu" else "nb_pertes_godet"
-        trace_s = {"nature": "vente" if action_s == "vendu" else "perte", "parcelle": None}   # [US-242]
+        nature = "vente" if action_s == "vendu" else "perte"
+        if action_s == "vendu" and don_s:            # [US-394 / CA7]
+            champ, nature = "nb_donnes", "don"
+        trace_s = {"nature": nature, "parcelle": None}   # [US-242]
         restant_s = int(qte_s or 0)
         # [US-209 / CA5] Une sortie qui cite son lot ("perdu 5 plants du lot 128")
         # s'impute D'ABORD sur ce lot ; le reste éventuel retombe sur le FIFO.
@@ -2846,7 +2859,7 @@ def calcul_lots_pepiniere(
         # vaut bien 0 %, pas « inconnu » — seul un lot sans graines connues est None.
         lot["taux_germination"]       = round(plants / graines * 100) if graines else None
         lot["stock_residuel_godet"]   = 0 if lot["cloture"] else max(
-            0, plants - lot["nb_plantes"] - lot["nb_vendus"] - lot["nb_pertes_godet"]
+            0, plants - lot["nb_plantes"] - lot["nb_vendus"] - lot["nb_donnes"] - lot["nb_pertes_godet"]
         )
         lot["emplacement"] = _emplacement(lot)
         _repartir_godets(lot, parcelles_godets)

@@ -9,7 +9,7 @@
 // celui des notes sont un habillage de la page déjà chargée.
 import { useState, useEffect, useMemo } from 'react'
 import {
-  ChevronLeft, ChevronRight, Clock, ShoppingBasket, Sprout, Leaf, Droplet, Skull, Package, Euro, Scissors,
+  ChevronLeft, ChevronRight, Clock, ShoppingBasket, Sprout, Leaf, Droplet, Skull, Package, Euro, Gift, Scissors,
   NotebookText, MoreHorizontal,
 } from 'lucide-react'
 import { api } from '../lib/api.js'
@@ -37,6 +37,7 @@ const CATEGORIES = [
   { label: 'Plantations', valeurs: ['plantation', 'repiquage'], icon: Leaf },
   { label: 'Arrosages',   valeurs: ['arrosage'],                icon: Droplet },
   { label: 'Ventes',      valeurs: ['vendu'],                   icon: Euro },
+  { label: 'Dons',        valeurs: ['don'],                     icon: Gift },   // [US-394]
   { label: 'Pertes',      valeurs: ['perte', 'perte_godet'],    icon: Skull },
   { label: 'Entretien',   icon: Scissors,
     valeurs: ['desherbage', 'paillage', 'fertilisation', 'traitement', 'taille', 'tuteurage'] },

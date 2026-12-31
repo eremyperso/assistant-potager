@@ -52,7 +52,9 @@ log = logging.getLogger("potager")
 NATURE_GESTE = "geste"
 NATURE_COMMANDE = "commande"
 NATURE_PLAN = "plan"
-NATURES: tuple[str, ...] = (NATURE_GESTE, NATURE_COMMANDE, NATURE_PLAN)
+#: [US-394] La fiche `noter` : ses opérations vivent dans `operations_proposees` (`app.services.operations`).
+NATURE_OPERATIONS = "operations"
+NATURES: tuple[str, ...] = (NATURE_GESTE, NATURE_COMMANDE, NATURE_PLAN, NATURE_OPERATIONS)
 #: Les natures nées d'une phrase, que la conversation peut corriger ou remplacer.
 NATURES_CONVERSATION: tuple[str, ...] = (NATURE_COMMANDE, NATURE_PLAN)
 
@@ -569,7 +571,7 @@ def purger(maintenant: Optional[datetime] = None) -> int:
             .filter(
                 # [US-270] Les gestes DITS au compagnon (`ecran = 'compagnon'`) partent avec eux.
                 or_(
-                    Proposition.nature.in_(NATURES_CONVERSATION),
+                    Proposition.nature.in_((*NATURES_CONVERSATION, NATURE_OPERATIONS)),   # [US-394]
                     (Proposition.nature == NATURE_GESTE) & (Proposition.ecran == "compagnon"),
                 ),
                 Proposition.cree_le < limite,

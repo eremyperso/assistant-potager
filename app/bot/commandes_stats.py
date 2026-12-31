@@ -273,7 +273,7 @@ async def cmd_historique(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         lines = ["📋 *10 derniers événements :*\n"]
         for e in events:
             d      = str(e.date)[:10] if e.date else "?"
-            action = (e.type_action or "?").upper()
+            action = "DON" if e.est_don is True else (e.type_action or "?").upper()   # [US-394]
             cult   = " ".join(filter(None, [e.culture, e.variete]))
             qte    = f"{e.quantite} {libelle_unite(e.unite, e.quantite)}" if e.quantite else ""
             parc   = f"· {e.parcelle}" if e.parcelle else "· Non localisé"

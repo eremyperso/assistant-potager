@@ -3394,6 +3394,10 @@ def get_godet_detail(
                 }
                 for v in vendu_events
             ],
+            "dons": [   # [US-394 / CA7]
+                {"id": d.id, "date": str(d.date)[:10], "quantite": int(d.quantite or 0)}
+                for d in cycle.get("dons", [])
+            ],
             "pertes_godet": [
                 {
                     "id":       p.id,
@@ -3878,7 +3882,8 @@ def _ligne_historique(e) -> dict:
     return {
         "id"         : e.id,
         "date"       : str(e.date)[:10] if e.date else None,
-        "type_action": e.type_action,
+        # [US-394 / CA7] Un don est enregistré comme une sortie de vente ; il se LIT « don ».
+        "type_action": "don" if getattr(e, "est_don", None) is True else e.type_action,
         "culture"    : e.culture,
         "variete"    : e.variete,
         "quantite"   : e.quantite,

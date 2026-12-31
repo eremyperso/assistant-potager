@@ -299,6 +299,12 @@ class Evenement(Base):
     # qui retire des godets d'un lot réparti (NULL = non dite). NULL pour tout autre geste.
     parcelle_origine_id = Column(Integer, ForeignKey("parcelles.id", ondelete="SET NULL"), nullable=True)
 
+    # [US-394 / CA7 / migration_v85] La raison dite d'un geste et à qui des plants sont allés.
+    # `est_don` : une sortie de plants offerte — même stock qu'une vente, jamais comptée comme telle.
+    motif        = Column(Text, nullable=True)
+    destinataire = Column(String(120), nullable=True)
+    est_don      = Column(Boolean, nullable=True)
+
     # [US-040] Rattachement tenant, backfillé = potager #1.
     # [US-042 / migration_v17] NOT NULL en production — laissé nullable=True ici
     # (comme Evenement.parcelle_id, cf. CLAUDE.md) pour que les fixtures de tests
@@ -1447,7 +1453,8 @@ class Proposition(Base):
     code        = Column(String(64), unique=True, nullable=False, index=True)
     user_id     = Column(Integer, ForeignKey("users.id"), nullable=False)
     potager_id  = Column(Integer, ForeignKey("potagers.id"), nullable=False, index=True)
-    # [US-259] geste | commande | plan — voir `propositions.NATURES`.
+    # [US-259] geste | commande | plan — voir `propositions.NATURES`. [US-394] operations : la fiche
+    # `noter`, dont chaque opération a sa ligne dans `operations_proposees`.
     nature      = Column(String(16), nullable=False, default="geste")
     # [US-224 / CA2] Pour un geste : l'item au contrat de `llm.parseur_deterministe`
     # (US-094). [US-259] Pour une commande ou un plan : la proposition sérialisée.
@@ -1479,12 +1486,39 @@ class Proposition(Base):
     telegram_message_id = Column(BigInteger, nullable=True)
 
     __table_args__ = (
-        CheckConstraint("nature IN ('geste', 'commande', 'plan')", name="ck_propositions_nature"),
+        CheckConstraint("nature IN ('geste', 'commande', 'plan', 'operations')", name="ck_propositions_nature"),
         CheckConstraint(
             "etat IN ('en_attente', 'confirmee', 'abandonnee', 'perimee', 'remplacee')",
             name="ck_propositions_etat",
         ),
         Index("ix_propositions_conversation", "user_id", "potager_id", "nature", "etat"),
+    )
+
+
+class OperationProposee(Base):
+    """[US-394 / CA8, CA13 / migration_v85] Une opération d'une proposition `operations`, avec son sort.
+
+    `sort` : prête, à préciser ou impossible — décidé avant l'accord. `etat` : ce qu'il est advenu après.
+    Le passage à `ecrite` se fait dans la transaction qui écrit : une opération s'écrit une seule fois.
+    """
+    __tablename__ = "operations_proposees"
+
+    id             = Column(Integer, primary_key=True, index=True)
+    proposition_id = Column(Integer, ForeignKey("propositions.id", ondelete="CASCADE"), nullable=False, index=True)
+    potager_id     = Column(Integer, ForeignKey("potagers.id"), nullable=False, index=True)
+    rang           = Column(Integer, nullable=False)
+    type           = Column(String(32), nullable=False, default="")
+    sort           = Column(String(12), nullable=False)
+    etat           = Column(String(12), nullable=False, default="en_attente")
+    contenu        = Column(JSON, nullable=False)
+    evenement_ids  = Column(Text, nullable=True)     # « 12;13 » : ce que l'opération a écrit
+    motif_echec    = Column(Text, nullable=True)
+    ecrite_le      = Column(DateTime, nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("sort IN ('prete', 'a_preciser', 'impossible')", name="ck_operations_proposees_sort"),
+        CheckConstraint("etat IN ('en_attente', 'ecrite', 'echouee', 'abandonnee')", name="ck_operations_proposees_etat"),
+        UniqueConstraint("proposition_id", "rang", name="uq_operations_proposees_rang"),
     )
 
 

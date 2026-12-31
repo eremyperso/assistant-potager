@@ -76,6 +76,8 @@ from typing import Callable, Optional
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+
+from app.services.evenements import filtre_types_lus
 from unidecode import unidecode
 
 from app.services import bioagresseurs as svc_bioagresseurs
@@ -183,7 +185,7 @@ LIBELLES_ACTION: dict[str, tuple[str, str]] = {
     "tuteurage": ("tuteurage", "m"), "traitement": ("traitement", "m"),
     "protection": ("protection", "f"), "observation": ("observation", "f"),
     "perte": ("perte", "f"), "mise_en_godet": ("mise en godet", "f"),
-    "vendu": ("vente", "f"), "perte_godet": ("perte en pépinière", "f"),
+    "vendu": ("vente", "f"), "don": ("don", "m"), "perte_godet": ("perte en pépinière", "f"),
 }
 
 MOIS: dict[str, int] = {
@@ -791,7 +793,7 @@ def _evenements_filtres(
     debut, fin = _bornes(periode)
     requete = db.query(Evenement).filter(Evenement.potager_id == ctx.potager_id)
     if action:
-        requete = requete.filter(Evenement.type_action == action)
+        requete = requete.filter(filtre_types_lus([action]))   # [US-394] « vendu » ne compte pas les dons
     if culture:
         requete = requete.filter(func.lower(Evenement.culture) == culture.lower())
     if debut is not None:
@@ -813,7 +815,7 @@ def _noms_parcelles(db: Session, ctx: TenantContext, evenements) -> dict[int, st
 
 def _ligne_evenement(e: Evenement, noms: dict[int, str]) -> dict:
     return {
-        "date": e.date, "action": e.type_action, "culture": e.culture, "variete": e.variete,
+        "date": e.date, "action": "don" if e.est_don is True else e.type_action, "culture": e.culture, "variete": e.variete,
         "quantite": e.quantite, "unite": e.unite, "produit": e.traitement,
         "parcelle": noms.get(e.parcelle_id),
     }
@@ -864,12 +866,15 @@ def _agreger_journal_periode(
     est rendu — les lignes ne sont alors pas chargées."""
     requete = _evenements_filtres(db, ctx, periode, None, culture).filter(Evenement.date.isnot(None))
     nb = requete.count()
-    par_type = dict(
+    par_type: dict[str, int] = {}
+    for type_action, est_don, combien in (
         _evenements_filtres(db, ctx, periode, None, culture)
         .filter(Evenement.date.isnot(None))
-        .with_entities(Evenement.type_action, func.count(Evenement.id))
-        .group_by(Evenement.type_action).all()
-    )
+        .with_entities(Evenement.type_action, Evenement.est_don, func.count(Evenement.id))
+        .group_by(Evenement.type_action, Evenement.est_don).all()
+    ):
+        lu = "don" if est_don is True else type_action     # [US-394 / CA7]
+        par_type[lu] = par_type.get(lu, 0) + combien
     lignes: list[dict] = []
     if 0 < nb <= LIMITE_LIGNES_JOURNAL:
         evenements = requete.order_by(Evenement.date.asc(), Evenement.id.asc()).all()

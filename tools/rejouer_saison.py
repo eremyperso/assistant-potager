@@ -1,7 +1,8 @@
 """tools/rejouer_saison.py — Rejoue avec Gaston les 135 gestes imposés de la saison 2026, et les fait juger.
 
     python tools/rejouer_saison.py --verifier                 # l'attendu écrit seul par l'application : 0 appel de modèle
-    python tools/rejouer_saison.py --simule                   # toute la mécanique, modèle et juge factices : 0 appel
+    python tools/rejouer_saison.py --simule                   # fiches sans faute, écrites par l'application (US-394) : 0 appel
+    python tools/rejouer_saison.py --simule --ancien          # Gaston d'aujourd'hui, modèle et juge factices : 0 appel
     python tools/rejouer_saison.py --dry-run --passages 1     # le volume et le coût : 0 appel
     python tools/rejouer_saison.py --passages 1 --accord N    # le vrai rejeu, N = volume annoncé
     python tools/rejouer_saison.py --etapes 1-10 --accord N   # une partie (les étapes d'avant sont écrites sans Gaston)
@@ -31,6 +32,10 @@ except (AttributeError, OSError):
     pass
 
 from tools.jeu_evaluation import conditions, etat_code, saison  # noqa: E402
+
+SIMULATION_FICHE = ("fiches composées d'après les attendus, puis contrôles, accord au bouton et écriture de l'application "
+                    "(US-394) : cela prouve que l'application sait écrire, pas que le modèle sait lire")
+SIMULATION_GASTON = "Gaston factice « parfait », juge factice toujours content : seul le contrôle du code compte"
 
 NOM_POTAGER = "Démo Gaston (rejeu saison 2026)"
 MODELE, MODELE_JUGE = "mistral/mistral-small-2603", "mistral/mistral-large-2512"
@@ -340,7 +345,8 @@ def rejouer(args, toutes, premier: int, dernier: int, plan: dict) -> int:
     entete = {"date du rejeu": f"{datetime.now():%d/%m/%Y %H:%M}", "Gaston": MODELE, "juge": MODELE_JUGE,
               "étapes": f"{premier} à {dernier}", "passages": args.passages, "jour simulé": JOUR.isoformat(),
               "commit": f"{code.get('commit_court')}" + ("" if code.get("copie_propre") else " + modifications locales"),
-              **({"simulation": "Gaston factice « parfait », juge factice toujours content : seul le contrôle du code compte"} if args.simule else {})}
+              **({"simulation": SIMULATION_GASTON if args.ancien else SIMULATION_FICHE} if args.simule else {})}
+    par_fiches = args.simule and not args.ancien
     resultats: list[saison.Resultat] = []
     parfait = GastonParfait() if args.simule else None
     arret = ""
@@ -350,6 +356,10 @@ def rejouer(args, toutes, premier: int, dernier: int, plan: dict) -> int:
         entete["jetons"] = f"{compteur.jetons[0]} en entrée, {compteur.jetons[1]} en sortie"
         if arret:
             entete["⚠️ INTERROMPU"] = arret
+        if par_fiches:   # [US-394 / CA20] une étape bloquée se nomme, avec son fait
+            from tools.jeu_evaluation import ecriture
+
+            entete.update(ecriture.limites(resultats, toutes))
         (dossier / "resultats.json").write_text(saison.en_json(resultats, entete), encoding="utf-8")
         (dossier / "RAPPORT.md").write_text(saison.rapport(toutes, resultats, entete, totaux), encoding="utf-8")
         (dossier / "JOURNAL.md").write_text(saison.journal(resultats), encoding="utf-8")
@@ -365,10 +375,15 @@ def rejouer(args, toutes, premier: int, dernier: int, plan: dict) -> int:
                 potager = saison.Potager(ctx, session)
                 for etape in toutes[:premier - 1]:
                     potager.ecrire_etape(etape)
-                joueur = saison.Joueur(ctx, potager, outils=(parfait or compteur).vider_outils)
+                if par_fiches:
+                    from tools.jeu_evaluation import ecriture
+
+                    joueur = ecriture.Joueur(ctx, potager, JOUR)
+                else:
+                    joueur = saison.Joueur(ctx, potager, outils=(parfait or compteur).vider_outils)
                 juge = juge_factice if args.simule else juge_reel(ctx, compteur, appeler_chat)
                 for etape in toutes[premier - 1:dernier]:
-                    if parfait:
+                    if parfait and not par_fiches:
                         avant = potager.photo()
                         parfait.ouvrir(etape, lambda e=etape, a=avant: saison.rapprocher_etape(
                             e, potager.changements(a, potager.photo()), potager).manquants)
@@ -393,6 +408,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Rejoue la saison 2026 avec Gaston, dans un potager jetable")
     p.add_argument("--verifier", action="store_true", help="écrit l'attendu sans Gaston ni juge : 0 appel")
     p.add_argument("--simule", action="store_true", help="modèle et juge factices : 0 appel")
+    p.add_argument("--ancien", action="store_true", help="avec --simule : le chemin actuel de Gaston (73 %% au 30/12)")
     p.add_argument("--dry-run", action="store_true", help="annonce le volume et le coût : 0 appel")
     p.add_argument("--passages", type=int, default=1)
     p.add_argument("--etapes", type=lire_etapes, default=(1, saison.NB_ETAPES), help="par exemple 1-10")

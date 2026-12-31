@@ -32,25 +32,25 @@ Les erreurs qui restent désignent ce que le contrat doit mieux permettre de dir
 - [x] CA7 : Un don se note comme une sortie de plants, avec son motif et son destinataire ; il n'est pas compté comme une vente
 
 *Ce que le code vérifie*
-- [ ] CA8 : Chaque opération a son propre sort : **prête**, **à préciser** (avec les choix réels du potager) ou **impossible** (avec le fait qui l'empêche). Aucune n'en bloque une autre, aucune ne disparaît sans être dite
-- [ ] CA9 : Les contrôles portent sur les valeurs et sur l'état du potager : existence, dates, lots, droits. **Aucun ne reçoit la phrase du jardinier**, gardée seulement comme trace. Un contrôle automatique vérifie que ce module ne lit aucun texte par mots-clés ni expression régulière
-- [ ] CA10 : Aucune valeur transmise n'est remplacée, complétée ou effacée par le code, hormis le poids de l'US-402 (CA4), que la proposition n'annonce alors pas
-- [ ] CA11 : Une récolte qui dépasse le stock, ou dont le stock est inconnu, est **prête** et accompagnée d'un signalement. Elle n'est pas refusée
+- [x] CA8 : Chaque opération a son propre sort : **prête**, **à préciser** (avec les choix réels du potager) ou **impossible** (avec le fait qui l'empêche). Aucune n'en bloque une autre, aucune ne disparaît sans être dite
+- [x] CA9 : Les contrôles portent sur les valeurs et sur l'état du potager : existence, dates, lots, droits. **Aucun ne reçoit la phrase du jardinier**, gardée seulement comme trace. Un contrôle automatique vérifie que ce module ne lit aucun texte par mots-clés ni expression régulière
+- [x] CA10 : Aucune valeur transmise n'est remplacée, complétée ou effacée par le code, hormis le poids de l'US-402 (CA4), que la proposition n'annonce alors pas
+- [x] CA11 : Une récolte qui dépasse le stock, ou dont le stock est inconnu, est **prête** et accompagnée d'un signalement. Elle n'est pas refusée
 
 *Ce qui est écrit*
-- [ ] CA12 : Rien n'est écrit sans l'accord du jardinier. Une annulation ou une suppression se confirme au bouton
-- [ ] CA13 : Chaque opération est notée une seule fois. Si l'une échoue, les autres sont notées, et une reprise ne crée pas de doublon
-- [ ] CA14 : Une mise en godet confirmée est réellement écrite ; des plants pris dans un lot désigné en sortent
+- [x] CA12 : Rien n'est écrit sans l'accord du jardinier. Une annulation ou une suppression se confirme au bouton
+- [x] CA13 : Chaque opération est notée une seule fois. Si l'une échoue, les autres sont notées, et une reprise ne crée pas de doublon
+- [x] CA14 : Une mise en godet confirmée est réellement écrite ; des plants pris dans un lot désigné en sortent
 
 *Preuve de lecture : avant toute écriture dans Gaston*
-- [ ] CA15 : La fiche définitive (CA1 à CA7) est d'abord essayée seule, avec le banc existant : rien n'est écrit au carnet. Large 4 en réflexion basse, demandée explicitement, joue **deux fois** les 135 messages et **une fois** un jeu de reformulations jamais utilisé (US-392, CA8)
-- [ ] CA16 : Ni la fiche ni la consigne ne sont retouchées entre les passages. Elles ne reprennent aucune phrase du scénario ni des reformulations, et aucune règle ne corrige la réponse du modèle
-- [ ] CA17 : `--dry-run` annonce d'abord le volume et le coût. Aucun appel payant sans un nouvel accord écrit du porteur
-- [ ] CA18 : Le rapport porte son commit, garde les réponses brutes, donne le coût, le temps de réponse et les étapes instables d'un passage à l'autre. Il sépare les erreurs : **donnée inventée**, **donnée perdue ou mal rangée**, **mauvais geste**, **question inutile**
+- [x] CA15 : La fiche définitive (CA1 à CA7) est d'abord essayée seule, avec le banc existant : rien n'est écrit au carnet. Large 4 en réflexion basse, demandée explicitement, joue **deux fois** les 135 messages et **une fois** un jeu de reformulations jamais utilisé (US-392, CA8)
+- [x] CA16 : Ni la fiche ni la consigne ne sont retouchées entre les passages. Elles ne reprennent aucune phrase du scénario ni des reformulations, et aucune règle ne corrige la réponse du modèle
+- [x] CA17 : `--dry-run` annonce d'abord le volume et le coût. Aucun appel payant sans un nouvel accord écrit du porteur
+- [x] CA18 : Le rapport porte son commit, garde les réponses brutes, donne le coût, le temps de réponse et les étapes instables d'un passage à l'autre. Il sépare les erreurs : **donnée inventée**, **donnée perdue ou mal rangée**, **mauvais geste**, **question inutile**
 - [ ] CA19 : **ARRÊT** : le porteur conclut par écrit avant la suite. Seuils du **GO**, validés par le porteur le 30/12/2026 : 90 % de justes sur la saison à chaque passage, 85 % sur les reformulations nouvelles, aucun geste perdu. En dessous, on s'arrête, sans ajouter de règle
 
 *Preuve d'écriture : après le GO*
-- [ ] CA20 : Le rejeu simulé (`--simule`, 0 appel) passe de 73 % à 100 %. Une étape encore bloquée par le calcul du stock est nommée dans le rapport, pas écartée en silence
+- [x] CA20 : Le rejeu simulé (`--simule`, 0 appel) passe de 73 % à 100 %. Une étape encore bloquée par le calcul du stock est nommée dans le rapport, pas écartée en silence
 
 **Notes fonctionnelles :**
 - Zone fonctionnelle concernée : enregistrement
@@ -65,6 +65,7 @@ Les erreurs qui restent désignent ce que le contrat doit mieux permettre de dir
 - Modèle de lecture retenu : Mistral Large 4, réflexion basse, demandée explicitement
 - Les descriptions de la fiche ne citent aucune phrase du scénario ni des reformulations ; les étapes du tableau servent à comprendre, pas à écrire une règle
 - **Végétatif** : une récolte retire du stock le nombre de pieds dit. **Reproducteur, semé en place ou planté** : chaque récolte s'ajoute au rendement et les pieds restent, jusqu'à une perte ou une fin de culture
+- **Don** (porteur, 31/12) : sort du stock comme une vente ; l'historique dit « Don », jamais « Vente », sans symbole d'argent
 - Hors périmètre : le calcul du stock lui-même, le branchement sur Telegram et sur la PWA, les questions et les bilans. Aucune US n'est encore rédigée pour ces suites
 - Les anciens chemins restent intacts
 - Modèle / effort conseillé : **Sonnet 5.6, `high`**

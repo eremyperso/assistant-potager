@@ -4,7 +4,7 @@
 // Une ligne ouvre le Journal sur ce jour-là : c'est là que vit le détail.
 import { useState } from 'react'
 import {
-  ChevronDown, ChevronRight, NotebookText, ShoppingBasket, Sprout, Leaf, Droplet, Euro, Skull, Scissors, Package,
+  ChevronDown, ChevronRight, NotebookText, ShoppingBasket, Sprout, Leaf, Droplet, Euro, Gift, Skull, Scissors, Package,
   MoreHorizontal,
 } from 'lucide-react'
 import { PuceEtape } from './ui'
@@ -14,7 +14,7 @@ const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juil
 
 const ICONE_PAR_ACTION = {
   recolte: ShoppingBasket, semis: Sprout, mise_en_godet: Package, deplacement: Package, levee: Sprout,
-  plantation: Leaf, repiquage: Leaf, arrosage: Droplet, vendu: Euro, perte: Skull, perte_godet: Skull,
+  plantation: Leaf, repiquage: Leaf, arrosage: Droplet, vendu: Euro, don: Gift, perte: Skull, perte_godet: Skull,
   desherbage: Scissors, paillage: Scissors, fertilisation: Scissors, traitement: Scissors, taille: Scissors, tuteurage: Scissors,
 }
 

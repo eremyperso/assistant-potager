@@ -1872,6 +1872,17 @@ def interventions_sol(
     return par_parcelle
 
 
+def filtre_types_lus(types: list[str]):
+    """[US-394 / CA7] Filtre sur le geste tel qu'il se LIT : « don » est une sortie `vendu` marquée `est_don`."""
+    autres = [t for t in types if t not in ("vendu", "don")]
+    conditions = [Evenement.type_action.in_(autres)] if autres else []
+    if "vendu" in types:
+        conditions.append(and_(Evenement.type_action == "vendu", Evenement.est_don.isnot(True)))
+    if "don" in types:
+        conditions.append(and_(Evenement.type_action == "vendu", Evenement.est_don.is_(True)))
+    return or_(*conditions)
+
+
 def lister_evenements(
     db: Session,
     ctx: TenantContext,
@@ -1904,7 +1915,7 @@ def lister_evenements(
     if action:
         types = [a.strip() for a in str(action).split(",") if a.strip()]
         if types:
-            q = q.filter(Evenement.type_action.in_(types))
+            q = q.filter(filtre_types_lus(types))
     if culture:
         q = q.filter(Evenement.culture.ilike(f"%{culture}%"))
     if parcelle:
@@ -2974,7 +2985,10 @@ def cycle_vie_culture(
         .filter(func.lower(Evenement.culture) == culture_lower)
     )
     vendu_q = vendu_q.filter(func.lower(Evenement.variete) == variete.lower()) if variete else vendu_q.filter(Evenement.variete.is_(None))
-    vendu_events = _restreindre_au_lot(vendu_q).order_by(Evenement.date.asc()).all()
+    sorties = _restreindre_au_lot(vendu_q).order_by(Evenement.date.asc()).all()
+    # [US-394 / CA7] Même sortie de stock, deux lectures : un don n'est pas une vente.
+    vendu_events = [e for e in sorties if e.est_don is not True]
+    don_events = [e for e in sorties if e.est_don is True]
 
     perte_q = (
         db.query(Evenement)
@@ -3016,6 +3030,7 @@ def cycle_vie_culture(
         "godets": godet_events,
         "plantations": linked_plantations,
         "ventes": vendu_events,
+        "dons": don_events,           # [US-394]
         "pertes_godet": perte_events,
         "clotures": cloture_events,   # [US-216]
         "levees": levee_events,       # [US-212]

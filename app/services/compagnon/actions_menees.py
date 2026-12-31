@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Iterator, Optional
@@ -107,6 +108,24 @@ def _depuis_ligne(ligne: ActionMenee) -> Action:
 # ═════════════════════════════════════════════════════════════════════════════
 # [CA1] Écrire — réservé au chemin d'exécution
 # ═════════════════════════════════════════════════════════════════════════════
+#: [US-394] Les actions d'une écriture qui n'est pas encore validée, à retenir ensuite.
+_differees: ContextVar[Optional[list]] = ContextVar("actions_differees", default=None)
+
+
+@contextmanager
+def en_differe() -> Iterator[None]:
+    """[US-394 / CA13] Retient les actions à la sortie, et seulement si le bloc réussit : une écriture annulée
+    en entier ne laisse aucune trace d'avoir été faite."""
+    file: list = []
+    jeton = _differees.set(file)
+    try:
+        yield
+    finally:
+        _differees.reset(jeton)
+    for ctx, champs in file:
+        noter(ctx, **champs)
+
+
 def noter(
     ctx: TenantContext, *, nature: str, resume: str, cible_type: Optional[str] = None,
     cible_id: Optional[int] = None, cible_nom: Optional[str] = None,
@@ -119,6 +138,12 @@ def noter(
     ⚠️ N'est appelée que par un exécuteur (voir l'en-tête) : le test
     `test_us261_actions_menees` refuse qu'un autre module l'importe.
     """
+    file = _differees.get()
+    if file is not None:                                   # [US-394] écrite à la validation, voir `en_differe`
+        file.append((ctx, dict(nature=nature, resume=resume, cible_type=cible_type, cible_id=cible_id,
+                               cible_nom=cible_nom, avant=avant, apres=apres, canal=canal or canal_courant.get(),
+                               statut=statut, proposition_id=proposition_id, maintenant=maintenant)))
+        return None
     try:
         with _session(ctx.potager_id) as db:
             ligne = ActionMenee(

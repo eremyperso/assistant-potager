@@ -91,6 +91,7 @@ function buildRows(detail, lot) {
   // [US-211 / CA8] Les déplacements du lot, à leur date, avec origine et destination.
   ;(detail.deplacements ?? []).forEach(d => rows.push({ type: 'deplacement', data: d }))
   ;(detail.ventes ?? []).forEach(v => rows.push({ type: 'vente', data: v }))
+  ;(detail.dons ?? []).forEach(d => rows.push({ type: 'don', data: d }))
   ;(detail.pertes_godet ?? []).forEach(p => rows.push({ type: 'perte_godet', data: p }))
   // [US-216] La clôture ferme le fil : plus rien ne se passe sur le lot après elle.
   ;(detail.clotures ?? []).forEach(c => rows.push({ type: 'cloture', data: c }))
@@ -224,6 +225,18 @@ function DetailModal({ lot, onClose }) {
                 </p>
                 <p className="text-sm text-txt3">
                   {pluriel(row.data.quantite, 'pied')} vendu{row.data.quantite > 1 ? 's' : ''}
+                </p>
+                <p className="text-[12px] mt-0.5 text-txt3">{fmt(row.data.date)}</p>
+              </TimelineRow>
+            )
+
+            if (row.type === 'don') return (
+              <TimelineRow key={`don-${row.data.id}`} icon="🎁" tint="amber" isLast={isLast}>
+                <p className="text-sm font-semibold text-txt">
+                  Don <span className="font-normal text-txt3">#{row.data.id}</span>
+                </p>
+                <p className="text-sm text-txt3">
+                  {pluriel(row.data.quantite, 'pied')} donné{row.data.quantite > 1 ? 's' : ''}
                 </p>
                 <p className="text-[12px] mt-0.5 text-txt3">{fmt(row.data.date)}</p>
               </TimelineRow>
