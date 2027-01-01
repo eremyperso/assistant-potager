@@ -3,7 +3,7 @@ tests/test_fournisseurs_compatibles.py — fournisseurs compatibles OpenAI décl
 
 Brancher un autre fournisseur que Groq ou Mistral (OpenAI, serveur de voix local…) est un
 réglage du `.env` : `FOURNISSEURS_COMPATIBLES`, `FOURNISSEUR_<NOM>_BASE_URL`,
-`FOURNISSEUR_<NOM>_API_KEY`, puis le préfixe `<nom>/` dans `GROQ_MODEL_<TYPE>`. Les voix
+`FOURNISSEUR_<NOM>_API_KEY`, puis le préfixe `<nom>/` dans `IA_MODEL_<TYPE>`. Les voix
 proposées hors Mistral se déclarent dans `VOIX_CATALOGUE`.
 
 Aucun appel réseau : les requêtes passent par un `httpx.MockTransport`, ce qui vérifie
@@ -61,7 +61,7 @@ def fournisseur():
 
     with patch.dict(passerelle.FOURNISSEURS_COMPATIBLES, DECLARES, clear=True), \
          patch.dict(passerelle._clients_compatibles, {}, clear=True), \
-         patch.dict(passerelle.GROQ_MODELE_PAR_TYPE,
+         patch.dict(passerelle.IA_MODELE_PAR_TYPE,
                     {TYPE_VOIX: "oai/gpt-4o-mini-tts", TYPE_DICTEE: "oai/gpt-4o-mini-transcribe"}), \
          patch("httpx.Client", _ClientSimule), \
          patch("llm.passerelle.time.sleep"):
@@ -231,7 +231,7 @@ class TestCatalogue:
     def test_hors_mistral_sans_catalogue_seule_la_voix_par_defaut(self):
         with patch.object(config, "VOIX_CATALOGUE", ()), \
              patch.object(config, "VOIX_PAR_DEFAUT", "nova"), \
-             patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {TYPE_VOIX: "oai/gpt-4o-mini-tts"}), \
+             patch.dict(passerelle.IA_MODELE_PAR_TYPE, {TYPE_VOIX: "oai/gpt-4o-mini-tts"}), \
              patch("llm.passerelle.lister_voix_mistral") as mistral:
             lu = catalogue.lire_catalogue()
         mistral.assert_not_called()
@@ -239,7 +239,7 @@ class TestCatalogue:
 
     def test_mistral_sans_catalogue_inchange(self):
         with patch.object(config, "VOIX_CATALOGUE", ()), \
-             patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {TYPE_VOIX: "mistral/voxtral-mini-tts-3-0"}), \
+             patch.dict(passerelle.IA_MODELE_PAR_TYPE, {TYPE_VOIX: "mistral/voxtral-mini-tts-3-0"}), \
              patch("llm.passerelle.lister_voix_mistral",
                    return_value=[{"slug": "voice_592", "name": "Marie", "languages": ["fr"]}]):
             assert catalogue.lire_catalogue().ids() == ["voice_592"]
@@ -281,7 +281,7 @@ class TestValeursMalFormees:
         assert config.motif_modele_invalide("oai/gpt-4o-mini-tts", {"oai"}) is None
 
     def test_aucun_modele_retenu_ne_contient_d_espace(self):
-        assert all(" " not in m for m in config.GROQ_MODELE_PAR_TYPE.values())
+        assert all(" " not in m for m in config.IA_MODELE_PAR_TYPE.values())
 
     def test_demarrage_signale_la_voix_hors_catalogue(self):
         with patch.object(config, "VOIX_CATALOGUE", (("nova", "Nova", None),)), \
@@ -292,6 +292,6 @@ class TestValeursMalFormees:
     def test_env_example_sans_commentaire_sur_une_ligne_de_valeur(self):
         for ligne in (RACINE / ".env.example").read_text(encoding="utf-8").splitlines():
             valeur = ligne.lstrip("# ").partition("=")
-            if valeur[1] and valeur[0].startswith("GROQ_MODEL"):   # un modèle n'a jamais d'espace
+            if valeur[1] and valeur[0].startswith("IA_MODEL"):   # un modèle n'a jamais d'espace
                 # « x   # note » est un commentaire lu comme tel ; « x   (note) » fait partie de la valeur.
                 assert len(valeur[2].split(" #")[0].split()) <= 1, ligne

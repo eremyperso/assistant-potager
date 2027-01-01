@@ -91,7 +91,7 @@ export function lignesDeStock(plan, varietes) {
     for (const c of p.cultures || []) {
       const e = c.etapes || null
       if (e?.a_liberer || e?.etape === ETAPE_TERMINEE) continue
-      if (!(Number(c.nb_plants) > 0)) continue
+      if (!c.etat_reste && !(Number(c.nb_plants) > 0)) continue   // [US-402] en récolte ou semée sans compter : en place
       brut.push({ p, c })
     }
   }
@@ -105,11 +105,12 @@ export function lignesDeStock(plan, varietes) {
     const r = recoltes.get(cle) || { kg: 0, nb: 0, origine: null }
     const plusieurs = (parcellesParCV.get(cle)?.size || 0) > 1
     const unite = c.unite || 'plants'
-    const recolte = r.kg > 0 ? `récolté ${kgEnLettres(r.kg)}` : r.nb > 0 ? `${r.nb} ${pluriel(r.nb, 'récolte', 'récoltes')}` : ''
-    const detail = [etatEnTerre(unite), recolte && (plusieurs ? `${recolte} (toutes parcelles)` : recolte)].filter(Boolean).join(' · ')
+    const recolte = c.etat_reste ? '' : r.kg > 0 ? `récolté ${kgEnLettres(r.kg)}` : r.nb > 0 ? `${r.nb} ${pluriel(r.nb, 'récolte', 'récoltes')}` : ''
+    const etat = c.etat_reste === 'en_recolte' ? c.recolte_texte : c.etat_reste ? 'semé en terre' : etatEnTerre(unite)
+    const detail = [etat, recolte && (plusieurs ? `${recolte} (toutes parcelles)` : recolte)].filter(Boolean).join(' · ')
     const rangs = (c.numeros_rangs || []).filter(Number.isInteger)
-    const etape = c.etapes?.etape || (r.kg > 0 || r.nb > 0 ? ETAPE_EN_RECOLTE : estUnPlant(unite) ? ETAPE_PLANTEE : ETAPE_SEMEE)
-    const quantite = quantiteEnTerre(c.nb_plants, unite)
+    const etape = c.etapes?.etape || (c.etat_reste === 'en_recolte' ? ETAPE_EN_RECOLTE : c.etat_reste ? ETAPE_SEMEE : r.kg > 0 || r.nb > 0 ? ETAPE_EN_RECOLTE : estUnPlant(unite) ? ETAPE_PLANTEE : ETAPE_SEMEE)
+    const quantite = c.etat_reste === 'en_recolte' ? 'en récolte' : c.etat_reste ? 'en place' : quantiteEnTerre(c.nb_plants, unite)
     return {
       cle: `${p.id}|${c.culture}|${c.variete || ''}`,
       parcelleId: p.id,

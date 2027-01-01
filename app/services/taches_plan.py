@@ -106,6 +106,7 @@ def a_placer(lots_prets: list[dict], non_localisees: list[dict]) -> list[dict]:
             "culture": c.get("culture"),
             "variete": c.get("variete"),
             "quantite": c.get("nb_plants"),
+            "libelle_quantite": c.get("libelle_quantite"),   # [US-402]
             "unite": c.get("unite") or "plants",
             "pepiniere": None,
         }

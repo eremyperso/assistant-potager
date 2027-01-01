@@ -35,6 +35,7 @@ from typing import Any, Optional
 from sqlalchemy import or_
 
 from app.services import bilan_saison as svc_bilan_saison  # [US-371]
+from app.services import derniere_recolte as svc_derniere  # [US-402]
 from app.services import interpreteur_commandes as svc_interpreteur
 from app.services.permissions import require_role  # [US-332]
 from app.services.agent import executeurs as svc_executeurs
@@ -117,6 +118,8 @@ class ReponseCompagnon:
     echange_id: Optional[int] = None
     #: [US-342 / CA5] Les liens vers un écran de l'application rendus par la boucle : {"url", "libelle"}.
     liens: list[dict] = field(default_factory=list)
+    #: Les réponses à boutons de la boucle : la PWA envoie le texte du bouton touché.
+    choix: list[str] = field(default_factory=list)
     #: [US-342 / CA7] Le moteur qui a répondu : « ancien » ou « capacites ».
     moteur: str = "ancien"
 
@@ -133,6 +136,8 @@ class ReponseCompagnon:
             donnees["sources"] = self.sources  # [US-342 / CA5] la source citée par la boucle
         if self.liens:
             donnees["liens"] = self.liens
+        if self.choix:
+            donnees["choix"] = self.choix
         if self.moteur != "ancien":
             donnees["moteur"] = self.moteur
         return donnees
@@ -395,7 +400,8 @@ def _proposer_depuis_le_plan(ctx: TenantContext, texte: str, demande: dict) -> R
                 raise svc_contexte_ecran.ContexteIntrouvableError("parcelle") from None
             preambule = svc_plan_gaston.phrase_de_retrait(bilan)
     reponse = _proposer_une_commande(ctx, commande, preambule=preambule)
-    _noter(ctx, (texte or "").strip() or commande.texte_origine, reponse, contexte=None)
+    _noter(ctx, (texte or "").strip() or commande.texte_origine, reponse, contexte=None,
+           proposition_id=reponse.propositions[0]["id"] if reponse.propositions else None)
     return reponse
 
 
@@ -459,14 +465,16 @@ def _repondre(ctx: TenantContext, texte: str, mode: str = MODE_NORMAL,
 
 
 def _noter(ctx: TenantContext, phrase: str, reponse: ReponseCompagnon, outils: tuple[str, ...] = (),
-           contexte: Optional[dict] = None) -> None:
+           contexte: Optional[dict] = None, proposition_id: Optional[int] = None) -> None:
     """[US-259 / CA1] L'échange rejoint la conversation du jardinier, celle que Telegram lira aussi.
 
-    [US-323 / CA6] `contexte` : le contexte d'écran de la phrase, gardé avec l'échange."""
+    [US-323 / CA6] `contexte` : le contexte d'écran de la phrase, gardé avec l'échange.
+    [US-344] `proposition_id` : la carte montrée avec cette réponse, que la phrase suivante peut confirmer."""
     if not reponse.texte:
         return
     try:
-        svc_conversations.noter(ctx, phrase, reponse.texte, canal=CANAL, outils=outils, contexte=contexte)
+        svc_conversations.noter(ctx, phrase, reponse.texte, canal=CANAL, outils=outils, contexte=contexte,
+                               proposition_id=proposition_id)
     except Exception:  # noqa: BLE001 — la mémoire ne casse jamais la réponse
         log.exception("[US-270] Échange non retenu")
 
@@ -555,7 +563,7 @@ def _proposer_un_geste(ctx: TenantContext, phrase: str,
         vers=VERS_GESTE, propositions=[carte_de_geste(geste, avertissements)], avertissements=avertissements,
     )
     _noter(ctx, phrase, ReponseCompagnon(texte="proposition : " + reponse.propositions[0]["resume"]),
-           outils=("geste",), contexte=journal)
+           outils=("geste",), contexte=journal, proposition_id=geste.id)
     return reponse
 
 
@@ -571,16 +579,46 @@ def _avertissements(db, ctx: TenantContext, items: list[dict]) -> list[str]:
 
 
 # ── [US-342] ce que la boucle à capacités a fait ─────────────────────────────
-def _carte_de_la_boucle(ctx: TenantContext, proposition_id: int, avertissements: list[str]) -> Optional[dict]:
+def _carte_de_la_boucle(ctx: TenantContext, proposition_id: int, avertissements: list[str],
+                        decidee: bool = False) -> Optional[dict]:
     """La carte d'une proposition rangée par la boucle, si elle attend encore (une seconde proposition de geste
-    remplace la première) ; None sinon."""
+    remplace la première) ; None sinon. [US-344] `decidee` : dans l'état où la décision l'a mise."""
     try:
         geste = svc_gestes_dits.par_id(ctx, proposition_id)
-        return carte_de_geste(geste, avertissements) if geste.en_attente else None
+        return carte_de_geste(geste, avertissements) if geste.en_attente or decidee else None
     except svc_gestes_dits.GesteIntrouvableError:
         pass
     proposition = svc_propositions.par_id(proposition_id, ctx.user_id, ctx.potager_id)
-    return carte_de_commande(proposition) if proposition is not None and proposition.en_attente else None
+    if proposition is None or not (proposition.en_attente or decidee):
+        return None
+    return carte_de_commande(proposition)
+
+
+def carte_en_attente(ctx: TenantContext, proposition_id: int) -> Optional[dict]:
+    """[US-344] La carte relue en base si elle attend encore la réponse du jardinier, None sinon."""
+    return _carte_de_la_boucle(ctx, proposition_id, [])
+
+
+def _cartes_decidees(ctx: TenantContext, tour: Any) -> list[dict]:
+    """[US-344 / CA4] Les cartes confirmées ou abandonnées par une phrase, comme après le bouton : leur état, l'échec
+    d'écriture s'il y en a un, les bilans à proposer. Puis celles à remontrer, avec leurs boutons."""
+    cartes = []
+    for decision in tour.decisions:
+        carte = _carte_de_la_boucle(ctx, decision.proposition, list(decision.avertissements), decidee=True)
+        if carte is None:
+            continue
+        carte["erreur"] = decision.erreur or None
+        carte["enregistres"] = [{"event_id": i} for i in decision.evenements]
+        bilans = _bilans_apres_fin(ctx, list(decision.evenements)) if decision.evenements else []
+        if bilans:
+            carte["bilans"] = bilans
+        dernieres = _dernieres_recoltes(ctx, list(decision.evenements)) if decision.evenements else []
+        if dernieres:
+            carte["dernieres"] = dernieres
+        if decision.erreur and carte["nature"] != svc_propositions.NATURE_GESTE:
+            carte.update(etat=ETAT_ECHOUEE, confirmable=False)
+        cartes.append(carte)
+    return cartes + [c for c in (_carte_de_la_boucle(ctx, n, []) for n in tour.a_remontrer) if c is not None]
 
 
 def _presenter_boucle(ctx: TenantContext, tour: Any) -> ReponseCompagnon:
@@ -591,10 +629,15 @@ def _presenter_boucle(ctx: TenantContext, tour: Any) -> ReponseCompagnon:
     vers = VERS_REPONSE
     if cartes:
         vers = VERS_GESTE if any(c["nature"] == svc_propositions.NATURE_GESTE for c in cartes) else VERS_COMMANDE
+    decidees = _cartes_decidees(ctx, tour)
+    if decidees and not cartes:
+        vers = VERS_DECISION
+    cartes = decidees + cartes
     return ReponseCompagnon(
         texte=tour.texte, vers=vers, propositions=cartes,
         avertissements=[a for c in cartes for a in c.get("avertissements", [])],
-        sources=list(tour.sources), liens=list(tour.liens), moteur="capacites",
+        sources=list(tour.sources), liens=list(tour.liens), choix=list(tour.choix),
+        moteur="capacites",
     )
 
 
@@ -697,10 +740,12 @@ class ResultatConfirmation:
     annonce: Optional[str] = None
     #: [US-371 / CA6] Les cartes bilan à proposer après une fin de culture.
     bilans: list[dict] = field(default_factory=list)
+    #: [US-402 / CA11] Les récoltes dont la culture peut être dite terminée : « C'était la dernière ».
+    dernieres: list[dict] = field(default_factory=list)
 
     def en_donnees(self) -> dict:
         return {
-            "bilans": self.bilans,
+            "bilans": self.bilans, "dernieres": self.dernieres,
             "carte": self.carte, "texte": self.texte, "enregistres": self.enregistres,
             "erreur": self.erreur, "avertissements": self.avertissements, "annonce": self.annonce,
         }
@@ -739,8 +784,9 @@ def confirmer(
             avertissements=resultat.avertissements,
             annonce=svc_noter.annonce_apres_confirmation([item for item, _ in resultat.enregistres]),
             bilans=_bilans_apres_fin(ctx, [eid for _, eid in resultat.enregistres]),
+            dernieres=_dernieres_recoltes(ctx, [eid for _, eid in resultat.enregistres]),
         )
-    texte = f"❌ {resultat.erreur}"
+    texte = f"{resultat.signe} {resultat.erreur}"
     if enregistres:
         texte += " — déjà enregistré avant l'erreur : " + ", ".join(e["resume"] for e in enregistres) + "."
     if resultat.parcelle_inconnue:
@@ -749,6 +795,24 @@ def confirmer(
         carte=carte_de_geste(geste), texte=texte, enregistres=enregistres, erreur=resultat.erreur,
         avertissements=resultat.avertissements,
     )
+
+
+def _dernieres_recoltes(ctx: TenantContext, evenement_ids: list[int]) -> list[dict]:
+    """[US-402 / CA11] La récolte est déjà écrite : une lecture qui échoue ne doit rien casser."""
+    try:
+        with svc_propositions.session_sur(ctx.potager_id) as db:
+            return svc_derniere.a_proposer(db, ctx, evenement_ids)
+    except Exception:
+        log.exception("[US-402] Lecture des cultures en récolte impossible")
+        return []
+
+
+def noter_derniere_recolte(ctx: TenantContext, evenement_id: int) -> dict:
+    """[US-402 / CA12] « C'était la dernière » : la fin de la culture, et sa carte bilan à proposer."""
+    with svc_propositions.session_sur(ctx.potager_id) as db:
+        fin = svc_derniere.noter(db, ctx, evenement_id)
+    fin["bilans"] = _bilans_apres_fin(ctx, [fin["evenement_id"]]) if fin["evenement_id"] else []
+    return fin
 
 
 def _bilans_apres_fin(ctx: TenantContext, evenement_ids: list[int]) -> list[dict]:

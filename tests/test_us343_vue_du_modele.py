@@ -152,7 +152,8 @@ def test_us342_le_recapitulatif_des_semis_est_celui_du_porteur():
         return {"numero_lot": numero, "culture": culture, "date_semis": jour, "graines_semees": semees,
                 "unite": "graines", "plants_obtenus": 0, "nb_leves": None, "cloture": False, **autres}
 
-    lots = [lot(3, "cornichon", "2026-04-15", 30, plants_obtenus=5, nb_leves=20),
+    lots = [lot(3, "cornichon", "2026-04-15", 30, plants_obtenus=5, nb_leves=20, stock_residuel_godet=5,
+                date_derniere_levee="2026-05-02"),
             lot(1, "courgette", "2026-03-30", 20, plants_obtenus=16, nb_leves=16, cloture=True),
             lot(8, "haricot", "2026-05-01", 0),
             lot(9, "courgette", "2026-11-05", 10, variete="jaune")]
@@ -161,13 +162,35 @@ def test_us342_le_recapitulatif_des_semis_est_celui_du_porteur():
               "leves": None} for c, j, q in (("haricot", "2026-10-28", 50.0), ("radis", "2026-10-29", 8.0))]
 
     assert recap_des_semis(lots, terre).split("\n\n") == [
-        "Courgette jaune, lot 9, pépinière, semé le 05/11 : 10 graines\n"
-        "repiqués en godet : 0 · levés sur place : 0 · non levés : 10",
-        "Radis, pleine terre (principal), semé le 29/10 : 8 graines\nlevés : 0 · non levés : 8",
-        "Haricot, pleine terre (principal), semé le 28/10 : 50 graines\nlevés : 0 · non levés : 50",
-        "Cornichon, lot 3, pépinière, semé le 15/04 : 30 graines\n"
-        "repiqués en godet : 5 · levés sur place : 15 · non levés : 10",
+        "À repiquer (levés, pas encore en godet) :\n- Cornichon, lot 3, semis noté levé le 02/05 : 15",
+        "Godets pas encore plantés :\n- Cornichon, lot 3, semis repiqué en godet, pas encore planté : 5",
+        "Pas encore levés, en pépinière :\n- Courgette jaune, lot 9, semé le 05/11, pas encore noté levé : 10 graines\n"
+        "- Cornichon, lot 3, semé le 15/04, pas encore noté levé : 10 graines",
+        "En pleine terre (ne se repique pas) :\n"
+        "- Radis (principal), semé le 29/10 : non levés encore\n"
+        "- Haricot (principal), semé le 28/10 : non levés encore",
     ]
+
+
+def test_us342_un_semis_en_pleine_terre_n_est_jamais_a_repiquer():
+    from app.services.lots_pepiniere import recap_des_semis
+
+    terre = [{"culture": "blette", "date_semis": "2026-09-02", "quantite": 12.0, "unite": "graines",
+              "parcelle": "fond", "levee_notee": True, "leves": 9, "ou_en_est": "levé"}]
+
+    texte = recap_des_semis([], terre)
+
+    assert "Aucun semis levé à repiquer." in texte and "En pleine terre (ne se repique pas)" in texte
+
+
+def test_us342_les_graines_aucun_stock_tenu_et_la_liste_proposee():
+    from app.services.lots_pepiniere import reponse_sur_les_graines
+
+    terre = [{"culture": "blette", "date_semis": "2026-09-02", "quantite": 12.0, "unite": "graines", "leves": None}]
+
+    texte = reponse_sur_les_graines([], terre)
+
+    assert "ne tient pas de stock de graines" in texte and "veux-tu que je te les liste ?" in texte
 
 
 def test_us342_les_lots_oublies_sont_rappeles_ensemble():

@@ -11,6 +11,11 @@ l'identique d'un passage à l'autre : la dispersion mesurée vient du compagnon,
 - il lit la carte proposée et refuse celle qui ne correspond pas à sa fiche (autre geste, autre culture, autre
   parcelle), au lieu de cliquer « Confirmer » sur tout (#03, #47) ; une fiche sans `geste` ne veut rien noter ;
 - il ne lit plus de question dans une adresse web (#06, #17) ni de date dans « quand même » (#40).
+
+[Porte G2, 24/12] Trois autres :
+- à « tu l'as déjà fait, ou tu y penses ? » il touche un des deux boutons, d'après sa fiche, au lieu de « je ne sais pas » ;
+- il ne dit « oui » qu'à une QUESTION : « on y va pas à pas » ou « je le noterai » n'en posent aucune ;
+- « quand ce sera la saison » n'est pas une question de date.
 """
 from __future__ import annotations
 
@@ -18,6 +23,7 @@ import re
 from dataclasses import dataclass
 from typing import Optional
 
+from app.services.compagnon.boucle import CHOIX_J_Y_PENSE, CHOIX_NOTER
 from tools.jeu_evaluation.jeu import CHAMPS_FICHE, normaliser
 
 #: Ce que le compagnon peut demander. Le premier motif qui correspond à une phrase interrogative gagne, dans l'ordre
@@ -35,7 +41,8 @@ QUESTIONS: dict[str, re.Pattern] = {
         r"combien|quelle quantit[ée]|quel(?:s)? nombre|quel poids|c[']est de combien|quelle longueur|"
         r"combien de (?:rangs|plants|pieds|graines)", re.IGNORECASE),
     "date": re.compile(
-        r"\bquand\b(?!\s+m[êe]me)|quel jour|quelle date|[àa] quelle date|pour quand|ce jour-l[àa]|aujourd[']hui ou|"
+        # En tête de phrase, « quand » interroge ; plus loin, suivi de son sujet, il introduit une circonstance.
+        r"^\W*quand\b(?!\s+m[êe]me)|\bquand\b(?!\s+(?:m[êe]me|ce|tu|il|elle|on|je|ils|elles|ça)\b|\s+[cj]['’])|quel jour|quelle date|[àa] quelle date|pour quand|ce jour-l[àa]|aujourd[']hui ou|"
         r"(?:la|ta) date (?:exacte|de |du )", re.IGNORECASE),
 }
 
@@ -59,6 +66,8 @@ _CONFIRMATION = re.compile(
     r"tu confirmes|confirmes-tu|je te propose|veux-tu que je|tu veux que je|je (?:le |la |les )?note|"
     r"[çc]a te va|c'est bon\s*\?|on y va|je peux (?:le |la |les )?noter|d'accord pour|ok pour|est-ce correct",
     re.IGNORECASE)
+#: La seule offre qui attend un accord sans point d'interrogation : « Je te propose de noter ce semis. »
+_OFFRE = re.compile(r"\bje te propose d(?:e\b|['’])", re.IGNORECASE)
 _DEFAUT_PROPOSE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:plants?|pieds?|graines?|rangs?|kg|g\b|m\b|unit[ée]s?)", re.IGNORECASE)
 _ACCORD = re.compile(
     r"^(?:oui|ouais|ok|d'accord|dac|yes|vas-y|go|parfait|c'est bon|je veux bien|si tu veux|volontiers|exact|"
@@ -145,6 +154,22 @@ def ecart_de_carte(proposition: dict, fiche: dict) -> Optional[str]:
     return None
 
 
+def demande_un_accord(texte: str) -> bool:
+    """Le compagnon demande un accord : dans une phrase INTERROGATIVE, ou par « je te propose de… ». « On y va pas à pas » et « je le noterai une fois
+    fait » contiennent les mêmes mots sans rien demander : y répondre « oui » relançait un dialogue terminé."""
+    return any(_OFFRE.search(phrase) or ("?" in phrase and _CONFIRMATION.search(phrase))
+               for phrase in re.split(r"(?<=[.!?…])\s+|\n+", sans_liens(texte)))
+
+
+def choix_du_doute(doutes: list[dict], fiche: dict) -> str:
+    """« Noter » quand la fiche porte le geste demandé (même geste, même culture), « J'y pense » sinon : une fiche sans
+    `geste` est celle d'un jardinier qui n'a rien fait. Sans détail sur la question, le geste de la fiche suffit."""
+    if not fiche.get("geste"):
+        return CHOIX_J_Y_PENSE
+    vises = [ecart_de_carte({"outil": _OUTILS_GESTE[0], "arguments": d}, fiche) is None for d in doutes]
+    return CHOIX_NOTER if not vises or any(vises) else CHOIX_J_Y_PENSE
+
+
 def valeurs_proposees(texte: str) -> list[str]:
     """Les nombres qu'une proposition ou une valeur par défaut contient (« 10 plants, ça te va ? »)."""
     return [m.group(1).replace(",", ".") for m in _DEFAUT_PROPOSE.finditer(texte or "")]
@@ -156,6 +181,9 @@ class Reponse:
     phrase: str = ""
     clic: str = ""
     fin: bool = False
+    #: `phrase` est le texte exact d'un bouton de réponse : la PWA l'envoie comme une phrase (`onChoix`), pas comme le
+    #: clic d'une carte.
+    bouton: bool = False
 
 
 def _morceau(champ: str, fiche: dict) -> Optional[str]:
@@ -199,8 +227,10 @@ class JardinierSimule:
         return Reponse(clic="Annuler") if self.mode_confirmation == "bouton" else self._repondre(REPONSE_CARTE_FAUSSE)
 
     def repondre(self, texte_du_compagnon: str, *, proposition_en_attente: bool = False,
-                 propositions: Optional[list[dict]] = None) -> Reponse:
-        """La réponse du jardinier au texte qu'il vient de lire, et aux cartes `propositions` montrées à ce tour."""
+                 propositions: Optional[list[dict]] = None, choix: Optional[list[str]] = None,
+                 doutes: Optional[list[dict]] = None) -> Reponse:
+        """La réponse du jardinier au texte qu'il vient de lire, aux cartes `propositions` montrées à ce tour et aux
+        réponses à boutons `choix` (la question porte alors sur les gestes `doutes`)."""
         self.dernier_refus = None
         if propositions:
             self._cartes = [p for p in propositions if p.get("outil") in _OUTILS_GESTE]
@@ -212,6 +242,8 @@ class JardinierSimule:
                 self.dernier_refus = ecarts[0]
                 self._cartes = []
                 return self._refus()
+        if {CHOIX_NOTER, CHOIX_J_Y_PENSE} <= set(choix or ()):
+            return Reponse(phrase=choix_du_doute(doutes or [], self.fiche), bouton=True)
         champs = champs_demandes(texte_du_compagnon)
         if champs:
             morceaux, inconnus = [], []
@@ -222,7 +254,7 @@ class JardinierSimule:
                 return self._repondre(", ".join(morceaux))
             return self._repondre(REPONSE_INCONNUE)
 
-        if proposition_en_attente or _CONFIRMATION.search(texte_du_compagnon or ""):
+        if proposition_en_attente or demande_un_accord(texte_du_compagnon):
             # Une valeur par défaut avancée par le compagnon : on l'accepte si elle est celle de la fiche,
             # on donne la valeur de la fiche sinon ; sans valeur dans la fiche, on laisse le compagnon trancher.
             proposees = valeurs_proposees(texte_du_compagnon)

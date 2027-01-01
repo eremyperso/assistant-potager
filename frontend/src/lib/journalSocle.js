@@ -4,7 +4,7 @@
 // Les notes sont les événements `observation`. Dans un jour elles sont REGROUPÉES : « 3 notes », la
 // première en Kalam avec sa culture et sa parcelle, « 1 sans texte » (comptées, jamais listées) et
 // « + 1 autre » qui déplie les suivantes. Les gestes restent en ligne.
-import { libelleAction, libelleJour, phraseEvenement } from './journal.js'
+import { libelleAction, libelleJour, phraseEvenement, uneRecolteParPesee } from './journal.js'
 import { normaliserMot } from './motDeGaston.js'
 import { nomCulture } from './planDessus.js'
 import { normaliserRecherche } from './planSocle.js'
@@ -73,7 +73,7 @@ function gesteDe(e) {
  */
 export function joursDuJournal(evenements, aujourdhui = new Date()) {
   const jours = []
-  for (const e of evenements || []) {
+  for (const e of uneRecolteParPesee(evenements)) {
     const label = libelleJour(e.date, aujourdhui)
     let jour = jours[jours.length - 1]
     if (!jour || jour.label !== label) {
@@ -158,7 +158,8 @@ export function motDuJournal(evenements) {
   const morceaux = []
   if (recoltes.length) {
     const quantites = quantiteRecoltes(recoltes)
-    morceaux.push(`**${recoltes.length} ${pluriel(recoltes.length, 'récolte', 'récoltes')}${quantites.length ? ` (${quantites.join(', ')})` : ''}**`)
+    const nb = uneRecolteParPesee(recoltes).length   // [US-402] pesée et comptée : une seule récolte
+    morceaux.push(`**${nb} ${pluriel(nb, 'récolte', 'récoltes')}${quantites.length ? ` (${quantites.join(', ')})` : ''}**`)
   }
   for (const [type, n] of [...autres.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2)) {
     morceaux.push(`${n} ${auPluriel(libelleAction(type).toLowerCase(), n)}`)

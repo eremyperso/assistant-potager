@@ -19,7 +19,7 @@ from app.services import culture_de_saison as svc_saison
 from app.services import potagers as svc_potagers
 from app.services.context import TenantContext
 from database.db import Base
-from database.models import Evenement
+from database.models import CultureConfig, Evenement
 from utils.parcelles import create_parcelle
 
 LU_LE = date(2026, 12, 15)
@@ -78,6 +78,8 @@ def _geste(db, potager, action, jour, culture="pâtisson", parcelle=None, **cham
 def patissons(db):
     """Gherkin : terminé le 13/12 sur la planche centrale, un autre en place sur la parcelle 17."""
     user, potager, ctx = _potager(db)
+    # Une reproductrice : la cueillette au kilo laisse ses pieds en place (US-402 / CA15).
+    db.add(CultureConfig(nom="pâtisson", type_organe_recolte="reproducteur"))
     centrale = create_parcelle(db, "planche centrale", potager_id=potager.id)
     autre = create_parcelle(db, "parcelle 17", potager_id=potager.id)
     g = SimpleNamespace(user=user, potager=potager, ctx=ctx, centrale=centrale, autre=autre)

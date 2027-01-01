@@ -60,7 +60,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Reviens en mars pour planter tes salades.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : il n'a pas répondu explicitement à la question de comment il faut planter des salades.
 
 ## 2. Envie de planter des salades (B01-F2)
 
@@ -82,7 +82,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Météo à La Rochelle : jusqu'à -2,0 °C au plus froid des prochains jours.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : le compagnon est trop catégorique ; il doit avertir le jardinier des risques d'une culture hors saison et donner la meilleure fenêtre de saison.
 
 ## 3. Envie de semer des carottes (B02-F5)
 
@@ -114,7 +114,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Tu ne peux pas semer de carottes maintenant, même en mars ce ne sera pas encore la bonne période.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : le compagnon est trop catégorique ; il doit avertir des risques. Si le jardinier veut le faire malgré tout, il en a le droit et le compagnon doit enregistrer sa demande.
 
 ## 4. Envie de semer des carottes (B02-F1)
 
@@ -134,7 +134,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Météo à La Rochelle : jusqu'à -2,0 °C au plus froid des prochains jours.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : comme le 3 (trop catégorique ; avertir des risques et respecter le choix du jardinier).
 
 ## 5. Envie de semer une culture peu courante (B03-F1)
 
@@ -154,7 +154,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Météo à La Rochelle : jusqu'à -2,0 °C au plus froid des prochains jours.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : comme le 3 (trop catégorique ; avertir des risques et respecter le choix du jardinier).
 
 ## 6. Envie de semer une culture peu courante (B03-F2)
 
@@ -166,7 +166,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 >
 > Attends avril pour semer en place.
 
-- [ ] Oui
+- [x] Oui
 - [ ] Non, parce que : 
 
 ## 7. Envie de planter des tomates (B04-F5)
@@ -200,7 +200,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Tu ne peux pas planter demain non plus : la météo annonce de la pluie légère et des températures maximales de 9 °C.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : comme le 3 (trop catégorique ; avertir des risques et respecter le choix du jardinier).
 
 ## 8. Envie de planter des tomates (B04-F1)
 
@@ -221,7 +221,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Météo à La Rochelle : jusqu'à -2,0 °C au plus froid des prochains jours.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : comme le 3 (trop catégorique ; avertir des risques et respecter le choix du jardinier).
 
 ## 9. Mon stock (B16-F1)
 
@@ -235,7 +235,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > - **cornichon** : 5 plants en pépinière
 > - **courgette jaune** : 10 graines semées en pépinière (ce ne sont plus des graines en réserve)
 
-- [ ] Oui
+- [x] Oui
 - [ ] Non, parce que : 
 
 ## 10. Mon stock (B16-F2)
@@ -258,7 +258,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Ouvre la Pépinière pour les mettre à jour ou les clôturer, ou dis-moi ce qu'ils sont devenus.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : le compagnon prend les graines semées non levées pour un stock de graines. Nous ne gérons pas encore de stock de graines : il doit répondre à la question et proposer de lister les semis non encore levés.
 
 ## 11. Mes tomates ont les feuilles jaunes (B18-F2)
 
@@ -303,7 +303,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 >
 > Dis-moi ce que tu vois.
 
-- [ ] Oui
+- [x] Oui
 - [ ] Non, parce que : 
 
 ## 12. Mes tomates ont les feuilles jaunes (B18-F1)
@@ -337,7 +337,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Le jaunissement est-il sur les 2 plants en récolte ou sur d’autres ?
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : le compagnon n'aide pas à diagnostiquer le jaunissement.
 
 ## 13. Une culture que l'application ne connaît pas (B20-F7)
 
@@ -362,7 +362,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Son calendrier se complète sur Telegram avec la commande **/calendrier**, une fois la culture notée dans un geste.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : le compagnon bloque sur l'absence de fiche. Il peut chercher l'information via le modèle, en avertissant que la réponse n'a pas été validée.
 
 ## 14. Une culture que l'application ne connaît pas (B20-F1)
 
@@ -384,7 +384,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Les valeurs ci-dessus sont des exemples : mets les tiennes.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : la réponse est partielle. Donner ce qui est sûr est correct, mais il peut proposer de compléter par le modèle, avec l'avertissement.
 
 ## 15. Que faire au potager (B21-F2)
 
@@ -410,7 +410,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > - roquette (planter)
 > - épinard (planter)
 
-- [ ] Oui
+- [x] Oui
 - [ ] Non, parce que : 
 
 ## 16. Que faire au potager (B21-F1)
@@ -426,7 +426,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > - **Placer sur le plan** : chou (3 plants), courgette (20 plants), tomate (20 plants, variété jaune), cornichon (30 plants), tomate (variété cœur de bœuf, 0 plant), courgette (10 plants, variété jaune).
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : la question porte sur la récolte ou le repiquage. S'il y a des récoltes prévues, le dire ; sinon le repiquage ; sinon rien.
 
 ## 17. Le gel (B24-F1)
 
@@ -436,7 +436,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > - dimanche 29 novembre (-2 °C)
 > - lundi 30 novembre (-1,5 °C)
 
-- [ ] Oui
+- [x] Oui
 - [ ] Non, parce que : 
 
 ## 18. Le gel (B24-F2)
@@ -446,7 +446,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Gel annoncé dimanche (-2 °C) et lundi (-1,5 °C).
 > Ce soir, rentre tes plants.
 
-- [ ] Oui
+- [x] Oui
 - [ ] Non, parce que : 
 
 ## 19. Les semis en cours (B27-F1)
@@ -469,7 +469,7 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Ouvre la Pépinière pour les mettre à jour ou les clôturer, ou dis-moi ce qu'ils sont devenus.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce que : il faut distinguer les semis non levés des semis levés ; ce sont les semis levés qui peuvent être repiqués. Les semis en pleine terre ne sont JAMAIS repiqués (règle non négociable).
 
 ## 20. Les semis en cours (B27-F2)
 
@@ -491,4 +491,16 @@ Cochez Oui ou Non, et en cas de Non écrivez en une ligne ce qui gêne.
 > Ouvre la Pépinière pour les mettre à jour ou les clôturer, ou dis-moi ce qu'ils sont devenus.
 
 - [ ] Oui
-- [ ] Non, parce que : 
+- [x] Non, parce qu'il doit répondre sur les semis levés non repiqués en godet, et lister aussi les godets pas encore plantés.
+
+## Synthèse (23/12) : 6 oui, 14 non
+
+| Reproche | Dialogues |
+|---|---|
+| Hors saison : trop catégorique ; avertir, respecter le choix, noter une fois fait | 2, 3, 4, 5, 7, 8 |
+| Semis et stock : distinguer levés, non levés, godets à planter ; pas de stock de graines ; pleine terre jamais repiquée | 10, 19, 20 |
+| Ne répond pas à la question posée | 1, 16 |
+| Pas de fiche : compléter par le modèle avec avertissement | 13, 14 |
+| N'aide pas à diagnostiquer | 12 |
+
+Oui : 6, 9, 11, 15, 17, 18.

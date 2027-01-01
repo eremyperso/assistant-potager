@@ -314,7 +314,7 @@ class QueryAgent:
             date_str = e.date.strftime("%d/%m/%Y") if e.date else "?"
             variete_str = f" {e.variete}" if e.variete else ""
             qte_str = f" — {e.quantite:g} {e.unite or ''}".rstrip() if e.quantite else ""
-            lines.append(f"  • {date_str}{variete_str} {e.type_action}{qte_str}")
+            lines.append(f"  • {date_str}{variete_str} {'don' if e.est_don is True else e.type_action}{qte_str}")
         return "\n".join(lines), True
 
     def _answer_action_stats(self, action: str) -> tuple[str, bool]:

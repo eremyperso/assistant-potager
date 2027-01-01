@@ -348,7 +348,7 @@ class TestCA9Corpus:
 
     def test_us303_ca9_type_oral_declare(self):
         assert passerelle.TYPE_ORAL == "oral" and "oral" in passerelle.TYPES_APPEL
-        assert "oral" in config.GROQ_MODELE_PAR_TYPE
+        assert "oral" in config.IA_MODELE_PAR_TYPE
 
     def test_us303_ca9_passe_par_la_passerelle(self):
         source = (RACINE / "app" / "services" / "voix" / "oral.py").read_text(encoding="utf-8")

@@ -76,6 +76,8 @@ from typing import Callable, Optional
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+
+from app.services.evenements import filtre_types_lus
 from unidecode import unidecode
 
 from app.services import bioagresseurs as svc_bioagresseurs
@@ -90,6 +92,7 @@ from database.db import SessionLocal
 from database.models import Evenement, FamilleBotanique, Parcelle
 from llm.routeur import MOTIF_MEMOIRE
 from utils import parcelles as _parcelles
+from utils import reste_pieds as _reste
 from utils import stock as _stock
 from utils.actions import ACTION_MAP
 from utils.culture_resolve import cultures_connues, normaliser_culture
@@ -182,7 +185,7 @@ LIBELLES_ACTION: dict[str, tuple[str, str]] = {
     "tuteurage": ("tuteurage", "m"), "traitement": ("traitement", "m"),
     "protection": ("protection", "f"), "observation": ("observation", "f"),
     "perte": ("perte", "f"), "mise_en_godet": ("mise en godet", "f"),
-    "vendu": ("vente", "f"), "perte_godet": ("perte en pépinière", "f"),
+    "vendu": ("vente", "f"), "don": ("don", "m"), "perte_godet": ("perte en pépinière", "f"),
 }
 
 MOIS: dict[str, int] = {
@@ -209,6 +212,8 @@ GABARITS: dict[str, str] = {
     # Stock courant — végétatif : la récolte consomme le pied [CA3]
     "stock_vegetatif":          "Il te reste {stock} {unite} de {culture} (planté {plantes}{details}).",
     # Stock courant — reproducteur : la cueillette ne diminue rien [CA3]
+    "stock_sans_nombre":        "{culture} : {reste}.",   # [US-402] reste en pieds non connu
+    "rendement_sans_nombre":    "Récolte cumulée de {culture} {periode} : {rendement} ({nb}). Le nombre de pieds restants n'est pas connu.",
     "stock_reproducteur":       "Côté {culture} : {pieds} {unite} toujours en place — la cueillette ne les diminue pas. Rendement cumulé : {rendement}.",
     "stock_vide":               "Je n'ai aucun pied de {culture} enregistré dans ce potager.",
 
@@ -788,7 +793,7 @@ def _evenements_filtres(
     debut, fin = _bornes(periode)
     requete = db.query(Evenement).filter(Evenement.potager_id == ctx.potager_id)
     if action:
-        requete = requete.filter(Evenement.type_action == action)
+        requete = requete.filter(filtre_types_lus([action]))   # [US-394] « vendu » ne compte pas les dons
     if culture:
         requete = requete.filter(func.lower(Evenement.culture) == culture.lower())
     if debut is not None:
@@ -810,7 +815,7 @@ def _noms_parcelles(db: Session, ctx: TenantContext, evenements) -> dict[int, st
 
 def _ligne_evenement(e: Evenement, noms: dict[int, str]) -> dict:
     return {
-        "date": e.date, "action": e.type_action, "culture": e.culture, "variete": e.variete,
+        "date": e.date, "action": "don" if e.est_don is True else e.type_action, "culture": e.culture, "variete": e.variete,
         "quantite": e.quantite, "unite": e.unite, "produit": e.traitement,
         "parcelle": noms.get(e.parcelle_id),
     }
@@ -861,12 +866,15 @@ def _agreger_journal_periode(
     est rendu — les lignes ne sont alors pas chargées."""
     requete = _evenements_filtres(db, ctx, periode, None, culture).filter(Evenement.date.isnot(None))
     nb = requete.count()
-    par_type = dict(
+    par_type: dict[str, int] = {}
+    for type_action, est_don, combien in (
         _evenements_filtres(db, ctx, periode, None, culture)
         .filter(Evenement.date.isnot(None))
-        .with_entities(Evenement.type_action, func.count(Evenement.id))
-        .group_by(Evenement.type_action).all()
-    )
+        .with_entities(Evenement.type_action, Evenement.est_don, func.count(Evenement.id))
+        .group_by(Evenement.type_action, Evenement.est_don).all()
+    ):
+        lu = "don" if est_don is True else type_action     # [US-394 / CA7]
+        par_type[lu] = par_type.get(lu, 0) + combien
     lignes: list[dict] = []
     if 0 < nb <= LIMITE_LIGNES_JOURNAL:
         evenements = requete.order_by(Evenement.date.asc(), Evenement.id.asc()).all()
@@ -895,6 +903,7 @@ def _agreger_stock_culture(db: Session, ctx: TenantContext, culture: str) -> dic
         "reproducteur": fiche.is_reproducteur,
         "type_organe": fiche.type_organe,
         "stock": fiche.stock_plants,
+        "reste": fiche.reste_dit,   # [US-402 / CA4] « en récolte · 2 kg récoltés »
         "plantes": fiche.plants_plantes,
         "perdus": fiche.plants_perdus,
         "termines": fiche.plants_termines,   # [US-363]
@@ -1012,7 +1021,7 @@ def _agreger_potager_actif(db: Session, ctx: TenantContext) -> dict:
 def _agreger_stock_global(db: Session, ctx: TenantContext) -> dict:
     """Stock courant de toutes les cultures en place — même source que /stats."""
     stocks = _stock.calcul_stock_cultures(db, potager_id=ctx.potager_id)
-    actives = [fiche for fiche in stocks.values() if fiche.stock_plants > 0]
+    actives = [fiche for fiche in stocks.values() if fiche.est_en_place]
     actives.sort(key=lambda fiche: fiche.stock_plants, reverse=True)
     return {
         "present": bool(actives),
@@ -1020,6 +1029,7 @@ def _agreger_stock_global(db: Session, ctx: TenantContext) -> dict:
             {
                 "culture": fiche.culture,
                 "stock": fiche.stock_plants,
+                "reste": fiche.reste_dit,   # [US-402]
                 "unite": fiche.unite,
                 "reproducteur": fiche.is_reproducteur,
             }
@@ -1221,7 +1231,7 @@ def _agreger_cultures_en_place(db: Session, ctx: TenantContext) -> dict:
     `present` est toujours vrai : « aucune culture en place » est une réponse."""
     stocks = _stock.calcul_stock_cultures(db, potager_id=ctx.potager_id)
     actives = sorted(
-        (fiche for fiche in stocks.values() if fiche.stock_plants > 0),
+        (fiche for fiche in stocks.values() if fiche.est_en_place),
         key=lambda fiche: fiche.culture,
     )
     parcelles_par_culture: dict[str, list[str]] = {}
@@ -1241,6 +1251,7 @@ def _agreger_cultures_en_place(db: Session, ctx: TenantContext) -> dict:
             {
                 "culture": fiche.culture,
                 "stock": fiche.stock_plants,
+                "reste": fiche.reste_dit,   # [US-402]
                 "unite": fiche.unite,
                 "parcelles": parcelles_par_culture.get(fiche.culture, []),
             }
@@ -1266,6 +1277,7 @@ def _agreger_varietes_culture(db: Session, ctx: TenantContext, culture: str) -> 
                              "en_pepiniere": ligne["stock_actuel"]})
         else:
             varietes.append({"variete": ligne["variete"], "stock": ligne["stock_actuel"],
+                             "reste": ligne.get("texte_reste"),   # [US-402]
                              "unite": ligne["unite"], "en_pepiniere": 0})
     return {"present": True, "culture": culture, "varietes": varietes[:MAX_LIGNES_AFFICHEES],
             "nb": len(varietes)}
@@ -1592,6 +1604,7 @@ def _agreger_parcelles_par_culture(db: Session, ctx: TenantContext, culture: str
             "parcelle": nom_parcelle,
             "variete": entree.get("variete"),
             "nb_plants": entree.get("nb_plants") or 0,
+            "reste": _reste.libelle_sans_nombre(entree),   # [US-402]
             "unite": entree.get("unite") or "plants",
         }
         for nom_parcelle, entrees in occupation.items()
@@ -1874,6 +1887,9 @@ def _rendu_journal_periode(params: Parametres, agregat: dict) -> str:
 def _rendu_stock(params: Parametres, agregat: dict) -> str:
     if not agregat["present"]:
         return _remplir(GABARITS["stock_vide"], {"culture": _sur(params.culture)})
+    if agregat.get("reste"):
+        return _remplir(GABARITS["stock_sans_nombre"], {
+            "culture": _sur(agregat["culture"]).capitalize(), "reste": agregat["reste"]})
     unite = agregat["unite"]
     commun = {
         "culture": _sur(agregat["culture"]),
@@ -1900,6 +1916,9 @@ def _rendu_stock(params: Parametres, agregat: dict) -> str:
 def _rendu_pieds_actifs(params: Parametres, agregat: dict) -> str:
     if not agregat["present"]:
         return _remplir(GABARITS["stock_vide"], {"culture": _sur(params.culture)})
+    if agregat.get("reste"):
+        return _remplir(GABARITS["stock_sans_nombre"], {
+            "culture": _sur(agregat["culture"]).capitalize(), "reste": agregat["reste"]})
     unite = agregat["unite"]
     return _remplir(GABARITS["pieds_actifs"], {
         "pieds": f"{_stock.quantite_lisible(agregat['stock'], unite):g}",
@@ -1928,6 +1947,9 @@ def _rendu_rendement(params: Parametres, agregat: dict) -> str:
     }
     # [CA3] Reproducteur : rendement cumulé ET pieds en place, séparément.
     gabarit = "rendement_reproducteur" if fiche.get("reproducteur") else "rendement_vegetatif"
+    if fiche.get("reste") and not fiche.get("reproducteur"):   # [US-402 / CA2]
+        gabarit = "rendement_sans_nombre"
+        valeurs = {k: v for k, v in valeurs.items() if k not in ("pieds", "unite")}
     return _remplir(GABARITS[gabarit], valeurs)
 
 
@@ -2009,7 +2031,7 @@ def _rendu_stock_global(params: Parametres, agregat: dict) -> str:
         # [CA3] « en place » pour une reproductrice — sa cueillette ne diminue
         # rien ; « restants » pour une végétative, dont la récolte consomme le pied.
         etat = "en place" if entree["reproducteur"] else "restants"
-        lignes.append(f"  • {_sur(entree['culture'])} — {quantite} {etat}")
+        lignes.append(f"  • {_sur(entree['culture'])} — {entree.get('reste') or f'{quantite} {etat}'}")
     return _remplir(GABARITS["stock_global"], {"lignes": _lignes_avec_reste(lignes, agregat["nb"])})
 
 
@@ -2097,7 +2119,8 @@ def _rendu_cultures_en_place(params: Parametres, agregat: dict) -> str:
         for fiche in agregat["cultures"]:
             quantite = _stock.quantite_lisible(fiche["stock"], fiche["unite"])
             ou = f" — {', '.join(_sur(n) for n in fiche['parcelles'])}" if fiche["parcelles"] else ""
-            lignes.append(f"  • {_sur(fiche['culture'])} : {quantite:g} {fiche['unite']}{ou}")
+            dit = fiche.get("reste") or f"{quantite:g} {fiche['unite']}"
+            lignes.append(f"  • {_sur(fiche['culture'])} : {dit}{ou}")
         morceaux.append(_remplir(GABARITS["cultures_en_place"], {
             "nb": agregat["nb"], "lignes": _lignes_avec_reste(lignes, agregat["nb"])}))
     if agregat["pepiniere"]:
@@ -2116,6 +2139,7 @@ def _rendu_varietes_culture(params: Parametres, agregat: dict) -> str:
     for v in agregat["varietes"]:
         nom = _sur(v["variete"] or _stock.LABEL_VARIETE_NON_PRECISEE)
         detail = f"{_stock.quantite_lisible(v['stock'], v['unite']):g} {v['unite']} en place" if v["stock"] else ""
+        detail = v.get("reste") or detail
         if v["en_pepiniere"]:
             detail = (detail + " · " if detail else "") + f"{v['en_pepiniere']:g} en pépinière"
         lignes.append(f"  • {nom} : {detail or 'aucun pied en place'}")
@@ -2132,7 +2156,8 @@ def _rendu_occupation(params: Parametres, agregat: dict) -> str:
         unite = entree.get("unite") or "plants"
         lignes.append(
             f"  • {_sur(entree.get('culture'))}{variete} — "
-            f"{_stock.quantite_lisible(entree.get('nb_plants') or 0, unite):g} {unite}"
+            + _reste.texte_quantite(
+                entree, f"{_stock.quantite_lisible(entree.get('nb_plants') or 0, unite):g}", unite)
         )
     return _remplir(
         GABARITS["occupation"],
@@ -2304,8 +2329,9 @@ def _rendu_parcelles_par_culture(params: Parametres, agregat: dict) -> str:
         nom = _sur(entree["parcelle"]) if entree["parcelle"] else "sans parcelle renseignée"
         variete = f"{_sur(entree['variete'])}, " if entree["variete"] else ""
         lignes.append(
-            f"  • {nom} — {variete}"
-            f"{_stock.quantite_lisible(entree['nb_plants'], entree['unite']):g} {entree['unite']}"
+            f"  • {nom} — {variete}" + (
+                entree.get("reste")
+                or f"{_stock.quantite_lisible(entree['nb_plants'], entree['unite']):g} {entree['unite']}")
         )
     return _remplir(GABARITS["parcelles_par_culture"], {
         "culture": culture, "nb": agregat["nb"],

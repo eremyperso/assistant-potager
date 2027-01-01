@@ -21,7 +21,7 @@ index_terms:
 **Intention :** comprendre
 **On parle aussi de :** vas-y ; oui ; c'est bon ; laisse tomber ; confirmer sans le bouton ; répondre à la voix à une proposition ; ok sans rien en attente
 
-Vous pouvez répondre à une proposition du compagnon par une phrase, surtout à la voix : « vas-y » ou « c'est bon » la confirme, « laisse tomber » l'abandonne, « non, 4 rangs » en fait une nouvelle qui remplace l'ancienne. Une phrase qui dit autre chose que la proposition la corrige : « oui, 4 rangs » ne lance jamais l'ancienne valeur, le compagnon vous demande de redire votre demande ou de passer par le bouton. Une phrase ne confirme que la proposition en cours : le compagnon vérifie qu'elle existe encore, qu'elle est à vous et qu'il ne lui manque rien.
+Vous pouvez répondre à une proposition du compagnon par une phrase, surtout à la voix : « vas-y » ou « c'est bon » la confirme, « laisse tomber » l'abandonne, « non, 4 rangs » en fait une nouvelle qui remplace l'ancienne. Une phrase qui donne un nombre, une caractéristique ou une parcelle que la proposition ne porte pas ne la confirme pas : « oui, 4 rangs » ne lance jamais l'ancienne valeur, le compagnon prépare une nouvelle carte, ou vous demande de redire votre demande ou de passer par le bouton. Pour une autre date ou une autre culture, redites tout sans commencer par « oui ». Une phrase ne confirme que la proposition en cours : le compagnon vérifie qu'elle existe encore, qu'elle est à vous et qu'il ne lui manque rien. Si votre « vas-y » n'aboutit pas, il vous dit que rien n'est noté et que la proposition attend toujours.
 
 Les boutons restent le chemin le plus sûr, et pour une action qui ne se défait pas, retirer une parcelle ou la mettre hors service, ils sont le seul : un « vas-y » n'exécute alors rien, le compagnon vous invite à appuyer sur « Confirmer » et remontre la carte avec ses boutons.
 
@@ -75,7 +75,7 @@ Ce que devient une phrase écrite dans l'application :
 
 - **Une question** (« combien de kg de tomates cette saison ? », « quand semer les poireaux ? ») reçoit la réponse de `/ask` dans Telegram : vos données d'abord, puis le savoir de l'application, puis le raisonnement. La réponse de savoir peut être notée 👍 ou 👎.
 - **Un geste** (« j'ai semé des radis sur la planche sud, 2 rangs ») devient une **carte de proposition** avec ce que le compagnon a compris. Rien n'est écrit dans le journal tant que vous n'avez pas confirmé, et **le geste se confirme dans l'application**, sans passer par Telegram. La carte attend trente minutes (trois jours quand elle est aussi partie dans Telegram) ; une nouvelle phrase de geste remplace la précédente, et un geste déjà confirmé, abandonné ou périmé ne s'écrit jamais deux fois, même en cliquant deux fois ou depuis deux endroits.
-- **Une commande** (changer le nombre de rangs d'une planche, par exemple) est proposée sous forme de carte. **Créer ou modifier une parcelle**, et **corriger le dernier geste noté**, se confirment **dans l'application** (bouton **Confirmer** ou « vas-y », sauf action définitive : bouton seul). Les autres commandes (calendrier, culture, carnet, rappel, action définitive…) **se confirment dans Telegram** avec le bouton de leur carte, que la carte annonce. Refusée (lecture seule, valeur invalide), la carte affiche « ⚠️ Non exécuté » et rien n'est écrit. Vous pouvez toujours la laisser tomber depuis l'application.
+- **Une commande** (changer le nombre de rangs d'une planche, par exemple) est proposée sous forme de carte. **Créer ou modifier une parcelle**, une pépinière chaude ou froide comprise, et **corriger le dernier geste noté**, se confirment **dans l'application** (bouton **Confirmer** ou « vas-y », sauf action définitive : bouton seul). Les autres commandes (calendrier, culture, carnet, rappel, action définitive…) **se confirment dans Telegram** avec le bouton de leur carte, que la carte annonce. Refusée (lecture seule, valeur invalide), la carte affiche « ⚠️ Non exécuté » et rien n'est écrit. Vous pouvez toujours la laisser tomber depuis l'application.
 - **Ce qui manque** est demandé en clair, et rien n'est proposé : une quantité à donner, une parcelle introuvable, une culture que l'application ne connaît pas encore (c'est Telegram qui demande si elle est végétative ou reproductive, la première fois).
 
 **Le panneau.** Le compagnon de l'application s'appelle **Gaston**, une carotte. On lui parle par un seul bouton rond, **Noter** : au centre de la barre du bas au téléphone, en bas à droite sur ordinateur. Le chat s'ouvre depuis n'importe quel écran : en plein écran au téléphone, dans un panneau de 400 pixels à droite sur ordinateur. Trois boutons ronds en haut : le **casque** (mode **Support** : l'aide de l'application, le compagnon n'écrit jamais rien ; à nouveau pour revenir au mode **Normal**, celui du geste et de la question), **Recommencer** (l'écran repart d'un accueil, la mémoire du compagnon reste la même) et **Fermer**. Ce que Gaston a compris dans un même tour tient dans **une seule carte**, une ligne par proposition (« **Levée** · Fève, Planche centrale · rang 6 · aujourd'hui »). Le bouton **Confirmer** valide les lignes l'une après l'autre : si l'une échoue, l'échec est dit sur sa ligne et les lignes déjà validées le restent. **Corriger** ramène votre texte dans la saisie ; **Abandonner** laisse tomber la carte. Votre bulle porte « Dicté · 0:06 » ou « Écrit ». À l'ouverture, le panneau range ce que Gaston a dit de lui-même (ses messages spontanés), la conversation récente et les cartes qui attendent encore. Les erreurs sont dites en clair : réseau coupé (rien n'est parti), proposition expirée ou déjà traitée (où et quand), service de langage indisponible, droit de lecture seule.
@@ -181,3 +181,30 @@ L'application écrit elle-même la réponse à partir de ses calculs. Elle comme
 | Faible | tous les 15 à 21 jours, parfois pas du tout | tous les 5 à 7 jours |
 
 Si la fiche ne dit pas le besoin, le compagnon le suppose et vous le dit. La canicule se lit sur les températures, en toute saison : trois jours et trois nuits d'affilée au-dessus des seuils de la zone climatique du potager (nuit et jour : océanique et continental 18 et 31 °C, méditerranéen 21 et 34 °C, montagnard 18 et 32 °C). Sans localisation du potager, il n'y a ni météo ni date.
+
+## Culture sans fiche, ou hors saison : ce que le compagnon répond
+
+**Intention :** comprendre
+**On parle aussi de :** pas de fiche ; culture inconnue ; compléter la réponse ; non validé ; hors saison ; planter quand même ; semer quand même
+
+Quand une culture n'a pas de fiche de conseils, le compagnon, dans l'application, donne ce que l'application sait puis propose de compléter avec des connaissances générales. Rien n'est ajouté sans votre accord, et le complément commence par un avertissement : il n'est **pas validé** par l'application, à vérifier avant d'agir. Il ne contient ni chiffre, ni dose, ni traitement.
+
+Quand vous envisagez de planter ou de semer hors saison, il ne l'interdit pas : il dit le risque et la bonne fenêtre, le choix reste le vôtre, et le geste se note une fois fait. Il ne donne la fiche de saison d'une culture qu'une fois par conversation, puis répond court ; demandez à la revoir et il la redonne.
+
+## Demander au compagnon quoi récolter ou repiquer
+
+Quand vous demandez au compagnon ce qu'il y a à récolter ou à repiquer, il ne donne que cela. S'il y a des récoltes à
+faire ou attendues dans les trente prochains jours, il les liste. Sinon il liste les semis levés en pépinière qui ne sont
+pas encore en godet. Sinon il répond qu'il n'y a rien. Les plantations et les placements sur le plan n'y figurent pas :
+demandez « qu'est-ce que je dois faire au potager ? » pour avoir toute la liste.
+
+**On parle aussi de :** récolter bientôt ; repiquer bientôt ; que récolter ; quoi repiquer ; récoltes prévues ; compagnon
+
+## Pourquoi le compagnon me demande si je l'ai déjà fait
+
+**Intention :** comprendre
+**On parle aussi de :** Noter ; J'y pense ; déjà fait ; l'avez-vous déjà fait ; il me demande si je l'ai fait
+
+Vous écrivez quelques mots, sans quantité ni indication : impossible de savoir si c'est déjà fait ou si vous y pensez. Plutôt que de deviner, il dit ce qu'il faut savoir puis vous demande si vous l'avez déjà fait, avec deux boutons, « Noter » et « J'y pense ». Un ordre avec une quantité mène droit à la carte, à valider. Une carte de semis ou de plantation hors saison reste proposée, avec le risque signalé dessous. Sur Telegram, rien ne change.
+
+Si vous avez d'abord dit que vous en aviez envie, puis que vous ajoutez un nombre, le nom d'une parcelle ou « oui », il vous pose la même question au lieu de préparer une carte. Il ne la pose qu'une fois par geste et par culture : ensuite, il vous répond sans carte, vous dit que rien n'est noté et laisse les deux boutons sous sa réponse. Quand c'est fait, touchez « Noter », ou redites le geste en entier, avec la culture et la quantité, par exemple « j'ai semé 20 radis hier ».

@@ -31,7 +31,7 @@ class TestConfigChargeEnvDev:
         env_file = tmp_path / ".env.dev"
         env_file.write_text(
             "TELEGRAM_BOT_TOKEN=TOKEN_DEV_TEST\n"
-            "GROQ_API_KEY=GROQ_DEV\n"
+            "IA_GROQ_API_KEY=GROQ_DEV\n"
             "DATABASE_URL=postgresql://localhost/potager_dev\n"
         )
         monkeypatch.chdir(tmp_path)
@@ -43,7 +43,7 @@ class TestConfigChargeEnvDev:
         env_file = tmp_path / ".env.dev"
         env_file.write_text(
             "TELEGRAM_BOT_TOKEN=TOKEN_DEV_TEST\n"
-            "GROQ_API_KEY=GROQ_DEV\n"
+            "IA_GROQ_API_KEY=GROQ_DEV\n"
             "DATABASE_URL=postgresql://localhost/potager_dev\n"
         )
         monkeypatch.chdir(tmp_path)
@@ -59,7 +59,7 @@ class TestConfigChargeEnvProd:
         env_file = tmp_path / ".env.prod"
         env_file.write_text(
             "TELEGRAM_BOT_TOKEN=TOKEN_PROD_TEST\n"
-            "GROQ_API_KEY=GROQ_PROD\n"
+            "IA_GROQ_API_KEY=GROQ_PROD\n"
             "DATABASE_URL=postgresql://scaleway-host/potager\n"
         )
         monkeypatch.chdir(tmp_path)
@@ -71,7 +71,7 @@ class TestConfigChargeEnvProd:
         env_file = tmp_path / ".env.prod"
         env_file.write_text(
             "TELEGRAM_BOT_TOKEN=TOKEN_PROD_TEST\n"
-            "GROQ_API_KEY=GROQ_PROD\n"
+            "IA_GROQ_API_KEY=GROQ_PROD\n"
             "DATABASE_URL=postgresql://scaleway-host/potager\n"
         )
         monkeypatch.chdir(tmp_path)
@@ -114,7 +114,7 @@ class TestConfigErreurSiVarManquante:
         """KeyError si TELEGRAM_BOT_TOKEN absent du fichier .env."""
         env_file = tmp_path / ".env.dev"
         env_file.write_text(
-            "GROQ_API_KEY=GROQ_DEV\n"
+            "IA_GROQ_API_KEY=GROQ_DEV\n"
             "DATABASE_URL=postgresql://localhost/potager_dev\n"
             # TELEGRAM_BOT_TOKEN intentionnellement absent
         )

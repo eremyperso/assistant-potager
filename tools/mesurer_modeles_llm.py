@@ -68,7 +68,7 @@ from app.services.evenements import (  # noqa: E402
     _normalize_unite_denombrement,
     _normalize_unite_semis,
 )
-from app.config import GROQ_API_KEY, GROQ_REASONING_EFFORT, GROQ_TIMEOUT_S  # noqa: E402
+from app.config import IA_GROQ_API_KEY, IA_GROQ_REASONING_EFFORT, IA_TIMEOUT_S  # noqa: E402
 from llm.groq_client import PARSE_PROMPT, _nettoyer_backticks, _today_context  # noqa: E402
 from llm.passerelle import _accepte_reasoning_effort  # noqa: E402
 
@@ -206,8 +206,8 @@ def appeler(client: Groq, modele: str, prompt: str, texte: str,
         "max_tokens": 1024,
         "stream": False,
     }
-    if GROQ_REASONING_EFFORT and _accepte_reasoning_effort(modele):
-        kwargs["reasoning_effort"] = GROQ_REASONING_EFFORT
+    if IA_GROQ_REASONING_EFFORT and _accepte_reasoning_effort(modele):
+        kwargs["reasoning_effort"] = IA_GROQ_REASONING_EFFORT
 
     attendu_total = 0.0
     for essai in range(tentatives):
@@ -331,7 +331,7 @@ def main(argv: "Optional[list[str]]" = None) -> int:
         colonnes += [f"attendu_{champ}", f"obtenu_{champ}", f"exact_{champ}"]
     colonnes += ["tokens_in", "tokens_out", "tokens_cache", "latence_ms", "attente_s"]
 
-    client = Groq(api_key=GROQ_API_KEY, max_retries=0, timeout=GROQ_TIMEOUT_S)
+    client = Groq(api_key=IA_GROQ_API_KEY, max_retries=0, timeout=IA_TIMEOUT_S)
     prompt = construire_prompt()
     resultats: list[dict] = []
 

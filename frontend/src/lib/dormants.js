@@ -48,7 +48,7 @@ export function definitionDormant(lots) {
 }
 
 const GESTE_DIT = Object.freeze({
-  S: 'semis', G: 'mise en godet', D: 'déplacement', L: 'levée notée', T: 'mise en terre', V: 'vente', P: 'perte en godet',
+  S: 'semis', G: 'mise en godet', D: 'déplacement', L: 'levée notée', T: 'mise en terre', V: 'vente', O: 'don', P: 'perte en godet',
 })
 
 /** « Dernier geste : mise en godet le 11 mai » ; sans le type quand le serveur ne le dit pas. */

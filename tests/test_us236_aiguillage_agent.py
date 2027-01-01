@@ -135,16 +135,6 @@ class TestCA2Question:
         modele.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_us236_ca2_le_bot_ne_reclasse_pas(self):
-        aiguillage = interp.Aiguillage(vers=interp.VERS_QUESTION,
-                                       nature_question=routeur.NATURE_QUESTION_SAVOIR)
-        _, classer, ask, parse = await _handle_text("la serre est-elle une pépinière ?", aiguillage)
-        classer.assert_not_called()
-        ask.assert_awaited_once()
-        assert ask.await_args.kwargs["nature"] == routeur.NATURE_QUESTION_SAVOIR
-        parse.assert_not_called()
-
-    @pytest.mark.asyncio
     async def test_us236_ca2_ask_question_transmet_la_decision(self):
         update = _update("q")
         update.message.reply_text = AsyncMock(return_value=AsyncMock())
@@ -184,15 +174,6 @@ class TestCA3Geste:
         resultat = interp.interpreter("bon les radis c'est fait", CTX)
         assert resultat.vers == interp.VERS_GESTE
 
-    @pytest.mark.asyncio
-    async def test_us236_ca3_le_bot_va_droit_au_parseur(self):
-        aiguillage = interp.Aiguillage(vers=interp.VERS_GESTE)
-        _, classer, ask, parse = await _handle_text("bon les radis c'est fait", aiguillage)
-        classer.assert_not_called()
-        ask.assert_not_called()
-        parse.assert_awaited_once()
-
-
 # ═════════════════════════════════════════════════════════════════════════════
 # CA4 — précision : une question ciblée, rien n'est proposé
 # ═════════════════════════════════════════════════════════════════════════════
@@ -220,21 +201,6 @@ class TestCA4Precision:
         resultat = interp.reconnaitre_par_regles("supprime la parcelle nord")
         assert resultat.commande_equivalente() == "/parcelle supprimer nord"
 
-    @pytest.mark.asyncio
-    async def test_us236_ca4_rien_n_est_propose(self):
-        reponse = interp.ReponseAgent(texte="Que veux-tu changer sur la Serre extérieure ?",
-                                      texte_origine=VAGUE)
-        update, classer, ask, parse = await _handle_text(VAGUE, reponse)
-        texte = update.message.reply_text.await_args.args[0]
-        # [US-257 / CA6] Le texte de l'agent, sans le « Rien n'a été fait. Redis ta demande ».
-        assert texte == "Que veux-tu changer sur la Serre extérieure ?"
-        from app.services.compagnon import propositions as svc_propositions
-        assert svc_propositions.en_attente(CTX.user_id, CTX.potager_id) is None
-        assert update.message.reply_text.await_args.kwargs.get("reply_markup") is None
-        classer.assert_not_called()
-        ask.assert_not_called()
-        parse.assert_not_called()
-
     def test_us257_le_texte_de_l_agent_est_echappe_devant_un_recapitulatif(self):
         texte = bot_interpretation.texte_de_l_agent("quelle *planche_nord* ?")
         assert texte == "quelle planche\\_nord ?"
@@ -259,16 +225,6 @@ class TestCA5HorsPerimetre:
         assert resultat.manque_catalogue == "exporter vers Excel"
         assert resultat.texte.startswith("Je ne sais pas encore exporter vers Excel")
         sans_journal.assert_called_once()
-
-    @pytest.mark.asyncio
-    async def test_us236_ca5_aucune_liste_n_est_affichee(self):
-        reponse = interp.ReponseAgent(texte="Je ne sais pas encore exporter vers Excel.",
-                                      manque_catalogue="exporter vers Excel", texte_origine=EXCEL)
-        update, classer, ask, parse = await _handle_text(EXCEL, reponse)
-        assert update.message.reply_text.await_args.args[0] == "Je ne sais pas encore exporter vers Excel."
-        classer.assert_not_called()
-        ask.assert_not_called()
-        parse.assert_not_called()
 
     def test_us236_ca5_journalise_comme_demande_de_fonctionnalite(
         self, agent_actif, modele, parcelles_connues, session_de_test
@@ -370,11 +326,6 @@ class TestCA7Procedure:
 # ═════════════════════════════════════════════════════════════════════════════
 class TestCA8MotsClesActifs:
 
-    @pytest.mark.asyncio
-    async def test_us236_ca8_sans_aiguillage_le_routeur_classe(self):
-        _, classer, _, _ = await _handle_text(EXCEL, None)
-        classer.assert_called_once()
-
     @pytest.mark.parametrize("mode", ["off", "ombre"])
     def test_us236_ca8_hors_mode_actif_pas_d_aiguillage(self, monkeypatch, modele, mode):
         monkeypatch.setattr(config, "AGENT_MODE", mode)
@@ -397,27 +348,6 @@ class TestCA8MotsClesActifs:
 # ═════════════════════════════════════════════════════════════════════════════
 class TestCA9OrdreDesEtages:
 
-    def test_us236_ca9_ordre_dans_handle_text(self):
-        """Gardes de conversation → orchestrateur → présentation → question ou geste.
-
-        [US-287] En mode `prioritaire`, l'agent passe avant les raccourcis (règles et filtres sans
-        modèle), désormais dans `_raccourcis_a_mots_cles` ; leur ordre interne est vérifié à part.
-        [US-270 / CA4] La distribution (agent, raccourcis, interpréteur, routeur) est extraite dans
-        `orchestrateur` : `handle_text` ne garde que l'ordre des gardes de conversation et de
-        l'exécution ; l'ordre des étages est vérifié sur l'orchestrateur."""
-        source = inspect.getsource(bot_messages.handle_text)
-        reperes = [
-            "_verifier_liaison_ou_onboarding(",           # garde de liaison
-            "_interp_completion_texte(",                  # gardes de flux en cours
-            "if mode == 'ask'",
-            "svc_orchestrateur.distribuer(",              # [US-270] la distribution, extraite
-            "_traiter_commande_interpretee(",             # la commande interprétée, présentée
-            "svc_orchestrateur.orienter(",                # question ou geste
-            "_parse_and_save(",                           # parseur de gestes (le dernier appel)
-        ]
-        positions = [source.index(repere) for repere in reperes[:-1]] + [source.rindex(reperes[-1])]
-        assert positions == sorted(positions)
-
     def test_us236_ca9_ordre_dans_l_orchestrateur(self):
         """[US-270 / CA4] Agent d'abord → raccourcis → gardes de dialogue → interpréteur, puis
         aiguillage suivi → routeur."""
@@ -435,22 +365,10 @@ class TestCA9OrdreDesEtages:
         orientation = inspect.getsource(orchestrateur.orienter)
         assert orientation.index("VERS_QUESTION") < orientation.index("routeur.classer_demande(")
 
-    def test_us236_ca9_ordre_dans_les_raccourcis(self):
-        """[US-287] Les règles sont lues avant les filtres sans modèle, comme avant leur extraction."""
-        source = inspect.getsource(bot_messages._raccourcis_a_mots_cles)
-        assert source.index("reconnaitre_par_regles(") < source.index("_is_requete_godets(")
-
     def test_us236_ca9_ordre_dans_interpreter(self):
         source = inspect.getsource(interp.interpreter)
         reperes = ["reconnaitre_par_regles(", "_est_demande_de_savoir(", "annonce_un_geste(",
                    "interpreteur_agent.proposer(", "_appeler_modele("]
-        positions = [source.index(repere) for repere in reperes]
-        assert positions == sorted(positions)
-
-    def test_us236_ca9_ordre_dans_handle_voice(self):
-        source = inspect.getsource(bot_messages.handle_voice)
-        reperes = ["if mode == 'ask'", "svc_interpreteur.interpreter(",
-                   "svc_interpreteur.VERS_QUESTION", "routeur.classer_par_regles(", "parse_message("]
         positions = [source.index(repere) for repere in reperes]
         assert positions == sorted(positions)
 

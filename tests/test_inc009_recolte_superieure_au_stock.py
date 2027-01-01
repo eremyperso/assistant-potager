@@ -6,15 +6,8 @@ végétative, en pièces) pouvait dépasser le stock en place sans être refusé
 même signalée. Reproduction exacte : « récolte de 50 salades » acceptée alors
 que 23 plants seulement étaient en place.
 
-Couvre :
-- la récolte destructive (végétatif, en pièces) refusée au-delà du stock
-- la même quantité acceptée dans la limite du stock
-- la récolte reproductrice (tomate) non soumise au contrôle — le pied reste
-- la récolte pesée (kg/g/mg) non soumise au contrôle — ce n'est pas un compte de pieds
-- le filtrage par variété
-- la correction d'un événement (`corriger_evenement`) soumise au même contrôle
-- la non-régression du contrôle existant sur la perte (jardin, godet)
-- le message d'erreur (verbe, stock annoncé)
+[US-402 / CA8] Règle remplacée : aucune récolte n'est refusée à cause du stock, l'écart est signalé.
+Le contrôle de la perte, lui, ne change pas.
 """
 from datetime import datetime
 
@@ -24,6 +17,7 @@ from app.services.context import TenantContext
 from app.services import evenements as svc_evenements
 from app.services.evenements import StockInsuffisantError
 from database.models import CultureConfig, Evenement, Parcelle
+from utils.stock import calcul_stock_cultures
 
 
 @pytest.fixture
@@ -54,20 +48,14 @@ def _recolter(db, ctx, culture: str, quantite: float, unite: str = "plants", var
 
 # ── Le scénario rapporté ──────────────────────────────────────────────────────
 
-def test_inc009_recolte_superieure_au_stock_refusee(db_salade, ctx):
-    """23 plants en place, récolte de 50 : refusée, rien n'est écrit."""
-    with pytest.raises(StockInsuffisantError) as exc:
-        _recolter(db_salade, ctx, "salade", 50)
-    assert exc.value.stock_disponible == 23
-    assert db_salade.query(Evenement).filter_by(type_action="recolte").count() == 0
-
-
-def test_inc009_message_erreur_annonce_le_verbe_et_le_stock(db_salade, ctx):
-    with pytest.raises(StockInsuffisantError) as exc:
-        _recolter(db_salade, ctx, "salade", 50)
-    message = str(exc.value)
-    assert "Récolte de 50" in message
-    assert "23 plant" in message
+def test_us402_ca8_recolte_superieure_au_stock_notee(db_salade, ctx):
+    """[US-402 / CA8, remplace INC-009] 23 plants au carnet, 50 récoltés : le jardinier a raison, la
+    récolte est notée. L'écart est dit, le reste ne devient pas négatif."""
+    item = {"action": "recolte", "culture": "salade", "quantite": 50, "unite": "plants"}
+    ecart = svc_evenements.ecart_de_recolte(db_salade, ctx, item, None)
+    assert "il restait 23 pieds au carnet" in ecart
+    assert _recolter(db_salade, ctx, "salade", 50).quantite == 50
+    assert calcul_stock_cultures(db_salade, potager_id=1)["salade"].stock_plants == 0
 
 
 def test_inc009_recolte_dans_la_limite_du_stock_acceptee(db_salade, ctx):
@@ -114,9 +102,8 @@ def test_inc009_filtre_par_variete(db_salade, ctx):
         unite="plants", date=datetime(2026, 9, 1), potager_id=1,
     ))
     db_salade.commit()
-    with pytest.raises(StockInsuffisantError) as exc:
-        _recolter(db_salade, ctx, "salade", 11, variete="batavia")
-    assert exc.value.stock_disponible == 10
+    item = {"action": "recolte", "culture": "salade", "variete": "batavia", "quantite": 11, "unite": "plants"}
+    assert "il restait 10 pieds" in svc_evenements.ecart_de_recolte(db_salade, ctx, item, None)
     # La ligne "romaine" (23 plants, sans variété précisée) n'est pas concernée.
     event = _recolter(db_salade, ctx, "salade", 10, variete="batavia")
     assert event.id is not None
@@ -124,12 +111,10 @@ def test_inc009_filtre_par_variete(db_salade, ctx):
 
 # ── Correction d'un événement existant ───────────────────────────────────────
 
-def test_inc009_correction_soumise_au_meme_controle(db_salade, ctx):
-    """Corriger une récolte déjà enregistrée vers une quantité qui dépasse le
-    stock disponible est refusé, comme une création."""
+def test_us402_ca8_correction_non_refusee(db_salade, ctx):
+    """Corriger une récolte au-delà du stock n'est pas refusé non plus."""
     event = _recolter(db_salade, ctx, "salade", 10)
-    with pytest.raises(StockInsuffisantError):
-        svc_evenements.corriger_evenement(db_salade, ctx, event.id, {"quantite": 999}, " | corr")
+    assert svc_evenements.corriger_evenement(db_salade, ctx, event.id, {"quantite": 40}, " | corr").quantite == 40
 
 
 # ── Non-régression : la perte garde son propre contrôle et son propre message ──

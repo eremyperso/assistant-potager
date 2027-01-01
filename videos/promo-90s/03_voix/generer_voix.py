@@ -96,7 +96,7 @@ def main() -> None:
     env = dotenv_values(RACINE / ".env.dev")
     cle = env.get("MISTRAL_API_KEY") or ""
     base = (env.get("MISTRAL_BASE_URL") or "https://api.mistral.ai").rstrip("/")
-    modele = (env.get("GROQ_MODEL_VOIX") or "mistral/voxtral-mini-tts-3-0").removeprefix("mistral/")
+    modele = (env.get("IA_MODEL_VOIX") or "mistral/voxtral-mini-tts-3-0").removeprefix("mistral/")
     cle_gradium = env.get("GRADIUM_API_KEY") or ""
     if not cle:
         sys.exit("MISTRAL_API_KEY absente de .env.dev")

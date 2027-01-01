@@ -340,7 +340,9 @@ comment rendre une parcelle inactive sans perdre son historique ?,parcelles-et-p
 puis-je supprimer une planche où j'ai déjà planté ?,parcelles-et-plan.md#03-supprimer-une-parcelle-sans-effacer-ce-qui-s-y-est-passe
 comment déplacer ou agrandir une planche sur le plan ?,parcelles-et-plan.md#25-modifier-le-plan-sur-ordinateur
 à quoi sert le bouton Modifier le plan ?,parcelles-et-plan.md#25-modifier-le-plan-sur-ordinateur
-comment créer une nouvelle planche en la posant sur le plan ?,parcelles-et-plan.md#26-creer-une-parcelle-en-la-posant-sur-le-plan
+comment créer une nouvelle planche en la posant sur le plan ?,parcelles-et-plan.md#26-ajouter-une-parcelle-au-potager
+où est-ce qu'on ajoute un bac au plan ?,parcelles-et-plan.md#26-ajouter-une-parcelle-au-potager
+j'ai une planche de plus cette année : comment l'ajouter ?,parcelles-et-plan.md#26-ajouter-une-parcelle-au-potager
 comment mettre en place le plan de mon potager ?,parcelles-et-plan.md#27-mettre-en-place-le-plan-d-un-potager-neuf-ou-existant
 que faire quand mon plan n'affiche que des tuiles et un encart Mettre en place le plan ?,parcelles-et-plan.md#27-mettre-en-place-le-plan-d-un-potager-neuf-ou-existant
 où je règle la ville de mon potager ?,ville-du-potager.md#00-ou-regler-la-ville-du-potager
@@ -375,3 +377,18 @@ que dit la lecture à voix haute d'un bilan de saison ?,statistiques-et-bilans.m
 où voir ce que j'ai récolté cette année ?,recoltes-et-pertes.md#09-voir-ce-que-j-ai-recolte-cette-annee
 que veut dire à clore ?,statistiques-et-bilans.md#09-a-clore-terminee-rattachee-par-la-parcelle-le-sens-des-menti
 que signifie la mention rattachée par la parcelle ?,statistiques-et-bilans.md#09-a-clore-terminee-rattachee-par-la-parcelle-le-sens-des-menti
+que répond le compagnon quand une culture n'a pas de fiche ?,compagnon-reponses-et-memoire.md#13-culture-sans-fiche-ou-hors-saison-ce-que-le-compagnon-repond
+à quoi sert le complément non validé pour une culture sans fiche ?,compagnon-reponses-et-memoire.md#13-culture-sans-fiche-ou-hors-saison-ce-que-le-compagnon-repond
+le compagnon m'interdit-il de planter hors saison ?,compagnon-reponses-et-memoire.md#13-culture-sans-fiche-ou-hors-saison-ce-que-le-compagnon-repond
+que répond le compagnon si je lui demande quoi récolter ou repiquer ?,compagnon-reponses-et-memoire.md#14-demander-au-compagnon-quoi-recolter-ou-repiquer
+pourquoi le compagnon ne parle pas de plantation quand je demande quoi repiquer ?,compagnon-reponses-et-memoire.md#14-demander-au-compagnon-quoi-recolter-ou-repiquer
+le compagnon me dit-il les récoltes prévues bientôt ?,compagnon-reponses-et-memoire.md#14-demander-au-compagnon-quoi-recolter-ou-repiquer
+pourquoi le compagnon me demande-t-il si je l'ai déjà fait ?,compagnon-reponses-et-memoire.md#15-pourquoi-le-compagnon-me-demande-si-je-l-ai-deja-fait
+à quoi servent les boutons Noter et J'y pense ?,compagnon-reponses-et-memoire.md#15-pourquoi-le-compagnon-me-demande-si-je-l-ai-deja-fait
+combien de sachets de graines me reste-t-il en reserve ?,stock-plants-calcul.md#06-me-reste-t-il-des-graines-dans-mes-sachets
+comment ajouter à l'application une culture qu'elle ne connaît pas ?,cultures-familles-et-rotation.md#06-ajouter-a-l-application-une-culture-qu-elle-ne-connait-pas
+puis-je demander une nouvelle culture absente du catalogue ?,cultures-familles-et-rotation.md#06-ajouter-a-l-application-une-culture-qu-elle-ne-connait-pas
+pourquoi ma culture est dite en récolte sans nombre de pieds ?,recoltes-et-pertes.md#10-recolter-en-kilos-ou-en-bottes-sans-rien-compter
+puis-je récolter des carottes en bottes ou en kilos sans compter les pieds ?,recoltes-et-pertes.md#10-recolter-en-kilos-ou-en-bottes-sans-rien-compter
+à quoi sert le bouton c'était la dernière ?,recoltes-et-pertes.md#11-c-etait-la-derniere-terminer-une-culture-recoltee-sans-compt
+faut-il dire la quantité pour semer en pleine terre ?,semis-godet-plantation.md#10-semer-en-pleine-terre-sans-dire-de-quantite

@@ -168,10 +168,10 @@ async def test_us045_ca6_handle_text_chat_non_lie_bloque_avant_groq(test_db):
     tg_ctx.user_data = {}
 
     with patch('app.bot.SessionLocal', return_value=test_db), \
-         patch('app.bot.parse_message') as mock_parse:
+         patch('app.bot.lecteur.recevoir', new=AsyncMock()) as mock_lecture:
         await handle_text(update, tg_ctx)
 
-    mock_parse.assert_not_called()
+    mock_lecture.assert_not_called()
     update.message.reply_text.assert_awaited_once()
     assert "relié" in update.message.reply_text.call_args[0][0]
 

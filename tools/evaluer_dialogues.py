@@ -1148,7 +1148,7 @@ def rediger_rapport(evaluations: dict[str, list[ResultatTour]], reference: str, 
             sortie += [f"2. **Modèle ensuite, seulement si l'allègement ne suffit pas** : `{correcteur}` tient la "
                        f"catégorie. Surcoût par rapport à `{reference}` : "
                        f"{surcout(tarifs, evaluations, reference, correcteur, cle)}. "
-                       f"Changement par `GROQ_MODEL_AGENT`, sans code.", ""]
+                       f"Changement par `IA_MODEL`, sans code.", ""]
 
     sortie += ["## Grille tarifaire et cache de prompt", "",
                f"Grille du {tarifs['date']} — source : {tarifs['source']}. "
@@ -1305,13 +1305,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     ctx = default_context() if fictif else TenantContext(
         user_id=args.utilisateur, potager_id=args.potager, role="owner")
     tarifs = charger_tarifs(args.tarifs) if args.tarifs or defaut else TARIFS_01_11_2026
-    modele_initial = passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT]
+    modele_initial = passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT]
     evaluations: dict[str, list[ResultatTour]] = {}
     try:
         with cle_branchee(cle):
             for modele in modeles:
                 print(f"\n▶ {modele}")
-                passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = modele
+                passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = modele
                 passerelle.reinitialiser_capacites_outils()
                 evaluations[modele] = jouer_corpus(dialogues, ctx, pause_s=args.pause, detail=args.detail,
                                                    mode=args.mode, fictif=fictif)
@@ -1320,7 +1320,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                       f"{bilan.couperets_jardinier} · couperets du modèle {bilan.couperets} · "
                       f"p95 {bilan.latence(0.95)} ms · {bilan.jetons_par_message} jetons/message")
     finally:
-        passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = modele_initial
+        passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = modele_initial
         passerelle.reinitialiser_capacites_outils()
 
     rapport = rediger_rapport(evaluations, modeles[0], tarifs, titre=args.titre, mode=args.mode,

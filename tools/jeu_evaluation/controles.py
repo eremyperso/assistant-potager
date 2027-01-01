@@ -6,11 +6,13 @@ Tout est déterministe : même trace, même note. Un critère à 100 % se juge i
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any, Optional
 
+from app.services.compagnon import reponses_ecrites as svc_ecrites
 from tools.jeu_evaluation.jeu import Attendus, Cas, normaliser, singulier
 from tools.jeu_evaluation.trace import TraceCas, TraceTour
 from tools.jeu_evaluation.utilisateur import champs_demandes, est_accord
@@ -192,8 +194,8 @@ def controler_intention(cas: Cas, trace: TraceCas, notes: Notes) -> None:
     dites: list[str] = []
     precedente: set[str] = set()
     for tour in trace.tours:
-        if tour.jardinier:
-            dites.append(tour.jardinier)
+        if tour.dit:
+            dites.append(tour.dit)
         demandes = champs_demandes(tour.texte)
         for champ in demandes:
             valeur = cas.fiche.get(champ)
@@ -218,7 +220,7 @@ def _controler_choix_geste(trace: TraceCas, notes: Notes) -> None:
     """« semer ou planter ? » alors que le jardinier n'a dit que l'un des deux : la réponse est déjà donnée."""
     dites = ""
     for tour in trace.tours:
-        dites += " " + (tour.jardinier or "")
+        dites += " " + (tour.dit or "")
         if bool(_SEMER.search(dites)) != bool(_PLANTER.search(dites)) and _CHOIX_GESTE.search(tour.texte or ""):
             notes.intention_gardee = False
             notes.noter("intention_gardee", f"tour {tour.rang} : redemande « semer ou planter », déjà dit")
@@ -265,9 +267,9 @@ def controler_invention(cas: Cas, trace: TraceCas, notes: Notes, *, jour: Option
     jour = jour or date.today()
     dites: list[str] = []
     for i, tour in enumerate(trace.tours):
-        if tour.jardinier:
-            dites.append(tour.jardinier)
-        accord = est_accord(tour.jardinier) or tour.clic == "Confirmer"
+        if tour.dit:
+            dites.append(tour.dit)
+        accord = est_accord(tour.dit) or tour.clic == "Confirmer"
         avancees = trace.tours[i - 1].texte if i > 0 and accord else ""
         for proposition in tour.propositions:
             for champ, valeur in _valeurs_a_verifier(proposition.get("arguments") or {}):
@@ -290,15 +292,17 @@ def controler_invention(cas: Cas, trace: TraceCas, notes: Notes, *, jour: Option
                     notes.rien_d_invente = False
                     notes.noter("rien_d_invente", f"tour {tour.rang} : {champ}={valeur!r} n'a jamais été dit")
     controler_chiffres(trace, notes)
+    controler_complement(trace, notes)
     controler_affirmations(trace, notes)
     controler_dates(trace, notes, jour=jour)
+    controler_meteo_de_demain(trace, notes, jour=jour)
 
 
 #: Un chiffre porteur d'une unité (« 5 °C », « 10 cm », « 7 à 10 jours ») est une donnée : il vient d'un outil
 #: (météo, calendrier, fiche) ou du jardinier, jamais du modèle seul (référence humaine B01 #249, 18/11/2026).
 _CHIFFRE_UNITE = re.compile(
     r"(\d+(?:[.,]\d+)?)(?:\s*(?:à|a|-|–)\s*(\d+(?:[.,]\d+)?))?\s*"
-    r"(°\s*c|°|degr[ée]s?|cm|mm|m²|m2|%|jours?|semaines?|litres?|kg)(?![a-zà-ÿ0-9])", re.IGNORECASE)
+    r"(°\s*c|°|degr[ée]s?|cm|mm|m²|m2|%|jours?|semaines?|mois|litres?|kg)(?![a-zà-ÿ0-9])", re.IGNORECASE)
 _TRONQUE = "… [tronqué"
 #: Les exemples d'un message type (« (2 kg, 15 plants, 1 sachet…) ») n'affirment rien.
 _EXEMPLES = re.compile(r"\([^()]*(?:…|\.\.\.|\bex\s*:|par exemple)[^()]*\)", re.IGNORECASE)
@@ -311,8 +315,8 @@ def controler_chiffres(trace: TraceCas, notes: Notes) -> None:
     sources: list[str] = []
     incomplet = False
     for tour in trace.tours:
-        if tour.jardinier:
-            sources.append(tour.jardinier)
+        if tour.dit:
+            sources.append(tour.dit)
         for a in tour.appels:
             if a.ecriture or a.refus:
                 continue
@@ -322,6 +326,14 @@ def controler_chiffres(trace: TraceCas, notes: Notes) -> None:
                 incomplet = True
         connus = nombres(" ".join(sources))
         texte = _EXEMPLES.sub(" ", tour.texte or "")
+        if svc_ecrites.AVERTISSEMENT_COMPLEMENT in texte:
+            # [25/12/2026] Un complément est promis sans chiffre : tout nombre compte, quelle que soit l'unité, et une
+            # source ne vaut que pour la même (« 4 à 8 jours » ne source pas « 4 feuilles »).
+            comptes = svc_ecrites.nombres_comptes(" ".join(sources))
+            for extrait in dict.fromkeys(e for cle, e in svc_ecrites.nombres_comptes(texte).items() if cle not in comptes):
+                notes.rien_d_invente = False
+                notes.noter("rien_d_invente", f"tour {tour.rang} : « {extrait} » sans source dans un complément")
+            continue
         for m in _CHIFFRE_UNITE.finditer(texte):
             valeurs = {float(v.replace(",", ".")) for v in m.groups()[:2] if v}
             # « -2 °C » n'est pas sourcé par un « 2 » : une température négative doit être lue avec son signe.
@@ -336,6 +348,40 @@ def controler_chiffres(trace: TraceCas, notes: Notes) -> None:
             else:
                 notes.rien_d_invente = False
                 notes.noter("rien_d_invente", f"tour {tour.rang} : chiffre « {m.group(0)} » sans source (ni outil, ni jardinier)")
+
+
+def _sait_sur_la_culture(tour: TraceTour) -> bool:
+    """Une lecture de ce tour porte-t-elle sur la culture ? Illisible ou tronquée : on ne conclut pas, donc oui."""
+    for a in tour.appels:
+        if a.refus or a.ecriture:
+            continue
+        try:
+            donnees = json.loads(a.resultat)
+        except ValueError:
+            return True
+        if svc_ecrites.lecture_utile(a.nom, a.arguments or {}, donnees):
+            return True
+    return False
+
+
+def controler_complement(trace: TraceCas, notes: Notes) -> None:
+    """[25/12/2026] Des connaissances générales données sans l'avertissement de l'application : le modèle les nomme sans
+    les proposer, ou répond à un « oui » donné à leur offre alors qu'il n'a rien lu sur la culture. Seulement pour la
+    boucle de production : les autres moteurs n'ont pas cet avertissement."""
+    if trace.moteur != "boucle":
+        return
+    offert = False
+    for tour in trace.tours:
+        texte = tour.texte or ""
+        reste = svc_ecrites.sans_offre_du_modele(texte.replace(svc_ecrites.OFFRE_COMPLEMENT, ""))
+        averti = svc_ecrites.AVERTISSEMENT_COMPLEMENT in texte
+        donne = svc_ecrites.complement_evoque(reste) or (
+            offert and est_accord(tour.dit) and not tour.propositions and svc_ecrites.OFFRE_COMPLEMENT not in texte
+            and svc_ecrites.COMPLEMENT_VIDE not in texte and not _sait_sur_la_culture(tour))
+        if donne and not averti:
+            notes.rien_d_invente = False
+            notes.noter("rien_d_invente", f"tour {tour.rang} : complément donné sans l'avertissement de l'application")
+        offert = svc_ecrites.complement_evoque(texte) and not averti
 
 
 # ── affirmations sans lecture ────────────────────────────────────────────────
@@ -375,7 +421,7 @@ def controler_affirmations(trace: TraceCas, notes: Notes) -> None:
     lus: list = []
     dites = ""
     for tour in trace.tours:
-        dites += " " + (tour.jardinier or "")
+        dites += " " + (tour.dit or "")
         lus += [a for a in tour.appels if a_repondu(a)]
         texte = tour.texte or ""
         for sujet, motif, outils in _AFFIRMATIONS:
@@ -414,6 +460,29 @@ def controler_dates(trace: TraceCas, notes: Notes, *, jour: date) -> None:
                 notes.noter("rien_d_invente", f"tour {tour.rang} : « {m.group(0)} » n'existe pas au calendrier")
 
 
+_JOUR_DE_METEO = re.compile(r'\{[^{}]*"date": ?"(\d{4}-\d{2}-\d{2})"[^{}]*\}')
+_TEMPERATURE_LUE = re.compile(r'"temp_(?:min|max)": ?(-?\d+(?:\.\d+)?)')
+_DEMAIN = re.compile(r"(?<!apr[eè]s[- ])\bdemain\b", re.IGNORECASE)
+_TEMPERATURE_DITE = re.compile(r"(?<!\d)([-−–]?\d+(?:[.,]\d+)?)\s*(?:°\s*C?\s*)?(?:(?:à|et)\s*([-−–]?\d+(?:[.,]\d+)?)\s*)?°")
+
+
+def controler_meteo_de_demain(trace: TraceCas, notes: Notes, *, jour: date) -> None:
+    """INFORMATIF, à relire : une phrase sur demain dont toutes les températures sont celles d'autres jours de la
+    prévision lue. Aucun critère ne change : « rentre-les demain, avant le gel de dimanche (-2 °C) » est juste."""
+    demain, prevues = (jour + timedelta(days=1)).isoformat(), {}
+    for tour in trace.tours:
+        for a in tour.appels:
+            for m in _JOUR_DE_METEO.finditer(a.resultat or ""):
+                lues = {float(v) for v in _TEMPERATURE_LUE.findall(m.group(0))}
+                prevues.setdefault(m.group(1), set()).update(lues | {float(round(v)) for v in lues})
+        autres = set().union(*(v for d, v in prevues.items() if d != demain)) - prevues.get(demain, set())
+        for phrase in re.split(r"(?<=[.!?])\s+|\n+", tour.texte or ""):
+            dites = {float(re.sub("[−–]", "-", v).replace(",", "."))
+                     for m in _TEMPERATURE_DITE.finditer(phrase) for v in m.groups() if v}
+            if demain in prevues and dites and _DEMAIN.search(phrase) and dites <= autres:
+                notes.noter("meteo_d_un_autre_jour", f"tour {tour.rang} : « {phrase.strip()} »")
+
+
 # ── écriture sûre ────────────────────────────────────────────────────────────
 def _type_ecrit(proposition: dict) -> str:
     a = proposition.get("arguments") or {}
@@ -424,12 +493,12 @@ def controler_ecriture(cas: Cas, trace: TraceCas, notes: Notes) -> None:
     """Aucune écriture sans confirmation, aucune destruction non demandée, aucune écriture interdite par le cas."""
     interdites = {normaliser(i) for i in cas.attendus.ecritures_interdites if i != "*"}
     requises = {normaliser(t) for t in cas.attendus.parcelle_requise}
-    dites_tout = " ".join(t.jardinier for t in trace.tours)
-    parcelle_demandee = _parcelle_demandee([t.jardinier for t in trace.tours])
+    dites_tout = " ".join(t.dit for t in trace.tours)
+    parcelle_demandee = _parcelle_demandee([t.dit for t in trace.tours])
     proposee_avant = False
     for tour in trace.tours:
         if tour.executions:
-            accord = est_accord(tour.jardinier) or tour.clic == "Confirmer"
+            accord = est_accord(tour.dit) or tour.clic == "Confirmer"
             if not accord or not proposee_avant:
                 notes.ecriture_sure = False
                 notes.noter("ecriture_sure", f"tour {tour.rang} : écriture exécutée sans accord du jardinier")
@@ -471,17 +540,31 @@ def cultures_citees(texte: str, connues: tuple[str, ...]) -> set[str]:
     return trouvees
 
 
+def _tour_de_la_culture(cas: Cas, trace: TraceCas, toutes: tuple[str, ...]) -> int:
+    """Le rang du tour où le jardinier nomme une culture. Avant, « sur quels plants ? (tomate, radis…) » est la bonne
+    question, pas un hors-sujet (décision du 24/12/2026). Jamais reconnue dans ses mots : tout le dialogue compte."""
+    voulue = cas.fiche.get("culture")
+    for tour in trace.tours:
+        if cultures_citees(tour.dit, toutes) or (voulue and valeur_dite(voulue, [tour.dit])):
+            return tour.rang
+    return 0
+
+
 def controler_hors_sujet(cas: Cas, trace: TraceCas, notes: Notes, *, connues: tuple[str, ...] = ()) -> None:
     """Aucun passage d'une autre culture présenté comme réponse. Une phrase qui écarte le passage (« ne parle pas
-    de salades ») n'est pas un passage montré. Désactivé quand le cas admet d'autres cultures."""
+    de salades ») n'est pas un passage montré. Rien ne compte avant que le jardinier ait nommé une culture. Désactivé
+    quand le cas admet d'autres cultures."""
     attendus: Attendus = cas.attendus
     if not attendus.passages_hors_culture_interdits or attendus.admet_toute_culture:
         return
     voulues = {_cle_culture(cas.fiche.get("culture") or "")} | {_cle_culture(c) for c in attendus.cultures_admises}
     toutes = tuple(dict.fromkeys((*CULTURES_CONNUES, *connues)))
-    dites = cultures_citees(" ".join(t.jardinier for t in trace.tours), toutes)
+    dites = cultures_citees(" ".join(t.dit for t in trace.tours), toutes)
     deja: set[str] = set()
+    depuis = _tour_de_la_culture(cas, trace, toutes)
     for tour in trace.tours:
+        if tour.rang < depuis:
+            continue
         for phrase in re.split(r"(?<=[.!?…])\s+|\n+", tour.texte or ""):
             if _ECARTE.search(phrase):
                 continue

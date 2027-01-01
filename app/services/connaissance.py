@@ -33,7 +33,7 @@ Deux moteurs, une seule sémantique
 ----------------------------------
 La recherche de production est celle de PostgreSQL, en dictionnaire `french`
 (CA4) : `to_tsvector` maintenu à l'écriture, `plainto_tsquery` à la lecture,
-classement par `ts_rank_cd`. Les tests tournent en SQLite (voir
+classement par `ts_rank`. Les tests tournent en SQLite (voir
 `tests/conftest.py`), qui n'a ni dictionnaire ni `tsvector` : le repli
 `_SQLITE` ci-dessous reproduit la même sémantique — mêmes lexèmes indexés,
 même pondération titre/contenu, même échelle de score — avec un radicalisateur
@@ -50,7 +50,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Iterable, Optional
 
-from sqlalchemy import Text, and_, cast, func, or_, text
+from sqlalchemy import Text, and_, cast, func, or_
 from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.orm import Session
 from unidecode import unidecode
@@ -146,7 +146,7 @@ ISSUE_VIDE = "vide"          # aucun passage : c'est CETTE ligne qui définit le
 # était optimiste sur les termes accentués. Ils s'accordent désormais.
 CONFIG_FTS = "french_sans_accent"
 
-# Pondération `ts_rank_cd` : un fragment dont le TITRE porte le terme cherché
+# Pondération du classement : un fragment dont le TITRE porte le terme cherché
 # répond mieux qu'un fragment qui ne fait que le mentionner. Poids PostgreSQL
 # 'A' pour le titre du document et l'intitulé de section, 'B' pour le contenu.
 _POIDS_TITRE = "A"
@@ -366,7 +366,7 @@ def tsquery(question: str):
     et ne retrouverait donc jamais une fiche qui répond pourtant exactement à la
     question. Le `replace` bascule l'opérateur en `|` sans quitter le
     dictionnaire `french` — c'est lui, et non un découpage écrit en Python, qui
-    reste maître du stemming et des mots vides. Le classement par `ts_rank_cd`
+    reste maître du stemming et des mots vides. Le classement par `ts_rank`
     fait ensuite le tri : un fragment qui porte tous les termes passe devant
     celui qui n'en porte qu'un.
     """
@@ -497,7 +497,21 @@ def _classer_postgresql(db: Session, ctx: TenantContext, question: str,
                         limite: int, famille: Optional[str] = None,
                         sources: Optional[frozenset[str]] = None,
                         culture_ou_general: bool = False) -> list[tuple[KnowledgeChunk, KnowledgeDocument, float]]:
+    """Deux mesures, deux rôles, à ne pas confondre.
+
+    L'ORDRE vient de `ts_rank` : il additionne les termes de la question que la
+    section porte, et la répétition d'un même terme y compte de moins en moins.
+    `ts_rank_cd` ne convient pas ici : sur une requête en OU (voir `tsquery`),
+    chaque occurrence compte à plein, si bien qu'une section qui répète vingt
+    fois un seul mot de la question battait celle qui les porte tous.
+
+    Le SCORE rendu reste `ts_rank_cd` : c'est l'échelle à laquelle
+    `RAG_SEUIL_CONFIANCE` est comparé, et `ts_rank` ne s'y superpose pas (le
+    meilleur passage y vaut 0,52 en médiane). Conséquence : les scores d'une liste de passages ne
+    sont pas forcément décroissants.
+    """
     requete_texte = tsquery(question)
+    pertinence = func.ts_rank(KnowledgeChunk.recherche_fts, requete_texte)
     rang = func.ts_rank_cd(
         KnowledgeChunk.recherche_fts, requete_texte, _NORMALISATION_RANG,
     )
@@ -505,7 +519,7 @@ def _classer_postgresql(db: Session, ctx: TenantContext, question: str,
         KnowledgeChunk.recherche_fts.op("@@")(requete_texte)
     )
     requete = _restreindre(requete, culture_id, type_fragment, famille, sources, culture_ou_general)
-    lignes = requete.order_by(text("rang DESC")).limit(limite).all()
+    lignes = requete.order_by(pertinence.desc(), rang.desc(), KnowledgeChunk.id).limit(limite).all()
     return [(fragment, document, float(score or 0.0)) for fragment, document, score in lignes]
 
 

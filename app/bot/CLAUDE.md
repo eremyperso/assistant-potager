@@ -25,6 +25,7 @@ Décisions de domaine (menu natif US-171, dictée US-172) : `docs/domaines/comma
 | `messages_spontanes` | messages spontanés (US-267) : `job_distributeur` (15 min), boutons `spon:` (phrase de geste → récapitulatif à confirmer), `reprendre_reponse` (réponse lue avec le signal). Logique dans `app/services/compagnon/distribution.py` ; éteint par `COMPAGNON_PROACTIF` |
 | `mode_test` | `/reset_test` (US-288) : enregistrée seulement si `APP_ENV=test`, vide le potager de test et les `_*_PENDING` de `etat`. Logique dans `app/services/mode_test.py`. Voir `docs/domaines/tests-conversationnels.md` |
 | `meteo_jobs` | `/meteo`, jobs planifiés (météo 05h, purge 04h) |
+| `lecteur` | [US-396] Telegram parle au moteur court : carte, boutons `lec:`, réponses hors geste. Seul chemin des messages libres ; ne lit jamais la phrase |
 | `messages` | `handle_voice`, `handle_text` — points d'entrée des messages libres |
 | `application` | `_construire_application`, enregistrement des handlers, `main()` |
 

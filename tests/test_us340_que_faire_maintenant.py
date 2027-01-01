@@ -77,15 +77,15 @@ class TestCA1Gestes:
 class TestCA2SemerOuPlanter:
 
     def test_us340_chaque_verdict_porte_sa_source(self):
-        semis = {"a_semer": [{"culture": "tomate", "fenetre": "février à avril", "varietes_en_stock": ["cœur"]}],
-                 "a_semer_sans_graines": ["salade"]}
+        semis = {"a_semer": [{"culture": "tomate", "fenetre": "février à avril", "varietes_au_potager": ["cœur"]}],
+                 "a_semer_pas_au_potager": ["salade"]}
         lignes = cap.a_semer_ou_planter(semis, [("radis", 2, 5), ("mâche", 8, 10)], [("ail", 10, 11), ("fève", 3, 4)],
                                         3, "océanique")
         assert [(l["culture"], l["geste"]) for l in lignes] == [
             ("tomate", "semer en pépinière"), ("salade", "semer en pépinière"),
             ("radis", "semer en pleine terre"), ("fève", "planter")]
         assert all(l["source"] for l in lignes)
-        assert lignes[0]["graines_en_stock"] is True and lignes[1]["graines_en_stock"] is False
+        assert lignes[0]["deja_au_potager"] is True and lignes[1]["deja_au_potager"] is False
         assert lignes[3]["fenetre"] == "mars à avril" and "océanique" in lignes[3]["source"]
 
     def test_us340_le_mois_se_lit_aujourd_hui(self, client, fabrique, jardin, referentiel):
@@ -182,3 +182,40 @@ class TestGesteAProposer:
                                                                                       jardin, referentiel):
         d = _lire(fabrique, jardin)
         assert "ne propose pas d'enregistrer" in d["consigne"] and "ne se devine pas" in d["consigne"]
+
+
+class TestUneSeuleCulture:
+    """[Plan G2, 24/12] On parle d'une culture : la réponse ne porte que sur elle, jamais la liste du mois."""
+
+    def test_seules_les_lignes_de_la_culture_restent_et_les_comptes_suivent(self):
+        taches = {"a_confirmer": [_ligne("blette", "levee", "2026-11-20"), _ligne("panais", "levee", "2026-11-20")],
+                  "a_liberer": [{"culture": "panais"}], "a_placer": [],
+                  "comptes": {"a_confirmer": 2, "a_liberer": 1, "a_placer": 0}}
+        r = cap._seulement("blette", taches)
+        assert [x["culture"] for x in r["a_confirmer"]] == ["blette"] and r["a_liberer"] == []
+        assert r["comptes"] == {"a_confirmer": 1, "a_liberer": 0, "a_placer": 0}
+
+    def test_un_rappel_reste_si_son_objet_nomme_la_culture(self):
+        r = cap._seulement("blette", {"rappels": [{"objet": "Pailler les blettes"}, {"objet": "Vider la cuve"}]})
+        assert [x["objet"] for x in r["rappels"]] == ["Pailler les blettes"]
+
+    def test_la_capacite_ne_nomme_aucune_autre_culture(self, client, fabrique, jardin, referentiel):
+        d = _lire(fabrique, jardin, {"culture": "laitues"})
+        assert d["culture"] == "laitue" and d["texte"].startswith("laitue : aucun geste à faire")
+        assert {l["culture"] for l in d["a_semer_ou_planter_ce_mois"]} <= {"laitue"}
+        assert not any(autre in str(d["texte"]) for autre in ("tomate", "salade", "céleri"))
+        assert d["gestes"] == [] and d["potager_neuf"] is False
+
+    def test_la_saison_dite_est_celle_de_la_fiche(self, client, fabrique, jardin, referentiel):
+        with fabrique() as db:
+            fiche = registre.appeler(db, _ctx(fabrique, jardin), "situation_culture", {"culture": "laitue"})
+        texte = _lire(fabrique, jardin, {"culture": "laitue"})["texte"]
+        assert fiche["texte"].split(" Toutes les fenêtres")[0] in texte
+
+    def test_une_culture_inconnue_se_dit_sans_liste(self, client, fabrique, jardin, referentiel):
+        d = _lire(fabrique, jardin, {"culture": "zorglub"})
+        assert d["culture_connue"] is False and "gestes" not in d and "a_semer_ou_planter_ce_mois" not in d
+
+    def test_sans_culture_tout_le_potager(self, client, fabrique, jardin, referentiel):
+        d = _lire(fabrique, jardin)
+        assert "culture" not in d and "aujourdhui" in d

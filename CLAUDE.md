@@ -21,47 +21,29 @@ Toujours répondre en français, quelle que soit la langue utilisée dans les me
 - Les sorties volumineuses (diff complet, `git log` long, rapports HTML) restent
   dans le terminal ou un fichier, pas dans le contexte.
 
-## Carnet de travail (NON NÉGOCIABLE, toute session)
-
-Deux fichiers, deux usages :
+## Carnet de travail et contextes (NON NÉGOCIABLE, toute session)
 
 - **`docs/CARNET_DE_TRAVAIL.md`** = **L'ESSENTIEL** seul, 60 lignes au plus, pour le porteur. **C'est le seul fichier
   lu systématiquement.**
-- **`docs/CARNET_AGENT.md`** = détail par US (ma mémoire de travail). **Jamais lu en entier** : `grep -n "^## \|^### "`
-  puis lecture de la seule section de l'US en cours.
+- **`docs/contextes/<chantier>.md`** = reprise d'un chantier (ma mémoire de travail), 4 000 caractères au plus. Lire
+  seulement celui du chantier en cours. `pense-betes.md` reçoit ce qui ne relève d'aucun chantier.
 - **`docs/CARNET_HISTORIQUE.md`** = archives. Recherche ciblée uniquement, jamais lu en entier.
 
-1. **Lire** L'ESSENTIEL à la reprise d'un chantier, et dès que le porteur demande où l'on en est, quoi faire ensuite ou
-   ce qui reste : répondre d'après lui, vérifié contre le dépôt. Ouvrir `CARNET_AGENT.md` seulement pour l'US travaillée.
-2. **Mettre à jour de sa propre initiative**, sans attendre qu'on le demande, à chaque avancée : étape franchie,
-   décision du porteur, défaut ou piste découverts, commit.
-3. Chaque élément nouveau est classé : **à traiter maintenant** (sous son US), **à décider ou vérifier** (`[?]`),
-   **plus tard** (proposer une US, sinon un pense-bête 💡). Ne rien laisser seulement dans la conversation.
-4. **Terminer toute synthèse d'étape** par ce qu'il reste à faire avant de passer à la suite.
-5. **Ce qui entre dans `CARNET_AGENT.md`** : seulement ce qui n'est ni dans git, ni dans `PATCH_NOTES.md`, ni dans le
-   code, ni dans la mémoire : un arbitrage en attente, un piège, la prochaine étape. **15 lignes au plus par US.**
-   Les journaux de mesures, listes de résultats et chronologies vont dans le dossier de l'US ou de l'épic ; le carnet
-   n'en garde que le lien. Marquer ce qui n'est pas vérifié.
-6. **L'ESSENTIEL** (en tête de `CARNET_DE_TRAVAIL.md`) : un tableau « Où on en est » (sujet, état, prochain pas), puis
-   🔴 bloquants, 🟠 à décider par le porteur, 🟡 à vérifier à l'écran ou sur Telegram, ⚪ plus tard, et l'état du dépôt
-   (non poussé, non commité). À **chaque mise à jour du carnet**, le mettre à jour dans la même foulée : un point résolu
-   en sort, un point nouveau y entre. Une ligne par point, en français courant (pas de numéros d'échanges ni de chemins
-   de fichiers). Ne jamais y écrire comme un fait ce qui n'est pas vérifié : « à vérifier ». Jamais archivé.
-7. **Archivage (automatique, sans attendre que tout soit clos)**. Se vérifie à chaque mise à jour et à chaque reprise.
-   - **Clôture d'une US** (livrée, vérifiée) : sa section de `CARNET_AGENT.md` est archivée **tout de suite**.
-   - **Section sans mise à jour depuis plus de 7 jours** (date la plus récente qu'elle mentionne) : archivée, même si
-     des points restent ouverts. Avant : chaque point encore ouvert est **remonté dans L'ESSENTIEL** (🟠 🟡 ⚪) ou dans
-     « Pense-bêtes » ; ce qui n'a plus d'intérêt est abandonné et dit comme tel dans l'archive.
-   - **Procédure** : copier la section telle quelle dans `docs/CARNET_HISTORIQUE.md` (date d'archivage + identifiant
-     `us-NNN`), puis la remplacer dans `CARNET_AGENT.md` par une ligne :
-     `US-012 | Clôturée le 08/12/2026 | résumé du résultat | [détail](CARNET_HISTORIQUE.md#us-012)`.
-     Ne supprimer l'original qu'après avoir vérifié la copie ; pas de doublon.
-   - Date absente ou statut ambigu : ne pas archiver, signaler `[?]`.
-   - Une section archivée qui reprend du travail devient une nouvelle entrée active, avec lien vers l'historique.
-   - Un 💡 encore valable est déplacé dans « Pense-bêtes » avant archivage.
-
-**Principe :** l'ESSENTIEL dit où l'on en est ; `CARNET_AGENT.md` ne garde que ce qu'il faut pour reprendre ; tout le
-reste vit dans git, PATCH_NOTES, les dossiers d'US et l'historique.
+0. **Avant toute tâche**, chercher dans `docs/contextes/` le chantier qui correspond (liste donnée au démarrage de la
+   session), le lire et dire lequel ; aucun ne correspond : le dire.
+1. **Lire** L'ESSENTIEL à la reprise, et dès que le porteur demande où l'on en est ou quoi faire : répondre d'après lui,
+   vérifié contre le dépôt.
+2. **Mettre à jour de sa propre initiative** à chaque avancée (étape franchie, décision, défaut, commit) : le fichier du
+   chantier et L'ESSENTIEL, dans la même foulée. Ne rien laisser seulement dans la conversation.
+3. **Terminer toute synthèse d'étape** par ce qu'il reste à faire avant de passer à la suite.
+4. **Fichier de contexte** : le réécrire, jamais ajouter à la suite ; n'y mettre que ce qui n'est ni dans git, ni dans
+   `PATCH_NOTES.md`, ni dans le code, ni dans la mémoire. Format et actions : skill `/contexte` (`sauver`, `reprendre`,
+   `clore`, `.claude/skills/contexte/`). Mesures et listes de résultats vont dans le dossier de l'US ou de l'épic.
+5. **L'ESSENTIEL** : un tableau « Où on en est » (sujet, état, prochain pas), puis 🔴 bloquants, 🟠 à décider par le
+   porteur, 🟡 à vérifier à l'écran ou sur Telegram, ⚪ plus tard, et l'état du dépôt. Un point résolu en sort. Une ligne
+   par point, en français courant (ni numéros d'échanges ni chemins). Rien de non vérifié présenté comme un fait.
+6. **Chantier terminé** : promouvoir le durable dans `docs/domaines/`, puis supprimer son fichier (git garde
+   l'historique ; `/contexte clore`).
 
 ## Règles d'exécution des agents (NON NÉGOCIABLES)
 
@@ -172,7 +154,7 @@ venv, pas du PATH global. Frontend : voir `frontend/CLAUDE.md`.
 ## Environnement
 
 Copier `.env.example` en `.env.dev` (ou `.env.prod`) à la racine : `APP_ENV`,
-`TELEGRAM_BOT_TOKEN`, `GROQ_API_KEY`, `DATABASE_URL`, `JWT_SECRET`. `app/config.py`
+`TELEGRAM_BOT_TOKEN`, `IA_GROQ_API_KEY`, `DATABASE_URL`, `JWT_SECRET`. `app/config.py`
 charge `.env.{APP_ENV}` depuis le répertoire courant, sinon depuis la racine.
 Les réglages sans redéploiement (`RAG_*`, `PREDIAGNOSTIC_*`, `CALENDRIER_ZONE_DEFAUT`,
 modèles Groq par type d'appel) y sont documentés en commentaire.
@@ -201,4 +183,4 @@ là, et se vérifie par `tests/test_us005_deploiement.py`. Runbook :
 ## Dépendances externes
 
 FFmpeg (voix Telegram, dégradé si absent), Open-Meteo (météo, sans clé), Groq
-(`GROQ_MODEL`, `GROQ_WHISPER_MODEL` dans `.env`).
+(`IA_MODEL`, `IA_MODEL_FORT`, `_TRANSCRIPTION`, `_VOIX` dans `.env`).

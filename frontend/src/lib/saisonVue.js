@@ -83,7 +83,12 @@ export function rendementEnTexte(culture) {
 export function quantiteEnTerreEnTexte(culture) {
   const t = culture?.en_terre ?? {}
   if (t.pieds_plantes) {
-    const restants = Math.max(0, t.pieds_plantes - (t.pieds_perdus ?? 0))
+    const restants = Math.max(0, t.pieds_plantes - (t.pieds_perdus ?? 0)
+      - (culture.statut === STATUT_TERMINEE ? 0 : t.pieds_recoltes ?? 0))   // [US-402 / CA5] le même reste qu'au plan
+    // [US-402 / CA5] Récoltée sans compter : ce qui a été mis en terre, jamais lu comme un reste.
+    if ((culture?.manquants ?? []).some((m) => m.code === 'pieds_recoltes_inconnus')) {
+      return `${t.pieds_plantes} ${pluriel(t.pieds_plantes, 'pied installé', 'pieds installés')}`
+    }
     const texte = `${restants} ${pluriel(restants, 'pied', 'pieds')}`
     return restants < t.pieds_plantes ? `${texte} sur ${t.pieds_plantes}` : texte
   }

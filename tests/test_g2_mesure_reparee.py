@@ -12,7 +12,11 @@ from pathlib import Path
 import pytest
 
 from tools import evaluer_compagnon as lanceur
-from tools.jeu_evaluation import campagne, etat_code, rapport
+from llm import passerelle
+from tools.jeu_evaluation import campagne, controles, etat_code, jeu, rapport, rejuger
+from tools.jeu_evaluation.juge import Juge, Verdict
+from tools.jeu_evaluation.patience import Patience
+from tools.jeu_evaluation.trace import TraceCas, TraceTour
 
 
 def _mesure(verdicts: list, *, juge: str = "juge-x", passages: int = 1) -> campagne.Mesure:
@@ -159,3 +163,76 @@ def test_le_commit_suit_la_mesure_et_figure_au_rapport(tmp_path):
     d = m.a_dict()
     d.pop("code")
     assert "commit inconnu" in rapport.rediger_rapport([campagne.Mesure.depuis_dict(d)])
+
+
+# ── Porte G2, 24/12 : un quota atteint fait attendre, il ne coûte plus une note ──────────────────────────────────────
+class _Fournisseur:
+    """Refuse `refus` fois de suite, puis répond."""
+
+    def __init__(self, refus: int, erreur: type = passerelle.QuotaLLMDepasseError):
+        self.refus, self.erreur, self.appels = refus, erreur, 0
+
+    def __call__(self, *_, **__):
+        self.appels += 1
+        if self.refus > 0:
+            self.refus -= 1
+            raise self.erreur("refusé")
+        return "ok"
+
+
+@pytest.mark.parametrize("erreur", [passerelle.QuotaLLMDepasseError, passerelle.DelaiLLMDepasseError,
+                                    passerelle.FournisseurLLMIndisponibleError])
+def test_un_refus_passager_est_attendu(erreur):
+    attentes: list = []
+    assert Patience(_Fournisseur(3, erreur), attentes.append)("grille", "message") == "ok"
+    assert attentes == list(Patience.ATTENTES_S[:3])
+
+
+def test_un_refus_durable_n_attend_pas_sans_fin():
+    attentes: list = []
+    fournisseur = _Fournisseur(10_000)
+    patient = Patience(fournisseur, attentes.append)
+    for _ in range(10):
+        with pytest.raises(passerelle.QuotaLLMDepasseError):
+            patient()
+    assert len(attentes) == Patience.EPUISEMENTS_MAX * len(Patience.ATTENTES_S)
+    fournisseur.refus = 0
+    assert patient() == "ok"
+    fournisseur.refus = 1
+    assert patient() == "ok" and len(attentes) == 16  # un succès rend la patience
+
+
+def test_une_autre_erreur_ne_se_reprend_pas():
+    fournisseur = _Fournisseur(1, ValueError)
+    with pytest.raises(ValueError):
+        Patience(fournisseur, lambda _: None)()
+    assert fournisseur.appels == 1
+
+
+def test_completer_une_mesure_ne_demande_que_ce_qui_manque(tmp_path):
+    """`--rejuger --manquantes` : les notes obtenues restent, le juge ne note que le reste, et c'est le même juge."""
+    source, sortie = tmp_path / "mesure", tmp_path / "complete"
+    le_jeu = jeu.charger()
+    verdicts = {1: Verdict(True, True, "utile : a | aboutit : b", "juge-x"),
+                2: Verdict(False, None, "utile : a | aboutit : juge indisponible", "juge-x", illisible=True), 3: None}
+    m = _mesure([], juge="juge-x", passages=3)
+    for passage, verdict in verdicts.items():
+        trace = TraceCas("B05-F1", "boucle", passage, tours=[TraceTour(rang=1, jardinier="x", texte="y")])
+        chemin = campagne.ecrire_trace(source, trace, controles.Notes(), verdict)
+        m.resultats.append(campagne.resultat_de(le_jeu.cas_par_id("B05-F1"), trace, controles.Notes(), verdict, chemin))
+    assert rejuger.appels_a_faire(m, sortie, manquantes=True) == 3 and rejuger.appels_a_faire(m, sortie) == 6
+    vus: list = []
+
+    def appeler(grille, message):
+        vus.append(grille)
+        if "PREMIER tour" in grille:
+            return '{"points": ["non", "non", "non"], "raison": "r"}', 1, 1
+        return '{"points": [true, true, true], "faute": false, "raison": "r"}', 1, 1
+
+    complete = rejuger.rejuger(m, le_jeu, source=source, sortie=sortie, juge=Juge(appeler, "juge-x"), manquantes=True)
+    assert len(vus) == 3
+    assert [(r.verdict["utile"], r.verdict["aboutit"]) for r in complete.resultats] == [
+        (True, True), (False, True), (False, True)]
+    assert not rapport.resumer(complete).invalide
+    with pytest.raises(ValueError, match="juge-x"):
+        rejuger.rejuger(m, le_jeu, source=source, sortie=tmp_path / "z", juge=Juge(appeler, "autre"), manquantes=True)

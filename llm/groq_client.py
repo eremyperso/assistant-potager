@@ -253,7 +253,7 @@ Champs à extraire :
   "culture"          : string,   // légume au singulier minuscule ("tomates" → "tomate")
   "variete"          : string,   // variété ou couleur ("rouge", "nantaise"...)
   "quantite"         : number,   // quantité numérique (PAR RANG si rang mentionné)
-  "unite"            : string,   // kg | g | l | plants | graines | pieds | m² | poquets | ml
+  "unite"            : string,   // kg | g | l | plants | graines | pieds | pièces | bottes | m² | poquets | ml
   "parcelle"         : string,   // localisation (nord, sud, carré sud, serre...)
   "rang"             : number,   // NOMBRE de rangs (pas un identifiant). "3 rangs" → 3
   "rang_position"    : number,   // POSITION du rang, seulement si dite : "au rang 3", "dans le 3e rang" → 3 (et rang=null). Absent sinon
@@ -277,6 +277,8 @@ RÈGLE unité de semis (action="semis" UNIQUEMENT) : trois unités possibles, à
 - "X mètres de rang", "X mètres linéaires", "X mètres de ligne", "X ml", ou "X mètres" SANS le mot "carrés" → unite="ml", quantite=X. Jamais converti en m². "X mètres carrés" reste unite="m²".
 Les unités "poquets" et "ml" valent aussi pour une plantation, une perte ou une récolte ("perdu 2 poquets de courge"). Elles ne valent JAMAIS pour une mise en godet ni un semis en pépinière.
 Si aucune unité n'est mentionnée et qu'aucun indice de surface n'est présent → unite=null (ne pas inventer).
+
+[US-402] Unités comptées telles que dites : "X bottes" → unite="bottes" (jamais "poquets" ni "plants") ; "X têtes" ou "X pièces" → unite="pièces".
 
 RÈGLE récolte double quantité (pièces + poids) : si une récolte mentionne À LA FOIS un NOMBRE DE PIEDS/PLANTS ET un POIDS (ex : "2 betteraves pour 250 grammes", "récolté 3 salades, 600g au total"), NE JAMAIS additionner ces deux valeurs. Retourner DEUX objets recolte distincts dans un tableau :
 - un avec quantite=nombre de pieds et unite="plants"
@@ -507,7 +509,7 @@ Si intent == "ACTION", remplace "items" par une liste de dicts (un par culture/a
       "culture": string|null,
       "variete": string|null,
       "quantite": number|null,
-      "unite": "kg|g|l|plants|graines|pieds|m²|poquets|ml"|null,
+      "unite": "kg|g|l|plants|graines|pieds|pièces|bottes|m²|poquets|ml"|null,
       "parcelle": string|null,
       "rang": number|null,
       "duree_minutes": number|null,

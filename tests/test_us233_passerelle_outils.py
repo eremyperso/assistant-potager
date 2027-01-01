@@ -192,14 +192,14 @@ class TestCA1AppelAvecOutils:
     def test_us233_ca1_le_niveau_de_raisonnement_suit_la_regle_des_autres_appels(self, client):
         """[CA1, CA3] `reasoning_effort` est envoyé comme pour `appeler_chat`, et
         omis pour qui ne l'accepte pas (famille compound, ou `reasoning=False`)."""
-        with patch.object(passerelle, "GROQ_REASONING_EFFORT", "low"):
+        with patch.object(passerelle, "IA_GROQ_REASONING_EFFORT", "low"):
             _appeler()
             assert client.chat.completions.create.call_args.kwargs["reasoning_effort"] == "low"
 
             _appeler(reasoning=False)
             assert "reasoning_effort" not in client.chat.completions.create.call_args.kwargs
 
-            with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {"agent": "groq/compound-mini"}):
+            with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {"agent": "groq/compound-mini"}):
                 _appeler()
             assert "reasoning_effort" not in client.chat.completions.create.call_args.kwargs
 
@@ -237,29 +237,29 @@ class TestCA2TypeAgent:
     def test_us233_ca2_le_type_agent_existe(self):
         assert passerelle.TYPE_AGENT == "agent" and "agent" in TYPES_APPEL
 
-    def test_us233_ca2_groq_model_agent_regle_le_modele_de_l_agent(self):
-        config = _charger_config({"GROQ_MODEL_AGENT": "modele-agent", "GROQ_MODEL_CLASSIFICATION": "petit"})
-        assert config.GROQ_MODELE_PAR_TYPE["agent"] == "modele-agent"
+    def test_us233_ca2_l_agent_suit_le_modele_courant(self):
+        """[porteur, 31/12] Plus de réglage par type : l'agent est un traitement de texte courant."""
+        config = _charger_config({"IA_MODEL": "modele-courant", "IA_MODEL_FORT": "modele-fort"})
+        assert config.IA_MODELE_PAR_TYPE["agent"] == "modele-courant"
 
-    def test_us233_ca2_il_est_distinct_de_celui_de_la_classification(self):
-        """[CA2] Changer l'un ne change pas l'autre."""
-        config = _charger_config({"GROQ_MODEL_AGENT": "modele-agent", "GROQ_MODEL_CLASSIFICATION": "petit"})
-        assert config.GROQ_MODELE_PAR_TYPE["classification"] == "petit"
-        assert config.GROQ_MODELE_PAR_TYPE["agent"] != config.GROQ_MODELE_PAR_TYPE["classification"]
+    def test_us233_ca2_la_lecture_et_l_analyse_prennent_le_modele_fort(self):
+        config = _charger_config({"IA_MODEL": "modele-courant", "IA_MODEL_FORT": "modele-fort"})
+        forts = {t for t, m in config.IA_MODELE_PAR_TYPE.items() if m == "modele-fort"}
+        assert forts == {"lecture", "analyse"}
 
-        seul = _charger_config({"GROQ_MODEL_AGENT": None, "GROQ_MODEL_CLASSIFICATION": "petit"})
-        assert seul.GROQ_MODELE_PAR_TYPE["agent"] == seul.GROQ_MODEL, \
-            "non renseigné, l'agent retombe sur GROQ_MODEL comme les autres types — pas sur la classification"
+    def test_us233_ca2_un_reglage_retire_est_sans_effet(self):
+        config = _charger_config({"IA_MODEL": "modele-courant", "GROQ_MODEL_AGENT": "ancien"})
+        assert config.IA_MODELE_PAR_TYPE["agent"] == "modele-courant"
 
     def test_us233_ca2_l_appel_utilise_le_modele_de_l_agent(self, client):
-        with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {"agent": "modele-agent"}):
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {"agent": "modele-agent"}):
             reponse = _appeler()
         assert reponse.modele == "modele-agent"
         assert client.chat.completions.create.call_args.kwargs["model"] == "modele-agent"
 
     def test_us233_ca2_le_reglage_est_documente_dans_env_example(self):
         texte = (RACINE / ".env.example").read_text(encoding="utf-8")
-        for variable in ("GROQ_MODEL_AGENT", "AGENT_MODE", "AGENT_MAX_TOURS"):
+        for variable in ("IA_MODEL", "AGENT_MODE", "AGENT_MAX_TOURS"):
             assert variable in texte, f"{variable} n'est pas documenté dans .env.example"
 
 
@@ -361,9 +361,9 @@ class TestCA4ModeleSansOutils:
             _erreur_400("tool calling is not supported"),
             _reponse_outils([("saisir_geste", "")]),
         ]
-        with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {"agent": "sans-outils"}):
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {"agent": "sans-outils"}):
             assert _appeler().statut == STATUT_SANS_OUTILS
-        with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {"agent": "avec-outils"}):
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {"agent": "avec-outils"}):
             assert _appeler().ok
 
     def test_us233_ca4_un_client_propre_a_un_potager_a_sa_propre_memoire(self, client):
@@ -869,14 +869,14 @@ class TestExecutionDeLaMesure:
         """Un modèle qui refuse `reasoning_effort` ferait mesurer un paramètre, pas le modèle."""
         reponse = ReponseOutils(texte="", modele="m", appel_type="agent",
                                 appels=(_appel("saisir_geste"),))
-        avant = dict(passerelle.GROQ_MODELE_PAR_TYPE)
+        avant = dict(passerelle.IA_MODELE_PAR_TYPE)
         try:
             with patch.object(passerelle, "appeler_chat_outils", return_value=reponse) as appel:
                 ev.main(["--modeles", "avec,sans", "--sans-raisonnement", "sans",
                          "--limite", "1", "--pause", "0", "--sans-rapport"])
         finally:
-            passerelle.GROQ_MODELE_PAR_TYPE.clear()
-            passerelle.GROQ_MODELE_PAR_TYPE.update(avant)
+            passerelle.IA_MODELE_PAR_TYPE.clear()
+            passerelle.IA_MODELE_PAR_TYPE.update(avant)
         assert [c.kwargs["reasoning"] for c in appel.call_args_list] == [True, False]
 
     def test_us233_mesure_l_outil_passe_par_la_passerelle_avec_le_catalogue(self):
@@ -978,3 +978,13 @@ class TestMesureINC018:
         with patch.object(passerelle, "appeler_chat_outils", return_value=lecture) as appel:
             rendue = ev.appeler_agent(CTX, "?")
         assert appel.call_count == interpreteur_agent._max_tours() and rendue.appels == ()
+
+
+def test_us233_la_reflexion_de_la_lecture_et_de_l_analyse_se_regle_a_part():
+    """[porteur, 01/01] Deux niveaux : le minimum pour lire un message, davantage pour analyser le potager."""
+    sans = _charger_config({"IA_REFLEXION_LECTURE": None, "IA_REFLEXION_ANALYSE": None})
+    assert (sans.IA_REFLEXION_LECTURE, sans.IA_REFLEXION_ANALYSE) == ("low", "medium")
+    regle = _charger_config({"IA_REFLEXION_LECTURE": "Medium", "IA_REFLEXION_ANALYSE": "high"})
+    assert (regle.IA_REFLEXION_LECTURE, regle.IA_REFLEXION_ANALYSE) == ("medium", "high")
+    with pytest.raises(ValueError, match="IA_REFLEXION_LECTURE"):
+        _charger_config({"IA_REFLEXION_LECTURE": "none"})

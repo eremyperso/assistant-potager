@@ -47,7 +47,8 @@ except (AttributeError, OSError):
     pass
 
 from tools.jeu_evaluation import campagne, conditions, etat_code, jeu as modele_jeu, moteurs, rapport  # noqa: E402
-from tools.jeu_evaluation.juge import APPELS_JUGE_PAR_CAS, MODELE_JUGE, Juge  # noqa: E402
+from tools.jeu_evaluation.juge import APPELS_JUGE_PAR_CAS, MODELE_JUGE, Juge, relances_max, appeler_claude, est_claude, raisonne  # noqa: E402
+from tools.jeu_evaluation.patience import Patience  # noqa: E402
 
 DOSSIER_SORTIE = RACINE / "rapports_evaluation"
 DOSSIER_EPIC = RACINE / "docs" / "EPIC - AGENT INTERPRETEUR"
@@ -56,14 +57,18 @@ MODELE_PAR_DEFAUT = "mistral/mistral-small-2603"
 #: USD par million de jetons (entrée, sortie). Small 4 : grille du 01/11/2026 (`evaluer_dialogues`). Large 3 : tarif
 #: public de Mistral, À CONFIRMER — c'est une estimation, pas une facture.
 TARIFS = {"mistral/mistral-small-2603": (0.15, 0.60), "mistral/mistral-large-2512": (0.50, 1.50),
-          "mistral/mistral-large-4-0": (0.70, 2.10)}  # Large 4 : grille Mistral relevée le 09/12/2026
+          "mistral/mistral-large-4-0": (0.70, 2.10),
+          "claude-sonnet-5-5": (2.00, 10.00),
+          "mistral/mistral-5-nano": (0.105, 0.30), "mistral/mistral-5-flash": (0.21, 0.60)}  # Flash 5 : tarif de revendeurs, à confirmer chez Mistral  # Large 4 : grille Mistral relevée le 09/12/2026
 
 #: Estimations du volume (annoncées avant tout appel, jamais présentées comme mesurées).
 ETAPES_PAR_TOUR = {moteurs.MOTEUR_ACTUEL: 2.0, moteurs.MOTEUR_CAPACITES: 2.5, moteurs.MOTEUR_CLAUDE_MCP: 2.5,
                    moteurs.MOTEUR_BOUCLE: 2.5, moteurs.MOTEUR_BOUCLE_SANS_ECRITES: 2.5}
 TOURS_PAR_CAS = 3.0
-JETONS_JUGE = (1800, 120)
+JETONS_JUGE = (2600, 80)  # par appel ; relevé sur les mesures des 09 et 24/12/2026 (4 900 à 5 100 par dialogue)
 JETONS_SORTIE_PAR_APPEL = 150
+JETONS_JUGE_REFLEXION = (3500, 700)  # par appel, réflexion comprise ; estimation large, pas encore mesurée
+VARIABLE_CLE_JUGE_CLAUDE = "ANTHROPIC_API_KEY_MESURE"
 
 
 @dataclass
@@ -78,24 +83,28 @@ class PlanMesure:
     cout_usd: Optional[float]
     modele: str
     modele_juge: str
+    #: Le plafond des relances d'un juge illisible : la mesure n'en fait jamais plus.
+    relances_juge: int = 0
 
     @property
     def volume(self) -> int:
-        """Le chiffre que l'accord doit reprendre : tous les appels, modèle mesuré et juge."""
-        return self.appels_modele + self.appels_juge
+        """Le chiffre que l'accord doit reprendre : tous les appels, modèle mesuré, juge et relances du juge."""
+        return self.appels_modele + self.appels_juge + self.relances_juge
 
     def texte(self, simule: bool = False) -> str:
         coup = "non chiffré (tarif absent)" if self.cout_usd is None else f"≈ {self.cout_usd:.2f} $"
+        relances = f", plus {self.relances_juge} relance(s) au plus si une réponse est illisible"
         lignes = [
             "Plan de la mesure" + (" (SIMULÉE : aucun appel, rien n'est une mesure)" if simule else " (rien n'est encore envoyé)") + " :",
             f"  • cas            : {self.cas} × {self.passages} passage(s) × {len(self.moteurs)} moteur(s) "
             f"({', '.join(self.moteurs)})",
             f"  • modèle mesuré  : {self.modele}",
             f"  • appels modèle  : ≈ {self.appels_modele} (≈ {TOURS_PAR_CAS:.0f} tours par cas, plusieurs étapes par tour)",
-            f"  • appels juge    : ≈ {self.appels_juge} ({self.modele_juge})" if self.appels_juge else "  • appels juge    : 0 (sans juge)",
+            f"  • appels juge    : ≈ {self.appels_juge} ({self.modele_juge}){relances}" if self.appels_juge else "  • appels juge    : 0 (sans juge)",
             f"  • jetons         : ≈ {self.jetons_entree:,} en entrée, ≈ {self.jetons_sortie:,} en sortie".replace(",", " "),
             f"  • coût estimé    : {coup}",
             f"  • volume annoncé : {self.volume}",
+            "    (un refus de quota est attendu et repris, en nombre borné ; il n'est pas facturé, donc pas compté)",
         ]
         return "\n".join(lignes)
 
@@ -127,7 +136,8 @@ def estimer(jeu: modele_jeu.Jeu, noms: tuple[str, ...], passages: int, *, modele
         jetons_in += appels_moteur * (base + 600 * (TOURS_PAR_CAS + 1) / 2)
     # Deux appels par cas : « utile » sur le premier tour, « aboutit » sur le dialogue entier.
     juge = n * passages * len(noms) * APPELS_JUGE_PAR_CAS if avec_juge else 0
-    jetons_juge_in, jetons_juge_out = juge * JETONS_JUGE[0], juge * JETONS_JUGE[1]
+    relances = relances_max(juge)
+    jetons_juge_in, jetons_juge_out = ((juge + relances) * j for j in JETONS_JUGE)
     sortie = appels * JETONS_SORTIE_PAR_APPEL
     tarif = TARIFS.get(modele)
     tarif_juge = TARIFS.get(modele_juge)
@@ -137,7 +147,7 @@ def estimer(jeu: modele_jeu.Jeu, noms: tuple[str, ...], passages: int, *, modele
         if avec_juge and tarif_juge:
             cout += (jetons_juge_in * tarif_juge[0] + jetons_juge_out * tarif_juge[1]) / 1e6
     return PlanMesure(n, noms, passages, appels, juge, int(jetons_in + jetons_juge_in), int(sortie + jetons_juge_out),
-                      cout, modele, modele_jeu_juge(avec_juge, modele_juge))
+                      cout, modele, modele_jeu_juge(avec_juge, modele_juge), relances)
 
 
 def modele_jeu_juge(avec_juge: bool, modele_juge: str) -> str:
@@ -192,6 +202,8 @@ def construire_parser() -> argparse.ArgumentParser:
                    help="verse le rapport de la chaîne actuelle dans le dossier de l'épic (mesure réelle seulement)")
     p.add_argument("--rejuger", type=Path, metavar="DOSSIER",
                    help="rejoue l'appréciation (code et juge) sur les traces d'une mesure, sans rejouer le compagnon")
+    p.add_argument("--manquantes", action="store_true",
+                   help="avec --rejuger : garde les notes de la mesure, ne demande au même juge que celles qui manquent")
     p.add_argument("--relus", type=Path, metavar="VERDICTS",
                    help="avec --rejuger : seulement les cas relus par un humain, et l'accord du juge avec lui")
     p.add_argument("--pause", type=float, default=0.5, help="secondes entre deux tours")
@@ -270,8 +282,8 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
         print(f"⚠️ Copie de travail modifiée ({len(code['fichiers_modifies'])} fichier(s)) : le diff est gardé dans "
               f"{dossier / etat_code.FICHIER_DIFF}")
     mesures: list[campagne.Mesure] = []
-    modele_initial = passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT]
-    modele_compagnon = passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON]  # [US-342] moteur `boucle`
+    modele_initial = passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT]
+    modele_compagnon = passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON]  # [US-342] moteur `boucle`
     from contextlib import ExitStack
 
     with ExitStack() as pile:
@@ -281,8 +293,8 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
         print(f"Conditions figées : jour {figees['jour']} {figees['heure']}, météo {figees['meteo']} "
               f"({figees['meteo_empreinte']})")
         if not simule:
-            passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = args.modele
-            passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON] = args.modele
+            passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = args.modele
+            passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON] = args.modele
             passerelle.reinitialiser_capacites_outils()
         try:
             juge = None
@@ -290,7 +302,8 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
                 from tools.jeu_evaluation.juge import appeler_par_la_passerelle
 
                 ctx_juge = _contexte(jeu, args, modele_jeu.JEU_REMPLI if not args.potager_neuf else modele_jeu.JEU_NEUF, False)
-                juge = Juge(appeler_par_la_passerelle(ctx_juge, args.modele_juge), args.modele_juge, jour=jour)
+                juge = Juge(Patience(appeler_par_la_passerelle(ctx_juge, args.modele_juge)), args.modele_juge, jour=jour,
+                            relances=relances_max(len(jeu.cas) * args.passages * len(noms) * APPELS_JUGE_PAR_CAS))
             for nom in noms:
                 print(f"\n▶ {nom}")
                 contextes: dict = {}
@@ -322,8 +335,8 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
                 mesure.ecrire(dossier / f"resultats_{nom}.json")
                 mesures.append(mesure)
         finally:
-            passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = modele_initial
-            passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON] = modele_compagnon
+            passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = modele_initial
+            passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON] = modele_compagnon
             passerelle.reinitialiser_capacites_outils()
     return mesures
 
@@ -345,22 +358,27 @@ def rejouer_l_appreciation(args, noms: tuple[str, ...]) -> int:
     cas = [c.strip() for c in args.cas.split(",")] if args.cas else []
     relus = rj.lire_relus(args.relus) if args.relus else None
     sans_juge = args.sans_juge or args.simule
-    appels = 0 if sans_juge else sum(rj.appels_a_faire(m, sortie, cas=cas, relus=relus) for m in mesures)
+    appels = 0 if sans_juge else sum(rj.appels_a_faire(m, sortie, cas=cas, relus=relus, manquantes=args.manquantes)
+                                     for m in mesures)
+    relances = relances_max(appels)
+    volume = appels + relances
     tarif = TARIFS.get(args.modele_juge)
-    cout = "non chiffré" if not tarif else f"≈ {appels * (JETONS_JUGE[0] * tarif[0] + JETONS_JUGE[1] * tarif[1]) / 1e6:.2f} $"
+    jetons = JETONS_JUGE_REFLEXION if raisonne(args.modele_juge) else JETONS_JUGE
+    cout = "non chiffré" if not tarif else f"≈ {volume * (jetons[0] * tarif[0] + jetons[1] * tarif[1]) / 1e6:.2f} $"
     print("Appréciation rejouée (aucun tour du compagnon) :")
     for m in mesures:
         retenus = rj.a_rejouer(m, cas=cas, relus=relus)
         selection = campagne.Mesure(moteur=m.moteur, resultats=retenus)
         print(f"  • {m.moteur:8} : {len(retenus)} traces du {m.date[:10]}, dont "
               f"{rj.traces_coupees_sans_carte(selection, source)} coupées par un clic sans carte")
-    print(f"  • sortie   : {sortie}\n  • coût estimé    : {cout}\n  • volume annoncé : {appels}")
+    print(f"  • sortie   : {sortie}\n  • coût estimé    : {cout}\n  • volume annoncé : {volume}"
+          + (f" (dont {relances} relance(s) au plus si une réponse du juge est illisible)" if relances else ""))
     if args.dry_run:
         return 0
-    if appels and not accord_donne(PlanMesure(0, noms, 0, 0, appels, 0, 0, None, "", args.modele_juge), args.accord,
+    if appels and not accord_donne(PlanMesure(0, noms, 0, 0, appels, 0, 0, None, "", args.modele_juge, relances), args.accord,
                                    interactif=sys.stdin.isatty()):
-        print(f"\n❌ Aucun accord sur le volume annoncé ({appels} appels) : rien n'est lancé. "
-              f"Relance avec --accord {appels}.", file=sys.stderr)
+        print(f"\n❌ Aucun accord sur le volume annoncé ({volume} appels) : rien n'est lancé. "
+              f"Relance avec --accord {volume}.", file=sys.stderr)
         return 2
     try:
         notees = _rejouer(args, jeu, mesures, source, sortie, cas, relus, appels)
@@ -389,7 +407,7 @@ def _signaler_invalidite(mesures: list[campagne.Mesure]) -> int:
     if not any(manquantes.values()):
         return 0
     print("\n🛑 MESURE INVALIDE : notes manquantes " + ", ".join(f"{k} {v}" for k, v in manquantes.items() if v)
-          + ". Aucune conclusion ; rejuger les passages manquants (--rejuger).", file=sys.stderr)
+          + ". Aucune conclusion ; compléter les seuls passages manquants (--rejuger DOSSIER --manquantes).", file=sys.stderr)
     return 1
 
 
@@ -406,18 +424,25 @@ def _rejouer(args, jeu, mesures, source: Path, sortie: Path, cas, relus, appels:
             from tools import evaluer_dialogues as ed
             from tools.jeu_evaluation.juge import appeler_par_la_passerelle
 
-            contexte_appel.demarrer_outil()
-            pile.enter_context(ed.cle_branchee(ed.cle_de_mesure()))
-            ed.verifier_modeles([args.modele_juge])
-            ctx = _contexte(jeu, args, modele_jeu.JEU_NEUF if args.potager_neuf else modele_jeu.JEU_REMPLI, False)
-            appeler = appeler_par_la_passerelle(ctx, args.modele_juge)
+            if est_claude(args.modele_juge):  # hors passerelle : ni potager ni clé Mistral
+                cle = (os.environ.get(VARIABLE_CLE_JUGE_CLAUDE) or "").strip()
+                if not cle:
+                    raise RuntimeError(f"{VARIABLE_CLE_JUGE_CLAUDE} absente : le juge Claude se joue avec sa propre clé")
+                appeler = appeler_claude(args.modele_juge, cle)
+            else:
+                contexte_appel.demarrer_outil()
+                pile.enter_context(ed.cle_branchee(ed.cle_de_mesure()))
+                ed.verifier_modeles([args.modele_juge])
+                ctx = _contexte(jeu, args, modele_jeu.JEU_NEUF if args.potager_neuf else modele_jeu.JEU_REMPLI, False)
+                appeler = appeler_par_la_passerelle(ctx, args.modele_juge)
 
             def espacer(grille: str, message: str):  # --pause : le quota du juge est vite atteint (26/11)
                 time.sleep(args.pause)
                 return appeler(grille, message)
 
-            juge = Juge(espacer, args.modele_juge)
-        return [rj.rejuger(m, jeu, source=source, sortie=sortie, juge=juge, cas=cas, relus=relus, detail=detail)
+            juge = Juge(Patience(espacer), args.modele_juge, relances=relances_max(appels))
+        return [rj.rejuger(m, jeu, source=source, sortie=sortie, juge=juge, cas=cas, relus=relus, detail=detail,
+                           manquantes=args.manquantes)
                 for m in mesures]
 
 

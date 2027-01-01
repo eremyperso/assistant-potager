@@ -611,14 +611,14 @@ class TestProgramme:
         monkeypatch.setattr(ed.time, "sleep", lambda s: None)
         monkeypatch.setattr(passerelle, "appeler_chat_outils",
                             lambda **a: _reponse(_appel("hors_perimetre", raison="Je ne sais pas encore.")))
-        avant = (passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT], passerelle.MISTRAL_API_KEY)
+        avant = (passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT], passerelle.MISTRAL_API_KEY)
         chemin = tmp_path / "rapport.md"
 
         code = ed.main(["--modeles", REFERENCE, "--categorie", "hors_catalogue", "--pause", "0",
                         "--rapport", str(chemin)])
 
         assert code == 0
-        assert (passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT], passerelle.MISTRAL_API_KEY) == avant
+        assert (passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT], passerelle.MISTRAL_API_KEY) == avant
         texte = chemin.read_text(encoding="utf-8")
         assert "US-256" in texte and "Hors catalogue" in texte
         assert "Clé de mesure distincte de celle du bot : oui" in texte

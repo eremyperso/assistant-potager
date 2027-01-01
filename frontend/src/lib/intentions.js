@@ -17,7 +17,7 @@
 
 /**
  * [CA2] Les intentions reconnues au terme des épics 9 à 12 — **et elles seules**.
- * Une clé absente de cette table est ignorée ; une vue absente n'a pas d'intention.
+ * Une clé absente de cette table est ignorée ; une vue absente ne s'ouvre pas par une adresse.
  *
  * `valide` filtre la VALEUR : une clé reconnue portant une valeur inexploitable
  * (vide, non numérique là où un identifiant est attendu) est écartée comme une
@@ -50,6 +50,10 @@ export const VUES_REDIRIGEES = Object.freeze({ plan: 'plan-vue', stocks: 'saison
 export const vueRedirigee = (vue) => VUES_REDIRIGEES[vue] ?? vue
 
 export const INTENTIONS = Object.freeze({
+  // Aucune clé, mais une adresse peut les ouvrir (`/?vue=stats&potager=4`, lien rendu par Gaston ou un assistant IA) :
+  // un écran absent de cette table n'est pas lu, et le potager visé est perdu avec lui.
+  bord: Object.freeze({}),
+  stats: Object.freeze({}),
   // [US-334] `editeur=oui` : le plan s'ouvre sur l'éditeur (sortie de l'assistant « Premier potager »). Lecture seule : l'éditeur n'écrit qu'à « Enregistrer ».
   'plan-vue': Object.freeze({ parcelle: ENTIER, editeur: OUI }),
   cultures: Object.freeze({ culture: TEXTE }),
@@ -71,7 +75,7 @@ export const CLE_POTAGER = 'potager'
 /** Clé réservée de l'adresse : la vue visée (CA5). */
 export const CLE_VUE = 'vue'
 
-/** Les vues qui acceptent une intention. */
+/** Les vues qu'une adresse peut ouvrir. */
 export const vuesAvecIntention = () => Object.keys(INTENTIONS)
 
 /** Les clés reconnues d'une vue, ou `[]` si elle n'en accepte aucune. */

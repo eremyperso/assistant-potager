@@ -380,6 +380,8 @@ class TestCA8PotagerVide:
     def test_us291_meteo_sans_localisation_est_un_message(self, client, lecteur):
         donnees = _donnees(_appeler(client, lecteur, "voir_meteo"))
         assert "localisation" in donnees["message"]
+        # La ville du potager d'abord ; sans elle, on propose d'en nommer une, sans jamais la deviner.
+        assert "`lieu`" in donnees["a_proposer"] and "Paramètres du potager" in donnees["a_proposer"]
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -568,7 +570,7 @@ class TestCA9SansModele:
     def test_us291_les_lectures_tournent_sans_cle_de_modele(self, client, lecteur, mesanges, monkeypatch):
         from app import config
 
-        monkeypatch.setattr(config, "GROQ_API_KEY", "")
+        monkeypatch.setattr(config, "IA_GROQ_API_KEY", "")
         monkeypatch.setattr(config, "MISTRAL_API_KEY", "")
         for outil in ("voir_plan", "voir_stock", "consulter_carnet", "voir_statistiques"):
             assert _appeler(client, lecteur, outil).get("isError") is not True, outil

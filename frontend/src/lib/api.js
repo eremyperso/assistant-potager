@@ -364,6 +364,8 @@ export const api = {
   pasEncoreEtape:        (serieId, etape) => post('/plan/etapes/pas-encore', { serie_id: serieId, etape }),
   // [US-364 / CA3] `choix` : le numéro de la culture touchée quand la carte demande « Quels … ? ».
   confirmerProposition:  (id, choix) => post(`/compagnon/propositions/${id}/confirmer`, choix != null ? { choix } : undefined),
+  // [US-402 / CA12] « C'était la dernière » : la fin de la culture de cette récolte.
+  noterDerniereRecolte:  (evenementId) => post(`/compagnon/recoltes/${evenementId}/derniere`),
   abandonnerProposition: (id) => post(`/compagnon/propositions/${id}/abandonner`),
   historiqueCompagnon:   () => get('/compagnon/historique'),
   // [US-272 / CA5] L'état réel des cartes et les messages spontanés, relus à intervalle court.

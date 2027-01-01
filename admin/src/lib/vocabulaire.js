@@ -11,7 +11,8 @@ export const NOTE_MEDIANE_P95 = 'Médiane : la moitié des valeurs est en dessou
 export const NOTE_TYPES = "Types d'appel : agent (le compagnon comprend une demande et choisit ses outils), parsing (geste dicté mis en forme), "
   + "classification (tri de l'intention d'un message), question (réponse à une question), "
   + 'analyse (analyse approfondie), compagnon_signal (message spontané), oral (résumé parlé '
-  + "d'une réponse), dictee (parole vers texte), voix (texte vers parole)."
+  + "d'une réponse), lecture (lecture d'un message, fiche des gestes), "
+  + 'dictee (parole vers texte), voix (texte vers parole).'
 
 /** À quoi se comparent les écarts des chiffres clés. */
 export const mentionComparaison = (periode) => `Écarts par rapport au ${periode}`

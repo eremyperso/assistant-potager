@@ -21,7 +21,7 @@ import logging
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from sqlalchemy import func, or_, and_, select
+from sqlalchemy import func, not_, or_, and_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.services.compagnon import actions_menees as svc_actions_menees  # [US-261]
@@ -33,6 +33,7 @@ from llm.parseur_deterministe import ORIGINE_LLM
 from utils.actions import normalize_action
 from utils.date_utils import SOURCE_MODELE_INCERTAIN, SOURCE_PRESUMEE, parse_date
 from utils.parcelles import resolve_parcelle
+from utils.reste_pieds import est_en_pieds
 from utils.unites_implantation import (
     UNITE_ML,
     UNITE_POQUETS,
@@ -51,7 +52,6 @@ from utils.stock import (
     calcul_stock_par_variete,
     stock_actif_variete,
     graines_restantes,   # [US-212]
-    UNITES_POIDS_EN_G,
 )
 
 log = logging.getLogger("potager")
@@ -205,6 +205,11 @@ class LeveeHorsPepiniereError(LeveeRefuseeError):
 class FinCultureRefuseeError(EvenementInvalideError):
     """[US-320] Une fin de culture sans rien à terminer : aucune culture de ce nom n'est
     en place là où elle est dite. Rien n'est enregistré."""
+
+
+class CultureDejaSoldeeError(FinCultureRefuseeError):
+    """[US-402] « C'est fini » sur une culture déjà terminée : ni erreur ni second geste, une réponse qui
+    dit depuis quand. `str(e)` est cette réponse."""
 
 
 class PositionRangRefuseeError(EvenementInvalideError):
@@ -446,12 +451,9 @@ class StockInsuffisantError(EvenementInvalideError):
 def _stock_disponible_perte(
     db: Session, ctx: TenantContext, action_norm: str, culture: str, variete: Optional[str]
 ) -> float:
-    """[fix contrôle quantité perte][INC-009] Stock actif utilisable pour valider
-    une perte ou une récolte destructive : godets en pépinière pour
-    `perte_godet`, plants actifs au jardin pour `perte` et pour `recolte`
-    (même calcul — `calcul_stock_par_variete`/`stock_actif_variete` retranchent
-    déjà les récoltes en pièces déjà enregistrées, donc ce stock est bien celui
-    disponible AVANT le geste en cours de validation). Somme sur toutes les
+    """[fix contrôle quantité perte]Stock actif utilisable pour valider
+    une perte : godets en pépinière pour `perte_godet`, plants actifs au jardin
+    pour `perte`. Somme sur toutes les
     variétés si `variete` n'est pas précisé — un geste non qualifié porte sur
     l'ensemble du stock de la culture, pas sur une seule variété."""
     if action_norm == "perte_godet":
@@ -486,6 +488,27 @@ _ACTIONS_CULTURE_OBLIGATOIRE = _ACTIONS_SOURCE_CULTURE | {"recolte", "perte", "f
 # sien (`nb_plants_godets`, contrôlé dans `creer_evenement_godet`) ; `deplacement` et
 # `cloture_lot` portent sur le lot entier, sans quantité par construction.
 _ACTIONS_QUANTITE_OBLIGATOIRE = {"perte_godet", "vendu", "plantation", "semis"}
+
+
+def semis_en_pleine_terre(contexte_semis: Optional[str], parcelle: Optional[Parcelle]) -> bool:
+    """[US-402 / CA20, CA23] Ce semis est-il fait en place ? Dit « pleine terre », ou sur une parcelle
+    qui n'est pas une pépinière. Sans lieu ni contexte : on ne le sait pas, la réponse est non."""
+    if contexte_semis is not None:
+        return contexte_semis == svc_contexte_semis.CONTEXTE_PLEINE_TERRE
+    return parcelle is not None and not parcelle.est_pepiniere
+
+
+def quantite_a_demander(db: Session, ctx: TenantContext, item: dict, texte: str = "") -> bool:
+    """[US-021 / CA9 ; US-402 / CA6, CA20, CA23] La quantité manque-t-elle à ce geste, avant de le
+    proposer ? Une récolte, une plantation ou un semis en pépinière la demandent ; un semis en pleine
+    terre, jamais : on sème à la volée sans compter. Une seule règle pour le bot, la PWA et Gaston."""
+    action = normalize_action(item.get("action"))
+    if action not in ("recolte", "semis", "plantation") or item.get("quantite"):
+        return False
+    if action != "semis":
+        return True
+    parcelle = resolve_parcelle(db, item["parcelle"], potager_id=ctx.potager_id) if item.get("parcelle") else None
+    return not semis_en_pleine_terre(svc_contexte_semis.contexte_depuis_saisie(item, texte), parcelle)
 
 
 def refuser_unite_implantation_en_pepiniere(
@@ -525,17 +548,24 @@ def evenements_pepiniere_sans_quantite(db: Session, ctx: TenantContext) -> list[
     Ce sont les événements d'avant la règle 9 : une perte de godet, une vente ou une
     mise en terre sans `quantite`, une mise en godet sans `nb_plants_godets`. Rien
     n'est corrigé automatiquement : le nombre réel n'est connu que du jardinier, et
-    aucune valeur n'est inventée.
+    aucune valeur n'est inventée. [US-402 / CA20] Un semis en pleine terre sans quantité est
+    complet : il n'y figure pas.
     """
+    en_place = and_(
+        Evenement.type_action == "semis",
+        or_(func.coalesce(Evenement.contexte_semis, "") == svc_contexte_semis.CONTEXTE_PLEINE_TERRE,
+            and_(Evenement.contexte_semis.is_(None), Evenement.parcelle_id.isnot(None),
+                 Parcelle.est_pepiniere.isnot(True))),
+    )
     sans_nombre = or_(
         and_(
             Evenement.type_action.in_(sorted(_ACTIONS_QUANTITE_OBLIGATOIRE)),
-            Evenement.quantite.is_(None),
+            Evenement.quantite.is_(None), not_(en_place),
         ),
         and_(Evenement.type_action == "mise_en_godet", Evenement.nb_plants_godets.is_(None)),
     )
     return (
-        db.query(Evenement)
+        db.query(Evenement).outerjoin(Parcelle, Evenement.parcelle_id == Parcelle.id)
         .filter(Evenement.potager_id == ctx.potager_id, sans_nombre)
         .order_by(Evenement.date.desc(), Evenement.id.desc())
         .all()
@@ -1032,7 +1062,8 @@ def lignes_en_place(
     """[US-320] Les lignes d'occupation en place d'une culture (variété et parcelle si
     dites), chacune avec son `parcelle` (nom, None si non localisée) — lues dans
     `calcul_occupation_parcelles`, la lecture du Plan : une fin de culture ne retire
-    jamais autre chose que ce que le Plan montre."""
+    jamais autre chose que ce que le Plan montre. [US-402] Une ligne au reste inconnu y est,
+    avec son `etat_reste` et sans nombre de pieds."""
     from utils.parcelles import calcul_occupation_parcelles
 
     occupation = calcul_occupation_parcelles(db, date_ref=date_ref, potager_id=ctx.potager_id)
@@ -1047,10 +1078,87 @@ def lignes_en_place(
                 continue
             if variete_l and (ligne.get("variete") or "").strip().lower() != variete_l:
                 continue
-            if (ligne.get("nb_plants") or 0) <= 0:
+            if (ligne.get("nb_plants") or 0) <= 0 and not ligne.get("etat_reste"):
                 continue
             lignes.append({**ligne, "parcelle": nom_parcelle})
     return lignes
+
+
+def _lignes_visees(
+    db: Session, ctx: TenantContext, culture: str, variete: Optional[str], parcelle: Optional[Parcelle], jour=None,
+) -> list[dict]:
+    """[US-402] Les lignes en place dont une récolte ou une perte peut venir : celles de sa variété,
+    sinon celles qui n'en portent pas."""
+    lignes = lignes_en_place(db, ctx, culture, None, parcelle, date_ref=jour)
+    voulue = (variete or "").strip().lower()
+    if not voulue:
+        return lignes
+    return ([l for l in lignes if (l.get("variete") or "").strip().lower() == voulue]
+            or [l for l in lignes if not (l.get("variete") or "").strip()])
+
+
+def _reste_inconnu(
+    db: Session, ctx: TenantContext, culture: str, variete: Optional[str], parcelle: Optional[Parcelle],
+) -> bool:
+    """[US-402 / CA9] Le nombre de pieds en terre n'est pas connu : rien ne plafonne une perte. Un semis
+    en graines garde son plafond (on ne perd pas plus de pieds que de graines semées)."""
+    return any(
+        l.get("etat_reste") or not (est_en_pieds(l["unite"]) or l["unite"] == "graines")
+        for l in _lignes_visees(db, ctx, culture, variete, parcelle)
+    )
+
+
+def ecart_de_recolte(db: Session, ctx: TenantContext, item: dict, parcelle: Optional[Parcelle]) -> Optional[str]:
+    """[US-402 / CA8] À lire AVANT l'écriture d'une récolte comptée en pieds : ce que le carnet disait qu'il
+    restait, quand elle en sort davantage. La récolte est notée quand même ; None sans écart, ou si le
+    reste n'était pas connu."""
+    from utils import reste_pieds
+
+    culture, quantite = (item.get("culture") or "").strip(), _to_float(item.get("quantite"))
+    if normalize_action(item.get("action")) != "recolte" or not culture or not quantite:
+        return None
+    if not est_en_pieds(item.get("unite")) or not reste_pieds.recolte_destructive(db, culture, ctx.potager_id):
+        return None
+    jour = parse_date(item.get("date"))
+    lignes = _lignes_visees(db, ctx, culture, item.get("variete"), parcelle, jour.date())
+    if lignes:
+        if any(l.get("etat_reste") or not est_en_pieds(l["unite"]) for l in lignes):
+            return None
+        reste = sum(float(l["nb_plants"]) for l in lignes)
+    else:
+        voulue = (item.get("variete") or "").strip().lower()
+        closes = [
+            c for c in reste_pieds.lire_cycles(db, ctx.potager_id, datetime.combine(jour.date(), datetime.max.time()), culture)
+            if (parcelle is None or c.parcelle_id == parcelle.id) and (not voulue or c.variete.lower() in (voulue, ""))
+        ]
+        if not closes or closes[-1].fins or closes[-1].reste_inconnu:
+            return None
+        reste = 0.0
+    if quantite <= reste:
+        return None
+    restait = (f"il restait {reste:g} pied{'s' if reste >= 2 else ''} au carnet" if reste
+               else "il ne restait plus de pied au carnet")
+    return f"⚠️ {culture.capitalize()} : {restait}, {quantite:g} récolté{'s' if quantite >= 2 else ''} : c'est noté."
+
+
+def annonce_fin_de_recolte(db: Session, ctx: TenantContext, event: Evenement) -> Optional[str]:
+    """[US-402] À lire APRÈS l'écriture : « culture terminée » quand cette récolte a vidé le stock compté.
+    La fin se déduit alors du carnet, sans geste de fin : rien d'autre ne le dirait au jardinier.
+    Ne lève jamais : le geste est déjà écrit, une annonce manquée ne doit pas passer pour un échec."""
+    from utils import reste_pieds
+
+    try:
+        if normalize_action(event.type_action) != "recolte" or not event.culture:
+            return None
+        for cycle in reste_pieds.lire_cycles(db, ctx.potager_id, None, event.culture):
+            if (cycle.clos_le == event.date and not cycle.fins
+                    and any(r.id == event.id for r in cycle.recoltes)):
+                nom = " ".join(x for x in (cycle.culture, cycle.variete) if x).capitalize()
+                ou = f" sur « {cycle.parcelle} »" if cycle.parcelle else ""
+                return f"✅ {nom} : culture terminée{ou}."
+    except Exception:
+        log.exception("[US-402] Annonce de fin de culture impossible")
+    return None
 
 
 def _fins_sans_quantite(
@@ -1084,6 +1192,40 @@ def _fins_sans_quantite(
     return parcelle_obj, [
         {"variete": v, "quantite": None, "unite": None, "connues": ";".join(ids)} for v, ids in series.items()
     ]
+
+
+def _dire_deja_terminee(
+    db: Session, ctx: TenantContext, culture: str, parsed: dict, parcelle_obj: Optional[Parcelle],
+) -> None:
+    """[US-402] Lève `CultureDejaSoldeeError` si la culture visée a bien été cultivée et est terminée."""
+    from utils import reste_pieds
+
+    voulue = (parsed.get("variete") or "").strip().lower()
+    closes = [
+        c for c in reste_pieds.lire_cycles(db, ctx.potager_id, None, culture)
+        if c.clos_le is not None and (parcelle_obj is None or c.parcelle_id == parcelle_obj.id)
+        and (not voulue or c.variete.lower() == voulue)
+    ]
+    if not closes:
+        return
+    dernier = max(closes, key=lambda c: c.clos_le)
+    ou = f" sur « {dernier.parcelle} »" if dernier.parcelle else ""
+    raise CultureDejaSoldeeError(
+        f"{culture.capitalize()} : cette culture est déjà terminée{ou} depuis le {dernier.clos_le:%d/%m/%Y}. "
+        "Il n'y a rien à ajouter."
+    )
+
+
+def culture_deja_terminee(db: Session, ctx: TenantContext, item: dict) -> Optional[str]:
+    """[US-402] La réponse à « c'est fini » quand la culture l'est déjà ; None sinon. Rien n'est écrit."""
+    parcelle = resolve_parcelle(db, item["parcelle"], potager_id=ctx.potager_id) if item.get("parcelle") else None
+    try:
+        preparer_fin_culture(db, ctx, dict(item), parcelle)
+    except CultureDejaSoldeeError as e:
+        return str(e)
+    except EvenementInvalideError:
+        return None   # dit plus loin, par le contrôle de tout geste
+    return None
 
 
 def preparer_fin_culture(
@@ -1127,6 +1269,7 @@ def preparer_fin_culture(
         if sans_compte is not None:
             return sans_compte
     if not lignes:
+        _dire_deja_terminee(db, ctx, culture, parsed, parcelle_obj)   # [US-402]
         ou = f" sur « {parcelle_obj.nom} »" if parcelle_obj is not None else ""
         raise FinCultureRefuseeError(
             f"Aucune culture de {culture} n'est en place{ou} : rien à terminer."
@@ -1140,17 +1283,22 @@ def preparer_fin_culture(
         parcelle_obj = resolve_parcelle(db, lignes[0]["parcelle"], potager_id=ctx.potager_id)
 
     dite = _to_float(parsed.get("quantite"))
-    if dite is not None and len(lignes) == 1 and 0 < dite < float(lignes[0]["nb_plants"]):
+    # [US-402 / CA9] Des pieds arrachés sur un reste inconnu sont une perte : la culture continue.
+    if dite is not None and len(lignes) == 1 and 0 < dite and (
+            lignes[0].get("etat_reste") or dite < float(lignes[0]["nb_plants"])):
         parsed["action"] = "perte"
         parsed["variete"] = parsed.get("variete") or lignes[0]["variete"] or None
-        parsed["unite"] = parsed.get("unite") or lignes[0]["unite"]
+        parsed["unite"] = parsed.get("unite") or ("plants" if lignes[0].get("etat_reste") else lignes[0]["unite"])
         log.info(
             "[US-320] « %s » : %s sur %s en place — perte partielle, la culture continue",
-            culture, dite, lignes[0]["nb_plants"],
+            culture, dite, lignes[0]["nb_plants"] or "un nombre inconnu",
         )
         return parcelle_obj, []
     return parcelle_obj, [
-        {"variete": l["variete"] or None, "quantite": float(l["nb_plants"]), "unite": l["unite"]}
+        # [US-402 / CA13] Reste inconnu : la fin ne porte aucun nombre de pieds inventé.
+        {"variete": l["variete"] or None,
+         "quantite": None if l.get("etat_reste") else float(l["nb_plants"]),
+         "unite": None if l.get("etat_reste") else l["unite"]}
         for l in lignes
     ]
 
@@ -1324,12 +1472,9 @@ def valider_evenement(
        CE potager — sinon `StockInsuffisantError`. S'applique aussi à `perte_godet`
        bien qu'il fasse partie de `_ACTIONS_SOURCE_CULTURE` : cette exemption ne
        porte que sur l'historique de plantation, pas sur le stock de godets.
-    5. [INC-009] Pour `recolte`, même contrôle que la règle 4, mais seulement
-       quand la récolte est réellement DESTRUCTIVE : culture non reproductrice
-       (`type_organe_recolte`, cf. `utils.stock.stock_plants`) et récolte en
-       pièces, pas en poids (`unite` hors kg/g/mg — une pesée ne dit rien du
-       nombre de pieds restés en terre). Une récolte reproductrice (tomate,
-       courgette...) ou pesée n'est jamais soumise à ce contrôle.
+       [US-402 / CA9] Sans plafond quand le nombre de pieds en terre n'est pas connu.
+    5. [US-402 / CA8] (remplace INC-009) Aucune récolte n'est refusée à cause du stock :
+       ce que le jardinier a récolté est un fait. L'écart se signale (`ecart_de_recolte`).
     6. [US-199 / CA4] Un poquet ou un mètre de rang n'est jamais accepté pour un
        geste de pépinière (mise en godet, perte de godet, semis en pépinière) —
        `UniteImplantationRefuseeError`. `texte` sert quand le geste efface son
@@ -1378,7 +1523,10 @@ def valider_evenement(
     # aucun stock. Jamais à la correction (`a_la_creation` faux) : renommer la date
     # d'un ancien événement sans quantité doit rester possible.
     if a_la_creation and action_norm in _ACTIONS_QUANTITE_OBLIGATOIRE:
-        if quantite is None or quantite <= 0:
+        # [US-402 / CA20] On sème en pleine terre sans compter ; un semis en pépinière se compte.
+        a_la_volee = (action_norm == "semis" and quantite is None
+                      and semis_en_pleine_terre(contexte_semis, parcelle))
+        if (quantite is None or quantite <= 0) and not a_la_volee:
             raise QuantiteManquanteError(action_norm, culture)
 
     # [US-212] Une levée sans nombre ne dit rien : le comptage EST le geste. Zéro est un
@@ -1429,20 +1577,8 @@ def valider_evenement(
     # CultureInconnueError, pas StockInsuffisantError.
     if action_norm == "perte" and quantite is not None:
         stock_disponible = _stock_disponible_perte(db, ctx, action_norm, culture, variete)
-        if quantite > stock_disponible:
+        if quantite > stock_disponible and not _reste_inconnu(db, ctx, culture, variete, parcelle):
             raise StockInsuffisantError(action_norm, culture, variete, quantite, stock_disponible)
-
-    # [INC-009] `recolte` : même garde-fou que `perte`, mais seulement quand
-    # elle retire réellement des pieds du jardin — une récolte pesée (kg/g/mg)
-    # ne compte pas de plants, et une culture reproductrice (tomate,
-    # courgette...) laisse le pied en place après la cueillette
-    # (`utils.stock.stock_plants`, US-036).
-    if action_norm == "recolte" and quantite is not None:
-        est_poids = (unite or "").strip().lower() in UNITES_POIDS_EN_G
-        if not est_poids and get_type_organe(db, culture, potager_id=ctx.potager_id) != "reproducteur":
-            stock_disponible = _stock_disponible_perte(db, ctx, action_norm, culture, variete)
-            if quantite > stock_disponible:
-                raise StockInsuffisantError(action_norm, culture, variete, quantite, stock_disponible)
 
     if parcelle is not None:
         from app.services.parcelles import parcelles_avec_culture
@@ -1536,6 +1672,7 @@ _UNITES_SEMIS_CANONIQUES: dict[str, str] = {
     "pied": "pieds", "pieds": "pieds", "plant": "pieds", "plants": "pieds",
     "m2": "m²", "m²": "m²", "metre carre": "m²", "mètre carré": "m²",
     "metres carres": "m²", "mètres carrés": "m²", "m^2": "m²",
+    "sachet": "sachets", "sachets": "sachets",   # [US-402 / CA22] noté, jamais un nombre de graines
 }
 
 
@@ -1735,6 +1872,17 @@ def interventions_sol(
     return par_parcelle
 
 
+def filtre_types_lus(types: list[str]):
+    """[US-394 / CA7] Filtre sur le geste tel qu'il se LIT : « don » est une sortie `vendu` marquée `est_don`."""
+    autres = [t for t in types if t not in ("vendu", "don")]
+    conditions = [Evenement.type_action.in_(autres)] if autres else []
+    if "vendu" in types:
+        conditions.append(and_(Evenement.type_action == "vendu", Evenement.est_don.isnot(True)))
+    if "don" in types:
+        conditions.append(and_(Evenement.type_action == "vendu", Evenement.est_don.is_(True)))
+    return or_(*conditions)
+
+
 def lister_evenements(
     db: Session,
     ctx: TenantContext,
@@ -1762,12 +1910,12 @@ def lister_evenements(
         db.query(Evenement)
         .options(joinedload(Evenement.parcelle_rel))
         .filter(Evenement.potager_id == ctx.potager_id)
-        .order_by(Evenement.date.desc())
+        .order_by(Evenement.date.desc(), Evenement.id.desc())
     )
     if action:
         types = [a.strip() for a in str(action).split(",") if a.strip()]
         if types:
-            q = q.filter(Evenement.type_action.in_(types))
+            q = q.filter(filtre_types_lus(types))
     if culture:
         q = q.filter(Evenement.culture.ilike(f"%{culture}%"))
     if parcelle:
@@ -2175,7 +2323,8 @@ def creer_evenement_confirme(db: Session, ctx: TenantContext, parsed: dict, text
                 "[US-037] Unité semis '%s' normalisée en '%s' (culture=%s)",
                 parsed.get("unite"), unite_normalisee, parsed.get("culture"),
             )
-        parsed["unite"] = unite_normalisee
+        # [US-402 / CA21] Sans quantité, aucune unité : « graines » tout seul se lirait « 0 graine ».
+        parsed["unite"] = unite_normalisee if parsed.get("quantite") else None
 
         culture_semis = (parsed.get("culture") or "").strip()
         if culture_semis:
@@ -2702,27 +2851,46 @@ def corriger_evenement(db: Session, ctx: TenantContext, evenement_id: int, corre
     return event
 
 
+def jumeau_de_recolte(db: Session, ctx: TenantContext, event: Evenement) -> Optional[Evenement]:
+    """[US-402 / CA7] L'autre moitié d'une récolte dite en poids ET en pieds, None pour tout autre geste."""
+    from utils.reste_pieds import poids_et_pieds
+
+    if event is None or event.type_action != "recolte" or not event.culture:
+        return None
+    voisines = db.query(Evenement).filter(
+        Evenement.potager_id == ctx.potager_id, Evenement.type_action == "recolte",
+        Evenement.culture == event.culture,
+    ).all()
+    paires = poids_et_pieds(voisines)
+    autre = paires.get(event.id) or next((p for p, n in paires.items() if n == event.id), None)
+    return next((e for e in voisines if e.id == autre), None)
+
+
 def supprimer_evenement(db: Session, ctx: TenantContext, evenement_id: int) -> bool:
-    """[/corriger — suppression] Supprime un événement. Retourne False si introuvable."""
+    """[/corriger — suppression] Supprime un événement. Retourne False si introuvable.
+    [US-402 / CA7] Une récolte en poids et en pieds est une seule récolte : ses deux moitiés partent."""
     require_role(ctx, "editor", "supprimer un événement")
     require_potager_non_archive(db, ctx, "supprimer un événement")
     event = db.get(Evenement, evenement_id)
     if event is None or event.potager_id != ctx.potager_id:
         return False
-    # [US-095 / CA7] Lu AVANT la suppression : après, il n'y a plus rien à lire
-    # — et une réponse mémorisée qui survivrait à la disparition de la ligne
-    # dont elle dérive est exactement le défaut que l'US interdit.
-    _invalider_cache(db, ctx, event.culture, event.type_action)
-    # [US-141 / CA11] Même raison, même ordre : lu et retiré AVANT la
-    # suppression, dans la même transaction.
-    _oublier_memoire(db, ctx, evenement_id)
-    # [US-262] Ce qui part, lu avant de partir : l'annulation est retenue parmi les actions menées.
-    instantane_avant = svc_actions_menees.instantane_avant_correction(db, event)
-    resume = svc_actions_menees.resume_evenement(event, instantane_avant.get("parcelle"))
-    db.delete(event)
-    db.commit()
-    log.info(f"🗑 SUPPRESSION     : id={evenement_id}")
-    svc_actions_menees.noter_annulation(ctx, evenement_id, instantane_avant, resume)
+    jumeau = jumeau_de_recolte(db, ctx, event)
+    for ligne in ([jumeau] if jumeau is not None else []) + [event]:
+        event, evenement_id = ligne, ligne.id
+        # [US-095 / CA7] Lu AVANT la suppression : après, il n'y a plus rien à lire
+        # — et une réponse mémorisée qui survivrait à la disparition de la ligne
+        # dont elle dérive est exactement le défaut que l'US interdit.
+        _invalider_cache(db, ctx, event.culture, event.type_action)
+        # [US-141 / CA11] Même raison, même ordre : lu et retiré AVANT la
+        # suppression, dans la même transaction.
+        _oublier_memoire(db, ctx, evenement_id)
+        # [US-262] Ce qui part, lu avant de partir : l'annulation est retenue parmi les actions menées.
+        instantane_avant = svc_actions_menees.instantane_avant_correction(db, event)
+        resume = svc_actions_menees.resume_evenement(event, instantane_avant.get("parcelle"))
+        db.delete(event)
+        db.commit()
+        log.info(f"🗑 SUPPRESSION     : id={evenement_id}")
+        svc_actions_menees.noter_annulation(ctx, evenement_id, instantane_avant, resume)
     return True
 
 
@@ -2817,7 +2985,10 @@ def cycle_vie_culture(
         .filter(func.lower(Evenement.culture) == culture_lower)
     )
     vendu_q = vendu_q.filter(func.lower(Evenement.variete) == variete.lower()) if variete else vendu_q.filter(Evenement.variete.is_(None))
-    vendu_events = _restreindre_au_lot(vendu_q).order_by(Evenement.date.asc()).all()
+    sorties = _restreindre_au_lot(vendu_q).order_by(Evenement.date.asc()).all()
+    # [US-394 / CA7] Même sortie de stock, deux lectures : un don n'est pas une vente.
+    vendu_events = [e for e in sorties if e.est_don is not True]
+    don_events = [e for e in sorties if e.est_don is True]
 
     perte_q = (
         db.query(Evenement)
@@ -2859,6 +3030,7 @@ def cycle_vie_culture(
         "godets": godet_events,
         "plantations": linked_plantations,
         "ventes": vendu_events,
+        "dons": don_events,           # [US-394]
         "pertes_godet": perte_events,
         "clotures": cloture_events,   # [US-216]
         "levees": levee_events,       # [US-212]

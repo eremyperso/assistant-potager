@@ -110,6 +110,7 @@ _ANCRES_UNITE_SEMIS: dict[str, tuple[str, ...]] = {
     # [US-199 / CA3] « mètre » seul n'ancre plus une surface : c'est un mètre de rang.
     "m²": ("carre", "carres"),
     "poquets": ("poquet", "poquets", "trou", "trous", "touffe", "touffes"),
+    "sachets": ("sachet", "sachets"),   # [US-402 / CA22]
     "ml": ("ml", "metre", "metres", "m", "lineaire", "lineaires"),
 }
 

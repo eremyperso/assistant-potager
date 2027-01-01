@@ -7,7 +7,7 @@
 // la culture n'a pas encore de place, les phrases de l'onglet Référence.
 import { jourEnLettres, nomCulture } from './planDessus.js'
 import { symboleDeCulture } from './pictosCultures.js'
-import { libelleAction } from './journal.js'
+import { libelleAction, uneRecolteParPesee } from './journal.js'
 import { frise as friseSuivi, etapeCourante, enTete, bandeauAConfirmer, libelleNoter } from './suiviCulture.js'
 import { ETAPE_TERMINEE } from './etapes.js'
 
@@ -140,7 +140,7 @@ function ligneDeCarnet(e) {
     return texte ? { cle, iso, type: 'note', date, texte, lieu: lieuDe(e) } : null
   }
   if (e.type_action === ACTION_RECOLTE) {
-    const q = quantiteDeGeste(e)
+    const q = [quantiteDeGeste(e), e.pesee && quantiteDeGeste(e.pesee)].filter(Boolean).join(' et ')
     return { cle, iso, type: 'recolte', date, titre: q ? `Récolte · ${q}` : 'Récolte', texte, lieu: lieuDe(e) }
   }
   const q = quantiteDeGeste(e)
@@ -159,7 +159,7 @@ function ligneDeCarnet(e) {
  */
 export function carnetDeCulture(evenements, { variete = null } = {}) {
   const v = norm(variete)
-  return (evenements || [])
+  return uneRecolteParPesee(evenements)
     .filter((e) => !v || !e.variete || norm(e.variete) === v)
     .map(ligneDeCarnet)
     .filter(Boolean)
@@ -168,7 +168,7 @@ export function carnetDeCulture(evenements, { variete = null } = {}) {
 /** Le nombre de récoltes que dit le carnet (« 2,9 kg récoltés · 4 récoltes »). */
 export function nombreDeRecoltes(evenements, { variete = null } = {}) {
   const v = norm(variete)
-  return (evenements || [])
+  return uneRecolteParPesee(evenements)
     .filter((e) => e.type_action === ACTION_RECOLTE && (!v || !e.variete || norm(e.variete) === v)).length
 }
 

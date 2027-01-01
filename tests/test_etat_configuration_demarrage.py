@@ -60,14 +60,16 @@ def test_etat_agent_max_tours_invalide_est_signale(monkeypatch):
 
 
 def test_etat_les_modeles_par_type_d_appel_sont_listes():
-    for type_appel, modele in config.GROQ_MODELE_PAR_TYPE.items():
-        assert f"GROQ_MODEL_{type_appel.upper()}" in _etat() and modele in _etat()
+    for variable in config.VARIABLES_MODELE:
+        assert variable in _etat()
+    for modele in config.IA_MODELE_PAR_TYPE.values():
+        assert modele in _etat()
 
 
 def test_etat_les_reglages_numeriques_et_booleens():
     etat = _etat()
     for nom in ("RAG_ACTIF", "RAG_SEUIL_CONFIANCE", "RAG_MAX_PASSAGES", "PREDIAGNOSTIC_SEUIL_SYMPTOME",
-                "PREDIAGNOSTIC_MAX_PISTES", "CALENDRIER_ZONE_DEFAUT", "GROQ_TIMEOUT_S"):
+                "PREDIAGNOSTIC_MAX_PISTES", "CALENDRIER_ZONE_DEFAUT", "IA_TIMEOUT_S"):
         assert nom in etat
     assert "RAG_ACTIF" in etat and ("oui" in _ligne("RAG_ACTIF") or "non" in _ligne("RAG_ACTIF"))
 
@@ -77,7 +79,7 @@ def test_etat_le_fichier_d_environnement_est_nomme_sans_son_contenu():
 
 
 @pytest.mark.parametrize("nom,sentinelle", [
-    ("GROQ_API_KEY", "gsk_SENTINELLE_GROQ"),
+    ("IA_GROQ_API_KEY", "gsk_SENTINELLE_GROQ"),
     ("TELEGRAM_BOT_TOKEN", "1234:SENTINELLE_TELEGRAM"),
     ("DATABASE_URL", "postgresql://u:SENTINELLE_MDP@h/db"),
     ("JWT_SECRET", "SENTINELLE_JWT"),

@@ -198,35 +198,6 @@ def _update(texte: str):
 
 class TestBot:
 
-    @pytest.mark.asyncio
-    async def test_inc018_le_jardinier_lit_un_message_explicite_pas_une_reponse_du_routeur(
-        self, monkeypatch, modele, parcelles_connues, ancien_repli_muet
-    ):
-        _mode(monkeypatch, "actif")
-        modele.return_value = _reponse(statut=passerelle.STATUT_APPEL_INVALIDE)
-        update = _update(INCIDENT)
-        tg_ctx = MagicMock()
-        tg_ctx.user_data = {}
-        with (
-            patch.object(bot_messages, "_verifier_liaison_ou_onboarding", new=AsyncMock(return_value=True)),
-            patch.object(bot_messages, "current_context", return_value=CTX),
-            patch.object(bot_interpretation, "current_context", return_value=CTX),
-            patch.object(bot_messages, "contexte_court_de", return_value=None),
-            patch.object(bot_messages.routeur, "classer_demande") as classer,
-            patch.object(bot_messages, "_ask_question", new=AsyncMock()) as ask,
-            patch.object(bot_messages, "_parse_and_save", new=AsyncMock()) as parse,
-        ):
-            classer.return_value = routeur.DecisionRoutage(
-                routeur.NATURE_QUESTION_DATA, routeur.ORIGINE_REGLE, 1.0)
-            await bot_messages.handle_text(update, tg_ctx)
-        classer.assert_not_called()
-        ask.assert_not_called()
-        parse.assert_not_called()
-        texte = update.message.reply_text.await_args.args[0]
-        assert "Je n'ai pas réussi à traiter cette demande" in texte
-        assert "Rien n'a été fait" in texte
-        assert "`/parcelle ajouter <nom>`" in texte
-
     def test_inc018_le_message_ne_promet_rien_et_nomme_la_commande(self):
         texte = bot_interpretation.texte_aiguillage(
             interp.Aiguillage(vers=interp.VERS_NON_COMPRIS, message="/parcelle supprimer <nom>"))

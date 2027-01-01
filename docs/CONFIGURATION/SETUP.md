@@ -84,18 +84,20 @@ le mode `npm run dev` (port 3000) suffit pour itérer rapidement sans rebuild.
 Copy `.env.example` to `.env.dev` and fill in:
 - `APP_ENV` — `dev` or `prod`
 - `TELEGRAM_BOT_TOKEN`
-- `GROQ_API_KEY`
+- `IA_GROQ_API_KEY`
 - `DATABASE_URL` — PostgreSQL connection string
 
 Config is loaded from `.env.{APP_ENV}` (at the repo root) via `app/config.py`.
 
-**Noms de modèle validés au démarrage (US-308).** `GROQ_MODEL`, `GROQ_WHISPER_MODEL` et chaque
-`GROQ_MODEL_<TYPE>` (dont `GROQ_MODEL_DICTEE` et `GROQ_MODEL_VOIX`) sont contrôlés au chargement de
-`app/config.py` : ni espace, ni parenthèse, ni `#`, 100 caractères au plus, et un préfixe
+**Modèles.** Quatre réglages facultatifs : `IA_MODEL` (texte courant), `IA_MODEL_FORT` (lecture d'un
+message et analyse approfondie), `IA_MODEL_TRANSCRIPTION` (vocal vers texte), `IA_MODEL_VOIX`.
+
+**Noms de modèle validés au démarrage (US-308).** `IA_MODEL` et chaque `IA_MODEL_*` sont contrôlés au
+chargement de `app/config.py` : ni espace, ni parenthèse, ni `#`, 100 caractères au plus, et un préfixe
 `<fournisseur>/` connu (`mistral`, `openai`, `groq`, `meta-llama`… ou un fournisseur déclaré par
 `FOURNISSEURS_COMPATIBLES`). Une valeur invalide **arrête le démarrage du bot et de l'API** avec un
 message qui nomme la variable et montre la valeur lue, par exemple
-`GROQ_MODEL_VOIX : contient un espace (…) — valeur lue : "mistral/voxtral-mini-tts-3-0   (voix)"`.
+`IA_MODEL_VOIX : contient un espace (…) — valeur lue : "mistral/voxtral-mini-tts-3-0   (voix)"`.
 Un commentaire se met donc sur **une ligne à part**, jamais en fin de ligne de valeur
 (`.env.example` le dit en tête). Le bloc « État de la configuration » du démarrage marque
 chaque modèle `✓ format valide`.
@@ -104,14 +106,12 @@ Réglages facultatifs du compagnon (US-267), sans redéploiement de code :
 - `COMPAGNON_PROACTIF` — `oui` : le bot envoie dans Telegram les messages spontanés (gel, levée
   non notée, point du matin…) ; toute autre valeur (défaut `non`) : le veilleur détecte, rien ne
   part. C'est le retour arrière. Exige la migration v66.
-- `GROQ_MODEL_COMPAGNON_SIGNAL` — modèle qui rédige ces messages (type d'appel `compagnon_signal`
-  dans `conso_tokens`) ; par défaut celui de l'agent (`GROQ_MODEL_AGENT`). En panne ou infidèle, le
-  gabarit du code part à sa place.
+- Ces messages sont rédigés par `IA_MODEL` (type d'appel `compagnon_signal` dans `conso_tokens`).
+  En panne ou infidèle, le gabarit du code part à sa place.
 
 Réglages de l'analyse approfondie (US-273, bouton « Approfondir » et `/approfondir`) :
 
-- `GROQ_MODEL_ANALYSE` — modèle de la boucle de lecture (type d'appel `analyse` dans `conso_tokens`) ;
-  par défaut celui de l'agent. C'est l'usage où une montée de modèle se justifie le plus.
+- La boucle de lecture est servie par `IA_MODEL_FORT` (type d'appel `analyse` dans `conso_tokens`).
 - `ANALYSE_MAX_TOURS` (défaut `6`) et `ANALYSE_MAX_JETONS` (défaut `20000`) — au-delà, l'analyse cesse
   de lire et rend ce qu'elle a, avec une mention. Lus au démarrage : redémarrer l'API et le bot.
 
@@ -121,8 +121,7 @@ Réglages de l'agent interpréteur (US-287, décision D14 du 02/11/2026) :
   en cours (correction, note, profil, carnet) et les textes exacts des boutons passent toujours
   avant lui. Sur quota ou panne, les règles et les raccourcis d'aujourd'hui reprennent la main.
   En dev d'abord ; la prod suit après une semaine d'usage réel sans couperet relevé au journal.
-- `GROQ_MODEL_AGENT` et `GROQ_MODEL_COMPAGNON_SIGNAL` — `mistral/mistral-small-2603` (Mistral
-  Small 4) avec `MISTRAL_API_KEY`. Le coût se suit dans `conso_tokens`.
+- `IA_MODEL` — `mistral/mistral-small-2603` (Mistral Small 4) avec `MISTRAL_API_KEY`. Le coût se suit dans `conso_tokens`.
 
 ## Architecture
 
@@ -143,7 +142,7 @@ Réglages de l'agent interpréteur (US-287, décision D14 du 02/11/2026) :
 | `/stats <culture> <date>` | `[culture] [JJ/MM/AAAA\|AAAA-MM-JJ]` | Stats à une date de référence (`bot.py:3191`) |
 | `/historique` | — | 10 derniers événements |
 | `/ask` | `[question en langage naturel]` | Question analytique (ou saisie interactive si sans arg) |
-| `/approfondir` | `[question]` | Analyse approfondie en lecture seule (récoltes, météo, parcelles, savoir) ; sans argument, rappelle l'usage. Bornée par `ANALYSE_MAX_TOURS` et `ANALYSE_MAX_JETONS` ; modèle réglable par `GROQ_MODEL_ANALYSE` |
+| `/approfondir` | `[question]` | Analyse approfondie en lecture seule (récoltes, météo, parcelles, savoir) ; sans argument, rappelle l'usage. Bornée par `ANALYSE_MAX_TOURS` et `ANALYSE_MAX_JETONS` ; modèle réglable par `IA_MODEL_FORT` |
 | `/corriger` | — | Lancer le flux de correction d'un événement existant |
 | `/deplacer [culture]` | `[culture]` | Déplacer une culture vers une autre parcelle (parcours guidé, US-007 / US-287) |
 | `/plan` | — | Plan d'occupation global du potager |

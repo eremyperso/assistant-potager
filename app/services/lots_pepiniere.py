@@ -478,32 +478,41 @@ def rappel_de_mise_a_jour(dormants: list[dict]) -> str:
     return "\n".join(lignes)
 
 
-def recap_des_semis(lots: list[dict], pleine_terre: list[dict]) -> str:
-    """[US-342] Les semis en cours, un par un, chiffrés par l'application (référence du porteur, 29/11) : lots non
-    clôturés dont la quantité semée est notée, et semis en pleine terre. Pas de total. Texte brut : le panneau ne
-    met pas en forme."""
-    fiches: list[tuple[str, str]] = []
+def _semis_tries(lots: list[dict], pleine_terre: list[dict]) -> dict[str, list[str]]:
+    """Les lignes du récapitulatif, rangées par ce que le jardinier peut en faire. Seuls les semis LEVÉS en pépinière
+    se repiquent ; un semis en pleine terre n'est JAMAIS repiqué (règle du porteur, 23/12/2026)."""
+    listes: dict[str, list[tuple[str, str]]] = {"a_repiquer": [], "godets": [], "non_leves": [], "pleine_terre": []}
 
-    def titre(semis: dict, ou: str) -> str:
-        nom = " ".join(x for x in (semis.get("culture"), semis.get("variete")) if x)
-        return f"{nom[:1].upper()}{nom[1:]}, {ou}, semé le {_jour_court(semis.get('date_semis'))}"
+    def nom(semis: dict) -> str:
+        texte = " ".join(x for x in (semis.get("culture"), semis.get("variete")) if x)
+        return texte[:1].upper() + texte[1:]
 
     for lot in lots:
+        if lot.get("cloture"):
+            continue
+        jour = str(lot.get("date_semis") or "")
+        ligne = f"- {nom(lot)}, lot {lot.get('numero_lot')}, semé le {_jour_court(lot.get('date_semis'))}"
+        godets = int(lot.get("stock_residuel_godet") or 0)
+        if godets > 0:
+            listes["godets"].append((jour, f"- {nom(lot)}, lot {lot.get('numero_lot')}, semis repiqué en godet, pas "
+                                           f"encore planté : {godets}"))
         semees = float(lot.get("graines_semees") or 0)
-        if lot.get("cloture") or semees <= 0:
+        if semees <= 0:
             continue
         unite = lot.get("unite") or "graines"
+        if unite not in ("graines", "plants"):
+            if not lot.get("plants_obtenus"):
+                listes["non_leves"].append((jour, f"{ligne} : {_nombre_lu(semees)} {unite} (levée non comptée)"))
+            continue
         repiques = int(lot.get("plants_obtenus") or 0)
-        if unite in ("graines", "plants"):
-            leves = max(int(lot.get("nb_leves") or 0), repiques)
-            detail = (f"repiqués en godet : {repiques} · levés sur place : {leves - repiques} · "
-                      f"non levés : {_nombre_lu(max(semees - leves, 0))}")
-        else:
-            detail = f"repiqués en godet : {repiques} · levée non comptée (semis noté en {unite})"
-        ou = f"lot {lot.get('numero_lot')}, pépinière"
-        fiches.append((str(lot.get("date_semis") or ""),
-                       f"{titre(lot, ou)} : "
-                       f"{_nombre_lu(semees)} {unite}\n{detail}"))
+        leves = max(int(lot.get("nb_leves") or 0), repiques)
+        attente = leves - int(lot.get("graines_soldees") or repiques)
+        if attente > 0:
+            leve_le = str(lot.get("date_derniere_levee") or "")
+            depuis = f"semis noté levé le {_jour_court(leve_le)}" if leve_le else "semis noté levé"
+            listes["a_repiquer"].append((jour, f"- {nom(lot)}, lot {lot.get('numero_lot')}, {depuis} : {attente}"))
+        if semees > leves:
+            listes["non_leves"].append((jour, f"{ligne}, pas encore noté levé : {_nombre_lu(semees - leves)} {unite}"))
 
     for semis in pleine_terre:
         quantite = float(semis.get("quantite") or 0)
@@ -511,18 +520,51 @@ def recap_des_semis(lots: list[dict], pleine_terre: list[dict]) -> str:
             continue
         unite = semis.get("unite") or "graines"
         leves = semis.get("leves")
-        if leves is not None and unite in ("graines", "plants"):
-            detail = f"levés : {_nombre_lu(leves)} · non levés : {_nombre_lu(max(quantite - leves, 0))}"
-        elif semis.get("levee_notee") or semis.get("ou_en_est") == "récolte déjà notée":
+        reste = max(quantite - leves, 0) if leves is not None and unite in ("graines", "plants") else None
+        if reste:
+            detail = f"levés : {_nombre_lu(leves)} · non levés encore : {_nombre_lu(reste)}" if leves else "non levés encore"
+        elif reste == 0 or semis.get("levee_notee"):
+            detail = "levé"
+        elif semis.get("ou_en_est") == "récolte déjà notée":
             detail = semis["ou_en_est"]
-        elif unite in ("graines", "plants"):
-            detail = f"levés : 0 · non levés : {_nombre_lu(quantite)}"
         else:
-            detail = "aucune levée notée"
-        ou = f"pleine terre ({semis['parcelle']})" if semis.get("parcelle") else "pleine terre"
-        fiches.append((str(semis.get("date_semis") or ""),
-                       f"{titre(semis, ou)} : {_nombre_lu(quantite)} {unite}\n{detail}"))
+            detail = "non levés encore"
+        ou = f" ({semis['parcelle']})" if semis.get("parcelle") else ""
+        listes["pleine_terre"].append((str(semis.get("date_semis") or ""),
+                                       f"- {nom(semis)}{ou}, semé le {_jour_court(semis.get('date_semis'))} : {detail}"))
 
-    if not fiches:
+    return {cle: [ligne for _, ligne in sorted(v, key=lambda f: f[0], reverse=True)] for cle, v in listes.items()}
+
+
+def semis_a_repiquer(lots: list[dict]) -> list[str]:
+    """Les semis levés en pépinière pas encore en godet : les seuls qui se repiquent."""
+    return _semis_tries(lots, [])["a_repiquer"]
+
+
+def recap_des_semis(lots: list[dict], pleine_terre: list[dict]) -> str:
+    """[US-342] Les semis en cours, chiffrés par l'application : levés à repiquer, godets à planter, pas encore
+    levés, pleine terre. Pas de total. Texte brut : le panneau ne met pas en forme."""
+    listes = _semis_tries(lots, pleine_terre)
+    if not any(listes.values()):
         return "Aucun semis en cours."
-    return "\n\n".join(texte for _, texte in sorted(fiches, key=lambda f: f[0], reverse=True))
+
+    def bloc(titre: str, cle: str, vide: str = "") -> str:
+        return "\n".join([titre, *listes[cle]]) if listes[cle] else vide
+
+    blocs = [bloc("À repiquer (levés, pas encore en godet) :", "a_repiquer", "Aucun semis levé à repiquer."),
+             bloc("Godets pas encore plantés :", "godets", "Aucun godet en attente de plantation."),
+             bloc("Pas encore levés, en pépinière :", "non_leves"),
+             bloc("En pleine terre (ne se repique pas) :", "pleine_terre")]
+    return "\n\n".join(b for b in blocs if b)
+
+
+def reponse_sur_les_graines(lots: list[dict], pleine_terre: list[dict]) -> str:
+    """« Me reste-t-il des graines ? » : aucun stock de graines n'est tenu ; on propose les semis pas encore levés
+    (porteur, 23/12/2026)."""
+    listes = _semis_tries(lots, pleine_terre)
+    non_leves = len(listes["non_leves"]) + sum(1 for x in listes["pleine_terre"] if "non levés encore" in x)
+    tete = ("L'application ne tient pas de stock de graines : je ne peux pas te dire ce qu'il reste dans tes sachets, "
+            "seulement ce que tu as semé.")
+    if not non_leves:
+        return f"{tete}\nAucun semis en attente de levée."
+    return f"{tete}\nDes semis n'ont pas encore levé ({non_leves}) : veux-tu que je te les liste ?"

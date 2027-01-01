@@ -54,6 +54,7 @@ from app.services import suivi_culture as svc_suivi
 from app.services.context import TenantContext
 from database.models import Evenement, Parcelle
 from utils.culture_resolve import normaliser_culture
+from utils.reste_pieds import est_en_pieds, poids_et_pieds, recoltes_non_comptees
 from utils.stock import calcul_lots_pepiniere
 
 log = logging.getLogger("potager")
@@ -109,6 +110,12 @@ def _est_vivace(itineraire) -> bool:
     duree = itineraire.duree(svc_calendrier.ETAPE_RECOLTE) if itineraire is not None else None
     mention = (duree.mention or "") if duree is not None else ""
     return unidecode(mention).strip().lower() == MENTION_VIVACE
+
+
+def culture_vivace(db: Session, culture: str, potager_id: Optional[int]) -> bool:
+    """[US-377, US-402 / CA16] La culture (toutes variétés) est-elle vivace pour ce potager ?"""
+    itineraires = svc_calendrier.lire_calendrier(db, culture, potager_id).itineraires
+    return _est_vivace(itineraires[0] if itineraires else None)
 
 
 def _unite(valeur: Optional[str]) -> str:
@@ -292,6 +299,21 @@ def _soldee_le(
     return None
 
 
+def _installe_en_pieds(serie, installations: list[Evenement]) -> bool:
+    return bool(installations) and all(
+        e is not None and e.quantite and est_en_pieds(e.unite, semis=serie.plantation is None) for e in installations)
+
+
+def _pieds_inconnus(saison: svc_saison._Saison, installations: list[Evenement], recoltes: list[Evenement]) -> bool:
+    """[US-402 / CA1, CA10, CA13] Une culture récoltée dont on ne sait pas combien de pieds sont partis :
+    aucune récolte ne la termine. Jamais une reproductrice ni une vivace (CA15, CA16)."""
+    tuile = saison.tuile
+    if not recoltes or tuile.organe == "reproducteur" or _est_vivace(tuile.itineraire):
+        return False
+    return (not _installe_en_pieds(saison.serie, installations)
+            or recoltes_non_comptees(recoltes, poids_et_pieds(recoltes)))
+
+
 def _metres_de_rang(installation: Evenement, parcelle: Optional[Parcelle]) -> Optional[float]:
     """Mètres de rang occupés, s'ils sont dits : longueur sur un rang partagé, quantité en mètres,
     ou rangs entiers d'une planche dont la longueur est connue."""
@@ -386,6 +408,13 @@ def _culture(cle: svc_saison.Cle, saison: svc_saison._Saison, ctx: _Contexte) ->
     pieds_perdus = sum(float(e.quantite or 0) for e in pertes)
     pieds_termines = sum(float(e.quantite or 0) for e in fins)
     recoltes_pieces = [e for e in recoltes if _kg(e) is None and e.quantite] if organe_vegetatif else []
+    # [US-402 / CA7] Un poids dit avec son nombre de pieds est UNE récolte, et elle a un poids.
+    poids_accompagnes = poids_et_pieds(recoltes)
+    comptees_et_pesees = set(poids_accompagnes.values())
+    pieds_inconnus = _pieds_inconnus(saison, plantations or [installation], recoltes)
+    if pieds_inconnus:
+        solde_sur = None
+        manquants.append({"code": "pieds_recoltes_inconnus", "libelle": "nombre de pieds récoltés non connu"})
 
     # ── Récolte ──────────────────────────────────────────────────────────────
     kg = 0.0
@@ -398,7 +427,7 @@ def _culture(cle: svc_saison.Cle, saison: svc_saison._Saison, ctx: _Contexte) ->
         if poids is not None:
             kg += poids
         else:
-            sans_poids += 1
+            sans_poids += e.id not in comptees_et_pesees
             if e.quantite:
                 autres[unite] = autres.get(unite, 0.0) + float(e.quantite)
         lignes_recolte.append((_jour(e), poids, unite, float(e.quantite or 0)))
@@ -522,10 +551,13 @@ def _culture(cle: svc_saison.Cle, saison: svc_saison._Saison, ctx: _Contexte) ->
             "pieds_plantes": int(pieds) if pieds is not None and serie.plantation is not None else None,
             "semis": semis_en_place,
             "pieds_perdus": int(pieds_perdus),
+            # [US-402 / CA5] Les pieds sortis à la récolte, quand ils sont tous comptés : le reste est celui du plan.
+            "pieds_recoltes": (0 if pieds_inconnus or _est_vivace(saison.tuile.itineraire)
+                               else int(sum(float(e.quantite) for e in recoltes_pieces))),
             "pieds_termines": int(pieds_termines),
         },
         recolte={
-            "kg": round(kg, 2), "autres": _autres(autres), "nb_recoltes": len(recoltes),
+            "kg": round(kg, 2), "autres": _autres(autres), "nb_recoltes": len(recoltes) - len(poids_accompagnes),
             "premiere": _iso(premiere), "derniere": _iso(derniere),
         },
         rendement=rendement, durees=durees, manquants=manquants, rattachements=rattachements,
@@ -742,20 +774,24 @@ def _jour_de_fin(cle: svc_saison.Cle, saison: svc_saison._Saison, lecture: svc_s
         return saison.fin.jour
     tuile, serie = saison.tuile, saison.serie
     evenements = lecture.evenements
+    recoltes = [evenements[g.id] for g in saison.recoltes if g.id in evenements]
     if serie.plantation is not None:
-        connues = [
-            float(e.quantite) for i, e in evenements.items()
-            if cle in lecture.appartenance.get(i, ()) and e.quantite
+        installations = [
+            e for i, e in evenements.items() if cle in lecture.appartenance.get(i, ())
             and e.type_action == svc_recalage.ACTION_PLANTATION and e.parcelle_id == cle[1]
         ]
+        connues = [float(e.quantite) for e in installations if e.quantite]
         solde_sur = sum(connues) if connues else None
     else:
         installation = evenements.get(serie.origine.id)
+        installations = [installation]
         q = _quantite(installation)
         u = _unite(installation.unite if installation else None)
         solde_sur = q if q and u not in (_SURFACES | _LONGUEURS | _RANGS) else None
     pertes = [evenements[g.id] for g in saison.suivis
               if g.action == svc_recalage.ACTION_PERTE and g.id in evenements]
+    if _pieds_inconnus(saison, installations, recoltes):
+        return None   # [US-402 / CA10]
     pieces: list[Evenement] = []
     if tuile.organe == svc_recalage.ORGANE_VEGETATIF and not _est_vivace(tuile.itineraire):
         pieces = [evenements[g.id] for g in saison.recoltes

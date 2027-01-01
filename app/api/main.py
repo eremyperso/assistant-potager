@@ -159,6 +159,7 @@ from app.services import fiche_culture as svc_fiche_culture  # [US-164, US-206]
 from app.services import vue_cultures as svc_vue_cultures  # [US-204]
 from utils.culture_resolve import normaliser_culture
 from utils.parcelles import largeur_deduite  # [US-225]
+from utils.reste_pieds import libelle_sans_nombre, poids_et_pieds  # [US-402]
 from app.services import retours as svc_retours  # [US-097]
 from app.services import metriques_routage as svc_metriques_routage  # [US-097]
 from app.services.pilotage import acteurs as svc_pilotage_acteurs  # [US-319]
@@ -1918,7 +1919,7 @@ def get_suivi_culture(
                 suivi = svc_saison.suivi_serie(db, use_ctx, serie_id, parcelle_id, date_ref)
             except LookupError:
                 raise HTTPException(status_code=404, detail="Culture de saison introuvable")
-            suivi["carnet"] = [_ligne_historique(e) for e in suivi["carnet"]]
+            suivi["carnet"] = _lignes_historique(suivi["carnet"])
             return suivi
         try:
             return svc_suivi.suivi_culture(db, use_ctx, parcelle_id, culture, variete, date_ref)
@@ -2871,7 +2872,14 @@ def get_plan(
                     "variete":    c.get("variete"),
                     # [US-037 / CA10] Une surface m² est fractionnable (ex: 1.5 m²) —
                     # ne jamais tronquer en int comme pour un nombre de plants/graines.
-                    "nb_plants":  (c.get("nb_plants") or 0) if c.get("unite") in ("m²", "ml") else int(c.get("nb_plants") or 0),
+                    # [US-402] None quand la quantité ne se dit pas (`etat_reste`) : `libelle_quantite`
+                    # porte alors la phrase, `emprise` ce qui a été installé, pour la place.
+                    "nb_plants":  None if c.get("etat_reste") else (c.get("nb_plants") or 0) if c.get("unite") in ("m²", "ml") else int(c.get("nb_plants") or 0),
+                    "emprise":    c.get("emprise", c.get("nb_plants")) or 0,
+                    "etat_reste": c.get("etat_reste"),
+                    "libelle_quantite": libelle_sans_nombre(c),
+                    "recolte_texte": c.get("recolte_texte"),
+                    "recolte_cumul": c.get("recolte_cumul") or [],
                     "unite":      c.get("unite") or "plants",
                     "type_organe": c.get("type_organe") or "végétatif",
                     "surface_m2_par_plant": (
@@ -2934,8 +2942,8 @@ def get_plan(
             occupation_pct = None
             if p.superficie_m2:
                 surface_utilisee = sum(
-                    c["nb_plants"] if c["unite"] == "m²"
-                    else c["nb_plants"] * c["surface_m2_par_plant"]
+                    c["emprise"] if c["unite"] == "m²"
+                    else c["emprise"] * c["surface_m2_par_plant"]
                     for c in cultures
                     if c["unite"] == "m²" or c["surface_m2_par_plant"]
                 )
@@ -3027,9 +3035,13 @@ def get_plan(
                 "culture": brut.get("culture", ""),
                 "variete": brut.get("variete"),
                 "nb_plants": (
-                    (brut.get("nb_plants") or 0) if unite in ("m²", "ml")
+                    None if brut.get("etat_reste")
+                    else (brut.get("nb_plants") or 0) if unite in ("m²", "ml")
                     else int(brut.get("nb_plants") or 0)
                 ),
+                "etat_reste": brut.get("etat_reste"),
+                "libelle_quantite": libelle_sans_nombre(brut),
+                "recolte_texte": brut.get("recolte_texte"),
                 "unite": unite,
                 "mode_implantation": rang.get("mode_implantation"),
             })
@@ -3382,6 +3394,10 @@ def get_godet_detail(
                 }
                 for v in vendu_events
             ],
+            "dons": [   # [US-394 / CA7]
+                {"id": d.id, "date": str(d.date)[:10], "quantite": int(d.quantite or 0)}
+                for d in cycle.get("dons", [])
+            ],
             "pertes_godet": [
                 {
                     "id":       p.id,
@@ -3560,6 +3576,17 @@ def confirmer_proposition_compagnon(
     try:
         choix = req.choix if req is not None else None
         return svc_echange_pwa.confirmer(ctx, proposition_id, choix=choix).en_donnees()
+    except Exception as e:
+        raise _erreur_compagnon(e)
+
+
+@app.post("/compagnon/recoltes/{evenement_id}/derniere")
+def noter_derniere_recolte(evenement_id: int, ctx: TenantContext = Depends(get_current_user_ctx)):
+    """[US-402 / CA12] « C'était la dernière » : note la fin de la culture de cette récolte, une seule fois."""
+    try:
+        return svc_echange_pwa.noter_derniere_recolte(ctx, evenement_id)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Cette récolte n'est plus au carnet.")
     except Exception as e:
         raise _erreur_compagnon(e)
 
@@ -3855,7 +3882,8 @@ def _ligne_historique(e) -> dict:
     return {
         "id"         : e.id,
         "date"       : str(e.date)[:10] if e.date else None,
-        "type_action": e.type_action,
+        # [US-394 / CA7] Un don est enregistré comme une sortie de vente ; il se LIT « don ».
+        "type_action": "don" if getattr(e, "est_don", None) is True else e.type_action,
         "culture"    : e.culture,
         "variete"    : e.variete,
         "quantite"   : e.quantite,
@@ -3871,6 +3899,13 @@ def _ligne_historique(e) -> dict:
         "commentaire": e.commentaire,
         "rang"       : e.rang,
     }
+
+
+def _lignes_historique(events) -> list[dict]:
+    """[US-402 / CA7] Une récolte dite en pieds et en poids tient en deux événements : le poids désigne
+    l'autre (`accompagne_id`), pour ne se lire qu'une fois."""
+    jumeaux = poids_et_pieds(e for e in events if e.type_action == "recolte")
+    return [{**_ligne_historique(e), "accompagne_id": jumeaux.get(e.id)} for e in events]
 
 
 @app.get("/historique")
@@ -3910,7 +3945,7 @@ def historique(
             limit=limit, offset=offset, action=action, culture=culture,
             parcelle=parcelle, from_date=from_date, to_date=effective_to,
         )
-        lignes = [_ligne_historique(e) for e in events]
+        lignes = _lignes_historique(events)
         if series is True:
             # [US-371 / CA4] `bilan_annee` : la saison de la carte bilan d'une culture terminée.
             cles, annees = svc_bilan_saison.series_et_bilans(db, use_ctx, events, dr)

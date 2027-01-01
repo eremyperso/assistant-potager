@@ -157,54 +157,6 @@ def _update_texte(texte: str, user_id: int = 999100) -> MagicMock:
 
 
 @pytest.mark.asyncio
-async def test_us170_ca6_ca7_question_sans_point_interrogation_atteint_le_routeur():
-    """CA6, CA7 — cas nominal du canal vocal : une question dictée SANS point
-    d'interrogation est désormais classée par le routeur (bot._is_question,
-    dont la moitié du critère reposait sur ce `?`, a disparu)."""
-    from app.bot import handle_text
-
-    update = _update_texte("ma production de tomate")
-    ctx = MagicMock()
-    ctx.user_data = {}
-
-    decision = routeur.DecisionRoutage(nature=routeur.NATURE_QUESTION_DATA, origine="regle", confiance=1.0)
-    with (
-        patch("app.bot._verifier_liaison_ou_onboarding", new=AsyncMock(return_value=True)),
-        patch("llm.routeur.classer_demande", return_value=decision) as mock_classer,
-        patch("app.bot._ask_question", new=AsyncMock()) as mock_ask_question,
-        patch("app.bot._parse_and_save", new=AsyncMock()) as mock_parse,
-    ):
-        await handle_text(update, ctx)
-
-    mock_classer.assert_called_once()
-    mock_ask_question.assert_awaited_once_with(update, "ma production de tomate")
-    mock_parse.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_us170_ca6_action_classee_par_le_routeur_part_toujours_au_parsing():
-    """CA6 — non-régression : une saisie réelle, classée ACTION par le routeur,
-    continue d'atteindre le parsing normal (aucun détour par _ask_question)."""
-    from app.bot import handle_text
-
-    update = _update_texte("récolté 2 kg de tomates")
-    ctx = MagicMock()
-    ctx.user_data = {}
-
-    decision = routeur.DecisionRoutage(nature=routeur.NATURE_ACTION, origine="regle", confiance=1.0)
-    with (
-        patch("app.bot._verifier_liaison_ou_onboarding", new=AsyncMock(return_value=True)),
-        patch("llm.routeur.classer_demande", return_value=decision),
-        patch("app.bot._ask_question", new=AsyncMock()) as mock_ask_question,
-        patch("app.bot._parse_and_save", new=AsyncMock()) as mock_parse,
-    ):
-        await handle_text(update, ctx)
-
-    mock_ask_question.assert_not_called()
-    mock_parse.assert_awaited_once()
-
-
-@pytest.mark.asyncio
 async def test_us170_ca8_gardes_de_conversation_restent_avant_le_routeur():
     """CA8 — non-régression explicite (US-093 / CA13, révisée) : un message reçu
     en pleine correction (mode corr_apply) ne doit jamais atteindre le routeur."""

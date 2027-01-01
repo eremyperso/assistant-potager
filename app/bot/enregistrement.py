@@ -10,7 +10,6 @@ from telegram.ext import ContextTypes
 from database.db import SessionLocal
 from utils.actions import normalize_action
 from utils.parcelles import resolve_parcelle
-from utils.unites_implantation import libelle_unite
 from llm.passerelle import LLMIndisponibleError, MESSAGE_REPLI_IA
 from utils.tts import send_voice_reply
 from app.services.context import current_context
@@ -28,10 +27,11 @@ from .noyau import (
     _md,
     log,
 )
-from .etat import _ACTION_PENDING, _ACTION_TIMEOUT
+from .etat import _ACTION_PENDING, _ACTION_TIMEOUT, _QUANTITE_PENDING
 from .normalisation import _normalize_items, _parser_items
 from .commandes_rappels import proposer_rappel
 from .bilan import proposer_bilan  # [US-371]
+from .derniere_recolte import proposer_derniere  # [US-402]
 
 
 # ── PARSING MULTI-LIGNES ─────────────────────────────────────────────────────────
@@ -93,9 +93,19 @@ async def _parse_multi(update, lignes: list, msg=None):
             avertissements.extend(_evaluer_avertissements_avant_ecriture(db, current_context(), items))
 
             for parsed in items:
-                event = svc_evenements.creer_evenement_ligne(db, current_context(), parsed, ligne)
-                log.info(f"  💾 DB SAVE : id={event.id} | action={event.type_action} | culture={event.culture} | parcelle_id={event.parcelle_id} | date={event.date}")
+                nom = parsed.get("parcelle")
+                ecart = svc_evenements.ecart_de_recolte(   # [US-402 / CA8]
+                    db, current_context(), parsed,
+                    resolve_parcelle(db, nom, potager_id=current_context().potager_id) if nom else None)
+                for mesure in svc_gestes.mesures(parsed):   # [US-402 / CA7]
+                    event = svc_evenements.creer_evenement_ligne(db, current_context(), mesure, ligne)
+                    log.info(f"  💾 DB SAVE : id={event.id} | action={event.type_action} | culture={event.culture} | parcelle_id={event.parcelle_id} | date={event.date}")
                 total_saved.append((parsed, event.id))
+                if ecart:
+                    avertissements.append(ecart)
+                fin = svc_evenements.annonce_fin_de_recolte(db, current_context(), event)   # [US-402]
+                if fin:
+                    avertissements.append(fin)
         except svc_evenements.CultureTermineeError as e:
             db.rollback()
             log.warning(f"  [{i}] Récolte après fin de culture : {e}")
@@ -156,6 +166,23 @@ def _get_parcelles_avec_culture(db, culture: str, variete: str | None, recoltabl
     """Retourne les parcelles distinctes où cette culture a été plantée ou semée en pleine terre.
     [US-320 / E10] `recoltable_le` : sans celles où la culture est terminée ce jour-là."""
     return svc_parcelles.parcelles_avec_culture(db, current_context(), culture, variete, recoltable_le)
+
+
+def quantite_manquante(item: dict, texte: str) -> bool:
+    """[US-021 / CA9 ; US-402] La règle du service, sur sa propre session."""
+    if item.get("quantite"):
+        return False
+    db = SessionLocal()
+    try:
+        return svc_evenements.quantite_a_demander(db, current_context(), item, texte)
+    finally:
+        db.close()
+
+
+def lieu_de_semis_inconnu(item: dict, texte: str) -> bool:
+    """[US-402 / CA20] Un semis dont ni la parcelle ni la filière ne sont dites."""
+    return (normalize_action(item.get("action")) == svc_contexte_semis.ACTION_SEMIS and not item.get("parcelle")
+            and svc_contexte_semis.contexte_depuis_saisie(item, texte) is None)
 
 
 def _ligne_contexte_semis(p: dict) -> "str | None":
@@ -452,7 +479,9 @@ def _build_action_summary(items: list[dict]) -> str:
             if rang:
                 lines.append(f"⚖️ Quantité : *{int(qte)} {unite}/rang × {rang} rangs*")
             else:
-                lines.append(f"⚖️ Quantité : *{qte} {libelle_unite(unite, qte)}*".strip())
+                lines.append(f"⚖️ Quantité : *{svc_gestes.texte_quantite(p)}*".strip())
+        elif normalize_action(action) == svc_contexte_semis.ACTION_SEMIS:
+            lines.append("⚖️ Quantité : _non précisée_")   # [US-402 / CA20]
         elif normalize_action(action) in ("perte_godet", "vendu", "plantation"):
             # [US-224] Jamais un récapitulatif muet sur un nombre de plants absent :
             # le stock ne bougerait pas, et le jardinier doit le voir avant de confirmer.
@@ -480,7 +509,7 @@ def _build_action_summary(items: list[dict]) -> str:
         for i, p in enumerate(items, 1):
             action  = p.get("action") or "action"
             culture = p.get("culture") or "?"
-            qte_str = f" — {p['quantite']} {libelle_unite(p.get('unite'), p['quantite'])}".strip() if p.get("quantite") is not None else ""
+            qte_str = f" — {svc_gestes.texte_quantite(p)}" if p.get("quantite") is not None else ""
             lines.append(f"{i}. *{action}* {culture}{qte_str}")
             if p.get("_lot_numero"):   # [US-209 / CA8]
                 lines[-1] += f" (lot n° {p['_lot_numero']})"
@@ -538,7 +567,7 @@ async def _do_save_items(update: Update, items: list[dict], texte: str, msg=None
             err_msg = (f"❌ {resultat.erreur}\n\nCréez-la d'abord avec : "
                        f"`/parcelle ajouter {resultat.parcelle_inconnue}`")
         else:
-            err_msg = f"❌ {resultat.erreur}"
+            err_msg = f"{resultat.signe} {resultat.erreur}"
             if saved_items:
                 # Chaque événement est validé en base à part : les précédents
                 # sont déjà enregistrés, et le dire évite un doublon à la reprise.
@@ -559,7 +588,7 @@ async def _do_save_items(update: Update, items: list[dict], texte: str, msg=None
         lines_out = [f"✅ *{len(saved_items)} actions enregistrées !*\n"]
         for parsed, event_id in saved_items:
             cult  = parsed.get("culture") or "?"
-            qte   = str(parsed["quantite"]) + " " + libelle_unite(parsed.get("unite"), parsed["quantite"]) if parsed.get("quantite") else ""
+            qte   = svc_gestes.texte_quantite(parsed) if parsed.get("quantite") else ""
             d     = parsed.get("date") or str(date.today())
             lines_out.append(f"• *{cult}* {qte} — _{d}_ ✔")
         recap_multi = "\n".join(lines_out)
@@ -579,6 +608,9 @@ async def _do_save_items(update: Update, items: list[dict], texte: str, msg=None
     # [US-371 / CA6] Après une fin de culture : un bouton vers sa carte bilan.
     if any(normalize_action(p.get("action")) == "fin_culture" for p, _ in saved_items):
         await proposer_bilan(update.effective_message, current_context(), [i for _, i in saved_items])
+    # [US-402 / CA11] Après une récolte au reste inconnu : « C'était la dernière », facultatif.
+    if any(normalize_action(p.get("action")) == "recolte" for p, _ in saved_items):
+        await proposer_derniere(update.effective_message, current_context(), [i for _, i in saved_items])
 
     await update.effective_message.reply_text(
         "_Que voulez-vous faire ensuite ?_",
@@ -703,6 +735,16 @@ async def _action_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> 
                 item.pop("_contexte_motif", None)
                 log.info(f"[US-069 / CA3] Proposition confirmée : {item['contexte_semis']} — user_id={user_id}")
 
+    # [US-402 / CA23] Un semis en pépinière se compte. Sa filière n'est connue qu'ici quand la phrase ne
+    # la disait pas : la quantité se demande alors, avant d'écrire.
+    if len(pending["items"]) == 1 and quantite_manquante(pending["items"][0], pending["texte"]):
+        _ACTION_PENDING.pop(user_id, None)
+        _QUANTITE_PENDING[user_id] = {**pending, "ts": time.time()}
+        await query.edit_message_text(
+            "Quelle quantité ? (ex: 40 graines, 1 sachet) Elle n'est facultative que pour un semis en pleine terre.",
+            reply_markup=None)
+        return
+
     # action_confirm → sauvegarde effective
     _ACTION_PENDING.pop(user_id, None)
     await query.edit_message_text("⏳ Enregistrement en cours...", reply_markup=None)
@@ -811,7 +853,7 @@ def _build_recap_tts(p: dict) -> str:
                 total = int(qte) * int(rang)
                 parties.append(f"{total} {unite} de {label} sur {rang} rangs.")
             else:
-                parties.append(f"{qte} {libelle_unite(unite, qte)} de {label}.".strip())
+                parties.append(f"{svc_gestes.texte_quantite(p)} de {label}.".strip())
         else:
             parties.append(f"Culture : {label}.")
 
@@ -886,7 +928,7 @@ def _build_recap(p: dict, event_id: int) -> str:
             total   = int(qte_val) * int(rang)
             qte_str = f"{int(qte_val)} {unite}/rang × {rang} rangs = *{total} {unite} total*"
         else:
-            qte_str = f"{qte_val} {libelle_unite(unite, qte_val)}".strip()
+            qte_str = svc_gestes.texte_quantite(p)
 
     fields = [
         ("🌱 Action",      p.get("action")),

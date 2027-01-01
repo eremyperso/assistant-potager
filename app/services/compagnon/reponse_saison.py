@@ -1,11 +1,10 @@
 """
-app/services/compagnon/reponse_saison.py — « Je voudrais planter / semer X » : oui ou non [US-342]
+app/services/compagnon/reponse_saison.py — Le jardinier envisage de planter / semer X [US-342]
 ==================================================================================================
-
-Quand le jardinier dit vouloir planter ou semer une culture, l'application écrit elle-même la réponse (décision du
-porteur, 29/11/2026) : **oui** ou **non**, les informations de la fiche pour sa zone, où en est la culture chez lui,
-et la météo. Rien ne vient du modèle : tout est lu dans le résultat de `situation_culture`. Aucune question, aucune
-proposition de noter : un geste futur ne se note pas.
+Quand le jardinier envisage de planter ou de semer une culture, l'application écrit elle-même la réponse : la saison
+ou le risque, la bonne fenêtre, son libre choix (le geste se note une fois fait, porteur 23/12/2026), puis la fiche de
+sa zone, où en est la culture chez lui et la météo. C'est le MODÈLE qui déclare l'intention, par l'argument `envisage`
+de son appel : la phrase n'est lue par aucune règle [Plan G2]. Tout le texte vient de `situation_culture`.
 
 Module pur : ni base, ni réseau, ni modèle.
 """
@@ -16,23 +15,22 @@ from typing import Optional
 
 from unidecode import unidecode
 
-_INTENTION = re.compile(
-    r"\b(?:je (?:voudrais|veux|souhaite(?:rais)?|vais|peux|pourrais|compte)|j ?'?aimerais?|puis[- ]je|"
-    r"(?:je|on) (?:peux|peut)|peut[- ]on|(?:est[- ]ce|c ?'?est) (?:le|encore le) (?:bon )?moment (?:de|pour))\b"
-    r"[^.?!]{0,25}?\b(planter|semer)\b")
-#: La demande vise une autre date, ou la manière de faire : la réponse « maintenant » serait fausse.
-_AUTRE_QUESTION = re.compile(
-    r"\bcomment\b|\bdemain\b|\bprochaine?\b|\bprintemps\b|\bete\b|\bautomne\b|\bhiver\b|"
-    r"\b(?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b")
-_PEPINIERE = re.compile(r"\bpepiniere\b|\bgodets?\b|\bsous abri\b|\binterieur\b|\bbarquette")
-_PLEINE_TERRE = re.compile(r"\bpleine terre\b|\ben place\b|\ben terre\b|\bdirectement\b")
+from utils.date_utils import jour_dit
+
+#: Ce que le modèle peut déclarer, et les actions du calendrier correspondantes.
+ENVIES: dict[str, tuple[str, ...]] = {
+    "planter": ("plantation",),
+    "semer": ("semis_pepiniere", "semis_pleine_terre"),
+    "semer_en_pepiniere": ("semis_pepiniere",),
+    "semer_en_pleine_terre": ("semis_pleine_terre",),
+}
 
 #: Ces noms ne prennent pas la marque du pluriel dans « planter des … ».
 _SANS_PLURIEL = {"ail", "persil", "basilic", "thym", "mache", "oseille", "ciboulette", "coriandre", "cresson"}
+_PARTITIF = {"ail": "de l'ail", "oseille": "de l'oseille", "persil": "du persil", "basilic": "du basilic",
+             "thym": "du thym", "cresson": "du cresson", "mache": "de la mâche", "ciboulette": "de la ciboulette",
+             "coriandre": "de la coriandre"}
 _MOIS_DE_FROID = {10, 11, 12, 1, 2, 3, 4}
-_NOMS_DES_MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
-                  "novembre", "décembre")
-_LIEU_DU_SEMIS = {"semis_pepiniere": " (en pépinière)", "semis_pleine_terre": " (en pleine terre)"}
 SANS_SERRE_CHAUFFEE = ("Tu n'as pas de serre chauffée déclarée. Si tu en as une : « Plan », la parcelle, "
                        "« Caractéristiques », Pépinière « Chaude ».")
 AVEC_SERRE_CHAUFFEE = ("Tu as une pépinière chaude déclarée : le référentiel ne couvre pas la culture sous serre "
@@ -41,22 +39,6 @@ AVEC_SERRE_CHAUFFEE = ("Tu as une pépinière chaude déclarée : le référenti
 
 def _simple(texte: str) -> str:
     return unidecode(texte or "").lower().replace("’", "'")
-
-
-def geste_voulu(phrase: str) -> Optional[tuple[str, ...]]:
-    """Les actions du calendrier visées par « je voudrais planter / semer », ou `None` si la phrase demande autre
-    chose."""
-    texte = _simple(phrase)
-    trouve = _INTENTION.search(texte)
-    if not trouve or _AUTRE_QUESTION.search(texte):
-        return None
-    if trouve.group(1) == "planter":
-        return ("plantation",)
-    if _PEPINIERE.search(texte):
-        return ("semis_pepiniere",)
-    if _PLEINE_TERRE.search(texte):
-        return ("semis_pleine_terre",)
-    return ("semis_pepiniere", "semis_pleine_terre")
 
 
 def culture_dite(phrase: str, culture: str) -> bool:
@@ -76,21 +58,47 @@ def _plusieurs(culture: str) -> str:
     return f"d'{nom}" if _simple(nom)[:1] in "aeiouy" else f"de {nom}"
 
 
-def _prochaine_fenetre(visees: list[dict], mois: int, planter: bool) -> Optional[str]:
-    """Le premier mois à venir où l'un des gestes visés est ouvert."""
-    for ecart in range(1, 12):
-        suivant = (mois - 1 + ecart) % 12 + 1
-        ouvertes = [f for f in visees if suivant in f["mois"]]
-        if not ouvertes:
-            continue
-        lieu = "" if planter else _LIEU_DU_SEMIS.get(ouvertes[0].get("action"), "")
-        quoi = "Prochaine plantation possible" if planter else "Prochain semis possible"
-        return f"{quoi} : à partir de {_NOMS_DES_MOIS[suivant - 1]}{lieu}."
-    return None
+def _des(culture: str) -> str:
+    """« des tomates », « de l'ail » : la forme qui suit « planter » ou « semer »."""
+    partitif = _PARTITIF.get(_simple(culture.split(" ")[0]))
+    if partitif:
+        return partitif
+    return "des " + _plusieurs(culture).removeprefix("de ").removeprefix("d'")
+
+
+def _bonne_fenetre(visees: list[dict], planter: bool) -> str:
+    """Toutes les fenêtres du geste envisagé : « plantation de mars à septembre »."""
+    morceaux = []
+    for f in visees:
+        quoi = "plantation" if planter else f["geste"].lower().replace("semer", "semis")
+        quand = str(f["fenetre"])
+        if "," not in quand:
+            if " à " not in quand:
+                quand = f"en {quand}"
+            else:
+                quand = f"d'{quand}" if _simple(quand)[:1] in "ao" else f"de {quand}"
+        else:
+            quoi += " :"
+        morceaux.append(f"{quoi} {quand}")
+    return f"La bonne fenêtre : {' ; '.join(morceaux)}."
+
+
+def risque(situation: dict, actions: tuple[str, ...]) -> Optional[str]:
+    """Une ligne d'alerte quand le geste tombe hors de ses fenêtres ; `None` en saison ou sans fenêtre connue."""
+    visees = [f for f in situation.get("fenetres") or [] if f.get("mois") and f.get("action") in actions]
+    culture, jour = str(situation.get("culture") or ""), str(situation.get("date") or "")
+    if not (visees and culture and len(jour) >= 7) or any(int(jour[5:7]) in f["mois"] for f in visees):
+        return None
+    planter = actions == ("plantation",)
+    perte = "une mauvaise " + ("reprise" if planter else "levée")
+    if int(jour[5:7]) in _MOIS_DE_FROID:
+        perte = f"le gel et {perte}"
+    return (f"Attention : ce n'est pas la saison pour {'planter' if planter else 'semer'} {_des(culture)}, "
+            f"tu risques {perte}. {_bonne_fenetre(visees, planter)}")
 
 
 def ecrire(situation: dict, actions: tuple[str, ...]) -> Optional[str]:
-    """La réponse à « je voudrais planter / semer », ou `None` quand la fiche ne permet pas de trancher (culture
+    """La réponse à un jardinier qui envisage de planter / semer, ou `None` quand la fiche ne permet pas de trancher (culture
     inconnue, geste sans fenêtre dans la zone)."""
     fenetres = [f for f in situation.get("fenetres") or [] if f.get("mois")]
     visees = [f for f in fenetres if f.get("action") in actions]
@@ -100,19 +108,19 @@ def ecrire(situation: dict, actions: tuple[str, ...]) -> Optional[str]:
     mois = int(jour[5:7])
     ouvertes = [f for f in visees if mois in f["mois"]]
     planter = actions == ("plantation",)
-    verbe, nom = ("planter" if planter else "semer"), _plusieurs(culture)
+    verbe, nom, des = ("planter" if planter else "semer"), _plusieurs(culture), _des(culture)
 
     if ouvertes:
         comment = "" if planter else " " + " ou ".join(f["geste"].lower().removeprefix("semer ") for f in ouvertes)
-        tete = [f"Oui, tu peux {verbe} {nom} maintenant{comment}."]
+        tete = [f"Oui, tu peux {verbe} {des} maintenant{comment}."]
     else:
-        risque = ("au gel, au froid et à une mauvaise " if mois in _MOIS_DE_FROID else "à une mauvaise ")
-        risque += "reprise" if planter else "levée"
-        tete = [f"Non, tu ne peux pas {verbe} {nom} maintenant.",
-                f"{'Les planter' if planter else 'Les semer'} hors période les expose {risque}."]
-        prochaine = _prochaine_fenetre(visees, mois, planter)
-        if prochaine:
-            tete.append(prochaine)
+        risque = "le gel et " if mois in _MOIS_DE_FROID else ""
+        risque += f"une mauvaise {'reprise' if planter else 'levée'}"
+        participe = "plantant" if planter else "semant"
+        en = f"en les {participe}" if des.startswith("des ") else f"en {participe}"
+        tete = [f"Ce n'est pas la saison pour {verbe} {des} : {en} maintenant, tu risques {risque}.",
+                _bonne_fenetre(visees, planter),
+                "Si tu le fais quand même, c'est ton choix. Je ne note rien tant que ce n'est pas fait."]
 
     zone = str(situation.get("zone_climatique") or "").split(" (")[0]
     fiche = situation.get("fiche") or {}
@@ -132,6 +140,11 @@ def ecrire(situation: dict, actions: tuple[str, ...]) -> Optional[str]:
     return "\n\n".join(["\n".join(tete), "\n".join(lignes), "\n".join(bas)]).strip()
 
 
+def en_bref(texte: str) -> str:
+    """La réponse courte d'une fiche déjà écrite par `ecrire` : son premier bloc (le verdict, la fenêtre, le choix)."""
+    return texte.split("\n\n")[0]
+
+
 def _chez_toi(situation: dict, nom: str) -> list[str]:
     chez_toi = situation.get("chez_toi") or {}
     en_place = sorted({str(e["parcelle"]) for e in chez_toi.get("en_place") or [] if e.get("parcelle")})
@@ -146,10 +159,14 @@ def _chez_toi(situation: dict, nom: str) -> list[str]:
 
 def _meteo(situation: dict) -> list[str]:
     meteo = situation.get("meteo_a_venir") or {}
-    minimales = [j["temp_min"] for j in meteo.get("jours") or [] if isinstance(j.get("temp_min"), (int, float))]
-    if minimales:
+    jours = [j for j in meteo.get("jours") or [] if isinstance(j.get("temp_min"), (int, float))]
+    if jours:
         ville = f" à {meteo['ville']}" if meteo.get("ville") else ""
-        return [f"Météo{ville} : jusqu'à {str(min(minimales)).replace('.', ',')} °C au plus froid des prochains jours."]
+        froid = min(jours, key=lambda j: j["temp_min"])
+        # Le jour est dit : sans lui, le modèle relisait cette ligne dans le fil et donnait ce froid à demain.
+        jour = f" {jour_dit(froid)}," if jour_dit(froid) else ""
+        return [f"Météo{ville} : jusqu'à {str(froid['temp_min']).replace('.', ',')} °C{jour} au plus froid des "
+                "prochains jours."]
     if "pas de localisation" in str(meteo.get("message") or ""):
         return ["Ton potager n'a pas de ville : je ne peux pas lire la météo."]
     return []

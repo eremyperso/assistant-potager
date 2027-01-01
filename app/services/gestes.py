@@ -32,6 +32,8 @@ from app.services import evenements as svc_evenements
 from app.services.context import TenantContext
 from utils.actions import normalize_action
 from utils.date_utils import parse_date
+from utils.reste_pieds import recolte_destructive
+from utils.unites_implantation import libelle_unite
 from utils.stock import godets_disponibles
 from utils import parcelles as _parcelles
 
@@ -58,11 +60,53 @@ class ResultatEnregistrement:
     avertissements: list[str] = field(default_factory=list)
     erreur: Optional[str] = None
     parcelle_inconnue: Optional[str] = None
+    #: [US-402] Rien n'a échoué : la culture était déjà terminée, `erreur` porte la réponse à donner.
+    deja_fait: bool = False
+
+    @property
+    def signe(self) -> str:
+        """Ce qui précède `erreur` : une croix pour un refus, une information quand c'était déjà fait."""
+        return "ℹ️" if self.deja_fait else "❌"
 
     @property
     def complet(self) -> bool:
         """Vrai quand chaque item a été écrit (un geste de la file peut alors en sortir, US-224 / CA7)."""
         return self.erreur is None
+
+
+def privilegier_le_nombre(db: Session, potager_id: Optional[int], items: list[dict]) -> None:
+    """[US-402 / CA7] Comptée ET pesée, sur une culture dont la récolte arrache le pied : seul le nombre est
+    gardé, le poids est laissé (le texte dit reste au carnet). Tomates, haricots et vivaces gardent les deux."""
+    for item in items:
+        if (item.get("poids_recolte") and item.get("culture")
+                and recolte_destructive(db, item["culture"], potager_id)):
+            item.pop("poids_recolte")
+            item.pop("unite_poids", None)
+
+
+def mesures(item: dict) -> list[dict]:
+    """[US-402 / CA7] Sur les autres cultures, une récolte dite en poids ET en nombre s'écrit en deux événements (US-036 / CA3) : le
+    poids pour le rendement, les pieds pour le reste. Le poids d'abord : la culture est encore en place."""
+    if not item.get("poids_recolte"):
+        return [item]
+    pieds = {k: v for k, v in item.items() if k not in ("poids_recolte", "unite_poids")}
+    return [{**pieds, "quantite": item["poids_recolte"], "unite": item.get("unite_poids") or "kg"}, pieds]
+
+
+def texte_quantite(item: dict) -> str:
+    """Ce qui est dit de la quantité d'un geste : « 6 pieds et 1.5 kg », « 3 bottes »."""
+    morceaux = [f"{item['quantite']} {libelle_unite(item.get('unite'), _nombre(item['quantite']))}".strip()] \
+        if item.get("quantite") is not None else []
+    if item.get("poids_recolte"):
+        morceaux.append(f"{item['poids_recolte']} {item.get('unite_poids') or 'kg'}")
+    return " et ".join(morceaux)
+
+
+def _nombre(valeur) -> Optional[float]:
+    try:
+        return float(valeur)
+    except (TypeError, ValueError):
+        return None
 
 
 def _godets_manquants(db: Session, ctx: TenantContext, items: list[dict]) -> list[str]:
@@ -142,6 +186,7 @@ def enregistrer_gestes(
     """
     resultat = ResultatEnregistrement()
     try:
+        privilegier_le_nombre(db, ctx.potager_id, items)
         resultat.avertissements = evaluer_avertissements(db, ctx, items, resoudre)
 
         for parsed in items:
@@ -151,7 +196,23 @@ def enregistrer_gestes(
                 if normalize_action(parsed.get("action")) == "mise_en_godet":
                     event = svc_evenements.creer_evenement_godet(db, ctx, parsed, texte)
                 else:
-                    event = svc_evenements.creer_evenement_confirme(db, ctx, parsed, texte, parcelle_obj)
+                    # [US-402 / CA8] Lu avant l'écriture : ensuite, la récolte serait déjà déduite.
+                    ecart = svc_evenements.ecart_de_recolte(db, ctx, parsed, parcelle_obj)
+                    event, parcelle_ecrite = None, parcelle_obj
+                    for mesure in mesures(parsed):
+                        if event is not None:   # la seconde mesure suit la première, même culture
+                            mesure.update(variete=event.variete, _culture_choisie=event.source_evenement_ids)
+                            parcelle_ecrite = event.parcelle_rel or parcelle_obj
+                            parsed["_evenement_poids"] = event.id
+                        event = svc_evenements.creer_evenement_confirme(db, ctx, mesure, texte, parcelle_ecrite)
+                        for cle in ("action", "culture", "variete", "unite"):
+                            if cle in mesure and not (cle == "unite" and parsed.get("poids_recolte")):
+                                parsed[cle] = mesure[cle]
+                    if ecart:
+                        resultat.avertissements.append(ecart)
+                    fin = svc_evenements.annonce_fin_de_recolte(db, ctx, event)
+                    if fin:
+                        resultat.avertissements.append(fin)
             except svc_evenements.ParcelleInconnueError as e:
                 db.rollback()
                 log.warning(f"⚠️ PARCELLE INCONNUE : {nom_parcelle!r} — sauvegarde bloquée")
@@ -164,6 +225,7 @@ def enregistrer_gestes(
                 db.rollback()
                 log.warning(f"❌ ÉVÉNEMENT INVALIDE (écriture) : {e} | texte={texte!r}")
                 resultat.erreur = str(e)
+                resultat.deja_fait = isinstance(e, svc_evenements.CultureDejaSoldeeError)
                 return resultat
             parsed["contexte_semis"] = event.contexte_semis
             if event.numero_lot is not None:

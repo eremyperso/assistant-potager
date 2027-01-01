@@ -40,7 +40,6 @@ from .cartes_compagnon import carte_compagnon_cb  # [US-272]
 from .questions import _retour_routage_cb
 from .saisie import (
     _creation_parcelle_geste_cb,
-    _recolte_variete_cb,
     _semis_organe_cb,
     cmd_vendre,
 )
@@ -63,6 +62,8 @@ from .commandes_carnet import cmd_carnet, _carnet_cb
 from .commandes_rappels import cmd_rappel, cmd_rappels, _rappel_cb
 from .mode_test import cmd_reset_test  # [US-288]
 from .bilan import cmd_bilan
+from .derniere_recolte import derniere_recolte_cb
+from .lecteur import lecture_cb  # [US-396]
 from .commandes_stats import (
     cmd_ask,
     cmd_historique,
@@ -247,8 +248,6 @@ def _construire_application() -> "Application":
     # [US-224] « Tout le lot » d'une mise en godet de la file — disjoint des trois autres.
     app.add_handler(CallbackQueryHandler(_godet_plants_cb, pattern=r"^godetplants"))
 
-    # Sélection variété récolte — boutons inline
-    app.add_handler(CallbackQueryHandler(_recolte_variete_cb, pattern=r"^recolte_"))
     app.add_handler(CallbackQueryHandler(_vendu_variete_cb,  pattern=r"^vendu_"))
 
     # [perte_godet/vendu] Disambiguation perte jardin vs pépinière
@@ -262,6 +261,8 @@ def _construire_application() -> "Application":
     # [US-179] Filière, enregistrement, question décalée de dix jours
     app.add_handler(CallbackQueryHandler(_confiance_cb, pattern=r"^conf:"))
     app.add_handler(CallbackQueryHandler(_profil_cb, pattern=r"^profil:"))   # [US-258]
+    app.add_handler(CallbackQueryHandler(derniere_recolte_cb, pattern=r"^derniere:"))   # [US-402]
+    app.add_handler(CallbackQueryHandler(lecture_cb, pattern=r"^lec:"))   # [US-396] carte du moteur court
     app.add_handler(CallbackQueryHandler(_carnet_cb, pattern=r"^carnet:"))   # [US-265]
     app.add_handler(CallbackQueryHandler(_rappel_cb, pattern=r"^rap:"))   # [US-268]
     app.add_handler(CallbackQueryHandler(_calendrier_maj_cb, pattern=r"^calmaj:"))   # [US-279]

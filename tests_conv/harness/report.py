@@ -22,7 +22,7 @@ def meta(racine: Path, jetons: dict) -> dict:
     from app import config  # le bot de test tourne avec ce même .env.test
     return {
         "date": datetime.now().isoformat(timespec="seconds"), "version_bot": version, "commit": _git(),
-        "agent_mode": config.AGENT_MODE, "modele_agent": config.GROQ_MODELE_PAR_TYPE.get("agent", "?"),
+        "agent_mode": config.AGENT_MODE, "modele_agent": config.IA_MODELE_PAR_TYPE.get("agent", "?"),
         "jetons": jetons,
     }
 

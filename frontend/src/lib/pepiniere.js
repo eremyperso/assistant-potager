@@ -47,7 +47,7 @@ export function stades(lot) {
     S, P, T, G, V, L,
     germination: lot.sans_semis_rattache || S <= 0 ? null : Math.round((P / S) * 100),
     germinationAvancement: close ? 100 : part(P),
-    godet: closeGodet ? 100 : part(T + V + L),
+    godet: closeGodet ? 100 : part(T + V + L + (lot.nb_donnes ?? 0)),
     terre: part(T),
   }
 }

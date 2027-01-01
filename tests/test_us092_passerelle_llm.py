@@ -225,10 +225,10 @@ class TestCA2AucunAppelAnonyme:
         d'origine, plus `agent` (US-233, appel d'outils typés) et `compagnon_signal`
         (US-267, rédaction d'un message spontané, comptée à part), `analyse` (US-273),
         `dictee` et `voix` (US-299, compagnon vocal de la PWA), `oral` (US-303, résumé parlé),
-        `compagnon` (US-342, boucle à capacités)."""
+        `compagnon` (US-342, boucle à capacités), `lecture` (US-395, moteur court)."""
         assert TYPES_APPEL == {
             "classification", "parsing", "question", "synthese", "transcription",
-            "agent", "compagnon_signal", "analyse", "dictee", "voix", "oral", "compagnon",
+            "agent", "compagnon_signal", "analyse", "dictee", "voix", "oral", "compagnon", "lecture",
         }
 
     def test_us092_ca2_erreur_de_contexte_nest_pas_une_indisponibilite(self):
@@ -251,10 +251,10 @@ class TestCA3ModeleParType:
     def test_us092_ca3_changer_de_modele_est_une_configuration(self, client_ok):
         """CA3 : router la classification sur un petit modèle rapide ne demande
         aucun changement de code — seule la configuration bouge."""
-        config = dict(passerelle.GROQ_MODELE_PAR_TYPE)
+        config = dict(passerelle.IA_MODELE_PAR_TYPE)
         config["classification"] = "petit-modele-rapide"
 
-        with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, config, clear=True):
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, config, clear=True):
             reponse = passerelle.appeler_chat(
                 appel_type=passerelle.TYPE_CLASSIFICATION, ctx=CTX,
                 prompt_fixe="classe ce message", message_utilisateur="stats",
@@ -268,9 +268,9 @@ class TestCA3ModeleParType:
         les quotas du fournisseur étant comptés par modèle."""
         from database.models import ConsoTokens
 
-        config = dict(passerelle.GROQ_MODELE_PAR_TYPE)
+        config = dict(passerelle.IA_MODELE_PAR_TYPE)
         config["classification"] = "petit-modele-rapide"
-        with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, config, clear=True):
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, config, clear=True):
             passerelle.appeler_chat(
                 appel_type=passerelle.TYPE_CLASSIFICATION, ctx=CTX,
                 prompt_fixe="classe ce message", message_utilisateur="stats",
@@ -294,28 +294,39 @@ class TestCA4TranscriptionDansLaPasserelle:
         fichier = tmp_path / "message.ogg"
         fichier.write_bytes(b"faux-audio")
 
-        reponse = passerelle.transcrire(
-            ctx=CTX, chemin_fichier=str(fichier), nom_fichier="message.ogg"
-        )
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {"transcription": "modele-de-dictee"}):
+            reponse = passerelle.transcrire(
+                ctx=CTX, chemin_fichier=str(fichier), nom_fichier="message.ogg"
+            )
 
         assert reponse.texte == "deux kilos de tomates"
         ligne = conso_en_base.query(ConsoTokens).one()
         assert ligne.appel_type == "transcription"
         assert ligne.potager_id == CTX.potager_id
 
+    def test_us092_ca4_transcription_objet_du_fournisseur(self, tmp_path, client_ok):
+        """Certains fournisseurs rendent un objet `Transcription` (champ `text`), pas une chaîne."""
+        from types import SimpleNamespace
+
+        client_ok.audio.transcriptions.create.return_value = SimpleNamespace(text=" trois bottes de radis ")
+        fichier = tmp_path / "message.ogg"
+        fichier.write_bytes(b"faux-audio")
+
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {"transcription": "modele-de-dictee"}):
+            reponse = passerelle.transcrire(ctx=CTX, chemin_fichier=str(fichier))
+
+        assert reponse.texte == "trois bottes de radis"
+
     def test_us092_ca4_transcription_garde_son_propre_modele(self, tmp_path, client_ok):
         """CA4 : elle conserve son modèle (et donc son quota) propre — c'est
         celui qui saturera le premier en usage vocal."""
-        from app.config import GROQ_WHISPER_MODEL
-
         fichier = tmp_path / "message.ogg"
         fichier.write_bytes(b"faux-audio")
-        passerelle.transcrire(ctx=CTX, chemin_fichier=str(fichier))
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {"transcription": "modele-de-dictee"}):
+            passerelle.transcrire(ctx=CTX, chemin_fichier=str(fichier))
 
         appel = client_ok.audio.transcriptions.create.call_args
-        assert appel.kwargs["model"] == GROQ_WHISPER_MODEL
-        assert appel.kwargs["model"] != passerelle.modele_pour(passerelle.TYPE_PARSING) \
-            or GROQ_WHISPER_MODEL == passerelle.modele_pour(passerelle.TYPE_PARSING)
+        assert appel.kwargs["model"] == "modele-de-dictee"
 
     def test_us092_ca4_transcription_sans_contexte_refusee(self, tmp_path, client_ok):
         """CA4 + CA2 : la transcription n'échappe pas à la règle d'imputation."""
@@ -784,7 +795,7 @@ class TestCA12NouvelleTentativeUnique:
                 appel_type=passerelle.TYPE_PARSING, ctx=CTX,
                 prompt_fixe="consigne", message_utilisateur="récolté 2 kg",
             )
-        assert sommeil.call_args[0][0] <= passerelle.GROQ_RETRY_MAX_S
+        assert sommeil.call_args[0][0] <= passerelle.IA_RETRY_MAX_S
 
     def test_us092_ca12_5xx_est_rejoue_lui_aussi(self, client_ok):
         """CA12 : la reprise couvre les 5xx comme les 429."""
@@ -810,7 +821,7 @@ class TestCA12NouvelleTentativeUnique:
 
     def test_us092_ca12_delai_maximal_configure(self):
         """CA12 : un délai maximal par appel est bien configuré."""
-        assert passerelle.GROQ_TIMEOUT_S > 0
+        assert passerelle.IA_TIMEOUT_S > 0
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -836,7 +847,7 @@ class TestCA13EtancheiteDesJournaux:
 
     def test_us092_ca13_aucune_cle_dans_les_journaux(self, caplog, client_429):
         """CA13 : y compris sur le chemin d'erreur, aucune clé ne fuite."""
-        from app.config import GROQ_API_KEY
+        from app.config import IA_GROQ_API_KEY
 
         with caplog.at_level(logging.DEBUG, logger="potager"), \
              pytest.raises(QuotaLLMDepasseError):
@@ -844,5 +855,5 @@ class TestCA13EtancheiteDesJournaux:
                 appel_type=passerelle.TYPE_PARSING, ctx=CTX,
                 prompt_fixe="consigne", message_utilisateur="récolté 2 kg",
             )
-        assert GROQ_API_KEY not in caplog.text
+        assert IA_GROQ_API_KEY not in caplog.text
         assert "api_key" not in caplog.text.lower()

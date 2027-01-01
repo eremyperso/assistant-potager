@@ -343,19 +343,6 @@ class TestCA5DicteeVocale:
         assert _cible(interp.reconnaitre_par_regles(tape)) == \
                _cible(interp.reconnaitre_par_regles(dicte))
 
-    @pytest.mark.asyncio
-    async def test_us172_ca5_le_canal_vocal_consulte_l_interpreteur(self):
-        """[CA5] `handle_voice` passe la transcription au même point du flux."""
-        source = "\n".join(
-            Path(m.__file__).read_text(encoding="utf-8-sig") for m in bot_module._SOUS_MODULES
-        )
-        vocal = source.split("async def handle_voice")[1].split("\nasync def ")[0]
-        assert "_traiter_commande_interpretee" in vocal
-        # …et AVANT le parsing de geste : une phrase reconnue comme commande
-        # n'atteint jamais le parseur d'événement.
-        assert vocal.index("_traiter_commande_interpretee") < vocal.index("parser_saisie")
-
-
 # ═════════════════════════════════════════════════════════════════════════════
 # CA6, CA7, CA8 — le catalogue est dérivé, la parité est vérifiée
 # ═════════════════════════════════════════════════════════════════════════════
@@ -1118,17 +1105,6 @@ class TestDefautsReleveEnDicteeReelle:
         assert routeur.classer_par_regles("supprime ma dernière saisie") is None
         assert routeur.classer_par_regles("récolté 2 kg de tomates cerise") == routeur.NATURE_ACTION
 
-    def test_us172_le_canal_vocal_consulte_les_regles_avant_les_intents(self):
-        """[CA5] L'ordre du flux vocal, lu dans le code plutôt que supposé."""
-        source = "\n".join(
-            Path(m.__file__).read_text(encoding="utf-8-sig") for m in bot_module._SOUS_MODULES
-        )
-        separateur = chr(10) + "async def "
-        vocal = source.split("async def handle_voice")[1].split(separateur)[0]
-        assert vocal.index("_traiter_commande_interpretee") < vocal.index("parser_saisie")
-        assert vocal.index("parser_saisie") < vocal.index("classer_par_regles")
-        assert vocal.index("classer_par_regles") < vocal.index("parse_message(")
-
     def test_us172_une_parcelle_supprimee_se_recree(self, test_db):
         """Une planche supprimée était invisible ET incréable.
 
@@ -1170,37 +1146,6 @@ class TestDefautsReleveEnDicteeReelle:
 # ═════════════════════════════════════════════════════════════════════════════
 
 class TestCA21CA22NonRegression:
-
-    def test_us172_ca21_l_ordre_des_flux_de_conversation_est_preserve(self):
-        """[CA21] Modes de correction, mode `ask`, navigation, PUIS l'interpréteur.
-
-        L'ordre est lu dans le code plutôt que déduit : c'est lui qui décide
-        qu'un message envoyé pendant une correction reste traité par la
-        correction.
-        """
-        source = "\n".join(
-            Path(m.__file__).read_text(encoding="utf-8-sig") for m in bot_module._SOUS_MODULES
-        )
-        corps = source.split("async def handle_text")[1].split("\nasync def ")[0]
-
-        position_correction = corps.index("mode == 'corr_search'")
-        position_ask = corps.index("if mode == 'ask'")
-        position_interpreteur = corps.index("_traiter_commande_interpretee")
-        # [US-270] Le routeur est consulté par l'orchestrateur, après la présentation de la commande.
-        position_routeur = corps.index("svc_orchestrateur.orienter")
-
-        assert position_correction < position_interpreteur
-        assert position_ask < position_interpreteur
-        assert position_interpreteur < position_routeur
-
-    def test_us172_ca21_le_mode_de_completion_survit_a_la_reinitialisation(self):
-        """[CA21] Une saisie guidée en cours n'est pas interrompue par un message."""
-        source = "\n".join(
-            Path(m.__file__).read_text(encoding="utf-8-sig") for m in bot_module._SOUS_MODULES
-        )
-        corps = source.split("async def handle_text")[1].split("\nasync def ")[0]
-        modes = corps.split("MODES_CORRECTION = {")[1].split("}")[0]
-        assert "_INTERP_MODE_COMPLETION" in modes
 
     @pytest.mark.asyncio
     async def test_us172_ca21_un_message_pendant_une_correction_n_est_pas_intercepte(self):

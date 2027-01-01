@@ -14,7 +14,7 @@ import {
   MODES, MODE_DEFAUT, modeValide, modeDe, messageErreur, TEXTE_RESEAU, carteDefinitivementFermee,
   etatCarte, boutonsCarte, carteApresIssue, carteFermee, filDepuisHistorique, ajouterEchange,
   ajouterErreur, ajouterPhrase, cleDePhrase, remplacerCarte, cartesEnAttente, remplacerLesAnciennes, peutEnvoyer,
-  texteACorriger, aEnregistre, LONGUEUR_MAX, ETATS, ETAT_PAR_DEFAUT, etatSuivant, lireEtat, ecrireEtat, CLE_ETAT, etatInitial, GASTON,
+  texteACorriger, aEnregistre, reponseAEcrit, LONGUEUR_MAX, ETATS, ETAT_PAR_DEFAUT, etatSuivant, lireEtat, ecrireEtat, CLE_ETAT, etatInitial, GASTON,
   ACCUEIL, SUGGESTIONS, questionDeSuggestion, filApresRecommencer, BULLE_PRESENT,
   MODE_ANALYSE, peutApprofondir, peutApprofondirEntree, analyseBornee,
 } from './compagnon.js'
@@ -88,6 +88,26 @@ test('[US-289] « vas-y » dit dans le panneau met la carte existante à jour sa
   const apres = ajouterEchange(fil, 'vas-y', reponse)
   assert.equal(apres[0].cartes[0].etat, 'confirmee')
   assert.deepEqual(apres[apres.length - 1].cartes, [])
+})
+
+test('[US-344] une phrase confirme une carte et en propose une autre : l’une change sur place, l’autre s’ajoute', () => {
+  const fil = [{ cle: 'c1', role: 'compagnon', texte: 'Voici', cartes: [CARTE] }]
+  const nouvelle = { ...CARTE, id: CARTE.id + 1 }
+  const reponse = { texte: '✅ Confirmé', vers: 'geste', propositions: [{ ...CARTE, etat: 'confirmee', enregistres: [{ event_id: 1 }] }, nouvelle] }
+  const apres = ajouterEchange(remplacerLesAnciennes(fil, reponse.propositions), 'oui, et…', reponse)
+  assert.equal(apres[0].cartes[0].etat, 'confirmee')
+  assert.deepEqual(apres[apres.length - 1].cartes.map((c) => c.id), [nouvelle.id])
+  assert.equal(reponseAEcrit(reponse), true)
+})
+
+test('[US-344] une carte abandonnée par la phrase ne remplace pas les autres ; une carte remontrée garde ses boutons', () => {
+  const autre = { ...CARTE, id: CARTE.id + 1 }
+  const fil = [{ cle: 'c1', role: 'compagnon', texte: 'Voici', cartes: [CARTE, autre] }]
+  const abandon = [{ ...CARTE, etat: 'abandonnee' }]
+  assert.equal(etatCarte(remplacerLesAnciennes(fil, abandon)[0].cartes[1]).id, 'en_attente')
+  assert.equal(reponseAEcrit({ propositions: abandon }), false)
+  const remontree = ajouterEchange(fil, 'vas-y', { texte: '🔒 au bouton', vers: 'decision', propositions: [autre] })
+  assert.deepEqual(remontree[remontree.length - 1].cartes, [autre])
 })
 
 test('[CA2][Gherkin] une carte confirmée affiche « ✅ Confirmé » et n’a plus de bouton', () => {

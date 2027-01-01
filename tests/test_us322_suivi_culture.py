@@ -124,7 +124,9 @@ def test_us322_gherkin1_suivre_un_chou_venu_de_la_pepiniere(client, db, chou_du_
     assert s["etapes"]["etape"] == "en_recolte"
     assert s["rangs"] == [3]
     assert s["parcelle"] == "planche centrale"
-    assert s["quantite"] == 12
+    # [US-402 / CA2] Un chou pesé sans compter les pieds : plus de nombre, la phrase le dit.
+    assert s["quantite"] is None
+    assert s["libelle_quantite"] == "en récolte · 2,9 kg récoltés"
 
 
 def test_us322_s9_plantation_directe_d_un_semis_de_lot(db):

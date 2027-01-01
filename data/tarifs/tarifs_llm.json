@@ -56,6 +56,16 @@
           "source": "https://docs.mistral.ai/inference/pricing",
           "note": "Ligne « Mistral Small 4 » de la page (version 26.03 d'après la page Models Overview)."
         },
+        "mistral-large-4-0": {
+          "unite": "jeton",
+          "devise": "USD",
+          "prix_entree_par_million": "0.70",
+          "prix_sortie_par_million": "2.10",
+          "prix_cache_par_million": "0.07",
+          "date_releve": "2026-12-31",
+          "source": "https://docs.mistral.ai/inference/pricing",
+          "note": "Ligne « Mistral Large 4 » : $0.70 entrée / $0.07 cache / $2.10 sortie par million. La page ne donne pas l'identifiant d'API : « mistral-large-4-0 » est celui employé par le dépôt. Une source tierce annonce 1,36 / 4,18 hors promotion (relevé du 29/12/2026) : à reconfirmer."
+        },
         "voxtral-mini-transcribe-3-0": {
           "unite": "seconde",
           "devise": "USD",

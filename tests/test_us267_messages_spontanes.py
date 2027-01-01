@@ -279,7 +279,7 @@ class TestCA6Redaction:
         from llm import passerelle
 
         assert passerelle.TYPE_COMPAGNON_SIGNAL == "compagnon_signal" in passerelle.TYPES_APPEL
-        assert config.GROQ_MODELE_PAR_TYPE["compagnon_signal"]
+        assert config.IA_MODELE_PAR_TYPE["compagnon_signal"]
 
 
 # ═════════════════════════════════════════════════════════════════════════════

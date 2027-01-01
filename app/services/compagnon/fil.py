@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -74,9 +75,45 @@ CAPACITE_BILAN = "voir_bilan_saison"
 #: [US-378 / CA4] Les liens d'une réponse, rangés avec elle pour l'historique de la PWA. Préfixe « _ » : le modèle
 #: ne les relit jamais.
 CLE_LIENS = "_liens"
+# Les cultures dont le geste attend une réponse du jardinier : la question de l'application est partie, sans carte.
+CLE_QUESTION = "_question_sur"
+# Les gestes envisagés ou douteux de la conversation, tels que le tour les laisse (état complet, pas un ajout).
+CLE_SUSPENS = "_gestes_en_suspens"
+# Les fiches de saison que l'application a écrites dans cette réponse (`FicheDeSaison`).
+CLE_FICHES = "_fiches_de_saison"
+# [US-344] Les cartes montrées avec cette réponse : une décision par phrase ne porte que sur une carte déjà lue.
+CLE_CARTES = "_cartes"
+# [US-344 / CA4] Les cartes dont cette réponse a rappelé qu'elles attendent toujours : dit une fois par carte.
+CLE_RAPPELEES = "_cartes_rappelees"
 ENTETE_BILAN = "Voici ton bilan :"
 TRACE_BILAN = ("[Bilan affiché par l'application, non conservé ici. Pour le redonner ou en citer un chiffre, "
                f"appelle {CAPACITE_BILAN}.]")
+
+
+#: [porteur 25/12] Une fiche de saison relue en entier dans le fil était recopiée au premier « oui », sans appel d'outil.
+_TRACE_FICHE = re.compile(r"\[Fiche de saison «[^\]]*(?:\]|$)")
+
+
+def _trace_de_fiche(culture: str, texte: str) -> str:
+    """Ce que le modèle relit à la place de la fiche : le verdict et la bonne fenêtre, pas de quoi la réécrire."""
+    verdict = " ".join(texte.split("\n\n")[0].split("\n")[:2])
+    return (f"[Fiche de saison « {culture} » affichée par l'application, non conservée ici : {verdict} Le jardinier l'a "
+            "lue : ne la redonne pas, réponds seulement à son dernier message. S'il demande à la revoir, "
+            "appelle situation_culture avec revoir_la_fiche.]")
+
+
+def sans_trace_de_fiche(texte: str) -> str:
+    """Contrôle de sortie : la trace s'adresse au modèle, elle ne se montre pas s'il la recopie."""
+    return _TRACE_FICHE.sub("", texte).strip() if _TRACE_FICHE.search(texte or "") else texte
+
+
+def _sans_fiche(message: dict) -> dict:
+    for fiche in message.get(CLE_FICHES) or ():
+        texte = str(fiche.get("texte") or "")
+        if texte:
+            message = {**message, "content": str(message.get("content") or "").replace(
+                texte, _trace_de_fiche(str(fiche.get("culture") or ""), texte))}
+    return message
 
 
 def _sans_bilan(messages: list[dict]) -> list[dict]:
@@ -96,6 +133,30 @@ def _sans_bilan(messages: list[dict]) -> list[dict]:
 # Un tour, tel que le fil le relit
 # ═════════════════════════════════════════════════════════════════════════════
 @dataclass(frozen=True)
+class GesteEnSuspens:
+    """Un geste envisagé ou douteux, pas encore noté. `demande` : l'application a déjà posé la question ; `boutons` :
+    c'est de lui que parlent les derniers « Noter » / « J'y pense » affichés."""
+    type: str
+    culture: str
+    demande: bool = False
+    boutons: bool = False
+
+    def en_json(self) -> dict:
+        return {"type": self.type, "culture": self.culture, "demande": self.demande, "boutons": self.boutons}
+
+
+@dataclass(frozen=True)
+class FicheDeSaison:
+    """Une fiche de saison écrite par l'application : sa culture, l'envie à laquelle elle répondait, son texte exact."""
+    culture: str
+    envie: str
+    texte: str
+
+    def en_json(self) -> dict:
+        return {"culture": self.culture, "envie": self.envie, "texte": self.texte}
+
+
+@dataclass(frozen=True)
 class TourFil:
     """Un échange de la conversation : la phrase, la réponse et, pour la boucle à capacités, les messages."""
     texte_jardinier: str
@@ -106,10 +167,24 @@ class TourFil:
     proposition_id: Optional[int] = None
     id: Optional[int] = None
 
+    @property
+    def cartes(self) -> tuple[int, ...]:
+        """[US-344] Les cartes montrées pendant ce tour (un geste et une commande peuvent l'être ensemble)."""
+        numeros = [int(n) for m in self.messages or () for n in m.get(CLE_CARTES) or ()]
+        if self.proposition_id is not None:
+            numeros.append(self.proposition_id)
+        return tuple(dict.fromkeys(numeros))
+
+    @property
+    def cartes_rappelees(self) -> tuple[int, ...]:
+        """[US-344] Les cartes dont ce tour a rappelé qu'elles attendent toujours une réponse."""
+        return tuple(int(n) for m in self.messages or () for n in m.get(CLE_RAPPELEES) or ())
+
     def en_messages(self) -> list[dict]:
         """[CA1] Les messages du tour ; un échange de l'ancien moteur devient phrase + réponse."""
         if self.messages:
-            return _sans_bilan([{k: v for k, v in m.items() if not k.startswith("_")} for m in self.messages])
+            return _sans_bilan([{k: v for k, v in _sans_fiche(m).items() if not k.startswith("_")}
+                                for m in self.messages])
         sortie: list[dict] = []
         if self.texte_jardinier:
             sortie.append({"role": "user", "content": self.texte_jardinier})
@@ -125,6 +200,55 @@ class Fil:
     messages: tuple[dict, ...] = ()
     tours_complets: tuple[TourFil, ...] = ()
     tours_compactes: tuple[TourFil, ...] = ()
+
+    @property
+    def cartes_rappelees(self) -> frozenset[int]:
+        """[US-344] Les cartes en attente déjà rappelées au jardinier dans la conversation."""
+        return frozenset(n for tour in (*self.tours_compactes, *self.tours_complets) for n in tour.cartes_rappelees)
+
+    @property
+    def cultures_en_question(self) -> frozenset[str]:
+        """Les cultures sur lesquelles le DERNIER tour a posé une question avant de pouvoir préparer la carte."""
+        dernier = self.tours_complets[-1].messages if self.tours_complets else None
+        return frozenset(c for m in dernier or () for c in m.get(CLE_QUESTION) or ())
+
+    @property
+    def gestes_en_suspens(self) -> tuple[GesteEnSuspens, ...]:
+        """L'état laissé par le dernier tour de la séance qui en porte un (un tour d'un autre chemin n'en dit rien)."""
+        for tour in reversed(self.tours_complets):
+            for m in reversed(tour.messages or ()):
+                if CLE_SUSPENS in m:
+                    return tuple(GesteEnSuspens(str(g.get("type") or ""), str(g.get("culture") or ""),
+                                                bool(g.get("demande")), bool(g.get("boutons"))) for g in m[CLE_SUSPENS] or ())
+        return ()
+
+    @property
+    def fiches_de_saison(self) -> tuple[FicheDeSaison, ...]:
+        """Les fiches de saison déjà données dans la séance en cours, tours compactés compris, dans l'ordre."""
+        if not self.tours_complets:
+            return ()
+        fiches: list[FicheDeSaison] = []
+        suivant = self.tours_complets[-1].cree_le
+        for tour in reversed((*self.tours_compactes, *self.tours_complets)):
+            if suivant - tour.cree_le > PAUSE:      # la séance d'avant : une autre conversation
+                break
+            suivant = tour.cree_le
+            fiches[:0] = [FicheDeSaison(str(f.get("culture") or ""), str(f.get("envie") or ""), str(f.get("texte") or ""))
+                          for m in tour.messages or () for f in m.get(CLE_FICHES) or ()]
+        return tuple(fiches)
+
+    @property
+    def cartes_montrees(self) -> tuple[int, ...]:
+        """[US-344] Les cartes que le jardinier a lues dans la conversation, de la plus ancienne à la plus récente."""
+        return tuple(dict.fromkeys(n for tour in (*self.tours_compactes, *self.tours_complets) for n in tour.cartes))
+
+    @property
+    def messages_depuis_la_derniere_carte(self) -> tuple[dict, ...]:
+        """Les messages des tours qui suivent le dernier à avoir préparé une carte (son numéro est gardé avec le tour)."""
+        for rang in range(len(self.tours_complets) - 1, -1, -1):
+            if self.tours_complets[rang].proposition_id is not None:
+                return tuple(m for tour in self.tours_complets[rang + 1:] for m in tour.en_messages())
+        return self.messages
 
     @property
     def vide(self) -> bool:
@@ -330,6 +454,13 @@ class EtatCarte:
     etat: str
     dit: str = ""
     traite_le: Optional[datetime] = None
+    #: [US-344] Elle attend encore la réponse du jardinier (ni traitée, ni expirée).
+    en_attente: bool = False
+    #: [US-344] Ce sur quoi elle porte : (type, culture) pour un geste, les noms de parcelle pour une commande.
+    gestes: tuple[tuple[str, str], ...] = ()
+    parcelles: tuple[str, ...] = ()
+    #: [US-364] Les réponses possibles quand elle pose une question : numéro → ce que dit le bouton.
+    options: dict[int, str] = field(default_factory=dict)
 
 
 def etat_des_cartes(ctx: TenantContext, fil: Fil) -> list[EtatCarte]:
@@ -339,10 +470,7 @@ def etat_des_cartes(ctx: TenantContext, fil: Fil) -> list[EtatCarte]:
     from app.services.compagnon import propositions as svc_propositions
     from app.services.compagnon import deux_canaux as svc_deux_canaux
 
-    ids = []
-    for tour in (*fil.tours_compactes, *fil.tours_complets):
-        if tour.proposition_id is not None and tour.proposition_id not in ids:
-            ids.append(tour.proposition_id)
+    ids = fil.cartes_montrees
     etats: list[EtatCarte] = []
     for pid in ids[-5:]:
         try:
@@ -350,16 +478,22 @@ def etat_des_cartes(ctx: TenantContext, fil: Fil) -> list[EtatCarte]:
                 geste = svc_gestes_dits.par_id(ctx, pid)
                 resume = " ; ".join(svc_gestes_dits.resume(i) for i in geste.items)
                 etat, canal, le = geste.etat, geste.traite_canal, geste.traite_le
+                attend = geste.en_attente and not geste.expiree()
+                vise = {"gestes": tuple((str(i.get("action") or ""), str(i.get("culture") or "")) for i in geste.items),
+                        "options": {int(o["numero"]): f"{o.get('libelle') or ''} {o.get('parcelle') or ''}"
+                                    for o in (svc_gestes_dits.question_de(geste) or {}).get("options") or ()}}
             except svc_gestes_dits.GesteIntrouvableError:
                 proposition = svc_propositions.par_id(pid, ctx.user_id, ctx.potager_id)
                 if proposition is None:
                     continue
                 commande = proposition.commande
-                resume = (" ; ".join(e.commande_equivalente() for e in commande.etapes)
-                          if hasattr(commande, "etapes") else commande.commande_equivalente())
+                etapes = commande.etapes if hasattr(commande, "etapes") else (commande,)
+                resume = " ; ".join(e.commande_equivalente() for e in etapes)
+                vise = {"parcelles": tuple(str(e.valeurs["nom"]) for e in etapes if e.valeurs.get("nom"))}
                 etat, canal, le = proposition.etat, proposition.traite_canal, proposition.traite_le
+                attend = proposition.en_attente and not proposition.expiree()
             dit = svc_deux_canaux.texte_etat(etat, canal, le) or etat.replace("_", " ")
-            etats.append(EtatCarte(pid, resume, etat, dit, le))
+            etats.append(EtatCarte(pid, resume, etat, dit, le, attend, **vise))
         except Exception:  # noqa: BLE001 — une carte illisible ne prive pas le tour de sa réponse
             log.exception("[US-343] État de la carte %s illisible", pid)
     return etats
@@ -373,3 +507,13 @@ def note_des_cartes(etats: list[EtatCarte], depuis: Optional[datetime]) -> str:
         return ""
     lignes = [f"carte n°{e.proposition_id} ({e.resume}) : {e.dit}" for e in nouvelles]
     return "[Lu dans l'application depuis ton dernier message] " + " · ".join(lignes)
+
+
+def note_des_cartes_en_attente(etats: list[EtatCarte], fil: Fil) -> str:
+    """[US-344 / CA4] Les cartes qui attendent et dont le modèle ne lit plus le numéro : posées sans lui (raccourci
+    « Noter », plan) ou sorties des tours gardés en entier. Sans ce numéro, un « oui » ne désigne rien."""
+    lus = " ".join(str(m.get("content") or "") for m in fil.messages if m.get("role") == "tool")
+    cachees = [e for e in etats if e.en_attente and not re.search(rf'"proposition": ?{e.proposition_id}\b', lus)]
+    if not cachees:
+        return ""
+    return "[Cartes qui attendent sa réponse] " + " · ".join(f"carte n°{e.proposition_id} ({e.resume})" for e in cachees)

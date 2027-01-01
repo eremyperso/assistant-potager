@@ -130,7 +130,7 @@ Quand vous envoyez un message vocal :
 2. **L'assistant transcrit** votre voix en texte.
 3. **Il identifie votre intention** : est-ce un geste à enregistrer, une question, une demande de statistiques, une correction ?
 4. **Il extrait les informations** : le geste (récolte), la culture (tomate), la variété (cerise), la quantité (2), l'unité (kg), la parcelle (nord), la date (aujourd'hui par défaut).
-5. **Il vous montre un récapitulatif** et attend votre validation.
+5. **Il vous montre une carte** qui récapitule tout ce qui sera écrit, et attend votre accord.
 6. **Vous confirmez** — et seulement à ce moment l'information est enregistrée.
 
 Cette étape de confirmation est importante : **rien n'est jamais enregistré à votre insu**. Si l'assistant a mal compris, vous annulez et vous redictez.
@@ -201,7 +201,7 @@ Chaque étape retire automatiquement du stock de l'étape précédente. Le calcu
 
 Une **parcelle** est une zone identifiée de votre potager : une planche, un carré, un bac, une butte, une serre, un rang. Vous leur donnez les noms que vous voulez — *nord*, *maison*, *planche-oignon*, *B2*.
 
-Mentionner la parcelle dans vos dictées n'est jamais obligatoire, mais **c'est ce qui débloque le plus de valeur** :
+Quand le potager compte plusieurs parcelles, un geste dit sans parcelle vous la fait demander avant d'être noté. La nommer **débloque le plus de valeur** :
 
 - vous pouvez filtrer toutes vos questions par zone ;
 - le plan d'occupation vous montre qui pousse où ;
@@ -350,7 +350,7 @@ Chaque écran a sa section ici, et son **Aide de la vue** (menu ⋯) l'ouvre. To
 
 **Cultures · Au potager.** Vos cultures rangées par ce qui demande une action : À confirmer, À placer, En récolte, En croissance, Semé ou planté, Terminé.
 
-**Cultures · Catalogue.** Toutes les espèces du référentiel, rangées par prochaine fenêtre de semis. Toucher une espèce ouvre sa **fiche catalogue** : « Pas encore au potager » ou « Au potager », la fenêtre, le calendrier, les variétés. **Ajouter à mon potager** ouvre Gaston avec « Ajouter le céleri-rave à mon potager » déjà écrit dans le champ : vous l'envoyez vous-même, Gaston répond avec la fenêtre de l'espèce, demande la variété (les variétés du catalogue s'affichent en suggestions) puis propose, dans la carte **À enregistrer**, le rappel de semis. Rien n'est créé avant **Confirmer**. Une culture absente du catalogue : « Dites-la à Gaston », en bas de l'écran.
+**Cultures · Catalogue.** Toutes les espèces du référentiel, rangées par prochaine fenêtre de semis. Toucher une espèce ouvre sa **fiche catalogue** : « Pas encore au potager » ou « Au potager », la fenêtre, le calendrier, les variétés. **Ajouter à mon potager** ouvre Gaston avec « Ajouter le céleri-rave à mon potager » déjà écrit dans le champ : vous l'envoyez vous-même, Gaston répond avec la fenêtre de l'espèce, demande la variété (les variétés du catalogue s'affichent en suggestions) puis propose, dans la carte **À enregistrer**, le rappel de semis. Rien n'est créé avant **Confirmer**. Une culture absente du catalogue ne peut pas encore y être ajoutée : Gaston peut noter une plantation que vous en avez faite, et un premier semis se dicte sur Telegram (section 7.3).
 
 **Fiche commune d'une culture.** Deux onglets : **Suivi** (la frise des étapes, le carnet de la culture avec ses récoltes, gestes et notes, l'origine) et **Référence** (calendrier, espacement, rotation, variétés). Son bouton **Noter** ouvre Gaston sur cette culture ; sur une levée due, il s'appelle **Noter la levée**.
 
@@ -487,7 +487,7 @@ Envoyez un message vocal ou tapez simplement :
 Récolté 2 kg de tomates cerise parcelle nord
 ```
 
-Le bot affiche un récapitulatif de ce qu'il a compris, avec deux boutons : **✅ Confirmer** et **❌ Annuler**. Touchez Confirmer. C'est fait.
+Le bot affiche une carte de ce qu'il a compris, avec deux boutons : **✅ Confirmer** et **✖️ Annuler**. Touchez Confirmer, ou répondez « oui ». C'est fait.
 
 Vous savez maintenant l'essentiel. Le reste du guide n'est que du détail.
 
@@ -561,7 +561,7 @@ Les unités s'adaptent au contexte : *kg* et *g* pour les récoltes pesées, *gr
 
 ### 6.6 Plusieurs gestes d'un coup
 
-Séparez-les par un **retour à la ligne**. Une seule dictée peut couvrir toute une matinée :
+Une seule dictée peut couvrir toute une matinée, dans une phrase ou un geste par ligne :
 
 ```
 Récolté 3 kg de tomates cerise et 2 courgettes
@@ -569,19 +569,20 @@ Arrosé les poivrons 20 minutes
 Paillé les aubergines avec de la paille
 ```
 
-Chaque ligne devient un événement distinct. Le récapitulatif les liste toutes avant confirmation.
+Chaque geste devient un événement distinct. Ils figurent tous sur la même carte.
 
-### 6.7 Le récapitulatif et la confirmation
+### 6.7 La carte et la confirmation
 
-**Rien n'est enregistré avant que vous ne validiez.** Systématiquement, le bot affiche ce qu'il a compris et attend.
+**Rien n'est enregistré avant que vous ne validiez.** Le bot affiche tout ce qui sera écrit : geste, culture, variété, quantité et unité, parcelle ou lot, date, note. Une valeur déduite est signalée « déduit », une valeur qui manque est dite « inconnue ».
 
-- **✅ Confirmer** → enregistrement.
-- **❌ Annuler** → rien n'est écrit, vous pouvez redicter.
-- **Aucune réponse pendant 60 secondes** → la confirmation expire, rien n'est enregistré.
+- **✅ Confirmer**, ou « oui » écrit ou dicté → enregistrement.
+- **✖️ Annuler**, ou « non, rien » → rien n'est écrit.
+- **Une correction** (« plutôt 3 ») → une nouvelle carte remplace l'ancienne, à confirmer.
+- **Aucune réponse pendant 60 secondes** → la demande expire, rien n'est enregistré.
 
-Si vous n'avez pas mentionné de parcelle mais que le contexte en réclame une, le bot vous propose la liste de vos parcelles sous forme de boutons, plus une option « sans parcelle ». Le délai de 60 secondes couvre l'ensemble du dialogue, sélection de parcelle comprise.
+Quand une précision manque (la parcelle, le lot, la culture visée), la carte pose la question et propose en boutons les choix réels de votre potager ; vous pouvez aussi répondre en texte ou en vocal. Effacer un geste déjà noté se confirme seulement au bouton.
 
-**Lisez toujours le récapitulatif.** C'est votre seul filet de sécurité contre une transcription approximative — et c'est trente fois plus rapide que de corriger après coup.
+**Lisez toujours la carte.** C'est votre seul filet de sécurité contre une transcription approximative — et c'est trente fois plus rapide que de corriger après coup.
 
 ### 6.8 Ce que l'assistant refuse d'inventer
 
@@ -627,6 +628,8 @@ Semé 2 m² de haricots à la volée parcelle sud
 ```
 
 Rattaché à une parcelle ordinaire, le semis est compris comme un semis **en place** : il entre directement au stock de la culture, et aucun godet ne viendra jamais le consommer.
+
+**En pleine terre, la quantité est facultative.** *« Semé des carottes parcelle est »* suffit : la culture est aussitôt « en place », avec sa date de semis. Si vous connaissez le nombre de **pieds** (*« semé 20 pieds de betterave »*), dites-le : il devient votre stock de départ. Des graines ou un sachet sont gardés tels quels, mais ne valent pas un nombre de pieds.
 
 Une surface se dicte telle quelle (`2 m²`) et est conservée telle quelle : elle n'est jamais convertie en nombre de pieds.
 
@@ -998,7 +1001,7 @@ C'est la question la plus fréquente, et la réponse tient en une distinction.
 
 **Les cultures reproductrices** produisent plusieurs fois sans mourir : on en mange le fruit ou la gousse, et le pied continue de pousser. Tomate, courgette, haricot, concombre, poivron, aubergine. Prendre un fruit ne retire **aucun** pied du jardin : le nombre de pieds reste identique après la cueillette, et c'est le poids cumulé qui augmente. Voir le compteur immobile n'est pas un oubli de l'assistant, c'est la réalité du jardin.
 
-**Les cultures végétatives** ne se récoltent qu'une fois : on en mange la feuille, la racine ou le bulbe, et le pied disparaît avec elle. Salade, carotte, radis, poireau, oignon, pomme de terre. Chaque récolte retire alors du stock autant de pieds qu'il en a été récolté.
+**Les cultures végétatives** ne se récoltent qu'une fois : on en mange la feuille, la racine ou le bulbe, et le pied disparaît avec elle. Salade, carotte, radis, poireau, oignon, pomme de terre. Chaque récolte dite en pieds retire alors du stock autant de pieds ; en bottes ou au poids, la culture passe « en récolte » (section 12.3).
 
 C'est cette différence, et elle seule, qui explique que deux cultures récoltées le même jour ne se comportent pas de la même façon au compteur.
 
@@ -1007,9 +1010,15 @@ C'est cette différence, et elle seule, qui explique que deux cultures récolté
 Une salade se compte en pieds, mais on peut vouloir en connaître le poids. Les deux comptes coexistent sans jamais se mêler :
 
 - le **rendement** additionne les poids récoltés, en kilos ou en grammes — il vaut pour toutes les cultures ;
-- le **stock** compte les pieds récoltés à la pièce, et ne sert qu'à retrancher.
+- le **stock** compte les pieds récoltés à la pièce, et ne sert qu'à retrancher ; les **bottes** sont dites à part, jamais converties.
 
-Dictez les deux si vous les avez : *« récolté 2 betteraves 250 g »* enregistre à la fois deux pieds en moins et 250 g de rendement. Si vous ne donnez qu'un poids sur une culture végétative, le bot vous demande combien de pieds ont été récoltés, plutôt que de risquer une déduction de stock fausse.
+Dictez les deux si vous les avez : *« récolté 2 betteraves 250 g »* enregistre à la fois deux pieds en moins et 250 g de rendement, en une seule récolte.
+
+**Si vous ne donnez qu'un poids ou des bottes, on ne vous demande rien.** Le nombre de pieds restants n'est plus connu : la culture est dite **en récolte**, avec ce qui a déjà été ramassé (« En récolte · 3 bottes et 2 kg récoltés »), et garde sa place sur le plan. Aucun reste n'est estimé.
+
+**« C'était la dernière ».** Après une récolte de ce genre, un bouton facultatif propose de noter la fin de la culture. Ne pas y toucher ne change rien : trente jours après la dernière récolte, la culture passe « à clore ».
+
+**Récolter plus que prévu n'est jamais refusé.** S'il restait 5 pieds au carnet et que vous en récoltez 8, les 8 sont notés et l'écart est signalé une fois.
 
 ### 12.4 Récolte de graines
 
@@ -1059,7 +1068,7 @@ Une perte retire des pieds du stock **sans rien ajouter à la production** : c'e
 
 ### 13.2 Comment libérer une parcelle en fin de culture
 
-Une culture reste affichée sur le plan **tant qu'il lui reste des pieds**. Pour une culture végétative, récolter suffit : le dernier pied récolté fait disparaître la ligne, et la parcelle réapparaît comme disponible.
+Une culture reste affichée sur le plan **tant qu'il lui reste des pieds**. Pour une culture végétative **comptée en pieds**, récolter suffit : le dernier pied récolté fait disparaître la ligne, et la parcelle réapparaît comme disponible. Récoltée en bottes ou au poids, elle reste « en récolte » jusqu'à « C'était la dernière » ou une fin de culture.
 
 Pour une culture **reproductrice**, la récolte ne retire aucun pied — les tomates resteront donc affichées sur la planche jusqu'à ce que vous disiez ce qui leur est arrivé. En fin de saison, dictez l'arrachage :
 

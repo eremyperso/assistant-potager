@@ -2,7 +2,8 @@
 rejoué. Les contrôles du code sont recalculés (sans appel), le juge est rappelé (deux appels par trace).
 
 Le dossier d'origine n'est jamais modifié. Un verdict déjà lisible dans le dossier de sortie est repris : une relance
-après une coupure de quota ne paie que ce qui manque.
+après une coupure de quota ne paie que ce qui manque. `manquantes` : les notes déjà obtenues par la mesure d'origine
+sont gardées, seul le critère non noté est demandé au même juge (c'est ainsi qu'on complète une mesure « invalide »).
 """
 from __future__ import annotations
 
@@ -38,14 +39,28 @@ def deja_juge(sortie: Path, chemin_trace: str) -> Optional[Verdict]:
     return Verdict.depuis_dict(verdict) if verdict and not verdict.get("illisible") else None
 
 
+def _notes_acquises(ancien: campagne.ResultatCas, mesure: campagne.Mesure, modele_juge: str) -> Optional[Verdict]:
+    """Le verdict de la mesure d'origine, même partiel. Deux juges ne se mélangent jamais dans une mesure."""
+    verdict = Verdict.depuis_dict(ancien.verdict)
+    if verdict is not None and modele_juge and modele_juge != (verdict.modele or mesure.juge):
+        raise ValueError(f"compléter une mesure se fait avec son juge ({verdict.modele or mesure.juge}), pas {modele_juge}")
+    return verdict
+
+
 def appels_a_faire(mesure: campagne.Mesure, sortie: Path, *, cas: Iterable[str] = (),
-                   relus: Optional[dict] = None) -> int:
-    return APPELS_JUGE_PAR_CAS * sum(1 for r in a_rejouer(mesure, cas=cas, relus=relus)
-                                     if r.trace and not r.erreur and deja_juge(sortie, r.trace) is None)
+                   relus: Optional[dict] = None, manquantes: bool = False) -> int:
+    """Le volume à annoncer, jamais sous-estimé : un cas dont un tour est en erreur (borne d'étapes) se juge aussi."""
+    total = 0
+    for r in a_rejouer(mesure, cas=cas, relus=relus):
+        if not r.trace or deja_juge(sortie, r.trace) is not None:
+            continue
+        acquis = Verdict.depuis_dict(r.verdict) if manquantes else None
+        total += APPELS_JUGE_PAR_CAS if acquis is None else (acquis.utile is None) + (acquis.aboutit is None)
+    return total
 
 
 def rejuger(mesure: campagne.Mesure, jeu: Jeu, *, source: Path, sortie: Path, juge: Optional[Juge],
-            cas: Iterable[str] = (), relus: Optional[dict] = None,
+            cas: Iterable[str] = (), relus: Optional[dict] = None, manquantes: bool = False,
             detail: Callable[[str], None] = lambda _: None) -> campagne.Mesure:
     """La même mesure, renotée. Le jour est celui de la mesure : « hier » doit y désigner la même date."""
     jour = date.fromisoformat((mesure.conditions or {}).get("jour") or mesure.date[:10])  # [Plan G2, 2.5]
@@ -60,9 +75,13 @@ def rejuger(mesure: campagne.Mesure, jeu: Jeu, *, source: Path, sortie: Path, ju
         le_cas = par_id[trace.cas]
         notes = controles.noter_cas(le_cas, trace, jour=jour, connues=connues)
         verdict = deja_juge(sortie, ancien.trace)
+        acquis = _notes_acquises(ancien, mesure, juge.modele if juge else "") if manquantes else None
+        if verdict is None and acquis is not None and None not in (acquis.utile, acquis.aboutit):
+            verdict = acquis
         if verdict is None and juge is not None and not trace.erreur:
             juge.jour = jour
-            verdict = juge.noter(le_cas, trace)
+            verdict = juge.noter(le_cas, trace, acquis)
+        verdict = verdict or acquis
         chemin = campagne.ecrire_trace(sortie, trace, notes, verdict)
         resultats.append(campagne.ResultatCas.depuis_dict(
             {**ancien.a_dict(), "notes": notes.a_dict(), "verdict": verdict.a_dict() if verdict else None,

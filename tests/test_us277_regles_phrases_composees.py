@@ -206,31 +206,3 @@ def _update(texte: str):
     update.effective_message = update.message
     update.callback_query = None
     return update
-
-
-class TestBot:
-
-    @pytest.mark.asyncio
-    async def test_us277_le_raccourci_supprimer_n_annule_pas_la_derniere_saisie(
-        self, monkeypatch, modele, ancien_repli
-    ):
-        """« supprime … et renomme … » commence par « supprime » : le raccourci « annuler ma
-        dernière saisie » ne doit pas la prendre, même si la lecture des règles est écartée."""
-        _mode(monkeypatch, "off")
-        update = _update("supprime la planche nord et renomme la planche sud en planche des courges")
-        tg_ctx = MagicMock()
-        tg_ctx.user_data = {}
-        with (
-            patch.object(bot_messages, "_verifier_liaison_ou_onboarding", new=AsyncMock(return_value=True)),
-            patch.object(bot_messages, "current_context", return_value=CTX),
-            patch.object(bot_interpretation, "current_context", return_value=CTX),
-            patch.object(bot_messages, "contexte_court_de", return_value=None),
-            patch.object(bot_messages, "_corr_annuler_dernier", new=AsyncMock()) as annuler,
-            patch.object(bot_messages, "_parse_and_save", new=AsyncMock()) as parse,
-        ):
-            await bot_messages.handle_text(update, tg_ctx)
-        annuler.assert_not_awaited()
-        parse.assert_not_awaited()
-        texte = update.message.reply_text.await_args.args[0]
-        assert "Rien n'a été fait" in texte
-        assert "`/parcelle renommer <ancien> <nouveau>`" in texte

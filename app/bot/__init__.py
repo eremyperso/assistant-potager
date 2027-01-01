@@ -43,6 +43,7 @@ from . import (
     pilotage_jobs,
     messages_spontanes,
     mode_test,
+    lecteur,
     messages,
     application,
 )
@@ -77,6 +78,7 @@ _SOUS_MODULES = (
     pilotage_jobs,
     messages_spontanes,
     mode_test,
+    lecteur,
     messages,
     application,
 )

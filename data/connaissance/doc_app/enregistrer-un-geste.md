@@ -29,16 +29,16 @@ D'une phrase dictée, l'assistant tire le geste accompli, la culture concernée,
 ## Rien n'est enregistré sans votre accord
 
 **Intention :** comprendre
-**On parle aussi de :** confirmation ; récapitulatif ; valider ; annuler ; avant d'enregistrer
+**On parle aussi de :** confirmation ; récapitulatif ; carte ; valider ; dire oui ; annuler ; avant d'enregistrer ; question posée ; quelle parcelle ; information manquante
 
-Un récapitulatif est proposé avant tout enregistrement, reprenant ce qui a été compris de la phrase. Valider écrit le geste, refuser n'écrit rien du tout. Une phrase mal transcrite ou mal comprise se rattrape donc avant d'entrer au journal, et non après.
+Une carte récapitule tout ce qui sera écrit et rien n'est noté sans votre accord : geste, culture, variété, quantité, parcelle ou lot, date, note ; une valeur déduite est signalée, une valeur qui manque est dite inconnue. Sur Telegram, on confirme au bouton, en écrivant « oui » ou à la voix ; on corrige en quelques mots (« plutôt 3 ») ; sans réponse au bout d'une minute, rien n'est noté. Quand il manque une précision, comme la parcelle d'un arrosage, la carte la demande et propose les choix de votre potager en boutons. Effacer un geste se confirme seulement au bouton.
 
 ## Enregistrer plusieurs gestes d'un coup
 
 **Intention :** procédure
 **On parle aussi de :** plusieurs actions ; annoncer plusieurs choses dans un seul message ; à la suite ; en une fois ; retour à la ligne
 
-Plusieurs gestes peuvent être annoncés dans le même message, à raison d'un par ligne. Chacun est analysé séparément et présenté à la validation avec les autres, ce qui évite d'avoir à revenir six fois au téléphone après une matinée bien remplie.
+Plusieurs gestes peuvent être dits dans le même message, dans une phrase ou un par ligne. Ils figurent tous sur la même carte et se confirment ensemble, ce qui évite d'avoir à revenir six fois au téléphone après une matinée bien remplie. Un geste ajouté avant d'avoir confirmé rejoint la carte sans effacer ce qui attendait.
 
 ## Enregistrer un geste fait hier ou lundi dernier
 
@@ -102,14 +102,14 @@ L'unité se lit dans la phrase, sans conversion. « Semé 5 poquets de courge »
 **Intention :** procédure
 **On parle aussi de :** lot 128 ; numéro de lot dans la phrase ; #128 ; commande lot ; où en est le lot
 
-Pour les gestes de pépinière (mise en godet, perte, vente de plants, plantation), vous pouvez nommer le lot par le numéro écrit sur son étiquette : « repiqué 40 plants du lot 128 en godet ». La phrase se lit sans appel à l'intelligence artificielle, et le récapitulatif avant enregistrement rappelle le numéro du lot. Un semis en pépinière annonce de son côté le numéro qu'il vient de recevoir. Pour consulter un lot sans rien enregistrer, la commande `/lot 128` — ou la phrase « où en est le lot 128 ? » — répond immédiatement.
+Pour les gestes de pépinière (mise en godet, perte, vente de plants, plantation), vous pouvez nommer le lot par le numéro écrit sur son étiquette : « repiqué 40 plants du lot 128 en godet ». Le récapitulatif avant enregistrement rappelle le numéro du lot. Un semis en pépinière annonce de son côté le numéro qu'il vient de recevoir. Pour consulter un lot sans rien enregistrer, la commande `/lot 128` — ou la phrase « où en est le lot 128 ? » — répond immédiatement.
 
 ## Un ancien bouton « Confirmer » ne valide jamais une autre demande
 
 **Intention :** comprendre
 **On parle aussi de :** demande expirée ; ancien message ; bouton qui ne marche plus ; confirmer la mauvaise demande ; changer de potager avant de confirmer ; rien n'a été fait
 
-Chaque bouton ne vaut que pour la demande qu'il accompagne. Si l'on formule une nouvelle demande avant d'avoir tranché la précédente, la nouvelle remplace l'ancienne : appuyer sur « Confirmer » sous l'ancien message répond « Demande expirée, rien n'a été fait » et laisse la demande en cours intacte. Une demande s'exécute toujours dans le potager où elle a été dite, même si le potager actif a changé entre-temps : quand vous avez plusieurs potagers, le récapitulatif nomme celui où elle agira. Si vous n'avez plus accès à ce potager, rien n'est exécuté. Deux appuis sur « Confirmer », même au même instant, n'enregistrent la demande qu'une fois.
+Chaque bouton ne vaut que pour la demande qu'il accompagne. Quand la demande change, une nouvelle carte remplace l'ancienne : appuyer sur « Confirmer » sous l'ancienne répond « Cette carte n'est plus valable : rien n'est écrit » et laisse la demande en cours intacte. Pour une commande dite en une phrase, l'ancien bouton répond « Demande expirée, rien n'a été fait ». Une demande s'exécute toujours dans le potager où elle a été dite, même si le potager actif a changé entre-temps : quand vous avez plusieurs potagers, le récapitulatif nomme celui où elle agira. Si vous n'avez plus accès à ce potager, rien n'est exécuté. Deux appuis sur « Confirmer », même au même instant, n'enregistrent la demande qu'une fois.
 
 ## Un mot de la phrase que l'assistant n'a pas compris n'est jamais jeté en silence
 
@@ -141,6 +141,6 @@ L'assistant regarde aussi l'état du potager autour de la commande, sans appeler
 
 Si vous avez connecté votre assistant IA à votre potager **en cochant l'écriture**, vous pouvez lui dire ce que vous avez fait : semer, mettre en godet, planter, récolter, perdre, observer, arroser (avec ou sans culture : « j'ai arrosé la serre »), terminer une culture (« j'ai arraché les haricots, c'est fini »). Il faut être éditeur ou propriétaire du potager. L'assistant ne l'écrit pas : il vous présente un **récapitulatif** (geste, culture, variété, parcelle ou lot, quantité, date) qui dit **ce que devient le stock**, et rien n'est noté avant que vous disiez oui.
 
-Le récapitulatif suit les règles de l'application. Une récolte de haricots, de fèves ou de tomates ne retire aucun pied : « pieds actifs : 37 (inchangé), cumul saison : 0,6 → 1,7 kg ». Une récolte de laitues, de carottes ou de poireaux retire les pieds arrachés. Seules une perte, avec sa cause si vous la dites, ou une fin de culture réduisent les pieds d'une culture qui produit plusieurs récoltes. Une parcelle inconnue n'est jamais créée : l'assistant vous dit qu'elle est introuvable et vous nomme les parcelles proches. Une date future est refusée, et un semis sans quantité revient avec la question « Combien de graines de fève as-tu semées ? ». Des graines « mises en terre » sont notées en semis. Une plantation sans parcelle revient avec la question « Sur quelle parcelle ? » et la liste de vos parcelles ; si vous ne voulez pas en dire, elle est notée sans parcelle. Pour une récolte ou une perte, l'application regarde où la culture est en place : à un seul endroit, la parcelle est posée d'office et se lit sur le récapitulatif ; à plusieurs, la question ne propose que ces parcelles, et « Sans parcelle » seulement si la culture est aussi en place sans parcelle.
+Le récapitulatif suit les règles de l'application. Une récolte de haricots, de fèves ou de tomates ne retire aucun pied : « pieds actifs : 37 (inchangé), cumul saison : 0,6 → 1,7 kg ». Une récolte de laitues, de carottes ou de poireaux dite en pieds retire les pieds arrachés ; dite en bottes ou au poids, elle s'ajoute à ce qui a été ramassé et le nombre de pieds n'est plus annoncé. Seules une perte, avec sa cause si vous la dites, ou une fin de culture réduisent les pieds d'une culture qui produit plusieurs récoltes. Une parcelle inconnue n'est jamais créée : l'assistant vous dit qu'elle est introuvable et vous nomme les parcelles proches. Une date future est refusée, et un semis en pépinière sans quantité revient avec la question « Combien de graines de fève as-tu semées ? » (en pleine terre, la quantité est facultative ; sans lieu dit, la question est « Où as-tu semé ? »). Des graines « mises en terre » sont notées en semis. Une plantation sans parcelle revient avec la question « Sur quelle parcelle ? » et la liste de vos parcelles ; si vous ne voulez pas en dire, elle est notée sans parcelle. Pour une récolte ou une perte, l'application regarde où la culture est en place : à un seul endroit, la parcelle est posée d'office et se lit sur le récapitulatif ; à plusieurs, la question ne propose que ces parcelles, et « Sans parcelle » seulement si la culture est aussi en place sans parcelle.
 
 La proposition apparaît aussi dans le panneau de Gaston et dans Telegram, marquée « 🤖 Proposé par Claude » : la première réponse l'emporte, d'où qu'elle vienne. Votre assistant peut aussi proposer de **corriger** un geste récent (« en fait c'était 3 rangs »), avec la ligne avant → après. Il ne peut **jamais annuler un geste** : une annulation se confirme dans l'application, et il vous en donne le lien. Un geste noté ainsi garde la trace de l'assistant qui l'a proposé.

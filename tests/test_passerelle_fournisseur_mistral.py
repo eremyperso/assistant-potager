@@ -47,7 +47,7 @@ def mistral():
     faux_mistral.chat.completions.create.return_value = _reponse(
         [("modifier_parcelle", '{"parcelle": "serre"}')]
     )
-    with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {TYPE_AGENT: MODELE, TYPE_CLASSIFICATION: MODELE}), \
+    with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {TYPE_AGENT: MODELE, TYPE_CLASSIFICATION: MODELE}), \
          patch("llm.passerelle.MISTRAL_API_KEY", "cle-de-test"), \
          patch("llm.passerelle.MISTRAL_BASE_URL", "https://api.mistral.ai"), \
          patch("llm.passerelle._client_mistral", faux_mistral), \
@@ -76,7 +76,7 @@ class TestRoutage:
 
     def test_un_modele_groq_reste_chez_groq_inchange(self, mistral):
         mistral.groq.chat.completions.create.return_value = _reponse([("modifier_parcelle", "{}")])
-        with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {TYPE_AGENT: "openai/gpt-oss-120b"}):
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {TYPE_AGENT: "openai/gpt-oss-120b"}):
             passerelle.appeler_chat_outils(
                 ctx=CTX, outils=OUTILS, prompt_fixe="consignes", message_utilisateur="phrase",
             )

@@ -34,7 +34,7 @@ import {
   GASTON, MODE_DEFAUT, ACCUEIL, SUGGESTIONS, PLACEHOLDER, questionDeSuggestion, messageErreur,
   carteDefinitivementFermee, carteFermee, carteApresIssue, filDepuisHistorique, filApresRecommencer,
   ajouterEchange, ajouterErreur, ajouterPhrase, cleDePhrase, remplacerCarte, remplacerLesAnciennes, peutEnvoyer, texteACorriger,
-  aEnregistre, LONGUEUR_MAX, fusionnerEtat, INTERVALLE_OUVERT_MS,
+  aEnregistre, reponseAEcrit, LONGUEUR_MAX, fusionnerEtat, INTERVALLE_OUVERT_MS,
   MODE_ANALYSE, TEXTE_ANALYSE_EN_COURS, peutApprofondir, peutApprofondirEntree, analyseBornee,
 } from '../lib/compagnon.js'
 import { placerLiens } from '../lib/liensBulle.js'
@@ -119,7 +119,7 @@ function LigneEcoute({ echangeId, lecture, onEcouter, bloque = false }) {
   )
 }
 
-function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis, avisDonnes, onApprofondir, modeVocal, lecture, onEcouter, microOuvert }) {
+function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis, avisDonnes, onApprofondir, modeVocal, lecture, onEcouter, microOuvert, onChoix, onDerniere }) {
   const { role, texte } = entree
 
   if (role === 'jardinier') {
@@ -175,6 +175,21 @@ function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis,
       {restes.map((lien) => (
         <p key={lien.url} className="text-[12.5px]"><LienEcran lien={lien} /></p>
       ))}
+      {onChoix && entree.choix?.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {entree.choix.map((libelle) => (
+            <button
+              key={libelle}
+              type="button"
+              disabled={occupe}
+              onClick={() => onChoix(libelle)}
+              className="rounded-full border-[1.5px] border-brand bg-card px-3 py-1.5 text-[12.5px] font-semibold text-brand-text hover:bg-brand-soft disabled:opacity-40"
+            >
+              {libelle}
+            </button>
+          ))}
+        </div>
+      )}
       {peutApprofondirEntree(entree) && (
         <div>
           <button
@@ -193,6 +208,7 @@ function Entree({ entree, occupe, onCorriger, onConfirmer, onAbandonner, onAvis,
         <CarteAEnregistrer
           cartes={cartes} occupe={occupe}
           onCorriger={onCorriger} onConfirmer={onConfirmer} onAbandonner={onAbandonner}
+          onDerniere={onDerniere}
         />
       )}
       {peutNoter && (
@@ -266,6 +282,12 @@ export default function PanneauCompagnon({
   noter = false, onRetourPlan, placement = null,
 }) {
   const [mode, setMode] = useState(MODE_DEFAUT)
+  // [US-402 / CA12] « C'était la dernière » : la fin de la culture, puis les vues derrière le panneau se relisent.
+  const noterDerniere = useCallback(async (evenementId) => {
+    const fin = await api.noterDerniereRecolte(evenementId)
+    onEnregistre?.()
+    return fin
+  }, [onEnregistre])
   const [fil, setFil] = useState([])
   const [texte, setTexte] = useState('')
   const [occupe, setOccupe] = useState(false)
@@ -417,6 +439,7 @@ export default function PanneauCompagnon({
         carteAPlacer || undefined, demandeDuPlan || undefined, echangeRef || undefined,
       )
       setFil((f) => ajouterEchange(remplacerLesAnciennes(f, reponse.propositions), phrase, reponse, cleJ))
+      if (reponseAEcrit(reponse)) onEnregistre?.() // [US-344] confirmée par la phrase
       // [US-304 / CA2, CA3] Une phrase DICTÉE, lecture automatique active : la réponse est lue
       // aussitôt (le tap sur 🎤 a déverrouillé le son sur iPhone et iPad). Jamais une phrase tapée.
       if (lectureAutomatique({ modeVocal, lectureAuto, dictee, echangeId: reponse.echange_id })) {
@@ -433,7 +456,7 @@ export default function PanneauCompagnon({
       setAnalyse(false)
       saisie.current?.focus()
     }
-  }, [texte, occupe, mode, modeVocal, lectureAuto, lecture.lireAutomatiquement, barreContexte, contexte, sujet, attente])
+  }, [texte, occupe, mode, modeVocal, lectureAuto, lecture.lireAutomatiquement, barreContexte, contexte, sujet, attente, onEnregistre])
 
   // [US-328 / CA4] Une carte « À placer » posée sur un rang : la proposition part aussitôt, une
   // fois la conversation chargée (sinon la relecture du fil l'effacerait). Rien n'est écrit :
@@ -694,10 +717,12 @@ export default function PanneauCompagnon({
         )}
         {!charge && <p className="text-[12.5px] text-txt3">Je relis notre conversation…</p>}
         {accueil && <Bulle>{ACCUEIL[mode]}</Bulle>}
-        {fil.map((entree) => (
+        {fil.map((entree, rang) => (
           <Entree key={entree.cle} entree={entree} occupe={occupe}
             onCorriger={corrigerCarte} onConfirmer={confirmerCartes} onAbandonner={abandonnerCartes}
+            onDerniere={noterDerniere}
             onAvis={donnerAvis} avisDonnes={avisDonnes} onApprofondir={approfondir}
+            onChoix={rang === fil.length - 1 ? envoyer : undefined}
             modeVocal={modeVocal} lecture={lecture.etat} onEcouter={lecture.ecouter}
             microOuvert={ecoute || dictee.etat === ETAT_DICTEE.DEMANDE} />
         ))}

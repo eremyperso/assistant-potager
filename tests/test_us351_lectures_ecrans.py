@@ -103,10 +103,10 @@ class TestCA2SemisDuMois:
     def test_us351_miroir_novembre_mai(self, client, fabrique, jardin, referentiel):
         """Salade en pépinière : février-mars ; tomate : février-avril. En novembre, rien ; en mars, les deux."""
         novembre = _lire(fabrique, jardin, "que_semer_ce_mois", {"date": "2025-11-15"})
-        assert novembre["a_semer"] == [] and novembre["a_semer_sans_graines"] == []
+        assert novembre["a_semer"] == [] and novembre["a_semer_pas_au_potager"] == []
         assert novembre["texte"].startswith("Aucun semis ce mois-ci") and novembre["mois"] == "novembre"
         mars = _lire(fabrique, jardin, "que_semer_ce_mois", {"date": "2026-03-10"})
-        semables = {c["culture"] for c in mars["a_semer"]} | set(mars["a_semer_sans_graines"])
+        semables = {c["culture"] for c in mars["a_semer"]} | set(mars["a_semer_pas_au_potager"])
         assert {"salade", "tomate"} <= semables and "Aucun semis" not in mars["texte"]
 
     def test_us351_meme_calcul_que_la_pepiniere(self, client, fabrique, jardin, referentiel):
@@ -116,7 +116,7 @@ class TestCA2SemisDuMois:
                                            ctx=_ctx(fabrique, jardin))["parcours"]
         d = _lire(fabrique, jardin, "que_semer_ce_mois", {"date": "2026-03-10"})
         assert [c["culture"] for c in d["a_semer"]] == [c["culture"] for c in parcours["a_semer"]]
-        assert d["a_semer_sans_graines"] == [c["culture"] for c in parcours["a_semer_sans_graines"]]
+        assert d["a_semer_pas_au_potager"] == [c["culture"] for c in parcours["a_semer_sans_graines"]]
 
     def test_us351_prochaine_ouverture_mois_vide(self):
         parcours = {"a_semer": [], "a_semer_sans_graines": [], "calendrier_semis": {
@@ -127,12 +127,33 @@ class TestCA2SemisDuMois:
         assert d["prochaine_ouverture"] == {"mois": "février", "date": "2027-02-01", "cultures": ["salade", "tomate"]}
         assert d["texte"] == "Aucun semis ce mois-ci. Prochaine ouverture : février (salade, tomate)."
 
-    def test_us351_sans_graines_dit(self):
+    def test_us351_deja_au_potager_dit_jamais_un_stock_de_graines(self):
         d = cap.bon_moment_pour_semer({"a_semer": [{"culture": "radis", "fenetre": "mars à mai",
                                                     "varietes_en_stock": [{"variete": "18 jours"}]}],
                                        "a_semer_sans_graines": [{"culture": "salade"}]}, date(2026, 3, 1))
-        assert d["a_semer"][0]["varietes_en_stock"] == ["18 jours"]
-        assert d["texte"] == "À semer en pépinière ce mois-ci : radis, salade. Sans graines en stock : salade."
+        assert d["a_semer"][0]["varietes_au_potager"] == ["18 jours"]
+        assert d["texte"] == "À semer en pépinière ce mois-ci : radis, salade. Déjà au potager : radis."
+        assert "graines" not in str(d)  # aucun stock de graines n'est tenu (porteur, 23/12/2026)
+
+    def test_une_seule_culture_sa_fenetre_et_aucune_autre(self, client, fabrique, jardin, referentiel):
+        d = _lire(fabrique, jardin, "que_semer_ce_mois", {"date": "2025-11-15", "culture": "laitues"})
+        assert d["culture"] == "laitue" and d["a_semer_ce_mois"] == []
+        assert d["prochaine_ouverture"] == {"mois": "mars", "lieux": ["en pleine terre"]}
+        assert not any(autre in str(d) for autre in ("tomate", "salade"))
+        mai = _lire(fabrique, jardin, "que_semer_ce_mois", {"date": "2026-05-15", "culture": "laitue"})
+        assert mai["texte"] == "laitue : à semer ce mois-ci en pleine terre."
+
+    def test_une_culture_sans_periode_ou_inconnue_le_dit(self, client, fabrique, jardin, referentiel):
+        sans = _lire(fabrique, jardin, "que_semer_ce_mois", {"culture": "céleri"})
+        assert "aucune période de semis connue" in sans["texte"] and "prochaine_ouverture" not in sans
+        inconnue = _lire(fabrique, jardin, "que_semer_ce_mois", {"culture": "zorglub"})
+        assert inconnue["culture_connue"] is False and "suite_du_calendrier" not in inconnue
+
+    def test_une_ouverture_dans_onze_mois_est_trouvee(self):
+        d = cap.semis_d_une_culture("ail des ours", [], [("ail des ours", 10, 10)], date(2026, 11, 5))
+        assert d["prochaine_ouverture"] == {"mois": "octobre", "lieux": ["en pleine terre"]}
+        les_deux = cap.semis_d_une_culture("blette", [("blette", 3, 4)], [("blette", 4, 6)], date(2026, 4, 5))
+        assert les_deux["texte"] == "blette : à semer ce mois-ci en pépinière et en pleine terre."
 
     def test_us351_date_future_ramenee_a_aujourd_hui(self, client, fabrique, jardin, referentiel):
         d = _lire(fabrique, jardin, "que_semer_ce_mois", {"date": "2099-05-01"})

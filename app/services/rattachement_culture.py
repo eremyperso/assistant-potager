@@ -52,6 +52,7 @@ from database.models import Evenement, Parcelle
 from utils.actions import normalize_action
 from utils.culture_resolve import normaliser_culture
 from utils.date_utils import parse_date
+from utils.reste_pieds import est_en_pieds
 
 log = logging.getLogger("potager")
 
@@ -73,8 +74,6 @@ CLE_CHOIX = "_culture_choisie"
 SANS_PARCELLE = "sans"
 LIBELLE_SANS_PARCELLE = "Sans parcelle"
 
-#: Une récolte pesée ne retire aucun pied (US-036 / CA6) : seules les pièces comptent.
-_UNITES_POIDS = ("kg", "g", "mg")
 #: Masculins en « -e » : « Quels concombres ? » et non « Quelles ».
 _MASCULINS_EN_E = ("concombre", "gingembre", "artichaut")
 
@@ -138,7 +137,7 @@ def _restants(
 
     retraits = [g for g in tuile.suivis if g.action == svc_recalage.ACTION_PERTE]
     if tuile.organe == svc_recalage.ORGANE_VEGETATIF:
-        retraits += [g for g in tuile.recoltes if quantites.get(g.id, (0.0, ""))[1] not in _UNITES_POIDS]
+        retraits += [g for g in tuile.recoltes if est_en_pieds(quantites.get(g.id, (0.0, ""))[1])]
     restants = list(plantes)
     for geste in sorted(retraits, key=lambda g: (g.jour, g.id)):
         qte = quantites.get(geste.id, (0.0, ""))[0]
@@ -152,19 +151,23 @@ def _restants(
     return restants
 
 
-def _en_place_au_plan(db: Session, ctx: TenantContext, jour: _date) -> dict[tuple[str, str, str], tuple[float, str]]:
-    """(parcelle, culture, variété) normalisées → (pieds, unité) : l'occupation du Plan à `jour`."""
+def _en_place_au_plan(db: Session, ctx: TenantContext, jour: _date) -> dict[tuple[str, str, str], tuple[Optional[float], str]]:
+    """(parcelle, culture, variété) normalisées → (pieds, unité) : l'occupation du Plan à `jour`.
+    [US-402] Pieds à None : en place sans nombre sûr (en récolte, ou semée sans quantité)."""
     from utils.parcelles import calcul_occupation_parcelles
 
-    en_place: dict[tuple[str, str, str], tuple[float, str]] = {}
+    en_place: dict[tuple[str, str, str], tuple[Optional[float], str]] = {}
     for nom, lignes in calcul_occupation_parcelles(db, date_ref=jour, potager_id=ctx.potager_id).items():
         if nom is None:
             continue
         for ligne in lignes:
-            nb = float(ligne.get("nb_plants") or 0)
-            if nb <= 0:
-                continue
             cle = (nom, normaliser_culture(ligne.get("culture") or ""), svc_recalage._variete(ligne.get("variete")))
+            if ligne.get("etat_reste"):
+                en_place[cle] = (None, ligne.get("unite") or "plants")
+                continue
+            nb = float(ligne.get("nb_plants") or 0)
+            if nb <= 0 or (cle in en_place and en_place[cle][0] is None):
+                continue
             deja = en_place.get(cle)
             en_place[cle] = (nb + (deja[0] if deja else 0.0), deja[1] if deja else (ligne.get("unite") or "plants"))
     return en_place
@@ -250,7 +253,9 @@ def _cultures_localisees(
         if not series:
             continue
         pieds: list[Optional[float]] = [ligne[0]]
-        if len(series) > 1:
+        if len(series) > 1 and ligne[0] is None:
+            pieds = [None] * len(series)   # [US-402] reste inconnu : aucune série n'est écartée
+        elif len(series) > 1:
             pieds = list(_restants(series, tuile, index, quantites))
         for serie, reste in zip(series, pieds):
             if reste is not None and reste <= 0:

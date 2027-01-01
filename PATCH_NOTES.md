@@ -1,3 +1,126 @@
+## [v3.167.0] — 2026-12-31
+
+### 🚀 Nouveautés
+- Lit tous les messages écrits et vocaux de Telegram avec le même moteur, quels que soient les mots employés (US-396).
+- Montre une seule carte par message avec tout ce qui sera écrit, ce qui est déduit ou inconnu, et les boutons « Confirmer » et « Annuler » (US-396).
+- Propose en boutons les choix réels du potager quand il manque une information, et demande la parcelle plutôt que de noter un geste au sol sans elle (US-396).
+- Répond après l'accord ce qui a été noté et ce qui ne l'a pas été, et n'écrit rien quand on touche une ancienne carte ou quand le modèle ne répond pas (US-396).
+
+### 🔧 Améliorations techniques
+- Retire l'ancien chemin des messages libres de Telegram ; `migration_v85` et `MISTRAL_API_KEY` requises (US-396).
+- Ramène les réglages de modèle à quatre (`IA_MODEL`, `IA_MODEL_FORT`, `IA_MODEL_TRANSCRIPTION`, `IA_MODEL_VOIX`) ; les anciens sont ignorés et signalés au démarrage.
+- Renomme les variables `GROQ_…` en `IA_…` (`IA_GROQ_API_KEY` obligatoire) : à faire dans le `.env` du serveur avant le déploiement.
+- Sert l'analyse approfondie avec le modèle fort (Mistral Large 4) ; la réflexion se règle à part pour la lecture (`IA_REFLEXION_LECTURE`, `low`) et pour l'analyse (`IA_REFLEXION_ANALYSE`, `medium`).
+
+## [v3.166.0] — 2026-12-31
+
+### 🚀 Nouveautés
+- Prépare le contrôle et l'écriture des fiches de gestes : chaque opération est prête, à préciser ou impossible, et rien ne s'écrit sans accord ; Telegram et l'application ne s'en servent pas encore (US-394).
+- Affiche un don sous le nom « Don », sans symbole d'argent, au Journal, dans le carnet et la fiche d'un lot et dans l'historique du bot (US-394).
+
+### 🔧 Améliorations techniques
+- Ajoute les contrôles sur les faits du potager, sans lecture de la phrase, et l'écriture une opération par transaction, sans doublon à la reprise (US-394).
+- Distingue un don d'une vente dans les comptes de stock et de pépinière (US-394).
+- Fait écrire la saison entière à `rejouer_saison.py --simule` à partir des fiches attendues, sans modèle, et garde l'ancienne simulation avec `--ancien` (US-394).
+
+### 💾 Base de données
+- Ajoute `migration_v85.sql` : table `operations_proposees`, colonnes `motif`, `destinataire` et `est_don` sur `evenements`, à jouer avant de relancer le bot ou l'API (US-394).
+
+## [v3.165.0] — 2026-12-30
+
+### 🚀 Nouveautés
+- Note une récolte en kilos, en bottes ou en pieds sans jamais demander combien de pieds elle représente (US-402).
+- Affiche « En récolte · 3 bottes et 2 kg récoltés » dès que le nombre de pieds restants n'est plus sûr, partout de la même façon (US-402).
+- Quand un nombre et un poids sont dits ensemble, garde le nombre seul pour les cultures dont la récolte arrache le pied ; tomates, haricots et vivaces gardent les deux (US-402).
+- Annonce « culture terminée » quand une récolte comptée vide le stock (US-402).
+- Propose le bouton facultatif « C'était la dernière » après une récolte non comptée, dans Telegram et dans l'application (US-402).
+- Accepte un semis en pleine terre sans quantité : la culture est aussitôt « en place », avec sa date (US-402).
+
+### 🐛 Corrections
+- Enregistre une récolte qui dépasse le stock au lieu de la refuser, et signale l'écart une fois (US-402).
+- Ne compte plus une botte pour un pied, ni des graines pour des pieds (US-402).
+- Ne termine plus une culture à la récolte quand son nombre de pieds n'est pas connu, et n'invente plus de pieds à sa fin (US-402).
+- Répond « déjà terminée depuis le… » à une fin de culture dite deux fois, au lieu d'une erreur (US-402).
+- Affiche au Journal une récolte pesée et comptée sur une seule ligne, et l'annule en une fois (US-402).
+- Ne suppose plus la variété d'une récolte : les cultures avec et sans variété sont toutes proposées (US-402).
+- Comprend « bottes » et « pièces » comme des unités, sans les changer en poquets (US-402).
+
+### 🔧 Améliorations techniques
+- Regroupe la règle du reste en pieds dans `utils/reste_pieds.py`, lue par le plan, le stock, le bilan et le compagnon (US-402).
+- Rend `nb_plants` nul dans `GET /plan` quand le nombre n'est pas connu, avec la phrase à afficher dans `libelle_quantite` (US-402).
+- Met à jour les fiches d'aide, l'aide du bot et le guide utilisateur : corpus à réingérer (US-402).
+
+## [v3.164.5] — 2026-12-25
+
+### 🐛 Corrections
+- Donne la fiche de saison d'une culture une seule fois par conversation, puis répond court, sauf si le jardinier la redemande ou change de culture (US-342).
+- Explique comment ajouter une parcelle sur le plan ou sur Telegram, au lieu de parler d'en supprimer une (US-293).
+- Trouve la bonne section de l'aide : une section qui répète un seul mot de la question ne passe plus devant celle qui y répond (US-098).
+
+### 🔧 Améliorations techniques
+- Trie la recherche de savoir par `ts_rank` sous PostgreSQL ; le score comparé au seuil de confiance ne change pas (US-098).
+- Met à jour les fiches d'aide sur les parcelles et sur les réponses du compagnon : corpus à réingérer.
+
+## [v3.164.4] — 2026-12-25
+
+### 🐛 Corrections
+- Retire d'un complément « non validé par l'application » tout nombre et toute autre culture que rien ne source, quelle que soit l'unité (US-342).
+- N'envoie plus de conseil général sans accord ni avertissement quand la culture est inconnue : l'application le dit et propose le complément (US-342).
+- N'invente plus d'écran ni de bouton pour ajouter une culture absente du catalogue, et dit que l'application ne sait pas encore le faire (US-351).
+- Dit de quel jour vient chaque prévision (« demain », « après-demain ») pour ne plus annoncer demain le gel d'un autre jour (US-351).
+- Demande au modèle le verbe du jardinier avant le type du geste, pour ne plus prendre « planter » mal écrit pour un semis (US-342).
+
+### 🔄 Modifications
+- Laisse le compagnon répondre lui-même à « ajouter une parcelle », « comment ajouter une parcelle ? » et « comment cultiver… ? » : trois réponses écrites d'avance selon la phrase sont retirées (US-342).
+
+### 🔧 Améliorations techniques
+- Compte dans la mesure du compagnon les nombres sans source et les compléments sans avertissement, et signale une météo attribuée au mauvais jour (US-337).
+- Met à jour la fiche d'aide sur les cultures et le guide utilisateur.
+
+## [v3.164.3] — 2026-12-25
+
+### 🐛 Corrections
+- Précise au compagnon la différence entre semer et planter, même quand le verbe est mal écrit (US-342).
+- Retire aussi les durées en mois non vérifiées d'un complément « non validé par l'application » (US-342).
+
+### 🔧 Améliorations techniques
+- Compte dans la mesure du compagnon une durée en mois sans source comme inventée (US-337).
+
+## [v3.164.2] — 2026-12-25
+
+### 🐛 Corrections
+- Ne laisse plus passer un chiffre non vérifié (distance, température) dans un complément « non validé par l'application » (US-342).
+- Demande « tu l'as déjà fait, ou tu y penses ? » quand une quantité est dite seule après une envie, au lieu de préparer une carte (US-342).
+
+## [v3.164.1] — 2026-12-24
+
+### 🐛 Corrections
+- Ne prépare plus de carte quand une quantité est dite après une simple envie : le compagnon propose « Noter » ou « J'y pense » (US-342).
+- Ne répète plus la même question ni le même avertissement de saison d'un message à l'autre (US-342).
+- Répond sur la culture demandée au lieu de lister les autres cultures du mois (US-351).
+- Explique devant une plante malade tout ce qu'il faut regarder en une seule réponse, sans enchaîner les questions (US-342).
+- Propose de donner la météo d'une ville à nommer quand le potager n'a pas de ville (US-351).
+- Dit que l'application ne tient pas de stock de graines et ne présente plus les récoltes dans le stock (US-351).
+
+### 🔧 Améliorations techniques
+- Joue dans la mesure du compagnon la même réponse que l'application, et reprend quand le fournisseur refuse au lieu de perdre la note (US-337).
+- Compte le hors-sujet à partir du moment où le jardinier a nommé une culture (US-337).
+- Met à jour les fiches d'aide du compagnon, du stock et de la ville du potager, et le guide utilisateur.
+
+## [v3.164.0] — 2026-12-24
+
+### 🚀 Nouveautés
+- Demande « tu l'as déjà fait, ou tu y penses ? », avec les boutons « Noter » et « J'y pense », quand une phrase de la PWA ne dit pas si le geste est fait (US-342).
+- Signale sous la carte le risque d'un semis ou d'une plantation hors saison, sans bloquer la saisie (US-342).
+
+### 🐛 Corrections
+- Ne reprend plus dans un nouveau geste la quantité d'une carte déjà préparée (US-342).
+- Redemande seulement la quantité après une réponse sans chiffre, sans reposer « fait, ou tu y penses ? » (US-342).
+- Donne au compagnon la date du lendemain (US-342).
+
+### 🔧 Améliorations techniques
+- Explique cette question dans la fiche d'aide du compagnon (US-342).
+
 ## [v3.163.2] — 2026-12-23
 
 ### 🐛 Corrections

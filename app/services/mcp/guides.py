@@ -167,7 +167,9 @@ def _ligne_culture(c: dict) -> str:
     morceaux = [c.get("culture") or "?"]
     if c.get("variete"):
         morceaux.append(f"({c['variete']})")
-    if c.get("nb_plants"):
+    if c.get("quantite_a_dire"):
+        morceaux.append(f"— {c['quantite_a_dire']}")   # [US-402]
+    elif c.get("nb_plants"):
         morceaux.append(f"— {c['nb_plants']:g} {c.get('unite') or 'plants'}" if isinstance(c["nb_plants"], (int, float))
                         else f"— {c['nb_plants']}")
     return " ".join(morceaux)

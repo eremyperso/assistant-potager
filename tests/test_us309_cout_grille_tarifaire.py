@@ -220,8 +220,8 @@ class TestCA3Demarrage:
         code = (
             "import sys; sys.path.insert(0, %r); from app.services.pilotage import tarifs"
         ) % str(RACINE)
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GROQ_")}
-        env.update({"APP_ENV": "pytest_isole_us309", "GROQ_API_KEY": "x", "TELEGRAM_BOT_TOKEN": "x",
+        env = {k: v for k, v in os.environ.items() if not k.startswith("IA_")}
+        env.update({"APP_ENV": "pytest_isole_us309", "IA_GROQ_API_KEY": "x", "TELEGRAM_BOT_TOKEN": "x",
                     "DATABASE_URL": "sqlite://", "JWT_SECRET": "x"})
         # La grille du dépôt est celle de `CHEMIN_GRILLE` : on la remplace par une grille cassée
         # dans le processus fils, sans toucher au fichier du dépôt.
@@ -554,13 +554,13 @@ class TestCA8Historique:
 # ═════════════════════════════════════════════════════════════════════════════
 def _modeles_par_defaut_du_depot() -> dict[str, str]:
     """Les modèles retenus quand AUCUNE variable n'est posée : un processus neuf, environnement vide."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("GROQ_", "FOURNISSEUR"))}
-    env.update({"APP_ENV": "pytest_isole_us309", "GROQ_API_KEY": "x", "TELEGRAM_BOT_TOKEN": "x",
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("IA_", "FOURNISSEUR"))}
+    env.update({"APP_ENV": "pytest_isole_us309", "IA_GROQ_API_KEY": "x", "TELEGRAM_BOT_TOKEN": "x",
                 "DATABASE_URL": "sqlite://", "JWT_SECRET": "x"})
     code = (
         "import sys; sys.path.insert(0, %r); import json; from app import config;"
-        "print(json.dumps({'GROQ_MODEL': config.GROQ_MODEL, 'GROQ_WHISPER_MODEL': config.GROQ_WHISPER_MODEL,"
-        "**{'GROQ_MODEL_' + t.upper(): m for t, m in config.GROQ_MODELE_PAR_TYPE.items()}}))"
+        "print(json.dumps({'IA_MODEL': config.IA_MODEL, "
+        "**{'IA_MODEL_' + t.upper(): m for t, m in config.IA_MODELE_PAR_TYPE.items()}}))"
     ) % str(RACINE)
     sortie = subprocess.run([sys.executable, "-I", "-X", "utf8", "-c", code], cwd=RACINE / "tests", env=env,
                             capture_output=True, text=True, encoding="utf-8", timeout=60)
@@ -587,7 +587,7 @@ class TestCA9ModelesParDefaut:
         proposes = {}
         for ligne in (RACINE / ".env.example").read_text(encoding="utf-8").splitlines():
             nom, egal, valeur = ligne.lstrip("# ").strip().partition("=")
-            if egal and valeur and (nom in {"GROQ_MODEL", "GROQ_WHISPER_MODEL"} or nom.startswith("GROQ_MODEL_")):
+            if egal and valeur and (nom == "IA_MODEL" or nom.startswith("IA_MODEL_")):
                 proposes[nom] = valeur.strip()
         assert proposes
         # Exemples de BASCULE vers un autre fournisseur ou un système agentique, laissés en commentaire
@@ -602,7 +602,7 @@ class TestCA9ModelesParDefaut:
     def test_us309_ca9_chaque_type_d_appel_a_une_unite_qui_correspond_au_tarif_de_son_modele_par_defaut(self):
         defauts = _modeles_par_defaut_du_depot()
         for type_appel in ("dictee", "voix"):
-            tarif = tarifs.GRILLE.tarif(*fournisseur_et_modele(defauts[f"GROQ_MODEL_{type_appel.upper()}"]))
+            tarif = tarifs.GRILLE.tarif(*fournisseur_et_modele(defauts[f"IA_MODEL_{type_appel.upper()}"]))
             assert tarif.unite == passerelle.unite_pour(type_appel)
 
 

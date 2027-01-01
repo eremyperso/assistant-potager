@@ -80,7 +80,7 @@ def test_ca3_ca4_gherkin_deux_fins_datees_et_deux_cultures_terminees(db):
     assert _revue(db) == {}
 
 
-def test_ca4_le_motif_est_deduit_et_les_pieds_sont_termines(db):
+def test_ca4_le_motif_est_deduit_sans_nombre_de_pieds_invente(db):
     _gherkin(db)
     revue = _revue(db)
     assert revue["salade"]["recoltee"] and not revue["pâtisson"]["recoltee"]
@@ -88,7 +88,9 @@ def test_ca4_le_motif_est_deduit_et_les_pieds_sont_termines(db):
     _clore(db, revue["salade"]["id"])
     assert _fins(db)[0].commentaire == "Récoltée en entier"
     en_terre = _statuts(db)["salade"].en_terre
-    assert (en_terre["pieds_termines"], en_terre["pieds_perdus"]) == (5, 0)
+    # [US-402 / CA13] Récoltée au kilo : le nombre de pieds partis n'est pas connu, la fin n'en invente pas.
+    assert (en_terre["pieds_termines"], en_terre["pieds_perdus"]) == (0, 0)
+    assert _fins(db)[0].quantite is None
 
 
 def test_ca2_date_modifiee_et_bornes(db):

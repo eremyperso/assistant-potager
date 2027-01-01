@@ -97,7 +97,7 @@ flowchart LR
 | **V1** | **US-338** | 5 | Après G0 et commit des US-290 à 297 | Registre neutre, test de parité MCP vert |
 | **V2** | **US-339 ∥ US-341**, puis **US-340** | 9 | Après V1 | Trois capacités ; mesure **G1** |
 | **V3** | **US-342 + US-343** (Opus) | 13 | Après G1 | Le jeu passe sur la PWA de dev ; **G2** |
-| **V4** | **US-344**, puis **US-345** | 8 | Après G2 | Parité d'écriture ; **G3** |
+| **V4** | **US-344**, puis **US-345** *(épic 23 depuis le 27/12/2026)* | 8 | Sans attendre G2 (porteur, 27/12/2026) | Parité d'écriture ; **G3** |
 | **V5** | **US-346** | 5 | Après G3 | Deux canaux, un moteur ; **G4** |
 | **V6** | **US-347** | 5 | Après G4 et arbitrages A1, A5, A7 | Ancien moteur retiré ; mesure finale **G5** |
 

@@ -49,14 +49,14 @@ index_terms:
 **Intention :** comprendre
 **On parle aussi de :** planche ; carré ; bac ; rang ; zone du jardin ; découpage du terrain
 
-Une parcelle est l'unité de lieu du potager : une planche, un carré, un bac, une butte ou une serre, nommée comme on la nomme sur le terrain. Chaque geste enregistré peut s'y rattacher, ce qui permet ensuite de reconstituer tout ce qui s'est passé à un endroit précis, saison après saison. C'est ce rattachement, et lui seul, qui rend possible le calcul des retours de culture trop rapprochés sur une même planche.
+Une parcelle est l'unité de lieu du potager : une planche, un carré, un bac, une butte ou une serre, nommée comme on la nomme sur le terrain. Chaque geste enregistré peut s'y rattacher, ce qui permet ensuite de reconstituer tout ce qui s'est passé à un endroit précis, saison après saison. C'est ce rattachement, et lui seul, qui rend possible le calcul des retours de culture trop rapprochés sur une même planche. Quand le potager en compte plusieurs, une récolte, une perte, une fin de culture ou un soin dit sans parcelle n'est pas noté tel quel sur Telegram : la carte demande la parcelle et propose les vôtres en boutons.
 
 ## Savoir ce qui pousse et ce qui est libre
 
 **Intention :** procédure
 **On parle aussi de :** plan du potager ; occupation ; place disponible ; planches libres ; qu'est-ce qui pousse ; où planter ; semée ; en place ; en récolte ; phase ; où en est ma culture
 
-Le plan d'occupation montre, parcelle par parcelle, les cultures encore en place à la date consultée, avec leur variété, le nombre de pieds et l'âge de la plantation en jours. Une culture n'y figure que tant qu'il en reste des pieds : entièrement récoltée ou perdue, elle en disparaît, et la parcelle réapparaît comme disponible. Les cultures en place dont la parcelle n'a jamais été précisée sont regroupées à part, sous la mention « non localisé ».
+Le plan d'occupation montre, parcelle par parcelle, les cultures encore en place à la date consultée, avec leur variété, le nombre de pieds quand il est sûr, sinon « en place » ou « en récolte », et l'âge de la plantation en jours. Une culture n'y figure que tant qu'il en reste ou que sa fin n'est pas notée : entièrement récoltée ou perdue, elle en disparaît, et la parcelle réapparaît comme disponible. Les cultures en place dont la parcelle n'a jamais été précisée sont regroupées à part, sous la mention « non localisé ».
 
 Chaque culture en place porte en plus un mot qui dit où elle en est à la date consultée : **semée**, **en place** ou **en récolte**. Une culture est *semée* depuis le jour du semis et jusqu'à sa levée ; elle passe *en place* à la date de levée attendue par le calendrier, ou dès le jour de la plantation quand c'est un plant qui a été mis en terre ; elle devient *en récolte* à la première récolte notée, et le reste ensuite, même après plusieurs cueillettes. Une culture dont le calendrier ne donne aucun délai de levée reste *semée* jusqu'à sa première récolte : c'est le dernier geste réellement connu, et rien n'est supposé à sa place. La date affichée à côté du mot est celle de ce geste ; quand elle vient d'une levée attendue, elle est annoncée comme attendue, jamais comme constatée. Un semis en pépinière ou en serre n'a pas de mot : il n'est pas une culture en place au jardin. Enfin, quand plusieurs semis échelonnés se succèdent sur la même ligne, le mot est celui du plus ancien encore en place, et le nombre de séries est affiché à côté plutôt que mélangé.
 
@@ -263,7 +263,7 @@ Le compagnon répond sans réfléchir, depuis les données enregistrées, à ces
 
 Une caractéristique que l'on n'a jamais renseignée est dite telle (« non renseigné ») avec la commande pour la renseigner : le compagnon n'invente ni valeur par défaut ni estimation. Dans une liste, les parcelles sans information sont comptées à part. Une question de conseil (« quel paillage choisir pour la parcelle nord ? ») n'est pas une lecture de données : elle reçoit une réponse du guide.
 
-**« Qu'est-ce que je cultive en ce moment ? »** donne les cultures qui ont au moins un pied en place, avec le nombre de pieds et la ou les parcelles ; ce qui est encore en pépinière est présenté à part. Une culture dont tous les pieds sont récoltés (carotte, salade) disparaît de la liste ; une culture cueillie plusieurs fois (haricot, tomate) y reste, car la cueillette ne retire pas le pied. **« Quelles variétés de tomate j'ai ? »** liste les variétés avec leurs pieds en place, la saisie sans variété apparaissant en « Variété non précisée » ; **« combien de variétés de tomate ? »** en donne le nombre. Demander quelles variétés *planter* est une question de conseil, pas un inventaire.
+**« Qu'est-ce que je cultive en ce moment ? »** donne les cultures qui ont au moins un pied en place, avec le nombre de pieds (ou « en récolte » quand il n'est pas connu) et la ou les parcelles ; ce qui est encore en pépinière est présenté à part. Une culture dont tous les pieds sont récoltés (carotte, salade) disparaît de la liste ; une culture cueillie plusieurs fois (haricot, tomate) y reste, car la cueillette ne retire pas le pied. **« Quelles variétés de tomate j'ai ? »** liste les variétés avec leurs pieds en place, la saisie sans variété apparaissant en « Variété non précisée » ; **« combien de variétés de tomate ? »** en donne le nombre. Demander quelles variétés *planter* est une question de conseil, pas un inventaire.
 
 ## Suivre les étapes d'une culture : prévue, à confirmer, à libérer
 
@@ -332,12 +332,14 @@ Le bouton **« Modifier le plan »** (au-dessus du plan, et **« Ajuster sur le 
 
 Si la surface posée diffère de la fiche (« Surface posée 60 m², fiche parcelle 69 m² »), l'éditeur propose **« Mettre la fiche à 60 m² »** — il ne le fait jamais seul. **Ctrl+Z** annule la dernière action. Le plan ne change qu'au bouton **« Enregistrer »**, tout d'un coup (ou pas du tout, avec la raison, si une valeur est refusée) ; « Annuler » abandonne les modifications, après confirmation. « Retirer du plan » efface la position, pas la parcelle : elle revient dans « À placer ».
 
-## Créer une parcelle en la posant sur le plan
+## Ajouter une parcelle au potager
 
 **Intention :** procédure
-**On parle aussi de :** nouvelle planche ; poser une forme nouvelle ; créer un bac ; dupliquer une parcelle ; nom proposé Planche 9 ; créer une parcelle avec Gaston
+**On parle aussi de :** créer une parcelle ; nouvelle planche ; poser une forme nouvelle ; créer un bac ; dupliquer une parcelle ; nom proposé Planche 9 ; créer une parcelle avec Gaston
 
-Glisser une forme nouvelle (planche, bac, pépinière, serre) sur le plan, ou **Dupliquer** une parcelle, ouvre Gaston : il propose une carte — « Créer une planche de 3,5 × 3 m · 10,5 m², rangs dans la longueur, à l'endroit posé » — avec un nom unique proposé (« Planche 9 »). La parcelle n'existe qu'après **« Confirmer »** ; elle naît alors avec sa géométrie, et rejoint l'éditeur si celui-ci est resté ouvert. Un lecteur ne peut pas la demander. Dicter « crée une parcelle planche 9 » reste possible, sans position.
+Pour ajouter une parcelle, sur ordinateur ou tablette : ouvrez **Plan**, puis **« Modifier le plan »** ; sous **« Nouvelle parcelle »**, choisissez planche, bac, pépinière ou serre, et touchez **« Confirmer »** sur la carte de Gaston. L'éditeur du plan n'existe pas sur téléphone, ni pour un membre en lecture seule. Sans l'éditeur, téléphone compris, dites à Gaston ou sur Telegram « crée une parcelle planche 9 » : une fois la carte confirmée, elle est créée sans position, à placer ensuite sur le plan. Il n'y a rien à supprimer avant.
+
+Glisser une forme nouvelle (planche, bac, pépinière, serre) sur le plan, ou **Dupliquer** une parcelle, ouvre Gaston : il propose une carte — « Créer une planche de 3,5 × 3 m · 10,5 m², rangs dans la longueur, à l'endroit posé » — avec un nom unique proposé (« Planche 9 »). La parcelle n'existe qu'après **« Confirmer »** ; elle naît alors avec sa géométrie, et rejoint l'éditeur si celui-ci est resté ouvert.
 
 ## Mettre en place le plan d'un potager neuf ou existant
 

@@ -15,9 +15,9 @@ Ce que la passerelle garantit
 * **CA2** — aucun appel anonyme : `appel_type` doit appartenir à `TYPES_APPEL`
   et le `TenantContext` doit être fourni avec un `potager_id`, sinon
   `ContexteAppelManquantError` est levée *avant* tout appel réseau.
-* **CA3** — le modèle est choisi **par type d'appel**, via les variables
-  d'environnement `GROQ_MODEL_<TYPE>` (voir `config.GROQ_MODELE_PAR_TYPE`).
-  Changer de modèle pour un type est une opération de configuration.
+* **CA3** — le modèle est choisi **par type d'appel** (`config.IA_MODELE_PAR_TYPE`),
+  à partir de quatre variables d'environnement : `IA_MODEL`, `IA_MODEL_FORT`,
+  `IA_MODEL_TRANSCRIPTION`, `IA_MODEL_VOIX`.
 * **CA4** — la transcription vocale passe par la passerelle (type
   `transcription`), tout en conservant son propre modèle et son propre quota.
 * **CA5** — chaque appel alimente la table `conso_tokens` (migration_v31).
@@ -43,7 +43,7 @@ Ce que la passerelle garantit
   des outils typés (*function calling*) et le retour des appels d'outils. Un
   modèle qui ne gère pas les outils est détecté au premier appel et mémorisé : il
   rend un statut, jamais une exception brute du SDK.
-* **Mistral** — un modèle préfixé `mistral/` dans `GROQ_MODEL_<TYPE>` est servi
+* **Mistral** — un modèle préfixé `mistral/` dans une variable de modèle est servi
   par l'API Mistral (compatible OpenAI, clé `MISTRAL_API_KEY`) avec le même SDK :
   mêmes exceptions, même mesure, même repli. Basculer un type d'appel reste une
   opération de configuration.
@@ -94,12 +94,12 @@ from llm import contexte_appel
 from app.services.pilotage import tarifs  # [US-309] grille lue au chargement : invalide, le démarrage s'arrête
 from app.config import (
     VERSION_APP,
-    GROQ_API_KEY,
-    GROQ_BASE_URL,
-    GROQ_MODELE_PAR_TYPE,
-    GROQ_REASONING_EFFORT,
-    GROQ_RETRY_MAX_S,
-    GROQ_TIMEOUT_S,
+    IA_GROQ_API_KEY,
+    IA_GROQ_BASE_URL,
+    IA_MODELE_PAR_TYPE,
+    IA_GROQ_REASONING_EFFORT,
+    IA_RETRY_MAX_S,
+    IA_TIMEOUT_S,
     FOURNISSEURS_COMPATIBLES,
     MISTRAL_API_KEY,
     MISTRAL_BASE_URL,
@@ -125,11 +125,12 @@ TYPE_DICTEE         = "dictee"           # [US-299 / CA1] dictée de la PWA (Vox
 TYPE_VOIX           = "voix"             # [US-299 / CA2] voix du compagnon (Voxtral), texte → MP3
 TYPE_ORAL           = "oral"             # [US-303 / CA9] résumé parlé d'une réponse du compagnon
 TYPE_COMPAGNON      = "compagnon"        # [US-342 / CA7] boucle du compagnon à capacités (moteur « capacites »)
+TYPE_LECTURE        = "lecture"          # [US-395 / CA1] le modèle lit un message et remplit la fiche des opérations
 
 TYPES_APPEL: frozenset[str] = frozenset({
     TYPE_CLASSIFICATION, TYPE_PARSING, TYPE_QUESTION, TYPE_SYNTHESE, TYPE_TRANSCRIPTION,
     TYPE_AGENT, TYPE_COMPAGNON_SIGNAL, TYPE_ANALYSE, TYPE_DICTEE, TYPE_VOIX, TYPE_ORAL,
-    TYPE_COMPAGNON,
+    TYPE_COMPAGNON, TYPE_LECTURE,
 })
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -156,6 +157,7 @@ UNITES_PAR_TYPE: dict[str, str] = {
     TYPE_VOIX:             UNITE_CARACTERE,
     TYPE_ORAL:             UNITE_JETON,
     TYPE_COMPAGNON:        UNITE_JETON,
+    TYPE_LECTURE:          UNITE_JETON,
 }
 
 
@@ -271,6 +273,8 @@ class AppelOutil:
     #: vaut alors `{}`. L'appelant ne doit jamais traiter ce cas comme « aucun argument ».
     arguments_valides: bool = True
     id: str = ""
+    #: [US-395 / CA21] Les arguments tels que reçus, gardés pour expliquer un échec.
+    brut: str = field(default="", compare=False)
 
 
 @dataclass(frozen=True)
@@ -338,20 +342,20 @@ def _creer_client_plateforme() -> Groq:
         import httpx
 
         http_client = httpx.Client(
-            timeout=GROQ_TIMEOUT_S,
+            timeout=IA_TIMEOUT_S,
             event_hooks={"response": [_capturer_entetes_debit]},
         )
         return Groq(
-            api_key=GROQ_API_KEY,
-            base_url=GROQ_BASE_URL,
+            api_key=IA_GROQ_API_KEY,
+            base_url=IA_GROQ_BASE_URL,
             max_retries=0,
-            timeout=GROQ_TIMEOUT_S,
+            timeout=IA_TIMEOUT_S,
             http_client=http_client,
         )
     except Exception as e:  # pragma: no cover — filet si httpx change de contrat
         log.warning("⚠️  LLM │ hook d'en-têtes de débit indisponible (%s)", type(e).__name__)
-        return Groq(api_key=GROQ_API_KEY, base_url=GROQ_BASE_URL, max_retries=0,
-                    timeout=GROQ_TIMEOUT_S)
+        return Groq(api_key=IA_GROQ_API_KEY, base_url=IA_GROQ_BASE_URL, max_retries=0,
+                    timeout=IA_TIMEOUT_S)
 
 
 _client = _creer_client_plateforme()
@@ -413,9 +417,9 @@ def _client_pour_mistral() -> Groq:
             api_key=MISTRAL_API_KEY,
             base_url=MISTRAL_BASE_URL,
             max_retries=0,
-            timeout=GROQ_TIMEOUT_S,
+            timeout=IA_TIMEOUT_S,
             http_client=httpx.Client(
-                timeout=GROQ_TIMEOUT_S,
+                timeout=IA_TIMEOUT_S,
                 event_hooks={
                     "request": [_reecrire_chemin_mistral],
                     "response": [_capturer_entetes_debit],
@@ -452,9 +456,9 @@ def _client_pour_compatible(nom: str) -> Groq:
             api_key=declare["api_key"] or "sans-cle",
             base_url=declare["base_url"],
             max_retries=0,
-            timeout=GROQ_TIMEOUT_S,
+            timeout=IA_TIMEOUT_S,
             http_client=httpx.Client(
-                timeout=GROQ_TIMEOUT_S,
+                timeout=IA_TIMEOUT_S,
                 event_hooks={
                     "request": [_reecrire_chemin_compatible],
                     "response": [_capturer_entetes_debit],
@@ -541,7 +545,7 @@ def modele_pour(appel_type: str) -> str:
     """[CA3] Modèle configuré pour ce type d'appel (variable d'environnement)."""
     if appel_type not in TYPES_APPEL:
         raise ContexteAppelManquantError(f"type d'appel LLM invalide : {appel_type!r}")
-    return GROQ_MODELE_PAR_TYPE[appel_type]
+    return IA_MODELE_PAR_TYPE[appel_type]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -695,7 +699,7 @@ def _mesurer(usage) -> tuple[int, int, int]:
 def _delai_retry_after(erreur: Exception) -> float:
     """Temporisation à respecter, lue dans l'en-tête `Retry-After` de l'erreur.
 
-    Plafonnée par `GROQ_RETRY_MAX_S` : la passerelle est appelée depuis des
+    Plafonnée par `IA_RETRY_MAX_S` : la passerelle est appelée depuis des
     handlers Telegram et des endpoints HTTP, on ne dort jamais longtemps —
     au-delà, on bascule en mode dégradé, ce qui rend justement la saturation
     visible au lieu de la faire attendre.
@@ -713,7 +717,7 @@ def _delai_retry_after(erreur: Exception) -> float:
         delai = float(brut)
     except (TypeError, ValueError):
         delai = 0.5
-    return max(0.0, min(delai, GROQ_RETRY_MAX_S))
+    return max(0.0, min(delai, IA_RETRY_MAX_S))
 
 
 def _convertir(erreur: Exception) -> LLMIndisponibleError:
@@ -721,7 +725,7 @@ def _convertir(erreur: Exception) -> LLMIndisponibleError:
     if isinstance(erreur, groq.RateLimitError):
         return QuotaLLMDepasseError("quota du fournisseur de modèles dépassé (429)")
     if isinstance(erreur, groq.APITimeoutError):
-        return DelaiLLMDepasseError(f"délai maximal dépassé ({GROQ_TIMEOUT_S} s)")
+        return DelaiLLMDepasseError(f"délai maximal dépassé ({IA_TIMEOUT_S} s)")
     return FournisseurLLMIndisponibleError(
         f"fournisseur de modèles indisponible ({type(erreur).__name__})"
     )
@@ -785,7 +789,7 @@ def _executer_avec_repli(
 # raisonnement : passer `reasoning_effort` leur fait renvoyer une erreur 400
 # "reasoning_effort is not supported". Comme `reasoning=True` est le défaut de
 # la plupart des appels (voir `appeler_chat`), basculer un type d'appel dessus
-# via `GROQ_MODEL_<TYPE>` casserait sans cette exemption. Même exemption pour
+# via une variable de modèle casserait sans cette exemption. Même exemption pour
 # les modèles `mistral/` : l'API Mistral ne connaît pas ce paramètre. Et pour les
 # fournisseurs compatibles déclarés dans l'env : ce réglage est propre à Groq, un
 # modèle qui ne raisonne pas (gpt-4o…) le refuserait.
@@ -870,8 +874,8 @@ def appeler_chat(
         "max_tokens": max_tokens,
         "stream": False,
     }
-    if reasoning and GROQ_REASONING_EFFORT and _accepte_reasoning_effort(modele):
-        kwargs["reasoning_effort"] = GROQ_REASONING_EFFORT
+    if reasoning and IA_GROQ_REASONING_EFFORT and _accepte_reasoning_effort(modele):
+        kwargs["reasoning_effort"] = IA_GROQ_REASONING_EFFORT
 
     chat, latence_ms = _executer_avec_repli(
         lambda: client.chat.completions.create(**_preparer_requete(kwargs, modele)), ctx, appel_type, modele
@@ -992,6 +996,7 @@ def _extraire_appels(message) -> tuple[AppelOutil, ...]:
             arguments=arguments,
             arguments_valides=valides,
             id=str(getattr(brut, "id", "") or ""),
+            brut=texte if isinstance(texte, str) else "",
         ))
     return tuple(appels)
 
@@ -1009,12 +1014,15 @@ def appeler_chat_outils(
     max_tokens: int = 1024,
     temperature: float = 0.0,
     reasoning: bool = True,
+    reflexion: Optional[str] = None,
 ) -> ReponseOutils:
     """Appel de chat avec outils typés (*function calling*) — le modèle propose.
 
     `outils` : schémas au format OpenAI (`{"type": "function", "function": {...}}`).
     `tool_choice` : `"required"` par défaut — à cet étage le modèle choisit
     TOUJOURS un outil, il ne répond jamais en texte libre (architecture §3.3).
+    `reflexion` [US-395] : niveau de raisonnement demandé EXPLICITEMENT, quel que soit
+    le fournisseur (sans lui, Mistral Large 4 prend « high »). Il prime sur `reasoning`.
     `historique` [US-237] : les tours précédents de la boucle bornée (appels de
     l'assistant, résultats des outils de lecture), ajoutés après la phrase ; le
     préfixe (système, phrase) reste identique d'un tour à l'autre.
@@ -1047,8 +1055,10 @@ def appeler_chat_outils(
         "tools": outils,
         "tool_choice": tool_choice,
     }
-    if reasoning and GROQ_REASONING_EFFORT and _accepte_reasoning_effort(modele):
-        kwargs["reasoning_effort"] = GROQ_REASONING_EFFORT
+    if reflexion:
+        kwargs["reasoning_effort"] = reflexion
+    elif reasoning and IA_GROQ_REASONING_EFFORT and _accepte_reasoning_effort(modele):
+        kwargs["reasoning_effort"] = IA_GROQ_REASONING_EFFORT
 
     def _appel():
         try:
@@ -1124,8 +1134,11 @@ def transcrire(
     _journaliser(ctx, TYPE_TRANSCRIPTION, modele, 0, 0, 0, latence_ms, ISSUE_OK)
     _enregistrer_conso(ctx, TYPE_TRANSCRIPTION, modele, 0, 0, 0, latence_ms, ISSUE_OK)
 
+    # Selon le fournisseur, `response_format="text"` rend une chaîne ou un objet `Transcription` (champ `text`).
+    texte = brut if isinstance(brut, str) else getattr(brut, "text", None)
+
     return ReponseLLM(
-        texte      = (brut or "").strip(),
+        texte      = (texte or "").strip(),
         modele     = modele,
         appel_type = TYPE_TRANSCRIPTION,
         latence_ms = latence_ms,

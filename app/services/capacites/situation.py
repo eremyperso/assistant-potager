@@ -26,7 +26,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.services import situation_culture as svc_situation
-from app.services.capacites.lectures import (TEXTE_COMPLETER_UNE_CULTURE, _api, _appeler, _cle, _date_iso, _enveloppe,
+from app.services.capacites.lectures import (TEXTE_AJOUTER_UNE_CULTURE, _api, _appeler, _cle, _date_iso, _enveloppe,
                                              _ligne_statistique, _texte, meteo_a_venir)
 from app.services.capacites.registre import AppelCapacite, Capacite, RefusCapacite, enregistrer_capacite
 from database.models import CultureConfig
@@ -62,7 +62,8 @@ def _chez_toi(culture: str, plan: dict, pepiniere: dict, recoltes: list[dict]) -
     """[CA3] Où en est la culture chez le jardinier : en place, en pépinière, récoltée cette saison."""
     cle = _cle(culture)
     en_place = [
-        {"parcelle": p.get("nom"), "variete": c.get("variete"), "pieds": c.get("nb_plants"), "unite": c.get("unite"),
+        {"parcelle": p.get("nom"), "variete": c.get("variete"), "pieds": c.get("nb_plants"),
+         "quantite_a_dire": c.get("libelle_quantite"), "unite": c.get("unite"),
          "etape": (c.get("etapes") or {}).get("etape"), "rang": c.get("rang")}
         for p in plan.get("parcelles") or [] if not p.get("est_pepiniere")
         for c in p.get("cultures") or [] if _cle(c.get("culture")) == cle
@@ -115,7 +116,7 @@ def verdict_de_saison(db: Session, appel: AppelCapacite, culture: str, quand: da
 
 def _chiffres_de_fiche(db: Session, appel: AppelCapacite, culture: str) -> dict:
     """La fenêtre de récolte et les durées de la fiche, pour la zone du potager : ce que l'application écrit
-    elle-même quand le jardinier veut planter ou semer (`compagnon/reponse_saison.py`)."""
+    elle-même quand le jardinier envisage de planter ou de semer (`compagnon/reponse_saison.py`)."""
     try:
         calendrier = _appeler(_api().get_calendrier_culture, culture=culture, ctx=appel.ctx)
     except RefusCapacite:
@@ -149,7 +150,7 @@ def _situation_culture(db: Session, appel: AppelCapacite) -> dict:
             "culture_dite": dite, "verdict": svc_situation.VERDICT_INCONNUE,
             "texte": f"« {dite} » n'est pas dans le référentiel des cultures : je n'ai ni calendrier ni fiche. "
                      "Je ne donne pas de période au hasard.",
-            "pour_completer": TEXTE_COMPLETER_UNE_CULTURE,
+            "pour_l_ajouter": TEXTE_AJOUTER_UNE_CULTURE,
         })
 
     verdict, calendriers = verdict_de_saison(db, appel, culture, quand)
@@ -179,7 +180,7 @@ def _situation_culture(db: Session, appel: AppelCapacite) -> dict:
         "consigne": (
             "Donne la fenêtre de l'action que le jardinier dit (planter des plants = `plantation`, semer = semis), "
             "puis les autres de `fenetres` ; hors saison, nomme le risque de le faire quand même (gel, froid, "
-            "reprise), sans chiffre. Appuie ta réponse sur le calendrier, les étoiles de confiance et la météo des "
+            "reprise), sans chiffre et sans le lui interdire : le choix est le sien. Appuie ta réponse sur le calendrier, les étoiles de confiance et la météo des "
             "prochains jours (`meteo_a_venir`). Dis si la culture est déjà chez lui (`chez_toi`). Aucun chiffre de culture "
             "(profondeur, température, dose) qui ne vienne pas de ces données."),
         "source": "fiche culture de l'application (calendrier de la zone et confiance du jour)",

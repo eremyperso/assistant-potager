@@ -4,6 +4,7 @@ Module extrait de l'ancien bot.py monolithique (découpage 2026-09).
 """
 from database.db import SessionLocal
 from utils.parcelles import calcul_occupation_parcelles, get_all_parcelles
+from utils.reste_pieds import texte_quantite  # [US-402]
 from utils.tts import send_voice_reply
 from utils.cultures_icons import get_emoji_culture
 from app.services.context import current_context
@@ -95,7 +96,7 @@ async def cmd_plan(update, ctx) -> None:
             lignes = [date_banner + f"📍 *{nom_affiche}* — Plan détaillé\n"]
             for c in sorted(cultures, key=lambda x: x["culture"]):
                 var = f" {c['variete']}" if c["variete"] else ""
-                nb = int(c["nb_plants"])
+                nb = int(c["nb_plants"] or 0)
                 unite = c["unite"] or "plants"
                 date_str = (
                     c["date_plantation"].strftime("%d %b").lstrip("0")
@@ -104,14 +105,14 @@ async def cmd_plan(update, ctx) -> None:
                 if c.get("type_action") == "semis":
                     lignes.append(
                         f"🌱 *{c['culture']}{var}*\n"
-                        f"  {nb} {unite} semés le {date_str} (J+{c['age_jours']})"
+                        f"  {texte_quantite(c, str(nb), unite, ' semés')} · semis du {date_str} (J+{c['age_jours']})"
                     )
                 else:
                     alerte = _alerte_recolte(c["type_organe"], c["age_jours"])
                     emoji = get_emoji_culture(c["culture"], c["type_organe"])
                     lignes.append(
                         f"{emoji} *{c['culture']}{var}*\n"
-                        f"  {nb} {unite} actifs · plantés le {date_str} (J+{c['age_jours']})"
+                        f"  {texte_quantite(c, str(nb), unite, ' actifs')} · plantés le {date_str} (J+{c['age_jours']})"
                     )
                     if c["type_organe"]:
                         lignes.append(f"  Type : {c['type_organe']}")
@@ -145,18 +146,18 @@ async def cmd_plan(update, ctx) -> None:
             bloc.append(f"📍 *{nom_affiche}* · {nb} culture{'s' if nb > 1 else ''} active{'s' if nb > 1 else ''}")
             for c in sorted(cultures_liste, key=lambda x: x["culture"]):
                 var = f" {c['variete']}" if c["variete"] else ""
-                nb_plants = int(c["nb_plants"])
+                nb_plants = int(c["nb_plants"] or 0)
                 unite = c["unite"] or "plants"
                 if c.get("type_action") == "semis":
                     bloc.append(
-                        f"  🌱 {c['culture']}{var} — {nb_plants} {unite} semés · J+{c['age_jours']}"
+                        f"  🌱 {c['culture']}{var} — {texte_quantite(c, str(nb_plants), unite, ' semés')} · J+{c['age_jours']}"
                     )
                 else:
                     emoji = get_emoji_culture(c["culture"], c["type_organe"])
                     alerte = _alerte_recolte(c["type_organe"], c["age_jours"])
                     alerte_str = " ⚠️ récolte imminente" if alerte else ""
                     bloc.append(
-                        f"  {emoji} {c['culture']}{var} — {nb_plants} {unite} · J+{c['age_jours']}{alerte_str}"
+                        f"  {emoji} {c['culture']}{var} — {texte_quantite(c, str(nb_plants), unite)} · J+{c['age_jours']}{alerte_str}"
                     )
             return bloc
 
@@ -197,12 +198,12 @@ async def cmd_plan(update, ctx) -> None:
             for c in sorted(sans_parcelle, key=lambda x: x["culture"]):
                 emoji = get_emoji_culture(c["culture"], c["type_organe"])
                 var = f" {c['variete']}" if c["variete"] else ""
-                nb_plants = int(c["nb_plants"])
+                nb_plants = int(c["nb_plants"] or 0)
                 unite = c["unite"] or "plants"
                 alerte = _alerte_recolte(c["type_organe"], c["age_jours"])
                 alerte_str = " ⚠️ récolte imminente" if alerte else ""
                 lignes.append(
-                    f"  {emoji} {c['culture']}{var} — {nb_plants} {unite} · J+{c['age_jours']}{alerte_str}"
+                    f"  {emoji} {c['culture']}{var} — {texte_quantite(c, str(nb_plants), unite)} · J+{c['age_jours']}{alerte_str}"
                 )
             lignes.append("")
 

@@ -103,7 +103,10 @@ class TestCA3Destruction:
     def test_us293_ouvrir_rend_un_lien_profond_sans_rien_executer(self, client, ecrivain, parcelles, fabrique, jardin):
         donnees = _donnees(_appeler(client, ecrivain, "ouvrir_dans_l_application",
                                     {"action": "supprimer_parcelle", "parcelle": "planche test"}))
-        assert "vue=plan-vue" in donnees["lien"] and "parcelle=planche%20test" in donnees["lien"]
+        with fabrique() as db:
+            pid = db.query(Parcelle).filter(Parcelle.nom == "planche test").one().id
+        assert "vue=plan-vue" in donnees["lien"] and f"parcelle={pid}&" in donnees["lien"]
+        assert "planche test" in donnees["texte"]
         assert f"potager={jardin['mesanges']}" in donnees["lien"]
         assert "Rien n'a été fait" in donnees["texte"]
         assert _parcelle(fabrique, "planche test") is not None
@@ -111,6 +114,17 @@ class TestCA3Destruction:
     @pytest.mark.parametrize("action,vue", [("annuler_geste", "journal"), ("supprimer_potager", "bord")])
     def test_us293_ouvrir_autres_actions(self, client, ecrivain, parcelles, action, vue):
         assert f"vue={vue}" in _donnees(_appeler(client, ecrivain, "ouvrir_dans_l_application", {"action": action}))["lien"]
+
+    def test_us293_ouvrir_ajouter_une_parcelle_dit_comment_faire(self, client, ecrivain, parcelles):
+        """25/12 : sans cette action, le modèle prenait « supprimer_parcelle »."""
+        donnees = _donnees(_appeler(client, ecrivain, "ouvrir_dans_l_application", {"action": "ajouter_parcelle"}))
+        assert "vue=plan-vue" in donnees["lien"] and "ajouter une parcelle" in donnees["texte"]
+        for attendu in ("Modifier le plan", "Nouvelle parcelle", "Confirmer", "téléphone", "Telegram"):
+            assert attendu in donnees["marche_a_suivre"]
+
+    def test_us293_seule_l_action_ajouter_porte_une_marche_a_suivre(self, client, ecrivain, parcelles):
+        donnees = _donnees(_appeler(client, ecrivain, "ouvrir_dans_l_application", {"action": "annuler_geste"}))
+        assert "marche_a_suivre" not in donnees
 
     def test_us293_ouvrir_cartes_en_attente(self, client, ecrivain, parcelles):
         lien = _donnees(_appeler(client, ecrivain, "ouvrir_dans_l_application", {"action": "voir_cartes_en_attente"}))["lien"]

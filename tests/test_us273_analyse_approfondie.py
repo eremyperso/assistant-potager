@@ -259,7 +259,7 @@ class TestCA3Bornes:
         assert passerelle.TYPE_ANALYSE == "analyse" and "analyse" in passerelle.TYPES_APPEL
         # Le dictionnaire que la passerelle lit (un autre test peut avoir rechargé `config`).
         assert passerelle.modele_pour("analyse")  # par défaut, le modèle de l'agent
-        monkeypatch.setitem(passerelle.GROQ_MODELE_PAR_TYPE, "analyse", "mistral/gros-modele")
+        monkeypatch.setitem(passerelle.IA_MODELE_PAR_TYPE, "analyse", "mistral/gros-modele")
         assert passerelle.modele_pour("analyse") == "mistral/gros-modele"
 
     def test_ca3_chaque_appel_est_du_type_analyse(self, modele):

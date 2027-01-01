@@ -97,7 +97,7 @@
 | 8 | API FastAPI — DEV | Environnement de recette | `potager-dev.service` | `:8001` | `infra/potager-dev.service` |
 | 9 | Bot Telegram — DEV | Bot de recette | `potager-dev-bot.service` | polling sortant | `infra/potager-dev-bot.service` |
 | 10 | Frontend React (PWA) | Dashboard web (Vite build statique) | Buildé en CI, servi par l'API (`frontend/dist`) | même origine que l'API | `frontend/`, `.github/workflows/deploy*.yml` |
-| 11 | Groq | LLM (parsing NL) + Whisper (transcription vocale) | SaaS externe (API HTTPS) | — | `GROQ_API_KEY` |
+| 11 | Groq | LLM (parsing NL) + Whisper (transcription vocale) | SaaS externe (API HTTPS) | — | `IA_GROQ_API_KEY` |
 | 12 | Brevo | Envoi des e-mails transactionnels (vérification compte, reset mot de passe) | SaaS externe (API HTTPS, jamais SMTP) | — | `BREVO_API_KEY` |
 | 13 | ImprovMX | Redirection de `noreply@potager.eremy.fr` vers une boîte Gmail (réception de la confirmation d'expéditeur Brevo) | SaaS externe | — | Enregistrements DNS MX/TXT sur Scaleway |
 | 14 | Google Cloud (OAuth) | Connexion "Continuer avec Google" | SaaS externe | — | `GOOGLE_CLIENT_ID/SECRET/REDIRECT_URIS` |
@@ -335,7 +335,7 @@ doivent être créés **manuellement** sur le serveur, à partir de
 `.env.example`, avant le premier démarrage des services. C'est l'étape la
 plus facile à oublier lors d'une reconstruction d'infra : sans elle, les
 services `systemd` démarrent en boucle (`Restart=on-failure`) car
-`config.py` lève une exception dès que `GROQ_API_KEY`, `TELEGRAM_BOT_TOKEN`,
+`config.py` lève une exception dès que `IA_GROQ_API_KEY`, `TELEGRAM_BOT_TOKEN`,
 `DATABASE_URL` ou `JWT_SECRET` sont absents (`os.environ[...]`, pas
 `.get()`).
 
@@ -349,7 +349,7 @@ cp .env.example /opt/potager-dev/.env.dev
 |----------|:---:|---|
 | `APP_ENV` | ✅ | `prod` ou `dev` selon le fichier |
 | `TELEGRAM_BOT_TOKEN` | ✅ | `@BotFather` → un bot **distinct** par environnement |
-| `GROQ_API_KEY` | ✅ | console.groq.com (une clé par environnement recommandé) |
+| `IA_GROQ_API_KEY` | ✅ | console.groq.com (une clé par environnement recommandé) |
 | `DATABASE_URL` | ✅ | `postgresql://<rôle>:<mdp>@localhost:5432/potager_prod` (ou `_dev`) — voir A8 pour le choix du rôle (`potager_user` vs `app_user`) |
 | `JWT_SECRET` | ✅ | secret fort généré, ex. `openssl rand -hex 32` — **un par environnement**, jamais partagé prod/dev |
 | `JWT_ACCESS_TTL_MIN` | non (défaut 15) | — |
@@ -364,15 +364,21 @@ cp .env.example /opt/potager-dev/.env.dev
 | `GOOGLE_CLIENT_SECRET` | non | Google Cloud Console — voir A12 |
 | `GOOGLE_REDIRECT_URIS` | non | `https://potager.eremy.fr/auth/oauth/google/callback` (prod), `https://dev.potager.eremy.fr/auth/oauth/google/callback` (dev) — séparées par des virgules si plusieurs |
 | `PWA_URL` | non (texte générique par défaut) | URL affichée dans le message d'onboarding Telegram |
-| `MISTRAL_API_KEY` | non (Mistral inutilisable si vide) | console.mistral.ai — dictée et voix de la PWA (Voxtral), agent si `GROQ_MODEL_AGENT=mistral/…` |
+| `MISTRAL_API_KEY` | non (Mistral inutilisable si vide) | console.mistral.ai — lecture des messages Telegram et analyse (`IA_MODEL_FORT`), vocaux, dictée et voix (Voxtral) |
 | `MISTRAL_BASE_URL` | ✅ avec la clé Mistral | `https://api.mistral.ai` — **aucune adresse n'est écrite dans le code** : absente, tout modèle `mistral/…` est indisponible (la PWA dit « la voix est indisponible »). À ajouter dans `.env.prod` et `.env.dev` du serveur **avant** le déploiement qui l'introduit |
-| `GROQ_BASE_URL` | non (adresse du SDK Groq) | — |
-| `GROQ_MODEL` / `GROQ_WHISPER_MODEL` | non (`openai/gpt-oss-120b` / `whisper-large-v3-turbo`) | modèles de repli de la plateforme Groq |
-| `GROQ_REASONING_EFFORT` | non (`low`) | `low` \| `medium` \| `high` \| `aucun` |
+| `IA_GROQ_BASE_URL` | non (adresse du SDK Groq) | — |
+| `IA_MODEL` | non (`openai/gpt-oss-120b`) | modèle de texte courant |
+| `IA_MODEL_FORT` / `_TRANSCRIPTION` / `_VOIX` | non (Mistral Large 4 / Voxtral) | les trois autres réglages de modèle ; les anciens `IA_MODEL_<TYPE>` sont ignorés et signalés au démarrage |
+| `IA_GROQ_REASONING_EFFORT` | non (`low`) | `low` \| `medium` \| `high` \| `aucun` |
 | `FOURNISSEURS_COMPATIBLES` | non | fournisseurs compatibles OpenAI déclarés sans code, avec `FOURNISSEUR_<NOM>_BASE_URL` et `FOURNISSEUR_<NOM>_API_KEY` ; voir `.env.example` |
 | `VOIX_CATALOGUE` | non (catalogue Mistral) | voix proposées quand la synthèse n'est pas Mistral — voir `.env.example` |
 
-Toutes les variables `GROQ_MODEL_<TYPE>` et `VOIX_*` sont décrites dans `.env.example`.
+Les variables de modèle et `VOIX_*` sont décrites dans `.env.example`.
+
+**Renommage des variables (préfixe `GROQ_` → `IA_`).** À faire dans `.env.prod` et `.env.dev` du serveur **avant** le
+déploiement qui l'introduit, sans quoi le bot et l'API ne démarrent pas : `GROQ_API_KEY` → `IA_GROQ_API_KEY`,
+`GROQ_BASE_URL` → `IA_GROQ_BASE_URL`, `GROQ_REASONING_EFFORT` → `IA_GROQ_REASONING_EFFORT`, `GROQ_TIMEOUT_S` →
+`IA_TIMEOUT_S`, `GROQ_RETRY_MAX_S` → `IA_RETRY_MAX_S`, `GROQ_MODEL` → `IA_MODEL` (et `_FORT`, `_TRANSCRIPTION`, `_VOIX`).
 
 ### A8 — Migrations SQL
 

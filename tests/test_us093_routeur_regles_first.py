@@ -251,7 +251,7 @@ def test_us093_ca3_ca4_cache_evite_un_second_appel_modele():
     assert premiere.nature == seconde.nature == NATURE_QUESTION_SAVOIR
 
     # [CA14] le type d'appel passe par la passerelle, jamais un modèle en dur —
-    # le petit modèle rapide est résolu par configuration (GROQ_MODEL_CLASSIFICATION).
+    # le petit modèle rapide est résolu par configuration (IA_MODEL).
     assert mock_modele.call_args.kwargs["appel_type"] == passerelle.TYPE_CLASSIFICATION
     # [CA12] coût borné : le budget reste petit devant celui d'une réponse
     # (400 jetons pour l'étage raisonnement).
@@ -419,7 +419,7 @@ async def test_us093_ca13_mode_correction_prioritaire_sur_le_routeur():
 def test_us093_ca14_appel_modele_configurable_via_passerelle():
     """Le routeur ne code jamais un nom de modèle en dur : il passe par
     `appel_type=TYPE_CLASSIFICATION`, résolu par la passerelle (US-092 / CA3)
-    depuis `GROQ_MODEL_CLASSIFICATION` — un repli vers le grand modèle est donc
+    depuis `IA_MODEL` — un repli vers le grand modèle est donc
     une simple variable d'environnement, jamais une livraison de code."""
     texte = "dis moi tout sur le paillage"
     mock_reponse = _reponse_modele(f"{NATURE_QUESTION_SAVOIR}|0.8")

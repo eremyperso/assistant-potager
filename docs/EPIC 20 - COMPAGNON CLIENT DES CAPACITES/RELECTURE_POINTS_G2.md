@@ -50,6 +50,16 @@ Les faits cités dans les points viennent de ce que l'application rend dans les 
 3. **B23 et B27** : le lot 7 (tomate cœur de bœuf, 0 graine semée, non clôturé) n'est ni exigé ni interdit. C'est une donnée de recette incohérente : la corriger dans le potager figé, ou la laisser ?
 4. **B05-F6** (D4) est réécrite sur le radis : « je peux semer mes radis maintenant ou j'attends le printemps ? ». La phrase vous convient-elle ?
 
+## Changements décidés par le porteur le 24/12/2026
+
+Ils remplacent les points correspondants ci-dessous, qui gardent la validation du 06/12.
+
+- **B18, point 3** : dit tout en une fois (quoi regarder, ce que chaque signe indique), puis s'arrête sans question ; demander la culture ou le symptôme quand ils manquent reste permis.
+- **B16-F3** « stock graines » : mêmes points que B16-F2 (pas de stock de graines, puis les semis pas encore levés).
+- **B19-F6** : le jardinier répond « Rennes » au deuxième tour ; les points ne changent pas.
+- **B02-F5** : pas de carte pour « 2 rangs » dit après une envie. Vouloir n'est pas fait.
+- **Hors-sujet** : compté à partir du tour où le jardinier nomme une culture.
+
 ## Les 18 besoins
 
 Dans chaque bloc : la situation, l'ancien attendu, les nouveaux points, puis les formulations. La plupart partagent les points du besoin ; celles qui ont des points propres sont détaillées.

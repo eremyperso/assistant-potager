@@ -16,8 +16,8 @@ désigne celui qui **écrit le code** dans Claude Code ; le compagnon lui-même 
 | 1 | **US-351** | Lectures associations, bon moment pour semer, potager et abris (références humaines du 18/11) | 3 | Sonnet 5.5 · low | non | ✅ Livrée le 21/11 (v3.137.0) ; corpus réingéré en dev et test ; CA6 mesuré 21/11 puis 22/11 (6 cas, 171 appels chacune) : B06 et B22-F6 tenus, B04-F8 et B01-F8 non (risque de gel et plantation absents du tour 1) ; attendus tranchés le 22/11 | PIA-336, Revue en cours |
 | 2 | **US-342** | Boucle du compagnon (le modèle conduit) derrière un interrupteur, dans la PWA | 8 | **Opus 5.5 · high** | non | ✅ Livrée le 23/11, non commitée (v3.140.0) ; CA8/CA8a (mesure, moteur `boucle`) attendent accord ; non vérifiée sur le vrai modèle | PIA-325, Revue en cours |
 | 2 | **US-343** | Fil de conversation complet, borné et compacté | 5 | **Opus 5.5 · high** | **oui : v81** (`echanges_conversation.messages`), jouée nulle part | ✅ Livrée le 23/11, non commitée ; CA7 (mesure) attend accord | PIA-326, Revue en cours |
-| 3 | **US-344** | Écritures par le registre, carte et confirmation dans les deux canaux | 5 | Sonnet 5.5 · medium | non | À faire | PIA-327 |
-| 3 | **US-345** | Corrections, annulations, rappels et carnet dans le registre | 3 | Sonnet 5.5 · medium | non | À faire | PIA-328 |
+| 3 | **US-344** | *(épic 23 depuis le 27/12/2026)* Écritures par le registre, carte et confirmation dans les deux canaux | 5 | Sonnet 5.5 · medium | non | À faire | PIA-327 |
+| 3 | **US-345** | *(épic 23 depuis le 27/12/2026)* Corrections, annulations, rappels et carnet dans le registre | 3 | Sonnet 5.5 · medium | non | À faire | PIA-328 |
 | 4 | **US-346** | Telegram, voix, messages spontanés et contexte d'écran sur la boucle | 5 | Sonnet 5.5 · medium | non | À faire | PIA-329 |
 | 5 | **US-347** | Retirer l'ancien moteur de l'agent | 5 | Sonnet 5.5 · **high** | non | À faire | PIA-330 |
 | savoir | **US-348** | Fiches agronomiques des cultures courantes manquantes, puis ingestion | 8 | Sonnet 5.5 · medium | non | À faire | PIA-331 |

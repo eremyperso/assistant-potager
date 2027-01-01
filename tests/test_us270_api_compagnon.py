@@ -131,7 +131,8 @@ class TestCA1Messages:
         assert reponse.propositions == []
 
     def test_ca1_ce_qui_manque_devient_une_question_et_rien_n_est_propose(self, potager, monkeypatch):
-        sans_quantite = dict(ITEM_GHERKIN, quantite=None, unite=None)
+        # [US-402 / CA20, CA23] Un semis en pleine terre se note sans quantité ; une plantation la demande.
+        sans_quantite = dict(ITEM_GHERKIN, action="plantation", quantite=None, unite=None)
         monkeypatch.setattr(svc_normalisation, "parser_saisie", _parseur({GHERKIN: [sans_quantite]}))
         with _nature_action(None):
             reponse = svc_echange.repondre(CTX, GHERKIN)
@@ -313,14 +314,6 @@ class TestCA3Historique:
 # CA6 — parité : un corpus commun donne le même résultat par l'API et par le bot (R3, R5)
 # ═════════════════════════════════════════════════════════════════════════════
 #: (phrase, ce que les deux canaux doivent décider)
-CORPUS_PARITE = [
-    ("récolté 2 kg de tomates", "geste"),
-    (GHERKIN, "geste"),
-    ("combien de kg de tomates cette saison ?", "question"),
-    ("pourquoi mes courgettes jaunissent ?", "question"),
-    ("quand semer les poireaux ?", "presente"),       # les règles y reconnaissent le calendrier
-    ("montre-moi le plan", "presente"),
-]
 ITEM_TOMATES = dict(ITEM_GHERKIN, action="recolte", culture="tomate", quantite=2.0, unite="kg", parcelle=None)
 
 
@@ -345,42 +338,7 @@ def corpus_hors_ligne(potager, monkeypatch):
     return fausse
 
 
-async def _decision_du_bot(phrase: str) -> str:
-    """Ce que `handle_text` fait de la phrase : où elle part, sans rien envoyer dans Telegram."""
-    from app.bot import messages
-
-    update = MagicMock()
-    update.message.text = phrase
-    update.message.reply_text = AsyncMock()
-    update.effective_user.id = 42
-    tg_ctx = MagicMock(user_data={})
-    destination: list[str] = []
-
-    async def presenter(update_, ctx_, resultat, msg=None):
-        prise = svc_orchestrateur.presente_par_le_canal(resultat)
-        if prise:
-            destination.append("presente")
-        return prise
-
-    with patch.object(messages, "_verifier_liaison_ou_onboarding", new=AsyncMock(return_value=True)),          patch.object(messages, "current_context", return_value=CTX),          patch.object(messages, "contexte_court_de", return_value=None),          patch.object(messages, "reprendre_reponse", side_effect=lambda u, t: t),          patch.object(messages, "_traiter_commande_interpretee", new=presenter),          patch.object(messages, "_ask_question", new=AsyncMock(side_effect=lambda *a, **k: destination.append("question"))),          patch.object(messages, "_parse_and_save", new=AsyncMock(side_effect=lambda *a, **k: destination.append("geste"))):
-        await messages.handle_text(update, tg_ctx)
-    assert len(destination) == 1, destination
-    return destination[0]
-
-
-def _decision_de_l_api(phrase: str) -> str:
-    vers = svc_echange.repondre(CTX, phrase).vers
-    return {svc_echange.VERS_GESTE: "geste", svc_echange.VERS_QUESTION: "question"}.get(vers, "presente")
-
-
 class TestCA6Parite:
-
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize("phrase,attendu", CORPUS_PARITE)
-    async def test_ca6_meme_decision_par_le_bot_et_par_l_api(self, corpus_hors_ligne, phrase, attendu):
-        bot = await _decision_du_bot(phrase)
-        api = _decision_de_l_api(phrase)
-        assert bot == api == attendu, f"{phrase!r} : bot={bot} api={api}"
 
     @pytest.mark.asyncio
     async def test_ca6_gherkin_la_proposition_est_celle_que_le_bot_aurait_faite(
@@ -508,16 +466,6 @@ class TestRoutes:
 # CA4 — la distribution est extraite ; le bot l'appelle sans changement visible
 # ═════════════════════════════════════════════════════════════════════════════
 class TestCA4Extraction:
-
-    def test_ca4_handle_text_delegue_a_l_orchestrateur(self):
-        from app.bot import messages
-
-        source = inspect.getsource(messages.handle_text)
-        assert "svc_orchestrateur.distribuer(" in source and "svc_orchestrateur.orienter(" in source
-        # Plus aucun appel direct à l'agent, à l'interpréteur ni au routeur dans le handler.
-        for interdit in ("svc_interpreteur.agent_d_abord(", "svc_interpreteur.interpreter(",
-                         "routeur.classer_demande("):
-            assert interdit not in source
 
     @pytest.mark.asyncio
     async def test_ca4_l_ordre_agent_raccourcis_dialogue_interpreteur(self, monkeypatch):

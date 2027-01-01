@@ -29,6 +29,12 @@ CORR_KEYBOARD = ReplyKeyboardMarkup(
 )
 
 
+def _fmt_a_supprimer(db, event) -> str:
+    """[US-402 / CA7] Ce que la suppression retirera : une ligne, deux pour une récolte pesée et comptée."""
+    jumeau = svc_evenements.jumeau_de_recolte(db, current_context(), event)
+    return "\n".join(_fmt_event(e) for e in (event, jumeau) if e is not None)
+
+
 def _fmt_event(e) -> str:
     """Formate un événement en une ligne lisible."""
     d    = e.date.strftime("%d/%m") if e.date else "?"
@@ -329,6 +335,7 @@ async def _corr_select(update: Update, ctx: ContextTypes.DEFAULT_TYPE, texte: st
     try:
         event = svc_evenements.get_evenement(db, current_context(), event_id)
         event_fmt = _fmt_event(event) if event else None
+        a_supprimer = _fmt_a_supprimer(db, event) if event else None
     finally:
         db.close()
 
@@ -341,7 +348,7 @@ async def _corr_select(update: Update, ctx: ContextTypes.DEFAULT_TYPE, texte: st
     if "supprimer" in t:
         ctx.user_data['mode'] = 'corr_confirm_delete'
         await update.message.reply_text(
-            f"⚠️ *Confirmer la suppression ?*\n\n`{event_fmt}`\n\nCette action est irréversible.",
+            f"⚠️ *Confirmer la suppression ?*\n\n`{a_supprimer}`\n\nCette action est irréversible.",
             parse_mode="Markdown",
             reply_markup=ReplyKeyboardMarkup(
                 [["✅ Oui, supprimer"], ["❌ Non, annuler"]], resize_keyboard=True
@@ -442,7 +449,7 @@ async def _corr_apply(update: Update, ctx: ContextTypes.DEFAULT_TYPE, texte: str
             db = SessionLocal()
             try:
                 ev = svc_evenements.get_evenement(db, current_context(), event_id)
-                txt = _fmt_event(ev) if ev else f"#{event_id}"
+                txt = _fmt_a_supprimer(db, ev) if ev else f"#{event_id}"
             finally:
                 db.close()
             await update.message.reply_text(

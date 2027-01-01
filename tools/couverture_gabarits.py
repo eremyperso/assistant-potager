@@ -153,7 +153,7 @@ def taux(resultats: list[Resultat]) -> dict[str, float]:
 def construire_session_de_reference():
     """Session SQLite mémoire seedée — jamais de PostgreSQL."""
     # Aucun secret réel : l'outil ne parle ni à Telegram, ni à Groq, ni à PostgreSQL.
-    for cle, valeur in (("APP_ENV", "test"), ("TELEGRAM_BOT_TOKEN", "outil"), ("GROQ_API_KEY", "outil"),
+    for cle, valeur in (("APP_ENV", "test"), ("TELEGRAM_BOT_TOKEN", "outil"), ("IA_GROQ_API_KEY", "outil"),
                         ("DATABASE_URL", "sqlite:///:memory:"), ("JWT_SECRET", "outil-sans-secret")):
         os.environ.setdefault(cle, valeur)
     from sqlalchemy import create_engine

@@ -76,7 +76,8 @@ l'écriture**, **figés** : changer la grille ne modifie aucune ligne déjà éc
 
 ## Noms de modèle — `app/config.py` [US-308]
 
-`GROQ_MODEL`, `GROQ_WHISPER_MODEL` et chaque `GROQ_MODEL_<TYPE>` sont validés au chargement :
+Quatre réglages choisissent les modèles (`IA_MODEL`, `IA_MODEL_FORT`, `IA_MODEL_TRANSCRIPTION`,
+`IA_MODEL_VOIX`) ; les types d'appel, eux, restent comptés un par un. `IA_MODEL` et chaque `IA_MODEL_*` sont validés au chargement :
 `config.controler_modeles()`. Une valeur invalide (espace, parenthèse, `#`, caractère hors
 `A-Za-z0-9._:@+-/`, plus de 100 caractères, préfixe `<x>/` inconnu) lève `ConfigurationInvalideError`
 qui nomme la variable et montre la valeur lue : le démarrage s'arrête. Préfixes connus :
@@ -222,7 +223,7 @@ Qui consomme quoi, par `agregats` (mêmes filtres, mêmes provenances `usage` + 
 ## Pièges
 
 - Les tests ne doivent jamais viser le vrai fournisseur : fixer `llm.passerelle.modele_pour`, ou
-  `_resoudre_client`, sinon un `GROQ_MODEL_*` de `.env.test` en `mistral/…` ouvre un appel réseau.
+  `_resoudre_client`, sinon un `IA_MODEL_*` de `.env.test` en `mistral/…` ouvre un appel réseau.
   Lancer pytest avec `APP_ENV=pytest_isole` et une base SQLite explicite.
 - `tests/conftest.py` réinitialise le contexte d'appel avant chaque test : appeler `main()` d'un outil
   en cours de test n'a plus de fuite sur les suivants.

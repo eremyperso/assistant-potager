@@ -117,6 +117,20 @@ def lire_quantite(phrase: str) -> Optional[tuple[float, str]]:
     return None
 
 
+def lire_recolte(phrase: str) -> list[tuple[float, str]]:
+    """[US-402 / CA7] Une ou deux mesures : « 6 pieds, 1,5 kg » → [(6, "pieces"), (1.5, "kg")]."""
+    texte = unidecode((phrase or "").lower())
+    premieres: dict[bool, tuple[float, str]] = {}
+    for m in _QUANTITE.finditer(texte):
+        mesure = lire_quantite(m.group(0)) if m.group("unite") else None
+        if mesure is not None and mesure[1] in ("kg", "pieces"):
+            premieres.setdefault(mesure[1] == "kg", mesure)
+    if len(premieres) == 2:
+        return [premieres[False], premieres[True]]
+    seule = lire_quantite(phrase)
+    return [seule] if seule is not None else []
+
+
 def _base(contexte: ContexteEcran, action: str) -> dict:
     item = {
         "action": action, "culture": contexte.culture, "variete": contexte.variete,
@@ -144,10 +158,12 @@ def items_du_raccourci(code: str, contexte: Optional[ContexteEcran], phrase: str
 
     item = _base(contexte, ACTION_DU_RACCOURCI[code])
     if code == RACCOURCI_RECOLTE:
-        quantite = lire_quantite(phrase)
-        if quantite is None:
+        mesures = lire_recolte(phrase)
+        if not mesures:
             return Lecture(precision=TEXTE_QUANTITE)
-        item["quantite"], item["unite"] = quantite
+        item["quantite"], item["unite"] = mesures[0]
+        if len(mesures) == 2:
+            item["poids_recolte"], item["unite_poids"] = mesures[1]
     if code not in RACCOURCIS_DE_CULTURE:
         # Arrosé, paillé, désherbé : la parcelle (et la culture, si l'on parle d'elle).
         item["culture"] = contexte.culture

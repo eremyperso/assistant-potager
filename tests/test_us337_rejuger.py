@@ -22,7 +22,7 @@ def test_renoter_garde_l_origine_et_reprend_les_verdicts_deja_obtenus(tmp_path):
     assert rejuger.appels_a_faire(mesure, sortie) == 2
 
     # B16 est jugé point par point (Plan G2, 2.2) : un état « non » par point, pour les deux grilles.
-    juge = Juge(lambda grille, message: ('{"points": ["non", "non", "non"], "faute": false, "raison": "r"}', 1, 1),
+    juge = Juge(lambda grille, message: ('{"points": ["non", "non", "non"], "fond": false, "faute": false, "raison": "r"}', 1, 1),
                 "faux")
     notee = rejuger.rejuger(mesure, j.charger(), source=source, sortie=sortie, juge=juge)
     assert notee.resultats[0].verdict["utile"] is False

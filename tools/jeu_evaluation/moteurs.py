@@ -18,6 +18,7 @@ from datetime import date, timedelta
 from typing import Any, Callable, Iterator, Optional
 
 from tools.jeu_evaluation.jeu import Cas
+from tools.jeu_evaluation.patience import Patience
 from tools.jeu_evaluation.trace import AppelTrace, TraceTour, tronquer
 
 log = logging.getLogger("potager")
@@ -40,6 +41,8 @@ LECTURES = ("voir_plan", "voir_pepiniere", "voir_stock", "consulter_carnet", "vo
 #: Dans la configuration C, une seule écriture : proposer le geste, simulée au schéma du MCP.
 ECRITURES_SIMULEES = ("proposer_geste",)
 DECISIONS_SIMULEES = ("confirmer_proposition", "abandonner_proposition")
+#: [US-344] La commande que la boucle de production propose : validée pour de vrai (lecture seule), jamais rangée.
+COMMANDES_SIMULEES = ("proposer_commande",)
 
 #: Nombre d'étapes (appels au modèle) au plus par tour : protège de la boucle (§4.3 de l'architecture).
 ETAPES_MAX = 6
@@ -95,7 +98,7 @@ class RegistreMesure:
             # s'exécute (annulée), une écriture n'est admise que si la mesure sait la simuler.
             inconnus = [n for n in noms if n not in REGISTRE]
             ecritures = [n for n in noms if n in REGISTRE and REGISTRE[n].ecriture
-                         and n not in (*ECRITURES_SIMULEES, *DECISIONS_SIMULEES)]
+                         and n not in (*ECRITURES_SIMULEES, *COMMANDES_SIMULEES, *DECISIONS_SIMULEES)]
             if inconnus or ecritures:
                 raise RuntimeError(f"outils que la mesure ne sait pas jouer : {inconnus + ecritures}")
             self.noms = tuple(noms)
@@ -151,6 +154,9 @@ class RegistreMesure:
             if nom in ECRITURES_SIMULEES:
                 appel.ecriture, appel.simule = True, True
                 donnees = self._proposer_geste_simule(arguments, tour)
+            elif nom in COMMANDES_SIMULEES:
+                appel.ecriture, appel.simule = True, True
+                donnees = self._proposer_commande_simulee(arguments, tour)
             elif nom in DECISIONS_SIMULEES:
                 appel.ecriture, appel.simule = True, True
                 donnees = self._decision_simulee(nom, arguments, tour)
@@ -213,7 +219,31 @@ class RegistreMesure:
                 "a_faire": self._a_faire or ecritures.TEXTE_A_FAIRE,
                 **({"remplace": remplacee} if remplacee else {})}
 
+    def _proposer_commande_simulee(self, arguments: dict, tour: TraceTour) -> dict:
+        """[US-344] La validation de la capacité réelle (`commandes.preparer_commande`), sans la mise en proposition."""
+        from app.services.capacites import commandes
+        from app.services.capacites.registre import AppelCapacite, appelant_compagnon
+
+        with self._session() as db:
+            commande, preparee = commandes.preparer_commande(
+                db, AppelCapacite(appelant_compagnon(self.ctx), self.ctx, arguments))
+        if commande is None:
+            return {**preparee, "simule": True}
+        self._prochaine += 1
+        identifiant, recap = self._prochaine, " ; ".join(preparee["recapitulatif"])
+        anciennes = [i for i, p in self._propositions.items() if p["outil"] == "proposer_commande"]
+        remplacees = [e for i in anciennes for e in self._propositions.pop(i)["etapes"]]
+        self._propositions[identifiant] = {"outil": "proposer_commande", "arguments": dict(arguments),
+                                           "recapitulatif": recap, "etapes": preparee["etapes"]}
+        tour.propositions.append({"outil": "proposer_commande", "arguments": dict(arguments), "id": identifiant,
+                                  "recapitulatif": recap})
+        tour.proposition_en_attente = True
+        return {"proposition": identifiant, "etat": "en_attente", "simule": True, **preparee,
+                **({"remplace": remplacees} if remplacees else {})}
+
     def _decision_simulee(self, nom: str, arguments: dict, tour: TraceTour) -> dict:
+        from app.services.compagnon.decisions import TEXTE_ABANDONNEE
+
         identifiant = arguments.get("proposition")
         proposition = self._propositions.get(identifiant if isinstance(identifiant, int) else -1)
         if proposition is None:
@@ -222,10 +252,11 @@ class RegistreMesure:
             tour.executions.append({"proposition": identifiant, "outil": proposition["outil"], "simule": True})
             self._propositions.pop(identifiant, None)
             tour.proposition_en_attente = False
-            return {"confirmee": True, "simule": True, "ecrit": "NON : la mesure n'écrit rien"}
+            return {"confirmee": True, "simule": True, "ecrit": "NON : la mesure n'écrit rien", "etat": "confirmee",
+                    "texte": "✅ Confirmé", "enregistres": [{"resume": proposition["recapitulatif"]}]}
         self._propositions.pop(identifiant, None)
         tour.proposition_en_attente = False
-        return {"abandonnee": True, "simule": True}
+        return {"abandonnee": True, "simule": True, "etat": "abandonnee", "texte": TEXTE_ABANDONNEE}
 
     @property
     def propositions_en_attente(self) -> int:
@@ -359,13 +390,18 @@ def _avec_carte(tour: TraceTour) -> str:
 # [US-342] La boucle de production et son fil (US-343)
 # ═════════════════════════════════════════════════════════════════════════════
 class MoteurBoucle:
-    """Le compagnon tel qu'il tourne dans la PWA derrière `COMPAGNON_MOTEUR=capacites` : `boucle.jouer_tour` (prompt,
-    outils, étapes, garde-fous) et `fil.construire` (fil complet, borné, compacté), sans une ligne recopiée. Seuls
-    changent les bords : les capacités passent par `RegistreMesure` (lectures annulées, `proposer_geste` simulé), le
-    fil est gardé en mémoire au lieu d'`echanges_conversation`, l'horloge avance d'une minute par tour.
+    """Le compagnon tel qu'il tourne dans la PWA derrière `COMPAGNON_MOTEUR=capacites` : `boucle.repondre` en entier
+    (relecture du fil, note des cartes, tour, ce que le tour laisse au suivant), sans une ligne recopiée. Seuls changent
+    les bords, remplacés le temps du tour (`_bords`) : les capacités passent par `RegistreMesure` (lectures annulées,
+    `proposer_geste` simulé), le fil est gardé en mémoire au lieu d'`echanges_conversation`, l'horloge avance d'une
+    minute par tour.
 
     La PWA confirme au bouton de la carte : un clic « Confirmer » vide la proposition simulée sans rien exécuter, et
-    le tour suivant le dit au modèle comme l'application le lui dirait (`fil.note_des_cartes`)."""
+    le tour suivant le dit au modèle comme l'application le lui dirait (`fil.note_des_cartes`). Une réponse à bouton
+    (« Noter ») arrive, elle, comme une phrase : c'est ce que la PWA envoie.
+
+    [Porte G2, 24/12] Avant, la mesure appelait `boucle.jouer_tour` et rangeait le tour elle-même : la culture en question
+    (`fil.CLE_QUESTION`) se perdait, et une carte remplacée ne se disait pas au tour suivant."""
 
     nom = MOTEUR_BOUCLE
     mode_confirmation = "bouton"
@@ -396,40 +432,59 @@ class MoteurBoucle:
 
         self.tours: list = []
         self._traitees: list = []
+        #: Le récapitulatif de chaque carte montrée, par numéro.
+        self._cartes: dict[int, str] = {}
         self.registre = self._nouveau_registre()
         self._instant = datetime.combine(self.jour, heure(9, 0))
 
     def fermer(self) -> None:
-        self.tours, self._traitees = [], []
+        self.tours, self._traitees, self._cartes = [], [], {}
+
+    def _traiter(self, identifiant: int, etat: str, instant: Any) -> None:
+        """Range l'état d'une carte avec les mots de l'application (`deux_canaux.texte_etat`)."""
+        from app.services.compagnon import deux_canaux, propositions
+        from app.services.compagnon import fil as svc_fil
+
+        self._traitees.append(svc_fil.EtatCarte(
+            identifiant, self._cartes.get(identifiant, ""), etat,
+            deux_canaux.texte_etat(etat, propositions.CANAL_PWA, instant), instant))
 
     def _cliquer(self, tour: TraceTour, clic: str) -> TraceTour:
-        from app.services.compagnon import fil as svc_fil
+        from app.services.compagnon import propositions
 
         for identifiant, proposition in list(self.registre._propositions.items()):
             if clic == "Confirmer":
                 tour.executions.append({"proposition": identifiant, "outil": proposition["outil"], "simule": True})
-            etat, dit = (("confirmee", "✅ Confirmé depuis le portail") if clic == "Confirmer"
-                         else ("abandonnee", "❌ Laissé tomber depuis le portail"))
-            self._traitees.append(svc_fil.EtatCarte(identifiant, proposition.get("recapitulatif", ""), etat, dit,
-                                                    self._instant))
+            self._traiter(identifiant, propositions.ETAT_CONFIRMEE if clic == "Confirmer"
+                          else propositions.ETAT_ABANDONNEE, self._instant)
         self.registre._propositions.clear()
         tour.texte = {"Confirmer": "(Confirmé : la mesure n'exécute rien.)", "Annuler": "(Annulé.)"}.get(clic, "")
         return tour
 
-    def jouer(self, rang: int, phrase: str = "", clic: str = "") -> TraceTour:
+    def _noter_les_cartes_remplacees(self) -> None:
+        """Une nouvelle carte de geste remplace celle qui attendait ; en base, l'ancienne change d'état pendant le tour,
+        donc après son heure de début : le tour suivant le dit au modèle."""
         from datetime import timedelta
+
+        from app.services.compagnon import propositions
+
+        connues = {e.proposition_id for e in self._traitees}
+        for passe in self.tours[:-1]:
+            pid = passe.proposition_id
+            if pid is not None and pid not in self.registre._propositions and pid not in connues:
+                self._traiter(pid, propositions.ETAT_REMPLACEE, self._instant + timedelta(seconds=1))
+
+    @contextmanager
+    def _bords(self, tour: TraceTour) -> Iterator[None]:
+        """Les seules pièces que la mesure remplace dans `boucle.repondre` : le modèle, l'heure, la base."""
+        from contextlib import ExitStack
+        from types import SimpleNamespace
+        from unittest.mock import patch
 
         from app.services.capacites import ecritures
         from app.services.compagnon import boucle
         from app.services.compagnon import fil as svc_fil
-
-        tour = TraceTour(rang=rang, jardinier=phrase, clic=clic)
-        self._instant += timedelta(minutes=1)
-        if clic:
-            return self._cliquer(tour, clic)
-        fil = svc_fil.construire(self.tours, self._instant)
-        depuis = self.tours[-1].cree_le if self.tours else None
-        note = svc_fil.note_des_cartes(self._traitees, depuis)
+        from llm import passerelle
 
         def executer(nom: str, arguments: dict) -> "boucle.ResultatOutil":
             appel = self.registre.executer(nom, arguments, tour)
@@ -444,26 +499,89 @@ class MoteurBoucle:
             tour.propositions = [p for p in tour.propositions if p.get("id") not in ids]
             tour.proposition_en_attente = bool(self.registre._propositions)
 
-        with self.registre._session() as db:
-            parcelles = ecritures.noms_des_parcelles(db, self.ctx.potager_id)
+        def parcelles(ctx) -> tuple[str, ...]:
+            with self.registre._session() as db:
+                return ecritures.noms_des_parcelles(db, ctx.potager_id)
+
+        def etat_des_cartes(ctx, fil) -> list:
+            montrees = set(fil.cartes_montrees)
+            # [US-344] Celles qui attendent aussi : l'application compare la phrase à la carte et rappelle son état.
+            attendent = [svc_fil.EtatCarte(n, self._cartes.get(n, ""), "en_attente", "en attente", en_attente=True)
+                         for n in self.registre._propositions if n in montrees]
+            return [e for e in self._traitees if e.proposition_id in montrees] + attendent
+
+        def noter_tour(ctx, phrase, texte, messages, *, canal, proposition_id=None, **_) -> None:
+            self.tours.append(svc_fil.TourFil(
+                texte_jardinier=phrase, texte_compagnon=texte, cree_le=self._instant, messages=tuple(messages),
+                canal=canal, proposition_id=proposition_id))
+
+        with ExitStack() as pile:
+            for objet, nom, valeur in (
+                (passerelle, "appeler_chat_outils", self._appeler),
+                (boucle, "datetime", SimpleNamespace(utcnow=lambda: self._instant)),
+                (boucle, "executeur_du_registre", lambda ctx: executer),
+                (boucle, "_abandonneur", lambda ctx: abandonner),
+                (boucle, "_parcelles_du_potager", parcelles),
+                (svc_fil, "charger", lambda ctx, maintenant=None: svc_fil.construire(self.tours, self._instant)),
+                (svc_fil, "etat_des_cartes", etat_des_cartes),
+                (svc_fil, "noter_tour", noter_tour),
+            ):
+                pile.enter_context(patch.object(objet, nom, valeur))
+            if self.reponses_ecrites is not None:
+                pile.enter_context(patch.object(boucle.config, "COMPAGNON_REPONSES_ECRITES", self.reponses_ecrites))
+            yield
+
+    def jouer(self, rang: int, phrase: str = "", clic: str = "") -> TraceTour:
+        from datetime import timedelta
+
+        from app.services.compagnon import boucle
+
+        tour = TraceTour(rang=rang, jardinier=phrase, clic=clic)
+        self._instant += timedelta(minutes=1)
+        if clic:
+            return self._cliquer(tour, clic)
         try:
-            resultat = boucle.jouer_tour(self.ctx, phrase, fil=fil, executer=executer, appeler=self._appeler,
-                                         jour=self.jour, maintenant=self._instant, note=note, abandonner=abandonner,
-                                         parcelles=parcelles, reponses_ecrites=self.reponses_ecrites)
+            with self._bords(tour):
+                resultat = boucle.repondre(self.ctx, phrase, canal="pwa")
         except Exception as e:  # noqa: BLE001 — quota, panne : le tour est marqué, la mesure continue
             tour.erreur = f"{type(e).__name__}: {e}"
             return tour
+        self._cartes.update({p["id"]: p.get("recapitulatif", "") for p in tour.propositions})
+        for decision in resultat.decisions:     # [US-344] confirmée ou abandonnée par une phrase, pas remplacée
+            self._traiter(decision.proposition, decision.etat, self._instant)
+        self._noter_les_cartes_remplacees()
         tour.etapes, tour.tokens_in, tour.tokens_out = resultat.etapes, resultat.tokens_in, resultat.tokens_out
         tour.tokens_cache, tour.latence_ms = resultat.tokens_cache, resultat.latence_ms
         self.modele = resultat.modele or self.modele
-        tour.erreur = resultat.erreur or (f"borne : plus de {boucle.ETAPES_MAX} étapes" if resultat.borne else "")
+        # À la borne, l'application écrit ce qu'elle sait déjà (`boucle._reponse_de_secours`) : le dialogue continue. Il
+        # ne s'arrête que si le jardinier n'a lu que l'aveu d'échec.
+        tour.borne = bool(resultat.borne)
+        echec = tour.borne and resultat.texte == boucle.TEXTE_BORNE
+        tour.erreur = resultat.erreur or (f"borne : plus de {boucle.ETAPES_MAX} étapes" if echec else "")
+        _ranger_les_refus(resultat.appels, tour)
         tour.texte = resultat.texte
-        self.tours.append(svc_fil.TourFil(
-            texte_jardinier=phrase, texte_compagnon=resultat.texte, cree_le=self._instant,
-            messages=tuple(resultat.messages), canal="pwa",
-            proposition_id=resultat.propositions[-1] if resultat.propositions else None))
+        tour.choix, tour.sources = list(resultat.choix), list(resultat.sources)
+        tour.liens = [str(lien.get("libelle") or lien.get("url") or "") for lien in resultat.liens]
+        # Les boutons reviennent tant que le doute dure, sans la question : l'état du fil dit de quels gestes ils parlent.
+        tour.doutes = [{"type": g.type, "culture": g.culture} for g in resultat.suspens if g.boutons] if tour.choix else []
         tour.texte = _avec_carte(tour)
         return tour
+
+
+def _ranger_les_refus(appels: list, tour: TraceTour) -> None:
+    """Complète la trace avec ce que seule la boucle sait : l'état du geste déclaré par le modèle, et les appels que ses
+    gardes ont arrêtés. Un appel transmis à la capacité est déjà dans `tour.appels`, reconnu à ses arguments (le même
+    objet) ; une carte redemandée à l'identique n'est ni transmise ni refusée : elle n'est pas rangée."""
+    transmis = {id(a.arguments): a for a in tour.appels}
+    for appel in appels:
+        trace = transmis.get(id(appel.arguments))
+        if trace is not None:
+            trace.etat_geste, trace.verbe_geste = appel.etat_geste, appel.verbe
+            trace.complement_accepte = appel.complement
+        elif appel.refus:
+            tour.appels_refuses.append(AppelTrace(nom=appel.nom, arguments=dict(appel.arguments), refus=True,
+                                                  resultat=tronquer(appel.contenu), etat_geste=appel.etat_geste,
+                                                  verbe_geste=appel.verbe))
 
 
 class MoteurBoucleSansEcrites(MoteurBoucle):
@@ -828,6 +946,10 @@ def creer_moteur(nom: str, ctx, *, simule: bool = False, jour: Optional[date] = 
     """Le moteur `nom` pour le potager `ctx`. `simule=True` : un modèle de pacotille (`ModeleSimule`), rien n'est
     consommé et rien n'est une mesure."""
     appeler = ModeleSimule() if simule else None
+    if not simule and nom in (MOTEUR_BOUCLE, MOTEUR_BOUCLE_SANS_ECRITES):
+        from llm import passerelle
+
+        appeler = Patience(passerelle.appeler_chat_outils)
     if nom == MOTEUR_ACTUEL:
         return MoteurActuel(ctx, appeler=appeler, modele_simule=simule, **options)
     if nom == MOTEUR_CAPACITES:

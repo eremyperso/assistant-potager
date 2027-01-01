@@ -1,6 +1,9 @@
 # Film 1 min : gardé en local uniquement (décision du porteur, 29/11/2026)
 promo-30s/
 
+# Vidéo « Mouvement iPhone » : gardée en local uniquement (décision du porteur, 27/12/2026)
+Mouvement iphone/
+
 # Outils : environnement Python et caches
 outils/.venv/
 outils/__pycache__/

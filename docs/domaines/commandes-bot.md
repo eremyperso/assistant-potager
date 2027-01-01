@@ -1036,7 +1036,7 @@ se lance par un geste délibéré.
   d'autre. Un appel d'un autre nom est refusé AVANT tout dispatch (`_executer` rend `None`), le modèle reçoit « lecture
   seule » et `ResultatAnalyse.refuses` le trace. `controler_lecture_seule()` est la preuve que les tests rejouent ; le module
   n'importe aucun service d'écriture (test d'AST). Aucune carte, aucune proposition, aucun événement.
-- **CA3** : type d'appel `analyse` (`GROQ_MODEL_ANALYSE`, défaut = le modèle de l'agent), `ANALYSE_MAX_TOURS` (6) et
+- **CA3** : type d'appel `analyse` (modèle fort, `IA_MODEL_FORT`, réflexion `IA_REFLEXION_ANALYSE`, défaut `medium`), `ANALYSE_MAX_TOURS` (6) et
   `ANALYSE_MAX_JETONS` (20 000). Une borne n'échoue pas : un dernier appel SANS outil (`tool_choice="none"`) rédige avec ce
   qui est lu, et le code ajoute la mention « Analyse arrêtée à sa limite… ». La rédaction finale s'ajoute à la borne de jetons.
   Panne au premier tour : `LLMIndisponibleError` remonte au canal (503 / « ⏳ »). Panne plus tard : rédaction avec l'acquis.
@@ -1060,19 +1060,62 @@ Cadrage : `docs/EPIC - AGENT INTERPRETEUR/ARCHITECTURE_COMPAGNON_CAPACITES.md` �
   commande tapée (`/…`) et le texte exact d'un bouton gardent l'ancien chemin ; raccourcis « Noter », placement, demandes
   du plan, modes Support et Extra aussi (ils ne passent pas par `_repondre` libre).
 - **Outils** : `boucle.schemas_des_outils()` = le registre (`app/services/capacites/`) **moins** `CAPACITES_ECARTEES`
-  (`proposer_commande`, `proposer_correction` → US-344/345 ; `confirmer_proposition`, `abandonner_proposition` → la PWA
-  confirme au bouton, la phrase viendra avec US-344 ; `lister_potagers` → potager actif seulement). Une lecture ajoutée au
+  (`proposer_correction` → US-345 ; `lister_potagers` → potager actif seulement). Une lecture ajoutée au
   registre arrive d'elle-même. Aucun outil projeté depuis les commandes.
-- **Tour** : `tool_choice="auto"`, type d'appel `compagnon` (pilotage LLM), au plus `COMPAGNON_ETAPES_MAX` (6) appels ; au-delà,
-  `TEXTE_BORNE` et les propositions du tour sont abandonnées. Le texte montré est celui du modèle ; le code ajoute la carte
+- **Tour** : `tool_choice="auto"`, type d'appel `compagnon` (pilotage LLM), au plus `COMPAGNON_ETAPES_MAX` (6) appels. Le
+  dernier appel, ou celui qui suit deux refus de suite des gardes, part en `tool_choice="none"` : le modèle doit rédiger. Sans texte à la
+  borne, l'application écrit ce qu'elle a lu, sinon `TEXTE_BORNE` ; les propositions du tour sont abandonnées. Le texte montré est celui du modèle ; le code ajoute la carte
   (`echange_pwa._presenter_boucle`), les sources (`chercher_connaissance`) et le lien (`ouvrir_dans_l_application`) : champs
   `sources`, `liens`, `moteur="capacites"` de la réponse.
+- **Geste en suspens** (24/12) : un geste envisagé ou douteux (`fil.GesteEnSuspens`, gardé avec le tour, type + culture) ne donne pas
+  de carte, même si le modèle le déclare ensuite « fait ». Seuls le lèvent le bouton « Noter » ou un message qui dit la quantité et la
+  culture. La question « fait, ou tu y penses ? » n'est posée qu'une fois ; ensuite, les boutons restent.
+- **Fiche de saison** (25/12) : donnée en entier une fois par culture et par séance (`fil.FicheDeSaison`, gardée avec le tour).
+  Ensuite, un autre geste sur la même culture n'en rend que le premier bloc (`reponse_saison.en_bref`). Le modèle la redonne en
+  déclarant `revoir_la_fiche`. Il n'en relit qu'une trace dans le fil, sinon il la recopiait au premier « oui » ; s'il la réécrit
+  quand même (la moitié de ses lignes au moins), elle est retirée et, s'il ne reste rien, il est relancé une fois, puis
+  l'application rend le premier bloc. Rien de cela avec `reponses_ecrites=False`, ni l'argument, ni la trace.
 - **Écriture** : `proposer_geste` appelé par le compagnon range la proposition sur le canal du jardinier (`ecritures.canal_de`,
-  PWA), trace `[compagnon]`, sans « Proposé par » ; la consigne rendue (`TEXTE_A_FAIRE_COMPAGNON`) renvoie au bouton.
+  PWA), trace `[compagnon]`, sans « Proposé par » ; la consigne rendue est `TEXTE_A_FAIRE_COMPAGNON`.
+- **Commandes** (US-344) : `proposer_commande` crée ou modifie une parcelle, seule ou en plan ; une pépinière chaude ou froide est une
+  parcelle ajoutée avec `est_pepiniere` et `type_pepiniere` (les champs admis sont lus du catalogue, `_champs_de_parcelle`). Un nombre
+  ou un nom de parcelle que le jardinier n'a ni dit ni accepté est retiré avant la capacité (`_ancrer_la_commande`), comme la
+  quantité d'un geste. La carte est écrite par le code, « avant → après ».
+- **Décider par une phrase** (US-344) : le modèle lit la phrase et déclare `reponse_du_jardinier` (`accord`, `change_une_valeur`,
+  `pas_clair`) ; seul `accord` confirme. Le code vérifie le reste : carte montrée à un tour précédent (`fil.cartes_montrees`, clé
+  `_cartes` du tour ou `proposition_id`), puis, en base, appartenance, attente et non-destruction (`_confirmer_proposition`, règle de
+  `decisions.est_destructrice`). Confirmer et reproposer dans la même réponse le même geste, ou une commande sur la même parcelle,
+  c'est changer la carte : rien n'est confirmé (`_carte_reproposee`, déclarations du modèle comparées entre elles). Une phrase qui dit
+  un nombre, une caractéristique ou une parcelle que la carte ne porte pas ne la confirme pas : `decisions.valeurs_en_plus`, la même
+  règle que l'agent de Telegram (US-260 / CA2). Elle ne voit ni une autre date, ni une autre culture, ni un nombre en toutes lettres
+  sans unité de fiche : là, seule la déclaration du modèle protège.
+- **Rien n'est enregistré** (US-344) : tout accord non abouti (garde, refus, panne) est dit par le code (`_retenir_la_garde`,
+  `_retenir_la_decision`). Après une panne, la carte est relue en base : elle attend encore (`TEXTE_PANNE`) ou non, et l'application
+  n'affirme alors rien (`TEXTE_PANNE_INCERTAINE`). Quand une carte attend et que le tour n'a rien décidé ni proposé, la réponse se
+  termine par `TEXTE_CARTE_ATTEND` : une fois par carte après une lecture (`_cartes_rappelees`), toujours si le modèle n'a appelé
+  aucun outil ; dans ce dernier cas il est d'abord relancé, une fois par carte (un appel de plus). Ni la phrase ni la réponse ne sont lues.
+- **Compte rendu d'une décision** (US-344) :
+  Le compte rendu (« ✅ Confirmé : … ») est écrit par le code, même si le modèle tombe en panne ou dépasse ses étapes après coup.
+  Une carte refusée au bouton seul est remontrée. Une carte posée sans le modèle (« Noter », plan) est annoncée par son numéro
+  (`fil.note_des_cartes_en_attente`). Réponse `vers="decision"` ; la PWA met la carte à jour sur place et recharge l'écran.
+- **Question sans réponse** (US-344) : la même question d'une capacité, sur la même culture, n'est pas reposée tant qu'aucune carte n'a
+  été préparée depuis ; l'application dit une fois que rien n'est noté.
 - **Fil** (US-343) : `echanges_conversation.messages` (v81) garde le tour complet ; résultats datés « [lu le JJ/MM HH:MM] »,
   tronqués à 6 000 caractères à l'écriture ; 12 tours entiers, les plus anciens compactés **par blocs de 6** en faits établis
   (résumé calculé par le code, dans la partie variable du prompt) ; une pause de plus de 3 h clôt la séance, relue en résumé
   pendant 36 h. Un échange de l'ancien moteur (Telegram) se relit en phrase + réponse. L'état des cartes traitées au bouton
   depuis le tour précédent est joint à la phrase (`fil.note_des_cartes`).
-- **Mesure** : moteur `boucle` de `tools/evaluer_compagnon.py`, qui joue `jouer_tour` et `fil.construire` tels quels
+- **Mesure** : moteur `boucle` de `tools/evaluer_compagnon.py`, qui joue `boucle.repondre` et `fil.construire` tels quels
   (voir [evaluation-compagnon.md](evaluation-compagnon.md)).
+
+## Le lecteur unique de Telegram [US-396]
+
+`messages.handle_text` et `handle_voice` remettent tout message libre au moteur court
+(`app/services/operations/moteur.py`) par `messages._lecture_unique`. Il n'y a ni réglage ni retour à l'ancien lecteur
+(porteur, 31/12) : les raccourcis à mots-clés et la lecture phrase par phrase d'avant, décrits plus haut dans cette
+fiche, n'existent plus sur Telegram. Passent avant le moteur, comme avant : la réponse à une question armée par une commande ou un bouton
+(`_attente_d_un_bouton`) et, pour la réponse à un message spontané, `reprendre_reponse` (seulement si aucune carte
+n'attend). Ce que le moteur ne tient pas pour un geste passe par le profil, puis l'interpréteur de commandes, puis la
+cascade des questions (`bot/lecteur.py`) : **jamais** par le parseur de gestes, et une correction ou une annulation de
+geste proposée par l'ancien interpréteur est écartée. La carte et ses boutons `lec:<geste>:<potager>:<demande>` sont
+dans `bot/lecteur.py` ; un choix au bouton complète la fiche sans appel au modèle (`moteur.choisir_au_bouton`).

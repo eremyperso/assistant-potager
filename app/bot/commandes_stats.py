@@ -203,7 +203,9 @@ async def cmd_stats(update, ctx):
                         total         = s.get("total_seme", 0)
                         unite         = s.get("unite", "graines")
                         parcelles_str = ", ".join(s["parcelles_pleine_terre"])
-                        lines_out.append(f"  • {culture} : *{int(total)} {unite}* · _{parcelles_str}_")
+                        # [US-402 / CA21] Semé sans quantité : « en place », jamais « 0 graines ».
+                        seme = f"{int(total)} {unite}" if total else "en place"
+                        lines_out.append(f"  • {culture} : *{seme}* · _{parcelles_str}_")
 
                 # Pépinière — semences en stock
                 if semis_pep:
@@ -271,7 +273,7 @@ async def cmd_historique(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         lines = ["📋 *10 derniers événements :*\n"]
         for e in events:
             d      = str(e.date)[:10] if e.date else "?"
-            action = (e.type_action or "?").upper()
+            action = "DON" if e.est_don is True else (e.type_action or "?").upper()   # [US-394]
             cult   = " ".join(filter(None, [e.culture, e.variete]))
             qte    = f"{e.quantite} {libelle_unite(e.unite, e.quantite)}" if e.quantite else ""
             parc   = f"· {e.parcelle}" if e.parcelle else "· Non localisé"
