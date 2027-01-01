@@ -149,7 +149,9 @@ ni la normalisation par mots-clés. Les consignes et les descriptions d'outils n
 | | [398](../../backlog/US-398_gestes-lies-culture-en-place.md) | 46, 62, 65, 72, 100, 113, 131 | 8 | Sonnet 5.6, high |
 | 5. Questions | [399](../../backlog/US-399_questions-calculs-tout-faits.md) | 130 à 135 | 5 | Sonnet 5.6, medium |
 | 6. Recette | [400](../../backlog/US-400_recette-saison-complete.md) | ≥ 130 ✅ sur 135 | 3 | Sonnet 5.6, low |
-| 7. PWA et retrait | [401](../../backlog/US-401_pwa-meme-moteur-retrait-ancien.md) | Suite de tests, recette rejouée | 5 | Sonnet 5.6, medium |
+| 7. PWA et retrait | [401](../../backlog/US-401_pwa-meme-moteur-que-telegram.md) | **ARRÊT** : essai à l'écran par le porteur | 5 | Sonnet 5.6, medium |
+| | [391](../../backlog/US-391_boutons-ecrans-carte-gaston.md) (épic 23, avancée ici le 01/01) | Aucun bouton de la PWA ne passe par Telegram | 5 | Sonnet 5.6, medium |
+| | [403](../../backlog/US-403_retirer-ancien-moteur-gaston.md) (séparée de la 401 le 01/01) | Suite de tests, recette rejouée | 5 | Sonnet 5.6, high |
 
 Environ 58 points, ordre de grandeur. Ni Opus ni Fable requis. L'essai de l'US-394 teste, pour un coût faible, que le modèle lit bien
 une fois informé et outillé.

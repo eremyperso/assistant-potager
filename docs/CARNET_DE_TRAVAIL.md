@@ -17,8 +17,8 @@ Ordre de travail des épics 24, 23 et 20, **validé le 01/01** : [PLAN_D_ORGANIS
 
 | Sujet | État | Prochain pas |
 |---|---|---|
-| **1. Un seul lecteur** (épic 24) | **Chantier actif.** Telegram : US-394, 395 et 396 commitées et poussées sur la branche (v3.167.0), validées sur 5 essais, vocal corrigé. PWA : rien de branché. Dernière saison à la main (29/12, ancien moteur) : 64 réussies, 21 après reformulation, 50 échecs | Mettre à jour les réglages du serveur de dev, fusionner dans `dev`, puis rédiger et développer US-397, 398, 399, 400, 401 (aucune n'est rédigée) |
-| **2. Gaston autonome** (épic 23) | **En attente.** 14 US dans Jira, dont 4 absorbées par l'épic 24 et une (388) par l'US-399. US-344 codée sur l'ancien moteur, refusée au contrôle, corrigée, non recontrôlée. Acquis : plus aucun passage par Telegram pour une action demandée dans la PWA | Reprendre après l'US-401, en commençant par l'US-380 réduite puis les boutons des écrans (US-391) |
+| **1. Un seul lecteur** (épic 24) | **Chantier actif.** Telegram : US-394, 395 et 396 fusionnées dans `dev` et déployées le 01/01 (v3.167.0), validées sur 5 essais, vocal corrigé. PWA : rien de branché. Dernière saison à la main (29/12, ancien moteur) : 64 réussies, 21 après reformulation, 50 échecs | Essayer le bot de dev (écrit et vocal), relire les six US restantes (397 à 401 et 403, rédigées le 01/01), puis développer dans l'ordre 397, 398, 399, 400, 401, 391, 403 |
+| **2. Gaston autonome** (épic 23) | **En attente.** 14 US dans Jira, dont 4 absorbées par l'épic 24 et une (388) par l'US-399. US-344 codée sur l'ancien moteur, refusée au contrôle, corrigée, non recontrôlée. Acquis : plus aucun passage par Telegram pour une action demandée dans la PWA | Les boutons des écrans (US-391) avancés juste après l'US-401 ; le reste reprend après l'US-403, par l'US-380 réduite |
 | **3. Compagnon, porte G2** (épic 20) | **En attente.** Mesures suspendues le 27/12. Dernière mesure (25/12) : utile 88 %, aboutit 88 %, 2 passages fautifs sur 330. Elle note le moteur actuel de la PWA, que l'épic 24 doit remplacer | Porte fermée sous cette forme (votre décision du 01/01) ; réutiliser les cas de questions après l'US-401 |
 | **Bilan de saison** (US-363→375, US-377, US-378) | US-363 à 378 fusionnées dans `dev` et déployées le 23/12 | Recette sur le serveur de dev ; Gaston ne restitue pas la documentation (voir 🔴) |
 | **Sauvegarde du contexte des sessions** | Commande `/contexte` essayée ; carnet agent remplacé le 24/12 par un fichier par chantier ; commité le 27/12, mais la commande reste sur ce PC (dossier ignoré par git) | Décider si la commande doit aussi être commitée |
@@ -30,10 +30,9 @@ Ordre de travail des épics 24, 23 et 20, **validé le 01/01** : [PLAN_D_ORGANIS
 
 ## 🔴 Bloquants
 
-- **Bilan de saison absent de la PWA sur le serveur de dev** (23/12) : Gaston propose une note à la place. Cause probable : le nouveau moteur du compagnon n'est pas activé dans la configuration du serveur (à vérifier). Réglage à faire avant la recette, et aussi en production avant d'y livrer.
+- **Bilan de saison absent de la PWA sur le serveur de dev** (23/12) : Gaston propose une note à la place. Le nouveau moteur du compagnon est activé sur le serveur (vu le 01/01) : à réessayer. Réglages à vérifier en production avant d'y livrer.
 - **Gaston n'est pas fiable sur le mode d'emploi** (essais du 23/12) : PWA 0 réponse juste sur 5, avec des inventions ; Telegram 0 sur 3, mauvaise section recopiée en entier. Méthode retenue : comme l'épic 20 (jeu de scénarios, mesure, diagnostic, correction, nouvelle mesure). Prochain pas : cadrage et premier jeu de questions ; vos questions à ajouter.
 - **Compagnon, correction d'un geste déjà noté** (constaté le 23/12, pâtisson : deux entrées en base) : il ne sait pas corriger et crée un **second** geste en disant « je corrige ». Version jugée non recevable par le porteur. Prévu après la porte G2 : US-344 puis US-345.
-- **Serveur de dev, avant toute fusion** : ses réglages doivent passer aux nouveaux noms (`IA_…`), sinon l'application ne démarre plus.
 
 ## 🟠 À décider par vous
 

@@ -33,7 +33,7 @@ Une carte proposée dans la PWA part aujourd'hui **aussi** dans Telegram, en dou
 **Notes fonctionnelles :**
 - Zone fonctionnelle concernée : enregistrement
 - Migration BDD requise : non pressentie, à confirmer
-- Dépendances : US-344 ; US-381, US-382 et US-383 (questions et types de gestes)
+- Dépendances : **US-401**, qui remplace US-344, 381, 382 et 383. À faire juste après elle, avant l'US-403 (porteur, 01/01/2027)
 - Remplace le principe de dépôt d'US-196 et US-224 ; reprend CA4 et CA5 d'US-387
 - Hors périmètre : le bot Telegram lui-même, qui reste utilisable par qui le souhaite
 - Modèle / effort conseillé : **Sonnet 5.5, `medium`**

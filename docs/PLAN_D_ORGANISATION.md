@@ -21,23 +21,27 @@ Pourquoi fermer G2 : elle note le moteur actuel de la PWA, que l'US-401 doit rem
 2. **Fait le 01/01.** Pousser la branche `epic-23-gaston-autonome` : sauvegarde, sans déploiement (seul un push sur `dev` déploie).
 3. **Avant toute fusion dans `dev`** : renommer les variables `GROQ_…` en `IA_…` dans le `.env` du serveur, et y mettre
    `IA_MODEL` et la clé Mistral. Sans `IA_GROQ_API_KEY`, l'application ne démarre pas. Récupérer aussi le commit 2d8c72d de `dev`.
-4. Fusionner dans `dev`, réingérer l'aide, puis ouvrir une branche `epic-24-un-seul-lecteur` pour la suite.
-5. Jira : l'épic 24 existe, US-392, 394, 395 et 396 y sont rattachées. Reste à marquer les US absorbées et à y créer 397 à 401.
+4. Fusionner dans `dev`, réingérer l'aide. Branche `epic-24-un-seul-lecteur` ouverte le 01/01, avant la fusion.
+5. Jira : l'épic 24 existe, US-392, 394, 395 et 396 y sont rattachées. Reste à marquer les US absorbées et à y créer 397 à 401 et 403.
 
-## Étape 1. Finir l'épic 24 (environ 29 points)
+## Étape 1. Finir l'épic 24 (environ 36 points, US-391 comprise)
 
-Aucune de ces cinq US n'est rédigée.
+Six US rédigées le 01/01 dans `backlog/`, à relire par le porteur. S'y ajoute l'US-391, qui reste à l'épic 23.
 
 | Ordre | US | Ce que le jardinier y gagne | Points |
 |---|---|---|--:|
-| 1 | 397 | Une quantité inconnue reste inconnue, le stock est juste (périmètre à réduire : l'US-402 en a fait une partie) | 8 |
+| 1 | 397 | Une quantité inconnue reste inconnue, le stock est juste (réduite : l'US-402 en a fait une partie) | 5 |
 | 2 | 398 | Un soin ou une récolte se rattache à la bonne culture | 8 |
 | 3 | 399 | Des réponses justes aux questions et aux bilans | 5 |
 | 4 | 400 | Recette de la saison : au moins 130 étapes sur 135 | 3 |
-| 5 | 401 | La PWA passe sur le même moteur, l'ancien est retiré | 5 |
+| 5 | 401 | La PWA passe sur le même moteur, puis arrêt pour essai | 5 |
+| 6 | 391 (épic 23) | Les boutons des écrans se confirment dans la PWA, plus sur Telegram | 5 |
+| 7 | 403 | Les anciens moteurs sont retirés, sans changement visible | 5 |
 
 - **Arrêt après 400** : le porteur juge Telegram avant que l'on touche à la PWA.
-- L'US-401 paraît sous-estimée : la couper en deux à la rédaction (brancher la PWA, puis retirer l'ancien moteur).
+- L'US-401 du plan d'origine est coupée en deux : 401 (brancher la PWA) et 403 (retirer l'ancien moteur).
+- **US-391 avancée juste après la 401** (porteur, 01/01) : sinon les boutons des écrans se confirmeraient encore sur Telegram. Telegram reste
+  utilisable ; il devient facultatif.
 - Les US-395 et 396 ont été validées sur 5 essais, pas sur les étapes 11 à 41 prévues : c'est l'US-400 qui fera la vraie preuve.
 
 ## Étape 2. Reprendre l'épic 23, réduit
@@ -47,13 +51,13 @@ Aucune de ces cinq US n'est rédigée.
 | 345, 381, 382, 383 | Absorbées par le 24 (acquis, plan du 29/12) |
 | 388 | Absorbée par l'US-399 (acquis, même plan) |
 | 344 | Codée sur l'ancien moteur : pas de second contrôle ; remplacée par l'US-401 |
-| 380 | Gardée, réduite à une liste de contrôle, à faire juste après l'US-401 |
-| 391 | Gardée, **première** : les boutons des écrans se confirment dans la PWA |
+| 380 | Gardée, réduite à une liste de contrôle, à faire à la reprise, après l'US-403 |
+| 391 | Gardée, **avancée à l'étape 1**, entre 401 et 403 |
 | 384, 385, 387 | Gardées, réduites : le moteur comprend déjà création de parcelle, correction, annulation, rappel et carnet |
 | 386, 389 | Gardées telles quelles |
 | 390 | Gardée, dernière : recette de la PWA sans Telegram |
 
-Ordre : 380 → 391 → 384 → 385 → 387 → 386 → 389 → 390. L'US-379 (copier les réponses) est indépendante.
+Ordre : 380 → 384 → 385 → 387 → 386 → 389 → 390. L'US-379 (copier les réponses) est indépendante.
 
 ## Étape 3. Épic 20
 

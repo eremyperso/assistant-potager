@@ -1,6 +1,6 @@
 # rejeu-saison-gaston
 
-maj : 31/12/2026 · branche : epic-23-gaston-autonome · US : développement suivi dans `epic-24` · INC-028 à 031
+maj : 31/12/2026 · branche : epic-24-un-seul-lecteur · US : développement suivi dans `epic-24` · INC-028 à 031
 
 ## Objectif
 La saison 2026 (135 phrases) échoue sur Telegram : obtenir ce que demande la fiche de recette, avec « une logique humaine ».

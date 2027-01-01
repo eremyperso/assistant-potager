@@ -47,7 +47,7 @@ Gaston (PWA) traite tous les gestes, créations et corrections sans renvoyer ver
 - Commit seulement sur accord ; mesures sur le vrai modèle payantes, sur accord écrit.
 
 ## Prochaine étape
-En attente de l'US-401 (épic 24) ; aucune correction de l'ancien moteur. Sort de chaque US : `docs/PLAN_D_ORGANISATION.md` (validé le 01/01).
+US-391 juste après l'US-401, avant la 403 (porteur, 01/01) ; le reste après la 403 ; aucune correction de l'ancien moteur. Sort de chaque US : `docs/PLAN_D_ORGANISATION.md` (validé le 01/01).
 Le second contrôle d'US-344 est abandonné.
 
 ## À lire pour reprendre
