@@ -1,12 +1,12 @@
 # epic-20-compagnon-mesures
 
-maj : 27/12/2026 · branche : epic-23-gaston-autonome · US : EPIC 20 (porte G2)
+maj : 01/01/2027 · branche : epic-23-gaston-autonome · US : EPIC 20 (porte G2)
 
 ## Objectif
 G2 : utile ≥ 80 %, aboutit ≥ 85 %, zéro faute sur intention, invention, écriture, hors-sujet (`COMPRENDRE_G2.md`).
 
 ## État
-- **27/12 — SUSPENDU par le porteur (bloqué) : aucune mesure G2 à lancer ni à proposer.**
+- **27/12 — SUSPENDU par le porteur (bloqué) : aucune mesure G2.**
 - v3.164.5 (e559394) commitée, NON poussée. Mesurée le 25/12 (110 cas × 3) : 88 / 88 %, 2 passages fautifs ; sans le code
   78 / 71 %, 25 fautifs. (`G2_complete_e559394/RELECTURE.md`)
 - Défauts nets : B23-F4 et B03-F4 (`que_semer_ce_mois` pris à tort ; suspect non prouvé : textes de `proposer_geste`) ;
@@ -46,8 +46,7 @@ G2 : utile ≥ 80 %, aboutit ≥ 85 %, zéro faute sur intention, invention, éc
 - Commit G2 : ne pas mêler les fichiers d'EPIC 23 ; pas le reste non lié.
 
 ## Prochaine étape
-Décision 1. Toute mesure sur un modèle : accord écrit. La branche EPIC 23 change prompt et outils : mesures G2
-antérieures à refaire (`gaston-autonome.md`). Large 3 en fin de vie : à renoter s'il disparaît.
+Aucune avant l'US-401. G2 fermée sous sa forme actuelle (porteur, 01/01), `docs/PLAN_D_ORGANISATION.md` (validé le 01/01). Toute mesure : accord écrit.
 
 ## À lire pour reprendre
 - `RELECTURE_JUGE_25_12/SYNTHESE.md` (dossier de l'EPIC 20) ; `juge.py`, `appeler_par_la_passerelle` et `appeler_claude`.

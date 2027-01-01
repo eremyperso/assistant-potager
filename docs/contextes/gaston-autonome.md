@@ -1,6 +1,6 @@
 # gaston-autonome
 
-maj : 27/12/2026 · branche : epic-23-gaston-autonome · US : 344, 345, 380 → 391
+maj : 01/01/2027 · branche : epic-23-gaston-autonome · US : 344, 345, 380 → 391
 
 ## Objectif
 Gaston (PWA) traite tous les gestes, créations et corrections sans renvoyer vers Telegram ; MCP étendu (demande du porteur, 26/12).
@@ -9,11 +9,9 @@ Gaston (PWA) traite tous les gestes, créations et corrections sans renvoyer ver
 - US-380 → 391 rédigées le 27/12 (63 points), non commitées ; dans Jira (PIA-367 → 378, sans épic parent ; 344/345 = PIA-327/328, épic PIA-335), vérifié le 27/12. Parité Telegram / Gaston : US-380 (à revérifier dans le code).
 - US-344 codée. QA du 27/12 : NO-GO (4 défauts), corrigés le même jour ; `tests/test_us344_qa.py` 49/49. PAS de second verdict
   QA ; suite complète non relancée depuis la correction.
-- US-344, limite connue (Telegram a la même) : « oui, mais hier », autre culture ou nombre en lettres, si le modèle comprend « oui »,
-  écrit l'ancienne valeur. Relance du modèle quand il répond sans outil : un appel de plus par carte, à valider.
 - CA6 (vrai modèle) non mesuré ; mesures G2 SUSPENDUES par le porteur le 27/12 (bloqué) : n'en proposer aucune.
 - Scénario de saison (135 étapes, à jouer sur Telegram puis Gaston, deux potagers) écrit le 27/12 ; le porteur le gère de son côté, ne pas le relancer :
-  `docs/TESTS SAISON 2026/SCENARIO_SAISON_2026_TELEGRAM_GASTON.md`. Joué : Telegram 1 à 9 (1, 2, 6 prises pour une modification) ;
+  `docs/epic-24-un-seul-lecteur/SCENARIO_SAISON_2026_TELEGRAM_GASTON.md`. Joué : Telegram 1 à 9 (1, 2, 6 prises pour une modification) ;
   concurrent Pousse+ en entier (tout compris, mais notes libres sans lot ni stock).
 - Oubli du cadrage trouvé le 27/12 : les boutons de geste des écrans (`BoutonGeste.jsx`, `POST /gestes/intentions`) déposent
   dans une file que seul Telegram confirme. US-391 rédigée le 27/12.
@@ -39,9 +37,6 @@ Gaston (PWA) traite tous les gestes, créations et corrections sans renvoyer ver
 - Rien d'écrit sans accord. KO : 4 réponses vides (cause inconnue, voir journal API) ; « la planche culture » : parcelle retirée
   comme « non dite » (`boucle.py`, ancrage), question jamais reposée.
 
-## Proposé, sans réponse
-- Ordre 345 → 381 → 382, 383 → 391, avec l'arrêt pour essai après 391 plutôt qu'après 345.
-
 ## Hypothèses à valider (porteur)
 - Assistants externes : suppression au bouton dans la PWA · suppression d'un geste
   qui a des suites refusée (plus strict que Telegram).
@@ -51,14 +46,9 @@ Gaston (PWA) traite tous les gestes, créations et corrections sans renvoyer ver
   suivis dans `refs/sauvegarde/avant-epic-23`. Ne pas les mêler aux commits de l'épic.
 - Commit seulement sur accord ; mesures sur le vrai modèle payantes, sur accord écrit.
 
-## Ordre proposé
-344 → 345 → 380 → 381 → 382, 383 → 391 → ARRÊT → 384 → 385, 386, 387, 388 → 389 (MCP) → 390 (recette).
-
 ## Prochaine étape
-**27/12, porteur : on ne corrige RIEN, il constate. Jugement : moteur « totalement corrompu » (trop de gardes, relances et
-réécritures, plus rien de naturel). Attendre sa décision d'orientation (voir aussi `compagnon-libre`).**
-Porteur : essais à l'écran d'US-344 (liste du 27/12, en local, Small 4 : Nano retiré de `.env.dev`, essais : Gaston déforme « aucune trace », répond vide ; « le mois dernier » en note ; « planche de 5m sur 5m » KO sur Telegram aussi en Small 4 : `validation.py` refuse 25 m² « non dit » ; aussi : « ajoute une planche » → plantation sans culture, nom « Planche A de », renommage inversé ; corrections à décider ; à revoir : la question « comment t'appeler ? » s'intercale). Attendre le GO ; ensuite second
-contrôle QA d'US-344, puis l'ordre ci-dessus.
+En attente de l'US-401 (épic 24) ; aucune correction de l'ancien moteur. Sort de chaque US : `docs/PLAN_D_ORGANISATION.md` (validé le 01/01).
+Le second contrôle d'US-344 est abandonné.
 
 ## À lire pour reprendre
 - `docs/EPIC 20…/ECARTS_GESTES_TELEGRAM_PWA.md` · `docs/EPIC 16…/ETUDE_MCP_POTAGER.md` (limites L5, L7)

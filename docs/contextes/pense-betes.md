@@ -5,7 +5,7 @@ Idées et petits points qui ne relèvent d'aucun chantier. Une ligne par point ;
 ## Environnements
 - Réglages du compagnon : [COMPAGNON_CONFIGURATION.md](../CONFIGURATION/COMPAGNON_CONFIGURATION.md).
 - 17/12, déclaré par le porteur et non revérifié : migrations à jour (v66, v81) en dev distant et en local.
-- `GROQ_MODEL_TRANSCRIPTION=mistral/ministral-8b-latest` (modèle texte) dans `.env.dev` / `.env.test` : usage par les
+- `IA_MODEL_TRANSCRIPTION=mistral/ministral-8b-latest` (modèle texte) dans `.env.dev` / `.env.test` : usage par les
   vocaux Telegram non vérifié.
 
 ## Plus tard
