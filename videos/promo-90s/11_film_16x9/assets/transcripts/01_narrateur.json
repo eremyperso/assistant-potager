@@ -1,0 +1,116 @@
+[
+  {
+    "id": "w0",
+    "text": "Dès",
+    "start": 0,
+    "end": 0.32
+  },
+  {
+    "id": "w1",
+    "text": "la",
+    "start": 0.32,
+    "end": 0.48
+  },
+  {
+    "id": "w2",
+    "text": "première",
+    "start": 0.48,
+    "end": 0.8
+  },
+  {
+    "id": "w3",
+    "text": "connexion,",
+    "start": 0.8,
+    "end": 1.52
+  },
+  {
+    "id": "w4",
+    "text": "un",
+    "start": 1.52,
+    "end": 1.76
+  },
+  {
+    "id": "w5",
+    "text": "guide",
+    "start": 1.76,
+    "end": 2.16
+  },
+  {
+    "id": "w6",
+    "text": "en",
+    "start": 2.16,
+    "end": 2.32
+  },
+  {
+    "id": "w7",
+    "text": "quatre",
+    "start": 2.32,
+    "end": 2.56
+  },
+  {
+    "id": "w8",
+    "text": "étapes",
+    "start": 2.56,
+    "end": 3.04
+  },
+  {
+    "id": "w9",
+    "text": "crée",
+    "start": 3.04,
+    "end": 3.28
+  },
+  {
+    "id": "w10",
+    "text": "ton",
+    "start": 3.44,
+    "end": 3.6
+  },
+  {
+    "id": "w11",
+    "text": "potager.",
+    "start": 3.6,
+    "end": 4.48
+  },
+  {
+    "id": "w12",
+    "text": "Son",
+    "start": 4.48,
+    "end": 4.72
+  },
+  {
+    "id": "w13",
+    "text": "nom,",
+    "start": 4.72,
+    "end": 5.28
+  },
+  {
+    "id": "w14",
+    "text": "ta",
+    "start": 5.28,
+    "end": 5.52
+  },
+  {
+    "id": "w15",
+    "text": "première",
+    "start": 5.52,
+    "end": 5.84
+  },
+  {
+    "id": "w16",
+    "text": "parcelle,",
+    "start": 5.84,
+    "end": 6.56
+  },
+  {
+    "id": "w17",
+    "text": "tes",
+    "start": 6.56,
+    "end": 6.88
+  },
+  {
+    "id": "w18",
+    "text": "cultures.",
+    "start": 6.88,
+    "end": 7.36
+  }
+]

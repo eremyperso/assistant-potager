@@ -1,0 +1,80 @@
+[
+  {
+    "id": "w0",
+    "text": "Sur",
+    "start": 0,
+    "end": 0.24
+  },
+  {
+    "id": "w1",
+    "text": "ton",
+    "start": 0.24,
+    "end": 0.4
+  },
+  {
+    "id": "w2",
+    "text": "téléphone,",
+    "start": 0.4,
+    "end": 1.04
+  },
+  {
+    "id": "w3",
+    "text": "ton",
+    "start": 1.04,
+    "end": 1.28
+  },
+  {
+    "id": "w4",
+    "text": "ordinateur",
+    "start": 1.28,
+    "end": 1.76
+  },
+  {
+    "id": "w5",
+    "text": "ou",
+    "start": 1.76,
+    "end": 1.92
+  },
+  {
+    "id": "w6",
+    "text": "dans",
+    "start": 1.92,
+    "end": 2
+  },
+  {
+    "id": "w7",
+    "text": "Telegram.",
+    "start": 2.08,
+    "end": 2.56
+  },
+  {
+    "id": "w8",
+    "text": "Ton",
+    "start": 2.64,
+    "end": 2.8
+  },
+  {
+    "id": "w9",
+    "text": "potager",
+    "start": 2.8,
+    "end": 3.36
+  },
+  {
+    "id": "w10",
+    "text": "te",
+    "start": 3.44,
+    "end": 3.52
+  },
+  {
+    "id": "w11",
+    "text": "suit",
+    "start": 3.52,
+    "end": 3.76
+  },
+  {
+    "id": "w12",
+    "text": "partout.",
+    "start": 3.76,
+    "end": 4.08
+  }
+]

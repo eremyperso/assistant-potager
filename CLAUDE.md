@@ -1,176 +1,186 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guide pour Claude Code sur ce dépôt. Ce fichier est chargé à CHAQUE appel : il
+ne porte que l'essentiel. Le détail vit dans `docs/domaines/` (lu à la demande)
+et dans les `CLAUDE.md` de sous-dossiers (chargés quand on y travaille).
 
 ## Langue
 
 Toujours répondre en français, quelle que soit la langue utilisée dans les messages.
 
+## Efficacité de contexte (s'applique à toute session)
+
+- **Chercher avant de lire** : `grep -n` / Glob d'abord, puis lecture des seules
+  plages utiles. Ne jamais lire un fichier de plus de 300 lignes en entier sans
+  raison explicite.
+- **Tests ciblés** pendant le développement ; la suite complète une seule fois en
+  fin de QA, en `-q`, sortie filtrée sur `FAILED|ERROR|passed|failed`.
+- **Une US = une session** (`/clear` entre deux US) ; `/compact` si la session s'allonge.
+- **Fiche de domaine avant le code** : la table de `docs/domaines/README.md` dit
+  quelle fiche lire selon le fichier touché. Une seule fiche par US, en général.
+- Les sorties volumineuses (diff complet, `git log` long, rapports HTML) restent
+  dans le terminal ou un fichier, pas dans le contexte.
+
+## Carnet de travail et contextes (NON NÉGOCIABLE, toute session)
+
+- **`docs/CARNET_DE_TRAVAIL.md`** = **L'ESSENTIEL** seul, 60 lignes au plus, pour le porteur. **C'est le seul fichier
+  lu systématiquement.**
+- **`docs/contextes/<chantier>.md`** = reprise d'un chantier (ma mémoire de travail), 4 000 caractères au plus. Lire
+  seulement celui du chantier en cours. `pense-betes.md` reçoit ce qui ne relève d'aucun chantier.
+- **`docs/CARNET_HISTORIQUE.md`** = archives. Recherche ciblée uniquement, jamais lu en entier.
+
+0. **Avant toute tâche**, chercher dans `docs/contextes/` le chantier qui correspond (liste donnée au démarrage de la
+   session), le lire et dire lequel ; aucun ne correspond : le dire.
+1. **Lire** L'ESSENTIEL à la reprise, et dès que le porteur demande où l'on en est ou quoi faire : répondre d'après lui,
+   vérifié contre le dépôt.
+2. **Mettre à jour de sa propre initiative** à chaque avancée (étape franchie, décision, défaut, commit) : le fichier du
+   chantier et L'ESSENTIEL, dans la même foulée. Ne rien laisser seulement dans la conversation.
+3. **Terminer toute synthèse d'étape** par ce qu'il reste à faire avant de passer à la suite.
+4. **Fichier de contexte** : le réécrire, jamais ajouter à la suite ; n'y mettre que ce qui n'est ni dans git, ni dans
+   `PATCH_NOTES.md`, ni dans le code, ni dans la mémoire. Format et actions : skill `/contexte` (`sauver`, `reprendre`,
+   `clore`, `.claude/skills/contexte/`). Mesures et listes de résultats vont dans le dossier de l'US ou de l'épic.
+5. **L'ESSENTIEL** : un tableau « Où on en est » (sujet, état, prochain pas), puis 🔴 bloquants, 🟠 à décider par le
+   porteur, 🟡 à vérifier à l'écran ou sur Telegram, ⚪ plus tard, et l'état du dépôt. Un point résolu en sort. Une ligne
+   par point, en français courant (ni numéros d'échanges ni chemins). Rien de non vérifié présenté comme un fait.
+6. **Chantier terminé** : promouvoir le durable dans `docs/domaines/`, puis supprimer son fichier (git garde
+   l'historique ; `/contexte clore`).
+
 ## Règles d'exécution des agents (NON NÉGOCIABLES)
 
-Ces règles s'appliquent à chaque invocation d'un agent défini dans `.github/agents/`.
+Ces règles s'appliquent à chaque invocation d'un agent défini dans `.claude/agents/` (appel : `@agent-<nom>`, ex. `@agent-orchestrateur-us-jira US-066` ; liste via `/agents`).
 
-1. **Lire le fichier agent avant toute action** : avant d'exécuter le rôle d'un sous-agent,
-   lire intégralement son fichier `.github/agents/*.agent.md`. Ne jamais improviser de mémoire.
-
-2. **Patch Notes Writer — checklist obligatoire** : lors de l'exécution de l'étape Documentation,
-   les deux fichiers suivants DOIVENT être modifiés sans exception :
+1. **Lire le fichier agent avant toute action** : avant d'exécuter le rôle d'un
+   sous-agent, lire intégralement son fichier `.claude/agents/<nom>.md`.
+2. **Patch Notes Writer — checklist obligatoire** : à l'étape Documentation, les
+   deux fichiers suivants DOIVENT être modifiés sans exception :
    - `PATCH_NOTES.md` — nouvelle entrée insérée EN HAUT
    - `VERSION` — numéro incrémenté selon SemVer (PATCH / MINOR / MAJOR)
-   Toute exécution du Patch Notes Writer sans mise à jour de `VERSION` est une erreur.
+3. **Confirmation d'étape** : après chaque étape de l'Orchestrateur, indiquer
+   explicitement « Étape X terminée » avec les fichiers modifiés.
 
-3. **Confirmation d'étape** : après chaque étape de l'Orchestrateur, indiquer explicitement
-   "Étape X terminée" avec les fichiers modifiés. Ne pas enchaîner silencieusement.
+## Corpus de connaissance — définition de terminé (NON NÉGOCIABLE)
+
+Règle US-099 / CA9 : une évolution fonctionnelle qui rend une fiche de
+`data/connaissance/` fausse impose la mise à jour de cette fiche **dans la même
+livraison**, comme une migration. Avant de livrer un changement de comportement :
+
+1. lire la table « ce qui rend une fiche fausse » de `data/connaissance/doc_app/README.md`
+   (elle se lit à l'envers : *je touche à ceci, donc je relis cette fiche*) ;
+2. corriger la ou les fiches dans le même commit ;
+3. `pytest tests/test_us099_corpus_fonctionnement.py` doit rester vert.
+
+Le corpus agronomique (`data/connaissance/agronomie/`, US-140) a sa propre table
+dans son `README.md` ; ce qui le périme est un **retour de terrain**, et
+`pytest tests/test_us140_corpus_agronomique.py` doit rester vert.
+
+## Compagnon et mesure de G2 (NON NÉGOCIABLE, depuis le 02/12/2026)
+
+Plan et raisons : `docs/EPIC 20 - COMPAGNON CLIENT DES CAPACITES/RAPPORT_AUDIT.md` et le carnet.
+
+1. Ne jamais corriger un cas du jeu d'évaluation par une règle, une expression régulière ou une réponse écrite
+   déclenchée par la formulation d'une phrase. Les expressions régulières restent permises sur une forme fixe
+   (commande « /plan », texte exact d'un bouton) et pour des contrôles de structure en sortie.
+2. Aucune phrase de `tests/corpus/jeu_evaluation_compagnon.json` dans les tests unitaires du compagnon : des phrases de son cru.
+3. Aucun appel payant (compagnon ou juge) sans accord écrit du porteur ; `--dry-run` d'abord, volume et coût annoncés.
+   `--dry-run`, `--simule` et les tests unitaires sont toujours permis.
+4. Chaque mesure porte son commit (`ETAT_CODE.json`) ; on ne compare que des mesures aux mêmes attendus et au même juge.
+5. G2 ne touche ni aux écritures (US-344, US-345) ni aux cas B13 et B15 (G3) ; objectif et périmètre sont au porteur.
+6. Si une tâche semble exiger une règle sur une phrase pour réussir : s'arrêter et le signaler au porteur.
+7. Les 40 phrases nouvelles écrites par une autre personne ne se lisent ni ne se copient avant la mesure finale.
 
 ## Pull requests (NON NÉGOCIABLE)
 
-Toute description de PR (quelle que soit la branche source ou cible — feature, hotfix,
-release `dev` → `main`…) qui livre au moins une US DOIT se terminer par une section :
+Toute description de PR qui livre au moins une US DOIT se terminer par :
 
 ```markdown
 ## Jira US
 **US-XXX** : PIA-YY
 ```
 
-listant chaque US livrée dans la PR avec sa clé Jira correspondante — une ligne par US.
+une ligne par US livrée. Il n'existe aucun fichier local de correspondance : la
+clé se retrouve en interrogeant Jira via le MCP Atlassian
+(`searchJiraIssuesUsingJql`, projet `PIA`, `summary` contenant `US-XXX`).
+Ne jamais inventer une clé, ne jamais omettre la section.
 
-Il n'existe **aucun fichier local de correspondance** US ↔ clé Jira dans ce repo : la clé
-DOIT être retrouvée en interrogeant Jira en direct via le MCP Atlassian (`searchJiraIssuesUsingJql`),
-en cherchant dans le projet `PIA` les tickets dont le `summary` contient `US-XXX` (convention
-de titrage des tickets : `US-XXX : <description>`). Ne jamais inventer ou deviner une clé
-Jira, et ne jamais omettre cette section faute de l'avoir vérifiée.
+## Vue d'ensemble
 
-## Project Overview
+**Assistant Potager** : carnet de potager intelligent pour jardiniers amateurs.
+Un bot Telegram (voix / texte) et une API FastAPI servant une PWA React, sur
+PostgreSQL, avec Groq (LLM + Whisper) pour l'analyse du langage. Flux central :
+le jardinier dicte un geste → JSON structuré → `Evenement` rattaché à une `Parcelle`.
 
-**Assistant Potager** is an intelligent gardening tracker for amateur gardeners. It combines:
-- A **Telegram Bot** (bot.py) for voice/text command input
-- A **FastAPI REST API** (main.py) serving a Progressive Web App
-- **PostgreSQL** for event storage
-- **Groq LLM** (Llama 3.3-70b + Whisper) for natural language parsing and analytics
-
-The core flow: user dictates a gardening event → Groq extracts structured JSON → normalized and stored as an `Evenement` linked to a `Parcelle`.
-
-## Commands
-
-```bash
-# Install dependencies
-pip install -r requirements.txt
-
-# Run tests (uses SQLite in-memory, no PostgreSQL needed)
-pytest tests/
-pytest tests/test_us006_renommer_parcelle.py   # single test file
-pytest tests/ -k "test_name"                   # single test by name
-
-# Apply latest database migration
-psql -d potager -f migrations/migration_v12.sql
-
-# Purge des potagers supprimés au-delà du délai de grâce de 30 jours [US-084]
-# (aussi planifiée quotidiennement à 04h00 par le job_queue du bot)
-python tools/purger_potagers.py --dry-run   # liste sans rien effacer
-python tools/purger_potagers.py             # purge réelle, idempotente
+```
+app/
+  bot/          bot Telegram, un module par domaine   → python -m app.bot
+  api/main.py   API FastAPI                            → uvicorn app.api.main:app
+  services/     couche métier partagée (seule à toucher la base)
+  config.py     configuration lue depuis .env.{APP_ENV} (racine du dépôt)
+database/       modèles SQLAlchemy, session, tenant_scope
+llm/            passerelle Groq, routeur règles-first, parseur déterministe, RAG
+utils/          utilitaires (actions, dates, météo, TTS, stock)
+data/           référentiel structuré (JSON) et corpus de connaissance (Markdown)
+migrations/     SQL manuel, v2 → v48, rollback_vN.sql depuis v16
+tests/          pytest, SQLite en mémoire
+tools/          import, ingestion, mesures, purge, suivi Jira
+tests_conv/     scénarios Markdown joués sur Telegram (Telethon) → python -m tests_conv
+scripts/        update_dev.ps1 (env dev), deploy.sh (repli manuel)
+infra/          unités systemd ; .github/workflows/ : déploiement dev et prod
+frontend/       dashboard React (Vite)
+docs/domaines/  notes de conception par domaine — à lire avant de modifier un module
 ```
 
-### Lancer le bot Telegram et l'API en local (PowerShell, Windows)
-
-Le shell par défaut est PowerShell, pas bash — `VAR=val cmd` ne fonctionne pas, et
-`uvicorn`/`python` doivent venir du venv du projet (`.venv/`), pas du PATH global.
+## Commandes de base
 
 ```powershell
-cd "C:\Users\eremy\OneDrive - SQLI\Documents\GitHub\assistant-potager"
-.\.venv\Scripts\Activate.ps1          # active le venv pour la session courante
-$env:APP_ENV = "dev"                  # reste actif pour tout le terminal, une seule fois
+.\.venv\Scripts\Activate.ps1          # venv du projet (PowerShell est le shell par défaut)
+$env:APP_ENV = "dev"
 
-# Bot Telegram — pas de --reload possible, il faut arrêter (Ctrl+C) et relancer
-# manuellement à chaque modification de bot.py / groq_client.py / config.py
-python bot.py
+python -m app.bot                                              # bot Telegram (pas de --reload)
+uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --reload   # API + frontend buildé
+.\.venv\Scripts\python.exe -m uvicorn app.api.main:app --port 8000 --reload   # si Activate.ps1 est bloqué
 
-# API FastAPI (http://localhost:8000) — sert aussi le frontend buildé (frontend/dist)
-# --reload recharge automatiquement à chaque modification de fichier Python
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-# NB: main.py n'a pas de bloc __main__ — `python main.py` ne lance rien, il faut passer par uvicorn.
+pytest tests/                                     # suite complète (SQLite, sans PostgreSQL)
+pytest tests/test_us006_renommer_parcelle.py      # un fichier
+pytest tests/ -k "nom_du_test"                    # un test
+python -m tests_conv validate                     # scénarios conversationnels (voir docs/domaines/tests-conversationnels.md)
 
-# Si Activate.ps1 est bloqué par la politique d'exécution PowerShell, contourner via :
-.\.venv\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+psql -d potager -f migrations/migration_v48.sql   # dernière migration
+.\scripts\update_dev.ps1                          # pull + deps + migrations + corpus ; -SkipPull, -Force
 ```
 
-### Mettre à jour le frontend si l'interface change
+`VAR=val cmd` ne fonctionne pas en PowerShell ; `python` et `uvicorn` viennent du
+venv, pas du PATH global. Frontend : voir `frontend/CLAUDE.md`.
 
-Le dashboard React (`frontend/`, Vite) peut tourner de deux façons :
+## Environnement
 
-```powershell
-# Mode dev — hot reload instantané, pointe sur l'API via frontend/.env.local (VITE_API_URL)
-cd frontend
-npm install        # une seule fois / après changement de dépendances
-npm run dev        # http://localhost:3000
+Copier `.env.example` en `.env.dev` (ou `.env.prod`) à la racine : `APP_ENV`,
+`TELEGRAM_BOT_TOKEN`, `IA_GROQ_API_KEY`, `DATABASE_URL`, `JWT_SECRET`. `app/config.py`
+charge `.env.{APP_ENV}` depuis le répertoire courant, sinon depuis la racine.
+Les réglages sans redéploiement (`RAG_*`, `PREDIAGNOSTIC_*`, `CALENDRIER_ZONE_DEFAUT`,
+modèles Groq par type d'appel) y sont documentés en commentaire.
 
-# Mode "comme en prod" — l'API FastAPI sert le build statique
-cd frontend
-npm run build       # génère frontend/dist
-# puis (re)démarrer l'API pour qu'elle serve le nouveau build :
-cd ..
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-```
+## Déploiement
 
-`main.py` sert `frontend/dist` en priorité (fallback sur `static/` si le build React est absent) —
-toute modification de l'UI nécessite un `npm run build` avant de se refléter via l'API,
-le mode `npm run dev` (port 3000) suffit pour itérer rapidement sans rebuild.
+Prod : push sur `main` → `.github/workflows/deploy.yml` (Scaleway, `/opt/potager-prod`,
+services `potager-prod` et `potager-prod-bot`). Dev distant : push sur `dev` →
+`deploy-dev.yml` (`/opt/potager-dev`, port 8001). Les unités systemd de `infra/`
+sont réinstallées à chaque déploiement : un changement de point d'entrée se fait
+là, et se vérifie par `tests/test_us005_deploiement.py`. Runbook :
+`docs/RUNBOOK/RUNBOOK_DEPLOIEMENT_PRODUCTION.md`.
 
-### Redéployer l'environnement dev local (pull + deps + migrations)
+## Conventions
 
-```powershell
-.\update_dev.ps1
-.\update_dev.ps1 -SkipPull   # depuis un hook git
-.\update_dev.ps1 -Force      # tout rejouer
-```
+- **Français partout** : commentaires, noms, prompts, messages utilisateur.
+- Logger centralisé `log = logging.getLogger("potager")` ; docstrings référencent
+  l'US `[US-001]` ; type hints Python 3.9+ (`dict[str, X]`).
+- Normalisation d'un nom de parcelle : `strip().lower()` + `unidecode()` + retrait
+  des espaces et tirets.
+- Aucune logique métier dans les handlers (bot ou API) ; aucun `db.query` direct
+  hors `app/services/` (test US-041) ; tout appel modèle via `llm.passerelle`.
+- Frontend : breakpoints Tailwind pour la page, container queries pour les
+  composants (règle non négociable, détail dans `frontend/CLAUDE.md`).
 
-## Environment Setup
+## Dépendances externes
 
-Copy `.env.example` to `.env.dev` and fill in:
-- `APP_ENV` — `dev` or `prod`
-- `TELEGRAM_BOT_TOKEN`
-- `GROQ_API_KEY`
-- `DATABASE_URL` — PostgreSQL connection string
-
-Config is loaded from `.env.{APP_ENV}` via `config.py`.
-
-
-
-## Database Migrations
-
-Manual SQL files in `migrations/`, numbered sequentially (v2 → v12). Apply in order on a fresh DB. Latest: `migration_v12.sql` — removes the denormalized `evenements.parcelle` text column; `parcelle_id` is now NOT NULL with FK.
-
-## Testing
-
-Tests are in `tests/`. `conftest.py` sets `APP_ENV=test` and `DATABASE_URL=sqlite:///:memory:`, so PostgreSQL is not required. Each test clears DB state via fixtures.
-
-User story tests follow the pattern `test_us*.py` and cover specific features end-to-end. The `tests/` directory has 13+ test files covering actions, API, bot, Groq mocks, and each user story.
-
-## Language & Conventions
-
-- **French throughout**: comments, variable names, LLM prompts, user-facing strings
-- **Logging**: centralized logger `log = logging.getLogger("potager")`
-- **Docstrings**: reference user stories as `[US-001]`, etc.
-- **Type hints**: Python 3.9+ syntax (`dict[str, X]`, `list[X]`)
-- Parcelle name normalization: `strip().lower()` + `unidecode()` + remove spaces/dashes
-
-## Responsive frontend — partage breakpoints Tailwind / container queries (NON NÉGOCIABLE)
-
-Règle décidée lors de la refonte UI 2026 (voir `docs/ANALYSE_REFONTE_UI_WEB_2026.md`) — s'applique à tout code React ajouté ou modifié dans `frontend/` :
-
-- **Breakpoints Tailwind (`md:`, `lg:`…)** : réservés exclusivement à la structure de page
-  globale — afficher/masquer la bottom tab bar, basculer entre layout mobile et layout
-  desktop avec sidebar. C'est la seule couche qui répond légitimement à « quelle est la
-  taille de l'écran ? ».
-- **Container queries (`@container`)** : règle par défaut pour tout composant réutilisable
-  (`ParcelleCard`, `ObservationIcon`, panneaux, listes…). Dès qu'un composant est destiné à
-  apparaître dans plus d'un contexte de layout, il naît avec `container-type: inline-size`
-  sur son wrapper, point final — pas de discussion au cas par cas pendant le développement
-  des US.
-
-## External Dependencies
-
-- **FFmpeg**: required for MP3→OGG/Opus conversion (Telegram voice replies); gracefully degraded if missing
-- **Open-Meteo**: weather API (free, no key)
-- **Groq**: LLM API — models configured in `.env` as `GROQ_MODEL` and `GROQ_WHISPER_MODEL`
-
-
+FFmpeg (voix Telegram, dégradé si absent), Open-Meteo (météo, sans clé), Groq
+(`IA_MODEL`, `IA_MODEL_FORT`, `_TRANSCRIPTION`, `_VOIX` dans `.env`).

@@ -8,11 +8,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  occTint, pctDe, estEnPlants, totalPlants, formatUnite, expositionAffichable, moisDeLaDate,
+  estEnPlants, totalPlants, formatUnite, expositionAffichable, moisDeLaDate,
   filtrerParcelles, parcelleSelectionnee,
 } from './plan.js'
-import { calendrierDe } from './calendrier.js'
-import { familleDe } from './familles.js'
 
 /** Parcelle minimale : seuls les champs utiles au scénario sont renseignés. */
 const parcelle = (champs) => ({
@@ -27,29 +25,10 @@ const culture = (champs) => ({
   ...champs,
 })
 
-// ── CA12 — code couleur d'occupation ─────────────────────────────────────────
-
-test('[CA12] le code couleur d’occupation garde ses seuils', async (t) => {
-  await t.test('sous 55 % : vert (marque)', () => {
-    assert.equal(occTint(0), 'brand')
-    assert.equal(occTint(54), 'brand')
-  })
-
-  await t.test('de 55 à 79 % : ambre', () => {
-    assert.equal(occTint(55), 'amber')
-    assert.equal(occTint(79), 'amber')
-  })
-
-  await t.test('à partir de 80 % : rouge — scénario « parcelle occupée à 85 % »', () => {
-    assert.equal(occTint(80), 'red')
-    assert.equal(occTint(85), 'red')
-  })
-
-  await t.test('une parcelle sans superficie déclarée se lit comme 0 %', () => {
-    assert.equal(pctDe(parcelle({ occupation_pct: null })), 0)
-    assert.equal(pctDe(parcelle({ occupation_pct: 62 })), 62)
-  })
-})
+// [US-222 / CA5] Les tests du code couleur d'occupation (occTint) et du
+// pourcentage (pctDe) ont ete retires avec les fonctions qu'ils couvraient :
+// l'activite Plan ne rend plus d'occupation en surface. Ce qui la remplace est
+// couvert par `planParcelles.test.js` - l'occupation en rangs, aux deux niveaux.
 
 // ── CA6 / CA18 — unités ──────────────────────────────────────────────────────
 
@@ -93,6 +72,25 @@ test('[CA18] la quantité est affichée avec son unité de saisie', async (t) =>
     assert.equal(formatUnite('graines'), 'graines')
     assert.equal(formatUnite('m²'), 'm²')
   })
+})
+
+test('[US-199 / CA8] le poquet et le mètre de rang s’écrivent lisiblement', async (t) => {
+  await t.test('« ml » s’écrit « m de rang », jamais « m² »', () => {
+    assert.equal(formatUnite('ml'), 'm de rang')
+    assert.equal(formatUnite('ML'), 'm de rang')
+  })
+
+  await t.test('« poquets » garde son mot', () => {
+    assert.equal(formatUnite('poquets'), 'poquets')
+  })
+})
+
+test('[US-199 / CA5] un poquet ou un mètre de rang n’est jamais compté en plants', () => {
+  assert.equal(estEnPlants('poquets'), false)
+  assert.equal(estEnPlants('ml'), false)
+  assert.equal(totalPlants([culture({ nb_plants: 5, unite: 'poquets' }), culture({ nb_plants: 3, unite: 'ml' })]), 0)
+  // Mélangés à des plants, ils n'y entrent pas non plus : aucune conversion.
+  assert.equal(totalPlants([culture({ nb_plants: 4, unite: 'plants' }), culture({ nb_plants: 5, unite: 'poquets' })]), 4)
 })
 
 // ── CA4 — pastilles de caractéristiques ──────────────────────────────────────
@@ -191,66 +189,6 @@ test('[CA1] une seule parcelle sélectionnée, la première à l’ouverture', a
   })
 })
 
-// ── CA8 / CA9 — calendrier cultural standard ─────────────────────────────────
-
-test('[CA8] une culture connue porte les fenêtres conseillées standard', async (t) => {
-  await t.test('scénario « courgette » : Cucurbitacée · 50-60 j', () => {
-    const meta = calendrierDe('courgette')
-    assert.equal(meta.duree, '50-60 j')
-    assert.equal(familleDe('courgette', null), 'Cucurbitacée')
-  })
-
-  await t.test('la frise de la courgette colore ses mois conseillés', () => {
-    const meta = calendrierDe('courgette')
-    assert.deepEqual(meta.semis, [3, 4])
-    assert.deepEqual(meta.plant, [4, 5])
-    assert.deepEqual(meta.rec, [5, 6, 7, 8, 9])
-  })
-
-  await t.test('le rapprochement ignore la casse et les accents', () => {
-    assert.equal(calendrierDe('Céleri').duree, calendrierDe('celeri').duree)
-    assert.equal(calendrierDe(' Tomate ').duree, '70-90 j')
-  })
-
-  await t.test('les valeurs ne dépendent ni de la parcelle ni de la date', () => {
-    assert.deepEqual(calendrierDe('tomate'), calendrierDe('TOMATE'))
-  })
-})
-
-test('[CA9] une culture inconnue s’affiche en mode dégradé, sans valeur inventée', async (t) => {
-  await t.test('scénario « topinambour » : aucune métadonnée horticole', () => {
-    assert.equal(calendrierDe('topinambour'), null)
-  })
-
-  await t.test('la famille tombe en tiret plutôt qu’en groupe fourre-tout', () => {
-    assert.equal(familleDe('topinambour', null), null)
-  })
-
-  await t.test('l’écran Pépinière garde son repli « Autres » (US-061 inchangée)', () => {
-    assert.equal(familleDe('topinambour'), 'Autres')
-  })
-
-  await t.test('un nom composé absent de la table n’est pas deviné', () => {
-    assert.equal(calendrierDe('haricot grimpant'), null)
-    assert.equal(calendrierDe(''), null)
-    assert.equal(calendrierDe(null), null)
-  })
-})
-
-// ── Cohérence des deux tables provisoires ────────────────────────────────────
-
-test('[CA8] toute culture du calendrier a bien trois phases et une durée', () => {
-  const noms = ['tomate', 'courgette', 'carotte', 'salade', 'ail', 'mache', 'haricot']
-  for (const nom of noms) {
-    const meta = calendrierDe(nom)
-    assert.ok(meta, `${nom} absente de la table`)
-    assert.equal(typeof meta.duree, 'string')
-    for (const phase of ['semis', 'plant', 'rec']) {
-      assert.ok(Array.isArray(meta[phase]), `${nom}.${phase} n’est pas une liste de mois`)
-      assert.ok(
-        meta[phase].every((m) => Number.isInteger(m) && m >= 0 && m <= 11),
-        `${nom}.${phase} contient un index de mois hors bornes`,
-      )
-    }
-  }
-})
+// ── CA8 / CA9 — calendrier cultural : soldés par US-176 ──────────────────────
+// La table provisoire a été supprimée ; la frise se lit désormais dans le
+// référentiel serveur. Tests : `lib/calendrier.test.js`.

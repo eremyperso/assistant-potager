@@ -18,7 +18,7 @@ from sqlalchemy import inspect as sa_inspect
 from utils.actions import ACTION_MAP, normalize_action
 from database.models import Evenement
 from llm.groq_client import PARSE_PROMPT
-from bot import _build_recap
+from app.bot import _build_recap
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -30,7 +30,7 @@ from bot import _build_recap
 
 @pytest.fixture(autouse=True)
 def _override_auth():
-    from main import app, get_current_user_ctx
+    from app.api.main import app, get_current_user_ctx
     from app.services.context import default_context
     app.dependency_overrides[get_current_user_ctx] = default_context
     yield
@@ -313,31 +313,20 @@ class TestCA5PromptLLM:
 # ──────────────────────────────────────────────────────────────────────────────
 
 class TestCA6MainParseSaveGodetFields:
-    def test_ca6_post_parse_sauvegarde_champs_godet(self, test_db) -> None:
-        """CA6 — POST /parse crée un Evenement avec nb_graines_semees et nb_plants_godets."""
-        from fastapi.testclient import TestClient
-        from unittest.mock import patch
-        from main import app
+    def test_ca6_creation_evenement_sauvegarde_champs_godet(self, test_db) -> None:
+        """CA6 — l'enregistrement (autrefois POST /parse, retiré par US-274) crée un Evenement
+        avec nb_graines_semees et nb_plants_godets."""
+        from app.services import evenements as svc_evenements
+        from app.services.context import default_context
 
-        parsed_mock = [{
-            "action": "mise_en_godet",
-            "culture": "tomate",
-            "variete": "cerise",
-            "nb_graines_semees": 30,
-            "nb_plants_godets": 24,
-            "quantite": None,
-            "unite": None,
-            "parcelle": None,
-            "date": None,
-            "commentaire": None,
-        }]
-        with patch("main.parse_commande", return_value=parsed_mock), \
-             patch("main.add_to_rag"), \
-             patch("main.SessionLocal", return_value=test_db):
-            client = TestClient(app)
-            resp = client.post("/parse", json={"texte": "mis en godet 24 tomates cerise sur 30 graines"})
-
-        assert resp.status_code == 200
+        parsed = {
+            "action": "mise_en_godet", "culture": "tomate", "variete": "cerise",
+            "nb_graines_semees": 30, "nb_plants_godets": 24,
+            "quantite": None, "unite": None, "parcelle": None, "date": None, "commentaire": None,
+        }
+        svc_evenements.creer_evenement_depuis_parse(
+            test_db, default_context(), parsed, "mis en godet 24 tomates cerise sur 30 graines",
+        )
         ev = test_db.query(Evenement).filter(Evenement.type_action == "mise_en_godet").first()
         assert ev is not None
         assert ev.nb_graines_semees == 30
@@ -353,7 +342,7 @@ class TestCA7GetGodets:
         """CA7 — GET /godets retourne un godet sans plantation postérieure [US-026 format]."""
         from fastapi.testclient import TestClient
         from unittest.mock import patch
-        from main import app
+        from app.api.main import app
 
         test_db.add(Evenement(
             type_action="mise_en_godet",
@@ -364,7 +353,7 @@ class TestCA7GetGodets:
         ))
         test_db.commit()
 
-        with patch("main.SessionLocal", return_value=test_db):
+        with patch("app.api.main.SessionLocal", return_value=test_db):
             client = TestClient(app)
             resp = client.get("/godets")
 
@@ -379,9 +368,9 @@ class TestCA7GetGodets:
         """CA7 — GET /godets retourne une liste vide si aucun godet enregistré."""
         from fastapi.testclient import TestClient
         from unittest.mock import patch
-        from main import app
+        from app.api.main import app
 
-        with patch("main.SessionLocal", return_value=test_db):
+        with patch("app.api.main.SessionLocal", return_value=test_db):
             client = TestClient(app)
             resp = client.get("/godets")
 
@@ -402,17 +391,21 @@ class TestCA8GetGodetsExclusion:
         from fastapi.testclient import TestClient
         from unittest.mock import patch
         from datetime import datetime
-        from main import app
+        from app.api.main import app
 
+        # Décision PO du 07/10/2026 : seule une plantation de même culture ET de même
+        # variété (renseignée) sort des godets — d'où la variété des deux côtés.
         test_db.add(Evenement(
             type_action="mise_en_godet",
             culture="poivron",
+            variete="doux",
             nb_plants_godets=15,
             date=datetime(2026, 3, 10),
         ))
         test_db.add(Evenement(
             type_action="plantation",
             culture="poivron",
+            variete="doux",
             quantite=15.0,
             unite="plants",
             rang=1,
@@ -420,7 +413,7 @@ class TestCA8GetGodetsExclusion:
         ))
         test_db.commit()
 
-        with patch("main.SessionLocal", return_value=test_db):
+        with patch("app.api.main.SessionLocal", return_value=test_db):
             client = TestClient(app)
             resp = client.get("/godets")
 
@@ -439,12 +432,18 @@ class TestCA9CalcGodets:
         """CA9 — calcul_godets() retourne 80% pour 24 plants sur 30 graines."""
         from utils.stock import calcul_godets
 
+        # [US-029] Le taux se calcule depuis le semis d'origine (30 graines).
+        semis = Evenement(type_action="semis", culture="tomate", variete="cerise",
+                          quantite=30, unite="graines")
+        test_db.add(semis)
+        test_db.flush()
         test_db.add(Evenement(
             type_action="mise_en_godet",
             culture="tomate",
             variete="cerise",
             nb_graines_semees=30,
             nb_plants_godets=24,
+            origine_graines_id=semis.id,
         ))
         test_db.commit()
 

@@ -28,7 +28,7 @@ from utils.parcelles import (
     calcul_occupation_parcelles,
 )
 from database.models import Evenement, Parcelle, CultureConfig
-from bot import _alerte_recolte, SEUIL_ALERTE
+from app.bot import _alerte_recolte, SEUIL_ALERTE
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -333,15 +333,15 @@ class TestCmdPlan:
         """cmd_plan sans arg et sans cultures → aucune erreur, message envoyé."""
         update, ctx = _make_update_ctx(args=[])
         with (
-            patch("bot.SessionLocal") as mock_sl,
-            patch("bot.calcul_occupation_parcelles", return_value={}),
-            patch("bot.get_all_parcelles", return_value=[]),
-            patch("bot.send_voice_reply", new_callable=AsyncMock),
+            patch("app.bot.SessionLocal") as mock_sl,
+            patch("app.bot.calcul_occupation_parcelles", return_value={}),
+            patch("app.bot.get_all_parcelles", return_value=[]),
+            patch("app.bot.send_voice_reply", new_callable=AsyncMock),
         ):
             mock_db = MagicMock()
             mock_sl.return_value = mock_db
 
-            from bot import cmd_plan
+            from app.bot import cmd_plan
             await cmd_plan(update, ctx)
 
         update.message.reply_text.assert_called_once()
@@ -353,15 +353,15 @@ class TestCmdPlan:
         """CA5 — cmd_plan avec parcelle inconnue → message 'Aucune culture active'."""
         update, ctx = _make_update_ctx(args=["zzz"])
         with (
-            patch("bot.SessionLocal") as mock_sl,
-            patch("bot.calcul_occupation_parcelles", return_value={}),
-            patch("bot.get_all_parcelles", return_value=[]),
-            patch("bot.send_voice_reply", new_callable=AsyncMock),
+            patch("app.bot.SessionLocal") as mock_sl,
+            patch("app.bot.calcul_occupation_parcelles", return_value={}),
+            patch("app.bot.get_all_parcelles", return_value=[]),
+            patch("app.bot.send_voice_reply", new_callable=AsyncMock),
         ):
             mock_db = MagicMock()
             mock_sl.return_value = mock_db
 
-            from bot import cmd_plan
+            from app.bot import cmd_plan
             await cmd_plan(update, ctx)
 
         texte_envoye = update.message.reply_text.call_args[0][0]
@@ -381,15 +381,15 @@ class TestCmdPlan:
             "age_jours": 27,
         }]
         with (
-            patch("bot.SessionLocal") as mock_sl,
-            patch("bot.calcul_occupation_parcelles", return_value={"NORD": cultures}),
-            patch("bot.get_all_parcelles", return_value=[]),
-            patch("bot.send_voice_reply", new_callable=AsyncMock),
+            patch("app.bot.SessionLocal") as mock_sl,
+            patch("app.bot.calcul_occupation_parcelles", return_value={"NORD": cultures}),
+            patch("app.bot.get_all_parcelles", return_value=[]),
+            patch("app.bot.send_voice_reply", new_callable=AsyncMock),
         ):
             mock_db = MagicMock()
             mock_sl.return_value = mock_db
 
-            from bot import cmd_plan
+            from app.bot import cmd_plan
             await cmd_plan(update, ctx)
 
         texte_envoye = update.message.reply_text.call_args[0][0]
@@ -402,15 +402,15 @@ class TestCmdPlan:
         """CA6 — Le hint est présent en pied de message vue globale."""
         update, ctx = _make_update_ctx(args=[])
         with (
-            patch("bot.SessionLocal") as mock_sl,
-            patch("bot.calcul_occupation_parcelles", return_value={}),
-            patch("bot.get_all_parcelles", return_value=[]),
-            patch("bot.send_voice_reply", new_callable=AsyncMock),
+            patch("app.bot.SessionLocal") as mock_sl,
+            patch("app.bot.calcul_occupation_parcelles", return_value={}),
+            patch("app.bot.get_all_parcelles", return_value=[]),
+            patch("app.bot.send_voice_reply", new_callable=AsyncMock),
         ):
             mock_db = MagicMock()
             mock_sl.return_value = mock_db
 
-            from bot import cmd_plan
+            from app.bot import cmd_plan
             await cmd_plan(update, ctx)
 
         texte_envoye = update.message.reply_text.call_args[0][0]
@@ -426,11 +426,11 @@ class TestCmdParcelle:
     async def test_parcelle_ajouter_sans_nom(self) -> None:
         """CA13 — /parcelle ajouter sans nom → message d'erreur."""
         update, ctx = _make_update_ctx(args=["ajouter"])
-        with patch("bot.SessionLocal") as mock_sl:
+        with patch("app.bot.SessionLocal") as mock_sl:
             mock_db = MagicMock()
             mock_sl.return_value = mock_db
 
-            from bot import cmd_parcelle
+            from app.bot import cmd_parcelle
             await cmd_parcelle(update, ctx)
 
         texte = update.message.reply_text.call_args[0][0]
@@ -443,14 +443,14 @@ class TestCmdParcelle:
         parcelle_existante = Parcelle(nom="Nord", nom_normalise="nord", ordre=1, actif=True)
 
         with (
-            patch("bot.SessionLocal") as mock_sl,
-            patch("bot.normalize_parcelle_name", return_value="nord"),
-            patch("bot.find_doublon", return_value=(parcelle_existante, None)),
+            patch("app.bot.SessionLocal") as mock_sl,
+            patch("app.bot.normalize_parcelle_name", return_value="nord"),
+            patch("app.bot.find_doublon", return_value=(parcelle_existante, None)),
         ):
             mock_db = MagicMock()
             mock_sl.return_value = mock_db
 
-            from bot import cmd_parcelle
+            from app.bot import cmd_parcelle
             await cmd_parcelle(update, ctx)
 
         texte = update.message.reply_text.call_args[0][0]
@@ -464,14 +464,14 @@ class TestCmdParcelle:
         parcelle_proche = Parcelle(nom="Nord", nom_normalise="nord", ordre=1, actif=True)
 
         with (
-            patch("bot.SessionLocal") as mock_sl,
-            patch("bot.normalize_parcelle_name", return_value="nrd"),
-            patch("bot.find_doublon", return_value=(None, parcelle_proche)),
+            patch("app.bot.SessionLocal") as mock_sl,
+            patch("app.bot.normalize_parcelle_name", return_value="nrd"),
+            patch("app.bot.find_doublon", return_value=(None, parcelle_proche)),
         ):
             mock_db = MagicMock()
             mock_sl.return_value = mock_db
 
-            from bot import cmd_parcelle
+            from app.bot import cmd_parcelle
             await cmd_parcelle(update, ctx)
 
         texte = update.message.reply_text.call_args[0][0]
@@ -485,15 +485,15 @@ class TestCmdParcelle:
         update, ctx = _make_update_ctx(args=["ajouter", "ouest"])
 
         with (
-            patch("bot.SessionLocal") as mock_sl,
-            patch("bot.normalize_parcelle_name", return_value="ouest"),
-            patch("bot.find_doublon", return_value=(None, None)),
-            patch("bot.get_all_parcelles", return_value=[]),
+            patch("app.bot.SessionLocal") as mock_sl,
+            patch("app.bot.normalize_parcelle_name", return_value="ouest"),
+            patch("app.bot.find_doublon", return_value=(None, None)),
+            patch("app.bot.get_all_parcelles", return_value=[]),
         ):
             mock_db = MagicMock()
             mock_sl.return_value = mock_db
 
-            from bot import cmd_parcelle
+            from app.bot import cmd_parcelle
             await cmd_parcelle(update, ctx)
 
         texte = update.message.reply_text.call_args[0][0]
@@ -502,10 +502,91 @@ class TestCmdParcelle:
         assert ctx.user_data.get('parcelle_pending', {}).get('nom') == 'ouest'
 
     @pytest.mark.asyncio
+    async def test_ajouter_nouveau_boutons_sans_liste(self) -> None:
+        """Nouvelle parcelle → boutons Oui/Non, et pas la liste des parcelles existantes."""
+        update, ctx = _make_update_ctx(args=["ajouter", "ouest"])
+        with (
+            patch("app.bot.SessionLocal") as mock_sl,
+            patch("app.bot.normalize_parcelle_name", return_value="ouest"),
+            patch("app.bot.find_doublon", return_value=(None, None)),
+        ):
+            mock_sl.return_value = MagicMock()
+            from app.bot import cmd_parcelle
+            await cmd_parcelle(update, ctx)
+
+        kwargs = update.message.reply_text.call_args.kwargs
+        texte = update.message.reply_text.call_args[0][0]
+        assert "Parcelles existantes" not in texte
+        assert "oui / non" not in texte
+        boutons = [b.callback_data for ligne in kwargs["reply_markup"].inline_keyboard for b in ligne]
+        assert boutons == ["parcelle_ajout_oui", "parcelle_ajout_non"]
+
+    @pytest.mark.asyncio
+    async def test_doublon_exact_liste_les_parcelles(self) -> None:
+        """Doublon exact → la liste des parcelles existantes est montrée."""
+        update, ctx = _make_update_ctx(args=["ajouter", "nord"])
+        nord = Parcelle(nom="Nord", nom_normalise="nord", ordre=1, actif=True)
+        sud = Parcelle(nom="Sud", nom_normalise="sud", ordre=2, actif=True)
+        with (
+            patch("app.bot.SessionLocal") as mock_sl,
+            patch("app.bot.normalize_parcelle_name", return_value="nord"),
+            patch("app.bot.find_doublon", return_value=(nord, None)),
+            patch("app.bot.get_all_parcelles", return_value=[nord, sud]),
+        ):
+            mock_sl.return_value = MagicMock()
+            from app.bot import cmd_parcelle
+            await cmd_parcelle(update, ctx)
+
+        texte = update.message.reply_text.call_args[0][0]
+        assert "existe déjà" in texte
+        assert "SUD" in texte
+
+    @pytest.mark.asyncio
+    async def test_bouton_non_annule(self) -> None:
+        """Bouton Non → la demande en attente est consommée, rien n'est créé."""
+        from app.bot import _parcelle_ajout_cb
+        update = MagicMock()
+        update.callback_query.data = "parcelle_ajout_non"
+        update.callback_query.answer = AsyncMock()
+        update.callback_query.edit_message_text = AsyncMock()
+        ctx = MagicMock()
+        ctx.user_data = {'mode': 'parcelle_confirm', 'parcelle_pending': {"nom": "ouest"}}
+
+        with patch("app.bot.create_parcelle") as mock_creer:
+            await _parcelle_ajout_cb(update, ctx)
+
+        mock_creer.assert_not_called()
+        assert "annulée" in update.callback_query.edit_message_text.call_args[0][0]
+        assert 'parcelle_pending' not in ctx.user_data
+
+    @pytest.mark.asyncio
+    async def test_bouton_oui_cree(self) -> None:
+        """Bouton Oui → la parcelle en attente est créée."""
+        from app.bot import _parcelle_ajout_cb
+        update = MagicMock()
+        update.callback_query.data = "parcelle_ajout_oui"
+        update.callback_query.answer = AsyncMock()
+        update.callback_query.edit_message_text = AsyncMock()
+        ctx = MagicMock()
+        ctx.user_data = {'mode': 'parcelle_confirm', 'parcelle_pending': {"nom": "ouest"}}
+        creee = MagicMock(exposition=None, superficie_m2=None)
+        creee.nom = "ouest"
+
+        with (
+            patch("app.bot.SessionLocal") as mock_sl,
+            patch("app.bot.create_parcelle", return_value=creee) as mock_creer,
+        ):
+            mock_sl.return_value = MagicMock()
+            await _parcelle_ajout_cb(update, ctx)
+
+        mock_creer.assert_called_once()
+        assert "créée" in update.callback_query.edit_message_text.call_args[0][0]
+
+    @pytest.mark.asyncio
     async def test_parcelle_usage_sans_args(self) -> None:
         """Aucun argument → message d'usage affiché."""
         update, ctx = _make_update_ctx(args=[])
-        from bot import cmd_parcelle
+        from app.bot import cmd_parcelle
         await cmd_parcelle(update, ctx)
         texte = update.message.reply_text.call_args[0][0]
         assert "Usage" in texte
@@ -563,6 +644,44 @@ class TestPerteDeduiteDuPlan:
         tomate = next((c for c in nord_cultures if c["culture"] == "tomate"), None)
         assert tomate is not None
         assert tomate["nb_plants"] == 35.0  # 36 - 1 perte
+
+    def test_perte_groupe_non_precise_deduite_du_groupe_specifique(self, test_db) -> None:
+        """[bug EN PLACE non déduit — écran Plan] Quand la culture a un groupe de
+        plantation "sans variété" ET des variétés nommées, une perte sans variété
+        doit être déduite du groupe "sans variété" spécifiquement, jamais diluée
+        sur les variétés nommées (cf. écran Stocks : calcul_stock_par_variete
+        traite déjà ce cas de la même façon)."""
+        db = test_db
+        db.add(CultureConfig(nom="tomate", type_organe_recolte="reproducteur"))
+        nord = Parcelle(nom="Nord", nom_normalise="nord", ordre=1, actif=True)
+        db.add(nord)
+        db.commit()
+
+        today = datetime.now()
+        db.add(Evenement(
+            type_action="plantation", culture="tomate", variete=None,
+            quantite=2.0, rang=1, unite="plants",
+            parcelle_id=nord.id, date=today - timedelta(days=10),
+        ))
+        db.add(Evenement(
+            type_action="plantation", culture="tomate", variete="cœur de bœuf",
+            quantite=36.0, rang=1, unite="plants",
+            parcelle_id=nord.id, date=today - timedelta(days=10),
+        ))
+        db.add(Evenement(
+            type_action="perte", culture="tomate", variete=None,
+            quantite=2.0, unite="plants",
+        ))
+        db.commit()
+
+        result = calcul_occupation_parcelles(db)
+        nord_cultures = result.get("Nord", [])
+        # Le groupe "sans variété" (2 plants, entièrement perdus) ne doit plus
+        # apparaître ; la variété nommée ne doit PAS avoir été rognée.
+        assert not any(c["culture"] == "tomate" and not c["variete"] for c in nord_cultures)
+        nommee = next((c for c in nord_cultures if c.get("variete") == "cœur de bœuf"), None)
+        assert nommee is not None
+        assert nommee["nb_plants"] == 36.0
 
     def test_perte_sans_variete_distribuee_proportionnellement(self, test_db) -> None:
         """Perte sans variete déduite proportionnellement de toutes les varietes."""

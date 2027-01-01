@@ -1,0 +1,124 @@
+<template>
+<style>
+@font-face{font-family:'Fraunces';font-style:italic;font-weight:400;font-display:block;src:url('assets/fonts/Fraunces-italic-400.woff2') format('woff2')}
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:400;font-display:block;src:url('assets/fonts/Fraunces-normal-400.woff2') format('woff2')}
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:600;font-display:block;src:url('assets/fonts/Fraunces-normal-600.woff2') format('woff2')}
+@font-face{font-family:'Kalam';font-style:normal;font-weight:700;font-display:block;src:url('assets/fonts/Kalam-normal-700.woff2') format('woff2')}
+@font-face{font-family:'Lora';font-style:normal;font-weight:500;font-display:block;src:url('assets/fonts/Lora-normal-500.woff2') format('woff2')}
+@font-face{font-family:'Lora';font-style:normal;font-weight:600;font-display:block;src:url('assets/fonts/Lora-normal-600.woff2') format('woff2')}
+@font-face{font-family:'Lora';font-style:normal;font-weight:700;font-display:block;src:url('assets/fonts/Lora-normal-700.woff2') format('woff2')}
+#root{position:absolute;inset:0;overflow:hidden;background:#F5F7F1}
+[data-composition-id="S02_P01"] *{box-sizing:border-box;margin:0;padding:0}
+[data-composition-id="S02_P01"]{width:1080px;height:1920px;overflow:hidden;background:#F5F7F1;font-family:"Segoe UI",system-ui,sans-serif;color:#16210C}
+[data-composition-id="S02_P01"] .cadre{position:absolute;inset:0;overflow:hidden;background:#F5F7F1}
+[data-composition-id="S02_P01"] .disque{position:absolute;border-radius:50%;background:#E6EEDA}
+[data-composition-id="S02_P01"] .titre{position:absolute;left:120px;right:120px;top:320px;font:700 62px/1.1 Lora,Georgia,serif;letter-spacing:-.01em;color:#16210C}
+[data-composition-id="S02_P01"] .titre.c{text-align:center}
+[data-composition-id="S02_P01"] .pill{display:inline-block;background:#4A7C22;color:#fff;border-radius:999px;padding:0 .32em .06em;line-height:1.12}
+[data-composition-id="S02_P01"] .surtitre{position:absolute;left:72px;top:96px;font:700 30px/1 "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#4A7C22}
+[data-composition-id="S02_P01"] .tel{position:absolute;width:560px;border-radius:78px;background:#151A11;padding:14px;box-shadow:0 50px 90px rgba(22,33,12,.32),inset 0 0 0 2px #3A4030}
+[data-composition-id="S02_P01"] .tel .ecr{position:relative;width:532px;height:1151px;border-radius:64px;overflow:hidden;background:#fff}
+[data-composition-id="S02_P01"] .tel .ecr>img{display:block;width:532px}
+[data-composition-id="S02_P01"] .tel .ilot{position:absolute;left:50%;top:26px;width:150px;height:40px;margin-left:-75px;border-radius:22px;background:#000;z-index:9}
+[data-composition-id="S02_P01"] .decoupe{position:absolute;background-repeat:no-repeat;border-radius:30px;box-shadow:0 30px 60px rgba(22,33,12,.26),0 0 0 1px rgba(22,33,12,.06)}
+[data-composition-id="S02_P01"] .st{position:absolute;left:120px;right:300px;bottom:672px;text-align:center;z-index:50}
+[data-composition-id="S02_P01"] .st span{display:inline-block;max-width:660px;font:700 46px/1.22 "Segoe UI",sans-serif;color:#16210C;background:rgba(243,238,226,.94);padding:10px 26px 14px;border-radius:14px;box-shadow:0 2px 12px rgba(22,33,12,.14)}
+[data-composition-id="S02_P01"] .zones{position:absolute;inset:0;pointer-events:none;z-index:60}
+[data-composition-id="S02_P01"] .zones i{position:absolute;left:0;right:0;border:0 dashed rgba(179,65,46,.35)}
+[data-composition-id="S02_P01"] .carte{position:absolute;background:#fff;border-radius:30px;box-shadow:0 30px 60px rgba(22,33,12,.22),0 0 0 1px #E2E7DA;padding:30px 34px;font-size:34px;line-height:1.35}
+[data-composition-id="S02_P01"] .carte small{display:block;font-size:28px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#56634A;margin-bottom:10px}
+[data-composition-id="S02_P01"] .visage{display:inline-flex;border-radius:50%;background:#FBE3C8;box-shadow:0 0 0 3px #fff;overflow:hidden;flex-shrink:0}
+[data-composition-id="S02_P01"] .pastille{position:absolute;display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #CFE3B6;border-radius:999px;padding:16px 30px;font:700 34px/1 "Segoe UI",sans-serif;color:#2F5416;box-shadow:0 14px 30px rgba(47,84,22,.18)}
+[data-composition-id="S02_P01"] .pastille.on{background:#4A7C22;border-color:#4A7C22;color:#fff}
+[data-composition-id="S02_P01"] .gros{position:absolute;font:700 220px/1 Lora,Georgia,serif;color:#2F5416;letter-spacing:-.03em}
+[data-composition-id="S02_P01"] .legende{position:absolute;font:600 40px/1.2 "Segoe UI",sans-serif;color:#56634A}
+[data-composition-id="S02_P01"] .tg{position:absolute;inset:0;font-family:"Segoe UI",system-ui,sans-serif;color:#111}
+[data-composition-id="S02_P01"] .tg-fond{position:absolute;inset:0;background:linear-gradient(160deg,#D6E5BC,#C3D7A4 55%,#B5CD93)}
+[data-composition-id="S02_P01"] .tg-h{position:absolute;left:0;right:0;top:0;height:150px;background:#F7F7F5;border-bottom:1px solid #DADAD5;display:flex;align-items:flex-end;padding:0 18px 14px;z-index:2}
+[data-composition-id="S02_P01"] .tg-h .ret{color:#3390EC;font-size:21px;width:120px}
+[data-composition-id="S02_P01"] .tg-h .mid{flex:1;text-align:center}
+[data-composition-id="S02_P01"] .tg-h .mid b{display:block;font-size:22px}
+[data-composition-id="S02_P01"] .tg-h .mid span{font-size:17px;color:#8D8D8D}
+[data-composition-id="S02_P01"] .tg-h img{width:54px;height:54px;border-radius:50%;background:#fff}
+[data-composition-id="S02_P01"] .tg-fil{position:absolute;left:0;right:0;top:150px;bottom:98px;padding:14px 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:9px;overflow:hidden}
+[data-composition-id="S02_P01"] .tg-b{max-width:420px;border-radius:21px;padding:10px 14px 8px;font-size:20px;line-height:1.38;box-shadow:0 1px 1px rgba(0,0,0,.12)}
+[data-composition-id="S02_P01"] .tg-b.in{background:#fff;align-self:flex-start;border-bottom-left-radius:6px}
+[data-composition-id="S02_P01"] .tg-b.out{background:#E2FFC7;align-self:flex-end;border-bottom-right-radius:6px}
+[data-composition-id="S02_P01"] .tg-b .t{float:right;font-size:15px;color:#8DA27A;margin:8px 0 -2px 12px}
+[data-composition-id="S02_P01"] .tg-b.in .t{color:#A0A0A0}
+[data-composition-id="S02_P01"] .tg-b i.tr{display:block;font-style:italic;color:#4B5A3C}
+[data-composition-id="S02_P01"] .vx{display:flex;align-items:center;gap:12px;width:300px}
+[data-composition-id="S02_P01"] .vx .pl{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;flex-shrink:0}
+[data-composition-id="S02_P01"] .out .vx .pl{background:#5FB053}
+[data-composition-id="S02_P01"] .in .vx .pl{background:#3390EC}
+[data-composition-id="S02_P01"] .vx .onde{display:flex;align-items:center;gap:3px;height:36px}
+[data-composition-id="S02_P01"] .vx .onde i{display:block;width:4px;border-radius:2px}
+[data-composition-id="S02_P01"] .out .vx .onde i{background:#78B85F}
+[data-composition-id="S02_P01"] .in .vx .onde i{background:#3390EC}
+[data-composition-id="S02_P01"] .vx small{display:block;font-size:15px;color:#7D9A6A}
+[data-composition-id="S02_P01"] .kb{display:flex;gap:8px;align-self:flex-start;width:420px}
+[data-composition-id="S02_P01"] .kb span{flex:1;min-height:50px;border-radius:12px;background:rgba(48,70,30,.34);color:#fff;font-size:19px;font-weight:600;display:flex;align-items:center;justify-content:center}
+[data-composition-id="S02_P01"] .tg-in{position:absolute;left:0;right:0;bottom:0;height:98px;background:#F7F7F5;border-top:1px solid #DADAD5;display:flex;align-items:center;gap:12px;padding:0 16px 18px;color:#9A9A9A;z-index:2;font-size:22px}
+[data-composition-id="S02_P01"] .tg-in .ch{flex:1;height:48px;border-radius:24px;background:#fff;border:1px solid #DADAD5;display:flex;align-items:center;padding:0 18px;font-size:20px}
+[data-composition-id="S02_P01"] .tg-in .mi{color:#3390EC;font-size:28px}
+[data-composition-id="S02_P01"] .gb{position:absolute;max-width:600px;border-radius:30px;padding:18px 26px;font:36px/1.32 "Segoe UI",sans-serif;color:#111;box-shadow:0 18px 40px rgba(22,33,12,.20);z-index:30}
+[data-composition-id="S02_P01"] .gb.in{background:#fff;border-bottom-left-radius:8px}
+[data-composition-id="S02_P01"] .gb.out{background:#E2FFC7;border-bottom-right-radius:8px}
+[data-composition-id="S02_P01"] .gb i.tr{display:block;font-style:italic;color:#4B5A3C}
+[data-composition-id="S02_P01"] .gb .vx{width:440px}
+[data-composition-id="S02_P01"] .gb .vx .pl{width:64px;height:64px;font-size:28px}
+[data-composition-id="S02_P01"] .gb .vx .onde{height:46px}
+[data-composition-id="S02_P01"] .gb .vx .onde i{width:5px}
+#S02_P01-cadre{position:absolute;inset:0;overflow:hidden;background:#F5F7F1}
+[data-composition-id="S02_P01"] .calque{position:absolute;inset:0}
+[data-composition-id="S02_P01"] .titre{opacity:1}
+</style>
+<div id="root" data-composition-id="S02_P01" data-width="1080" data-height="1920">
+<svg width="0" height="0" style="position:absolute"><defs>
+        <symbol id="c-body" viewBox="0 0 100 120">
+          <g stroke="#3F6E1E" stroke-width="2" stroke-linejoin="round">
+            <path d="M50 32C44 18 34 10 25 8C33 16 40 24 46 34Z" fill="#6BA832" />
+            <path d="M49 32C49 18 52 8 56 1C59 12 57 23 55 33Z" fill="#4A7C22" />
+            <path d="M53 34C59 22 68 14 77 12C71 21 63 29 57 35Z" fill="#8DBA5E" />
+          </g>
+          <path d="M27 34Q50 22 73 34Q76 52 61 90Q53 110 50 115Q46 109 39 90Q24 52 27 34Z" fill="#F08A24" stroke="#A9520E" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M30 64h6M64 72h6M40 86h6M56 96h5M47 106h4" stroke="#C0661A" stroke-width="2" stroke-linecap="round" />
+          <path d="M31 62Q20 66 14 76" fill="none" stroke="#7A4A1E" stroke-width="3" stroke-linecap="round" />
+          <circle cx="13" cy="78" r="5" fill="#fff" stroke="#3a2a1a" stroke-width="2" />
+          <path d="M35 37Q41 33 47 37M53 37Q59 33 65 37" fill="none" stroke="#6B3410" stroke-width="2" stroke-linecap="round" />
+          <g class="gst-yeux">
+            <ellipse cx="41" cy="47" rx="7" ry="8" fill="#fff" stroke="#3a2a1a" stroke-width="2" />
+            <ellipse cx="59" cy="47" rx="7" ry="8" fill="#fff" stroke="#3a2a1a" stroke-width="2" />
+            <circle cx="42.5" cy="49" r="3.6" fill="#2a1a10" />
+            <circle cx="60.5" cy="49" r="3.6" fill="#2a1a10" />
+            <circle cx="44" cy="47.5" r="1.2" fill="#fff" />
+            <circle cx="62" cy="47.5" r="1.2" fill="#fff" />
+          </g>
+          <ellipse cx="33" cy="58" rx="4.5" ry="2.6" fill="#E0503A" opacity=".45" />
+          <ellipse cx="67" cy="58" rx="4.5" ry="2.6" fill="#E0503A" opacity=".45" />
+          <path d="M42 57Q50 69 58 57Z" fill="#6B2414" stroke="#3a2a1a" stroke-width="2" stroke-linejoin="round" />
+          <path d="M46 62Q50 65 54 62" fill="#E86A5A" />
+        </symbol>
+        <symbol id="c-arm" viewBox="0 0 100 120">
+          <path d="M69 60Q80 56 86 45" fill="none" stroke="#7A4A1E" stroke-width="3" stroke-linecap="round" />
+          <circle cx="87" cy="41" r="5.5" fill="#fff" stroke="#3a2a1a" stroke-width="2" />
+          <ellipse cx="82" cy="42" rx="2.2" ry="3" fill="#fff" stroke="#3a2a1a" stroke-width="1.6" />
+        </symbol>
+        <symbol id="glove" viewBox="0 0 30 30">
+          <path d="M9 28Q4 16 9 9Q15 3 21 9Q26 16 21 28Z" fill="#fff" stroke="#3a2a1a" stroke-width="2" />
+          <ellipse cx="6" cy="17" rx="3" ry="4.5" fill="#fff" stroke="#3a2a1a" stroke-width="2" transform="rotate(-25 6 17)" />
+          <path d="M13 10v6M17 10v6" stroke="#3a2a1a" stroke-width="1.4" stroke-linecap="round" />
+        </symbol>
+      </defs></svg><div id="S02_P01-cadre"><div id="S02_P01-e0" class="calque" data-layout-allow-overlap><div class="disque" style="left:80px;top:360px;width:920px;height:920px;background:#E6EEDA"></div></div><div id="S02_P01-e1" class="calque" data-layout-allow-overlap><div class="tel" style="left:260px;top:400px;transform-origin:50% 0;transform: scale(0.86);z-index:5"><div class="ecr"><img src="assets/cap/07_panneau_gaston.png" alt=""><div class="ilot"></div></div></div></div><div id="S02_P01-e2" class="calque" data-layout-allow-overlap><div style="position:absolute;left:160px;top:470px;width:600px;z-index:25;background:#4A7C22;color:#fff;border-radius:34px 34px 8px 34px;padding:22px 28px;font:34px/1.35 Segoe UI;box-shadow:0 20px 40px rgba(47,84,22,.3)">Crée une planche de 4 mètres sur 1,20</div></div><div id="S02_P01-e3" class="calque" data-layout-allow-overlap><div class="carte" style="left:120px;top:700px;width:660px;z-index:30;"><small>Gaston propose</small><b style="font:700 40px/1.2 Lora,serif">Créer une planche · 4 × 1,20 m</b><div style="color:#56634A;font-size:28px;margin:6px 0 20px">4,8 m² · rangs dans la longueur</div><div style="display:flex;gap:16px"><span class="pastille on" style="position:static">Confirmer</span><span class="pastille" style="position:static">Modifier</span></div></div></div></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo('#S02_P01-e0', {opacity:0, scale:0.7, transformOrigin:'540px 820px'}, {opacity:1, scale:1, duration:0.8, ease:'expo.out'}, 0.00);
+tl.fromTo('#S02_P01-e1', {opacity:0, y:220, transformOrigin:'260px 460px'}, {opacity:1, y:0, duration:0.7, ease:'expo.out'}, 0.00);
+tl.fromTo('#S02_P01-e2', {opacity:0, y:50, scale:0.86, filter:'blur(8px)', transformOrigin:'460px 530px'}, {opacity:1, y:0, scale:1, filter:'blur(0px)', duration:0.55, ease:'expo.out'}, 0.20);
+tl.fromTo('#S02_P01-e3', {opacity:0, y:50, scale:0.86, filter:'blur(8px)', transformOrigin:'450px 760px'}, {opacity:1, y:0, scale:1, filter:'blur(0px)', duration:0.55, ease:'expo.out'}, 3.20);
+tl.fromTo('#S02_P01-cadre', {scale:1}, {scale:1.035, duration:5.00, ease:'none'}, 0);
+tl.to('#S02_P01-cadre', {opacity:0, filter:'blur(10px)', duration:0.25, ease:'power2.in'}, 4.75);
+window.__timelines["S02_P01"] = tl;
+</script>
+</template>

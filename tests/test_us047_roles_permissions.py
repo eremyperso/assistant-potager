@@ -161,7 +161,7 @@ def test_ca2_lecteur_peut_consulter_historique(test_db):
 
 @pytest.mark.asyncio
 async def test_ca4_bot_parse_and_save_bloque_lecteur_sans_appel_llm(test_db):
-    import bot as bot_module
+    from app import bot as bot_module
 
     update = MagicMock()
     update.message = AsyncMock()
@@ -171,8 +171,8 @@ async def test_ca4_bot_parse_and_save_bloque_lecteur_sans_appel_llm(test_db):
     set_current_context(CTX_LECTEUR)
     try:
         with (
-            patch("bot.parse_commande") as mock_parse_commande,
-            patch("bot.SessionLocal", return_value=test_db),
+            patch("app.bot.parse_commande") as mock_parse_commande,
+            patch("app.bot.SessionLocal", return_value=test_db),
         ):
             await bot_module._parse_and_save(update, "j'ai récolté 2 kg de tomates")
     finally:
@@ -189,7 +189,7 @@ async def test_ca4_bot_parse_and_save_bloque_lecteur_sans_appel_llm(test_db):
 async def test_ca4_bot_corr_start_bloque_lecteur(test_db):
     """Un lecteur ne peut pas entrer dans le flux /corriger (bloque aussi, en
     amont, l'appel Groq de _corr_apply)."""
-    import bot as bot_module
+    from app import bot as bot_module
 
     update = MagicMock()
     update.message = AsyncMock()
@@ -199,7 +199,7 @@ async def test_ca4_bot_corr_start_bloque_lecteur(test_db):
 
     set_current_context(CTX_LECTEUR)
     try:
-        with patch("bot.SessionLocal", return_value=test_db):
+        with patch("app.bot.SessionLocal", return_value=test_db):
             await bot_module._corr_start(update, tg_ctx)
     finally:
         set_current_context(default_context())
@@ -214,7 +214,7 @@ async def test_editor_bot_parse_and_save_nest_pas_bloque_par_le_garde(test_db):
     """[CA2] Editor autorisé à saisir : le garde de rôle ne l'arrête pas — le
     pipeline de parsing/confirmation se poursuit normalement (comportement
     hors permissions, non ré-testé ici)."""
-    import bot as bot_module
+    from app import bot as bot_module
 
     update = MagicMock()
     update.message = AsyncMock()
@@ -226,9 +226,9 @@ async def test_editor_bot_parse_and_save_nest_pas_bloque_par_le_garde(test_db):
     set_current_context(CTX_EDITOR)
     try:
         with (
-            patch("bot.parse_commande", return_value=items),
-            patch("bot._normalize_items", return_value=items),
-            patch("bot.SessionLocal", return_value=test_db),
+            patch("app.bot.parse_commande", return_value=items),
+            patch("app.bot._normalize_items", return_value=items),
+            patch("app.bot.SessionLocal", return_value=test_db),
         ):
             await bot_module._parse_and_save(update, "j'ai arrosé")
     finally:
@@ -255,7 +255,7 @@ def _auth_engine():
 
 @pytest.fixture
 def app_client(_auth_engine, monkeypatch):
-    import main
+    from app.api import main
     TestSessionLocal = sessionmaker(bind=_auth_engine)
     monkeypatch.setattr(main, "SessionLocal", TestSessionLocal)
     main.app.state.limiter.reset()
@@ -276,43 +276,6 @@ def _creer_potager_avec_role(db, nom, proprietaire_id, membre_id, role):
     return potager
 
 
-def test_ca4_post_parse_403_pour_lecteur_sans_appel_llm(app_client, _auth_engine):
-    SessionLocal = sessionmaker(bind=_auth_engine)
-    db = SessionLocal()
-    proprietaire = _creer_compte_web(db, email="owner@example.com")
-    lecteur = _creer_compte_web(db, email="lecteur@example.com")
-    _creer_potager_avec_role(db, "Jardin partagé", proprietaire.id, lecteur.id, "lecteur")
-    access_token = svc_auth.creer_access_token(lecteur.id)
-    db.close()
+# [US-274] POST /parse est retiré : le garde de rôle de l'écriture se teste sur les exécuteurs de
+# proposition (US-270, US-271, US-289), plus sur une route qui écrivait sans confirmation.
 
-    with patch("main.parse_commande") as mock_parse_commande:
-        resp = app_client.post(
-            "/parse",
-            json={"texte": "j'ai récolté 2 kg de tomates"},
-            headers={"Authorization": f"Bearer {access_token}"},
-        )
-
-    assert resp.status_code == 403
-    assert "lecteur" in resp.json()["detail"].lower()
-    mock_parse_commande.assert_not_called()  # [CA4]
-
-
-def test_editor_post_parse_enregistre_normalement(app_client, _auth_engine):
-    SessionLocal = sessionmaker(bind=_auth_engine)
-    db = SessionLocal()
-    proprietaire = _creer_compte_web(db, email="owner2@example.com")
-    editor = _creer_compte_web(db, email="editor2@example.com")
-    _creer_potager_avec_role(db, "Jardin partagé 2", proprietaire.id, editor.id, "editor")
-    access_token = svc_auth.creer_access_token(editor.id)
-    db.close()
-
-    items = [{"action": "arrosage", "culture": None, "variete": None, "quantite": None, "unite": None}]
-    with patch("main.parse_commande", return_value=items):
-        resp = app_client.post(
-            "/parse",
-            json={"texte": "j'ai arrosé"},
-            headers={"Authorization": f"Bearer {access_token}"},
-        )
-
-    assert resp.status_code == 200
-    assert resp.json()["success"] is True

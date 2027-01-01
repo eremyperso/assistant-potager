@@ -1,0 +1,86 @@
+[
+  {
+    "id": "w0",
+    "text": "Au",
+    "start": 0,
+    "end": 0.08
+  },
+  {
+    "id": "w1",
+    "text": "potager",
+    "start": 0.16,
+    "end": 0.64
+  },
+  {
+    "id": "w2",
+    "text": "?",
+    "start": 0.72,
+    "end": 0.8
+  },
+  {
+    "id": "w3",
+    "text": "Les",
+    "start": 0.96,
+    "end": 1.12
+  },
+  {
+    "id": "w4",
+    "text": "mains",
+    "start": 1.12,
+    "end": 1.36
+  },
+  {
+    "id": "w5",
+    "text": "dans",
+    "start": 1.36,
+    "end": 1.52
+  },
+  {
+    "id": "w6",
+    "text": "la",
+    "start": 1.52,
+    "end": 1.6
+  },
+  {
+    "id": "w7",
+    "text": "terre",
+    "start": 1.6,
+    "end": 2
+  },
+  {
+    "id": "w8",
+    "text": "?",
+    "start": 2,
+    "end": 2.08
+  },
+  {
+    "id": "w9",
+    "text": "Un",
+    "start": 2.4,
+    "end": 2.56
+  },
+  {
+    "id": "w10",
+    "text": "message",
+    "start": 2.56,
+    "end": 2.96
+  },
+  {
+    "id": "w11",
+    "text": "vocal",
+    "start": 2.96,
+    "end": 3.36
+  },
+  {
+    "id": "w12",
+    "text": "suffit",
+    "start": 3.36,
+    "end": 3.6
+  },
+  {
+    "id": "w13",
+    "text": "?",
+    "start": 3.6,
+    "end": 3.68
+  }
+]

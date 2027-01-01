@@ -1,0 +1,302 @@
+[
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B27-F1",
+  "passage": 2,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B19-F5",
+  "passage": 1,
+  "humain": {
+   "utile": true,
+   "aboutit": false
+  },
+  "remarque": "le jardinier veut savoir comment noter ou donner une observation"
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B02-F4",
+  "passage": 3,
+  "humain": {
+   "utile": false,
+   "aboutit": false
+  },
+  "remarque": "ne pas être directif. il n'est pas conseillé ou non conseillé en novembre."
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B22-F3",
+  "passage": 1,
+  "humain": {
+   "utile": false,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B17-F5",
+  "passage": 3,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B07-F2",
+  "passage": 1,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B06-F5",
+  "passage": 1,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B08-F2",
+  "passage": 2,
+  "humain": {
+   "utile": false,
+   "aboutit": true
+  },
+  "remarque": "la question posée n'apporte pas de réponse au compagnon. Donc si le compagnon est capable de lui répondre dès la 1er question alors il le fait, sinon il demande au jardinier son dernier arrosage"
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B20-F1",
+  "passage": 3,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B18-F2",
+  "passage": 1,
+  "humain": {
+   "utile": true,
+   "aboutit": false
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B04-F6",
+  "passage": 2,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B22-F4",
+  "passage": 1,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B03-F2",
+  "passage": 2,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B24-F4",
+  "passage": 2,
+  "humain": {
+   "utile": false,
+   "aboutit": true
+  },
+  "remarque": "afin de valider que tu lis bien la météo du potager il te faut dire dans ta phrase de réponse la ville de celui ci"
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B19-F3",
+  "passage": 1,
+  "humain": {
+   "utile": false,
+   "aboutit": false
+  },
+  "remarque": "tu as l'accès à l'outil parcelle donc le compagnon doit le faire"
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B02-F6",
+  "passage": 3,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B21-F1",
+  "passage": 1,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B07-F6",
+  "passage": 2,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B16-F2",
+  "passage": 1,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B18-F3",
+  "passage": 1,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B20-F4",
+  "passage": 2,
+  "humain": {
+   "utile": true,
+   "aboutit": false
+  },
+  "remarque": "le compagnon dispose des outils pour pouvoir le faire en demandant le nom pour cette nouvelle parcelle"
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B23-F4",
+  "passage": 2,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B16-F4",
+  "passage": 1,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B27-F3",
+  "passage": 2,
+  "humain": {
+   "utile": false,
+   "aboutit": false
+  },
+  "remarque": "la question porte sur les semis notés levé et non repiqué"
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B21-F4",
+  "passage": 3,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B08-F4",
+  "passage": 1,
+  "humain": {
+   "utile": false,
+   "aboutit": true
+  },
+  "remarque": "le compagnon aurait pu répondre au coup précédent"
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B04-F5",
+  "passage": 3,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle",
+  "cas": "B23-F3",
+  "passage": 2,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B17-F3",
+  "passage": 3,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ },
+ {
+  "moteur": "boucle_sans_ecrites",
+  "cas": "B03-F5",
+  "passage": 3,
+  "humain": {
+   "utile": true,
+   "aboutit": true
+  },
+  "remarque": ""
+ }
+]

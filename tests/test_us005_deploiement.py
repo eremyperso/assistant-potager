@@ -9,16 +9,16 @@ import stat
 import pytest
 
 
-DEPLOY_SH = os.path.join(os.path.dirname(__file__), "..", "deploy.sh")
+DEPLOY_SH = os.path.join(os.path.dirname(__file__), "..", "scripts", "deploy.sh")
 WORKFLOW   = os.path.join(os.path.dirname(__file__), "..", ".github", "workflows", "deploy.yml")
-SERVICE    = os.path.join(os.path.dirname(__file__), "..", "infra", "potager.service")
+SERVICE    = os.path.join(os.path.dirname(__file__), "..", "infra", "potager-prod.service")
 
 
 class TestDeploySh:
     """CA1 — deploy.sh existe et contient les étapes obligatoires."""
 
     def test_fichier_existe(self):
-        assert os.path.isfile(DEPLOY_SH), "deploy.sh introuvable"
+        assert os.path.isfile(DEPLOY_SH), "scripts/deploy.sh introuvable"
 
     def test_contient_rsync_ou_git_pull(self):
         content = open(DEPLOY_SH).read()
@@ -77,9 +77,13 @@ class TestWorkflowGitHubActions:
         assert "-----BEGIN" not in content
 
     def test_contient_smoke_test(self):
-        """CA5 — smoke test présent dans le workflow."""
-        content = open(WORKFLOW).read()
-        assert "health" in content
+        """CA5 — smoke test présent dans le workflow.
+
+        Depuis le 16/04/2026 (commit 2e20e80), il vérifie que le service systemd de
+        l'API est actif au lieu d'appeler /health sur localhost:8000."""
+        content = open(WORKFLOW, encoding="utf-8").read()
+        assert "Smoke test" in content
+        assert "systemctl is-active potager-prod.service" in content
 
     def test_contient_migration_sql(self):
         """CA2 — migrations SQL incluses dans le workflow."""
@@ -91,7 +95,7 @@ class TestSystemdService:
     """CA3 — Le fichier systemd configure le redémarrage automatique."""
 
     def test_fichier_existe(self):
-        assert os.path.isfile(SERVICE), "infra/potager.service introuvable"
+        assert os.path.isfile(SERVICE), "infra/potager-prod.service introuvable"
 
     def test_restart_on_failure(self):
         content = open(SERVICE).read()
@@ -112,3 +116,20 @@ class TestSystemdService:
         """CA3 — le service démarre au boot."""
         content = open(SERVICE).read()
         assert "WantedBy=multi-user.target" in content
+
+
+WORKFLOW_DEV = os.path.join(os.path.dirname(__file__), "..", ".github", "workflows", "deploy-dev.yml")
+
+
+class TestPaquetAdmin:
+    """[US-311 / CA8] La PWA d'administration (`admin/`) est construite et publiée par les deux
+    déploiements ; le détail est dans tests/test_us311_pwa_administration.py."""
+
+    @pytest.mark.parametrize("chemin,env", [(WORKFLOW, "prod"), (WORKFLOW_DEV, "dev")])
+    def test_workflow_construit_et_publie_admin(self, chemin, env):
+        content = open(chemin, encoding="utf-8").read()
+        assert "cd admin" in content and "npm run build" in content
+        assert f"/opt/potager-{env}/admin/dist/" in content
+
+    def test_admin_a_son_paquet(self):
+        assert os.path.isfile(os.path.join(os.path.dirname(__file__), "..", "admin", "package.json"))

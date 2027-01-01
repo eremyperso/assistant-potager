@@ -68,6 +68,22 @@ jobs:
           rsync -az --delete frontend/dist/ \
             ${{ secrets.SCALEWAY_USER }}@${{ secrets.SCALEWAY_HOST }}:/opt/potager-prod/frontend/dist/
 
+      # [US-311] PWA d'administration « Pilotage » (admin/), servie par l'API sous /pilotage/.
+      # Construite APRÈS le frontend : sa configuration Tailwind étend celle de frontend/, dont les
+      # dépendances (node_modules) viennent d'être installées.
+      - name: Build admin PWA (Pilotage)
+        run: |
+          cd admin
+          echo "VITE_API_URL=https://potager.eremy.fr" > .env.local
+          npm install
+          npm test
+          npm run build
+
+      - name: Deploy admin dist to server
+        run: |
+          rsync -az --delete admin/dist/ \
+            ${{ secrets.SCALEWAY_USER }}@${{ secrets.SCALEWAY_HOST }}:/opt/potager-prod/admin/dist/
+
       - name: Setup PostgreSQL extensions
         run: |
           ssh ${{ secrets.SCALEWAY_USER }}@${{ secrets.SCALEWAY_HOST }} "
@@ -93,6 +109,34 @@ jobs:
               psql \"\${DATABASE_URL}\" -v ON_ERROR_STOP=1 -v chat_id_actuel='' -v lat_actuelle='' -v lon_actuelle='' -v app_user_password='${{ secrets.APP_USER_PASSWORD }}' -f \"\${migration}\"
               echo \"\${name}\" >> \"\${APPLIED_LOG}\"
             done
+          "
+
+      # [US-099 / CA10] Le corpus de connaissance se déploie comme une migration.
+      # Trois propriétés le rendent sûr à rejouer à chaque déploiement :
+      #   · le contrôle de cohérence /help ↔ corpus échoue AVANT toute écriture ;
+      #   · l'ingestion est idempotente (empreinte SHA-256 par fichier : même
+      #     contenu, aucune écriture, pas même un UPDATE) ;
+      #   · --elaguer retire de l'index les fiches disparues du dépôt — c'est
+      #     ainsi qu'on RETIRE un contenu devenu faux, et sans lui une fiche
+      #     supprimée continuerait d'être servie indéfiniment.
+      # DATABASE_URL est ici celui des migrations, donc le rôle PROPRIÉTAIRE de
+      # la base : une fiche globale (potager_id NULL) est refusée à app_user par
+      # le WITH CHECK de la policy RLS de migration_v42.
+      - name: Ingest knowledge corpus
+        run: |
+          ssh ${{ secrets.SCALEWAY_USER }}@${{ secrets.SCALEWAY_HOST }} "
+            set -euo pipefail
+            cd /opt/potager-prod
+            set -a && source .env.prod && set +a
+            venv/bin/python tools/controler_aide_corpus.py
+            venv/bin/python tools/controler_corpus_agronomie.py
+            venv/bin/python tools/ingerer_connaissance.py --strict --elaguer --purger-hors-liste
+            # [US-254] Référentiel de cultures : manifestes de data/referentiel/deploiement.json,
+            # importés après le corpus. Idempotent ; un échec arrête le déploiement (set -e).
+            venv/bin/python tools/importer_referentiel_deploiement.py
+            # [US-193 / CA3] Complément de migration_v48 : altitude des potagers
+            # déjà localisés (Open-Meteo). Idempotent, rend toujours 0.
+            venv/bin/python tools/renseigner_altitude_potagers.py
           "
 
       - name: Install systemd services (API + Bot)

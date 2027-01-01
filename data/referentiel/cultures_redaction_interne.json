@@ -1,0 +1,6633 @@
+{
+  "_lisez_moi": [
+    "[US-068, US-161, US-163, US-254] Référentiel des cultures — rédaction interne du projet. UN SEUL FICHIER pour trois blocs :",
+    "  cultures_calendriers  : fenêtres et durées (table du calendrier cultural)",
+    "  cultures_attributs    : exposition, besoin en eau, profondeur de semis, rusticité",
+    "  cultures_associations : compagnonnages et antagonismes entre cultures",
+    "Ce fichier est LA référence à maintenir ; il est importé à chaque déploiement (deploiement.json) sous l'origine",
+    "'redaction_interne'. Il remplace wind_river_attributs.json, calendrier_redaction_interne.json et",
+    "attributs_redaction_interne.json (fusion du 04/12/2026 : à valeur en conflit, la valeur interne a été gardée).",
+    "",
+    "════ BLOC cultures_calendriers ════",
+    "[US-068] Calendrier cultural — rédaction interne du projet.",
+    "",
+    "CE FICHIER EST À REMPLIR À LA MAIN. Livré vide : toutes les valeurs sont à null,",
+    "COMMENT LE REMPLIR",
+    "  fenetres.<zone>.<phase> : 'mars-mai', 'novembre-février' (chevauche l'année), 'juin'",
+    "      zones  : oceanique | continental | mediterraneen | montagnard",
+    "      phases : semis_pepiniere | semis_pleine_terre | plantation | recolte",
+    "      Une culture qui ne se sème jamais en godet garde semis_pepiniere à null.",
+    "      plantation = mise en place DÉFINITIVE d'un plant (pépinière, jardinerie) ou d'un",
+    "      organe de multiplication (caïeu, bulbe, tubercule, griffe). Jamais déduite du semis",
+    "      en pépinière + délai de repiquage. Une culture semée en place la garde à null.",
+    "  durees.<etape> : '10', '70-90', ou une mention libre courte ('vivace')",
+    "      etapes : levee | recolte | repiquage | plantation_recolte | semis_godet",
+    "      repiquage (semis → mise en place) : itinéraire en pépinière seulement.",
+    "      plantation_recolte (US-177) : délai entre la mise en place d'un PLANT et sa",
+    "      première récolte — la seule durée qui ne parte pas du semis, et donc la seule",
+    "      qui serve à un plant acheté. À remplir pour ce qui se plante, jamais calculée",
+    "      en retranchant repiquage à recolte : ces deux durées ne comptent pas depuis le",
+    "      même geste.",
+    "      semis_godet (US-213) : délai entre le semis et le repiquage EN GODET — le passage",
+    "      de la barquette au godet, pas la mise en terre (repiquage). Pour ce qui se sème",
+    "      en pépinière seulement ; jamais déduite de la levée ni de repiquage. Livrée",
+    "      vide : une valeur est écrite par un humain, jamais par un modèle de langage.",
+    "      Les durées sont COMMUNES à toutes les zones : on ne les répète pas par zone.",
+    "  variete (facultatif, US-376) : absent ou null = calendrier de la CULTURE ; un nom ('Batavia') = calendrier propre à",
+    "      cette variété. Elle prend alors SES fenêtres en bloc ; ses durées laissées à null sont celles de la culture.",
+    "      Une variété sans bloc lit le calendrier de sa culture. Le nom doit s'écrire comme on le dicte (casse, accents,",
+    "      espaces et ponctuation indifférents).",
+    "  itineraire : 'standard' par défaut. Pour une conduite de plus ('culture d'hiver'),",
+    "      dupliquer le bloc de la culture et changer ce nom.",
+    "Une valeur mal formée est refusée et signalée au compte rendu ; ses voisines sont",
+    "écrites quand même. Laisser null tout ce qu'on ne sait pas : l'écran affichera une",
+    "frise neutre et un tiret, ce qui vaut mieux qu'une période inventée.",
+    "",
+    "PÉRIMÈTRE : les cultures de culture_config (celles semées par les migrations).",
+    "Une culture absente de la base est ignorée et comptée : ce fichier enrichit des cultures déjà dictées, il n'en crée aucune.",
+    "",
+    "",
+    "════ BLOC cultures_attributs ════",
+    "[US-161] Attributs agronomiques de conduite — rédaction interne du projet.",
+    "",
+    "CE FICHIER SE REMPLIT À LA MAIN. Une valeur null n'écrit rien : c'est ce qui",
+    "permet de livrer des entrées partiellement renseignées sans risque — aucun",
+    "chiffre agronomique n'est produit par un modèle de langage (CA10).",
+    "",
+    "COMMENT LE REMPLIR",
+    "  exposition          : 'plein soleil' | 'mi-ombre' | 'ombre'   (vocabulaire fermé)",
+    "  besoin_eau          : 'faible' | 'moyen' | 'élevé'            (vocabulaire fermé)",
+    "  profondeur_semis_cm : nombre en cm, entre 0 et 30",
+    "  rusticite_min_c     : température minimale supportée en °C, entre -40 et 20",
+    "Une valeur hors de ces listes ou de ces bornes est refusée et signalée au",
+    "compte rendu ; les autres attributs de la même culture sont écrits quand même.",
+    "Laisser null tout ce qu'on ne sait pas : 'non renseigné' s'affiche tel quel et",
+    "vaut mieux qu'une valeur inventée.",
+    "",
+    "PÉRIMÈTRE — retiré le 17/09/2026 (US-161/CA7). N'importe quelle culture peut",
+    "figurer ici du moment qu'elle existe déjà dans culture_config ; sinon elle est",
+    "ignorée et comptée dans le compte rendu, mais aucune fiche n'est créée depuis",
+    "ce fichier. `attributs_culture.CULTURES_PERIMETRE_INITIAL` (dix cultures)",
+    "reste dans le code comme trace de la mesure du 25/08/2026, mais ne filtre",
+    "plus rien à l'import.",
+    "",
+    "",
+    "════ BLOC cultures_associations ════",
+    "  culture / compagnon / nature (favorable|defavorable) / motif / niveau_preuve (ex. 'traditionnel').",
+    "  Reprises de l'ancien manifeste Wind River à la fusion ; à relire et à corriger ici, plus à régénérer.",
+    "",
+    "CE QUI PRIME SUR CE FICHIER",
+    "Une correction faite au bot (/calendrier, /culture ...) porte l'origine 'saisie_manuelle' ou un calendrier PROPRE",
+    "au potager : l'import ne l'écrase jamais. Une valeur null n'écrit rien.",
+    "",
+    "IMPORTER",
+    "  python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json --dry-run",
+    "  python tools/importer_referentiel.py data/referentiel/cultures_redaction_interne.json",
+    "Idempotent : rejouer ne crée aucun doublon et n'écrase aucune correction humaine."
+  ],
+  "source": {
+    "code": "redaction_interne",
+    "libelle": "Rédaction interne Assistant Potager",
+    "licence": "proprietaire",
+    "attribution": "Assistant Potager — rédaction interne",
+    "url": null,
+    "partageable": true
+  },
+  "cultures_attributs": [
+    {
+      "culture": "tomate",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -1.0
+    },
+    {
+      "culture": "haricot",
+      "exposition": "plein soleil",
+      "besoin_eau": null,
+      "profondeur_semis_cm": 3.0,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "courgette",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": 1.5,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "chou",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": 1.0,
+      "rusticite_min_c": -12.0
+    },
+    {
+      "culture": "carotte",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -8.0
+    },
+    {
+      "culture": "concombre",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": 1.0,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "cornichon",
+      "exposition": "plein soleil",
+      "besoin_eau": null,
+      "profondeur_semis_cm": 1.0,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "poivron",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "ail",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -15.0
+    },
+    {
+      "culture": "blette",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -6.0
+    },
+    {
+      "culture": "asperge",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -15.0
+    },
+    {
+      "culture": "aubergine",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "betterave",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -5.0
+    },
+    {
+      "culture": "brocoli",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -7.0
+    },
+    {
+      "culture": "chou frisé",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -15.0
+    },
+    {
+      "culture": "haricot grimpant",
+      "exposition": "plein soleil",
+      "besoin_eau": null,
+      "profondeur_semis_cm": 3.0,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "mâche",
+      "exposition": null,
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -15.0
+    },
+    {
+      "culture": "melon",
+      "exposition": "plein soleil",
+      "besoin_eau": null,
+      "profondeur_semis_cm": 1.0,
+      "rusticite_min_c": 0.0
+    },
+    {
+      "culture": "navet",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": 1.0,
+      "rusticite_min_c": -7.0
+    },
+    {
+      "culture": "oignon",
+      "exposition": "plein soleil",
+      "besoin_eau": "moyen",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -15.0
+    },
+    {
+      "culture": "pomme de terre",
+      "exposition": "plein soleil",
+      "besoin_eau": null,
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -3.0
+    },
+    {
+      "culture": "épinard",
+      "exposition": "plein soleil",
+      "besoin_eau": "élevé",
+      "profondeur_semis_cm": null,
+      "rusticite_min_c": -10.0
+    }
+  ],
+  "cultures_calendriers": [
+    {
+      "culture": "tomate",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-11",
+        "recolte": "150",
+        "repiquage": "35-49",
+        "plantation_recolte": "60",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": "mai-août",
+          "recolte": "juillet-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "mai",
+          "plantation": "mai",
+          "recolte": "juillet"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": null,
+          "plantation": "mai",
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "haricot",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-9",
+        "recolte": "65-80",
+        "repiquage": "21",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": null,
+          "recolte": "août-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": "mai-juillet",
+          "recolte": "juin-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai-juin",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": "juin",
+          "recolte": "juillet-septembre"
+        }
+      }
+    },
+    {
+      "culture": "courgette",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "60",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet",
+          "plantation": null,
+          "recolte": "août-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": "mai-juillet",
+          "recolte": "juillet-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "juin"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "juin",
+          "plantation": "mai-juin",
+          "recolte": "juillet-septembre"
+        }
+      }
+    },
+    {
+      "culture": "chou",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5",
+        "recolte": null,
+        "repiquage": "28-49",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        },
+        "continental": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": "mars-août",
+          "recolte": "août-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "janvier-février",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": "mars",
+          "recolte": "mai"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        }
+      }
+    },
+    {
+      "culture": "chou",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": "juin-août",
+          "recolte": "septembre-février"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "chou",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "septembre",
+          "recolte": "mars-avril"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": "60-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "juillet-août"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juin-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars",
+          "plantation": null,
+          "recolte": "juin"
+        },
+        "montagnard": {
+          "semis_pepiniere": "février",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-novembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "carotte",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "novembre-mars"
+        }
+      }
+    },
+    {
+      "culture": "concombre",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-7",
+        "recolte": "90-120",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": "mai-août",
+          "recolte": "juillet-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-août"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "juin",
+          "plantation": "juin",
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "cornichon",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "90-120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-août"
+        },
+        "continental": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": "mai-juillet",
+          "recolte": "juillet-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juin-août"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "juin",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "poivron",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-10",
+        "recolte": "150-180",
+        "repiquage": "25-30",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": "juin-juillet",
+          "recolte": "août-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "mai",
+          "plantation": "mai",
+          "recolte": "juillet"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": "mai-juin",
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "ail",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": "210-240",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "janvier-février",
+          "recolte": "mai-juin"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "octobre-novembre",
+          "recolte": "avril-juin"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "novembre",
+          "recolte": "juin"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "juillet-août"
+        }
+      }
+    },
+    {
+      "culture": "ail",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "novembre",
+          "recolte": "avril-mai"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "octobre-novembre",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "octobre",
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "ail",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "février",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "blette",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "12-20",
+        "recolte": "60-90",
+        "repiquage": "28-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-août",
+          "plantation": "février-mars",
+          "recolte": "mai-juillet"
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": "mai-juillet",
+          "recolte": "juin-février"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        }
+      }
+    },
+    {
+      "culture": "salade",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": "mars-septembre",
+          "recolte": "mai-novembre"
+        },
+        "continental": {
+          "semis_pepiniere": "janvier",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mars-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février",
+          "semis_pleine_terre": "avril",
+          "plantation": "mars",
+          "recolte": "avril"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juin-juillet"
+        }
+      }
+    },
+    {
+      "culture": "salade",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre",
+          "plantation": "octobre",
+          "recolte": "décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": null,
+        "repiquage": "12-40",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": "mars-septembre",
+          "recolte": "mai-novembre"
+        },
+        "continental": {
+          "semis_pepiniere": "janvier",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mars-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février",
+          "semis_pleine_terre": "avril",
+          "plantation": "mars",
+          "recolte": "avril"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juin-juillet"
+        }
+      }
+    },
+    {
+      "culture": "laitue",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre",
+          "plantation": "octobre",
+          "recolte": "décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "épinard",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "60",
+        "repiquage": "21-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "juin-juillet",
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": "mars",
+          "recolte": "mai-juin"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "avril-juin"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mars",
+          "plantation": null,
+          "recolte": "mai"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        }
+      }
+    },
+    {
+      "culture": "épinard",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-février"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août",
+          "plantation": null,
+          "recolte": "novembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "épinard",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "octobre-mars",
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "mâche",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "60",
+        "repiquage": "49",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-septembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "février",
+          "semis_pleine_terre": "juillet-août",
+          "plantation": null,
+          "recolte": "septembre-novembre"
+        }
+      }
+    },
+    {
+      "culture": "mâche",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": "septembre-janvier",
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "betterave",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10",
+        "recolte": "120-160",
+        "repiquage": "28-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-août",
+          "plantation": "février-mars",
+          "recolte": "juin"
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": "mai-juillet",
+          "recolte": "mai-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "avril-décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        }
+      }
+    },
+    {
+      "culture": "betterave",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "septembre-octobre",
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "septembre",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "3-7",
+        "recolte": "21-35",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": null,
+          "recolte": "avril-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "avril-mai"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mars",
+          "plantation": null,
+          "recolte": "avril"
+        },
+        "montagnard": {
+          "semis_pepiniere": "février",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "juin-juillet"
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre",
+          "plantation": null,
+          "recolte": "octobre"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "radis",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février",
+          "plantation": null,
+          "recolte": "avril"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "navet",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-6",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": "avril",
+          "recolte": "juin"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-juin",
+          "plantation": null,
+          "recolte": "avril-décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "mai-juillet"
+        }
+      }
+    },
+    {
+      "culture": "navet",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "octobre-novembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "juillet-août",
+          "plantation": null,
+          "recolte": "septembre-novembre"
+        }
+      }
+    },
+    {
+      "culture": "panais",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "13",
+        "recolte": "150",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars",
+          "plantation": null,
+          "recolte": "juin"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "août-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "panais",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "août-décembre"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "panais",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février-mars",
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "oignon",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15-20",
+        "recolte": null,
+        "repiquage": "28-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "janvier",
+          "semis_pleine_terre": "mars",
+          "plantation": "avril",
+          "recolte": "août"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": "mars-juin",
+          "recolte": "juin-août"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février",
+          "semis_pleine_terre": "mars",
+          "plantation": "avril",
+          "recolte": "juillet"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": "mars-avril",
+          "recolte": "août"
+        }
+      }
+    },
+    {
+      "culture": "oignon",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "septembre",
+          "semis_pleine_terre": null,
+          "plantation": "mars-avril",
+          "recolte": "juillet"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-septembre",
+          "plantation": "octobre",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "échalote",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "14-28",
+        "recolte": "160",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "février-avril",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mars-avril",
+          "recolte": "juillet-août"
+        }
+      }
+    },
+    {
+      "culture": "échalote",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "novembre",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "poireau",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "9-12",
+        "recolte": "180-210",
+        "repiquage": "84-98",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "janvier",
+          "semis_pleine_terre": "mars-mai",
+          "plantation": "avril",
+          "recolte": "juillet-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": "mai-août",
+          "recolte": "août-février"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février",
+          "semis_pleine_terre": "février-mai",
+          "plantation": "avril",
+          "recolte": "juin"
+        },
+        "montagnard": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": "mai-août",
+          "recolte": "septembre-mars"
+        }
+      }
+    },
+    {
+      "culture": "poireau",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": null,
+          "plantation": "juin",
+          "recolte": "octobre-novembre"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "octobre",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "poireau",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": "juillet",
+          "recolte": "octobre-février"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "céleri",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": "120-150",
+        "repiquage": "60",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "avril",
+          "plantation": "mai-juin",
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars",
+          "plantation": "avril-mai",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "céleri",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "septembre",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "brocoli",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-10",
+        "recolte": null,
+        "repiquage": "28-49",
+        "plantation_recolte": "50",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        },
+        "continental": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": "mars-août",
+          "recolte": "mai-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "mai",
+          "plantation": "mai",
+          "recolte": "novembre-décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "septembre-novembre"
+        }
+      }
+    },
+    {
+      "culture": "brocoli",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "juillet-août",
+          "recolte": "septembre-décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "chou-fleur",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": null,
+        "repiquage": "21",
+        "plantation_recolte": "110-120",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": "février-juin",
+          "recolte": "juin-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mars-août",
+          "recolte": "mai-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août-octobre",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        }
+      }
+    },
+    {
+      "culture": "chou-fleur",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": null,
+          "plantation": "juin-juillet",
+          "recolte": "août-octobre"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "juillet-août",
+          "recolte": "septembre-février"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "chou-fleur",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "juin",
+          "semis_pleine_terre": null,
+          "plantation": "juillet-août",
+          "recolte": "novembre-février"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "artichaut",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-15",
+        "recolte": "180",
+        "repiquage": null,
+        "plantation_recolte": "90-120",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mars-mai",
+          "recolte": "août-novembre"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "avril",
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "avril",
+          "recolte": "mars-mai"
+        },
+        "montagnard": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "artichaut",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "septembre",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "pomme de terre",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10-20",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": "90",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mars",
+          "recolte": "juin-août"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "avril",
+          "recolte": "avril-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "février",
+          "recolte": "juin"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "avril-mai",
+          "recolte": "juin-septembre"
+        }
+      }
+    },
+    {
+      "culture": "pomme de terre",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "février-mars",
+          "recolte": "juin-juillet"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "patate douce",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": "130-150",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mai-juin",
+          "recolte": "octobre-novembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "aubergine",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8",
+        "recolte": "150",
+        "repiquage": "42-49",
+        "plantation_recolte": null,
+        "semis_godet": "10-15"
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": null,
+          "plantation": "juin-juillet",
+          "recolte": "août-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": "mai",
+          "recolte": "juin-août"
+        },
+        "montagnard": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": "mai",
+          "recolte": "juillet-septembre"
+        }
+      }
+    },
+    {
+      "culture": "melon",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "110-120",
+        "repiquage": "21-35",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": "mai-juin",
+          "recolte": "août-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": "mai",
+          "recolte": "juillet-septembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": null,
+          "recolte": "août-septembre"
+        }
+      }
+    },
+    {
+      "culture": "pastèque",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "120-150",
+        "repiquage": "28-35",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "mai-juillet",
+          "plantation": "mai-juin",
+          "recolte": "août-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": "avril-juin",
+          "recolte": "juillet-septembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "fraise",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "28-42",
+        "recolte": "vivace",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "avril",
+          "recolte": "mai"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "août-novembre",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "asperge",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15-30",
+        "recolte": "vivace",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "avril"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "avril-juin"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mars",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "roquette",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-10",
+        "recolte": "50",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "janvier-décembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "roquette",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "septembre-mars",
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "mesclun",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "30-45",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-août",
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "mesclun",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "septembre-octobre",
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "mesclun",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "janvier-mars",
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "cresson",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10-20",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "janvier-décembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "chou de Bruxelles",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5",
+        "recolte": "150",
+        "repiquage": "42-56",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "juin-juillet",
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        }
+      }
+    },
+    {
+      "culture": "chou de Bruxelles",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "juin-juillet",
+          "recolte": "octobre-février"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "chou frisé",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-10",
+        "recolte": null,
+        "repiquage": "28-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mars-mai",
+          "plantation": null,
+          "recolte": "mai-novembre"
+        },
+        "continental": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": "mars-août",
+          "recolte": "août-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "janvier-février",
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "mai-décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        }
+      }
+    },
+    {
+      "culture": "chou rouge",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-9",
+        "recolte": "90",
+        "repiquage": "28-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mars-août",
+          "recolte": "août-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "chou rouge",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "juin-août",
+          "recolte": "septembre-décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "chou-rave",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8",
+        "recolte": null,
+        "repiquage": "28-42",
+        "plantation_recolte": "60",
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mars",
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": "mai-juillet",
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": "avril",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "endive",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-12",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "décembre-février"
+        }
+      }
+    },
+    {
+      "culture": "chicorée",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-5",
+        "recolte": null,
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-septembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": "mai-juillet",
+          "semis_pleine_terre": null,
+          "plantation": "mai-juillet",
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mai",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "chicorée",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "novembre"
+        }
+      }
+    },
+    {
+      "culture": "oseille",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mars",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "épinard perpétuel",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "persil racine",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "28",
+        "recolte": "180",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "scorsonère",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-10",
+        "recolte": "210-240",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "salsifis",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-15",
+        "recolte": "180-240",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mars-avril"
+        }
+      }
+    },
+    {
+      "culture": "salsifis",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "novembre"
+        }
+      }
+    },
+    {
+      "culture": "rutabaga",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6",
+        "recolte": "70-90",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "octobre-novembre"
+        }
+      }
+    },
+    {
+      "culture": "topinambour",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "avril",
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "céleri-rave",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15-20",
+        "recolte": "120-150",
+        "repiquage": "60",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": null,
+          "plantation": "avril-mai",
+          "recolte": "août-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "avril",
+          "plantation": "mars-mai",
+          "recolte": "juillet-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars",
+          "plantation": "avril-mai",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-novembre"
+        }
+      }
+    },
+    {
+      "culture": "céleri-rave",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-mai",
+          "semis_pleine_terre": null,
+          "plantation": "mai-juin",
+          "recolte": "octobre-novembre"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "septembre",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "oignon",
+      "variete": "blanc",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15-20",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": null,
+          "plantation": "mars",
+          "recolte": "juin-juillet"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "août",
+          "plantation": "septembre",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "oignon",
+      "variete": "blanc",
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "septembre",
+          "semis_pleine_terre": null,
+          "plantation": "octobre-novembre",
+          "recolte": "mai-juin"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "ciboulette",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10-15",
+        "recolte": "vivace",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "février-octobre",
+          "recolte": "janvier-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mai-octobre"
+        }
+      }
+    },
+    {
+      "culture": "ail",
+      "variete": "rose",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "février",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "petit pois",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-9",
+        "recolte": "90-120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "juin-juillet"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": "mai",
+          "recolte": "juin-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "mai"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juin-juillet"
+        }
+      }
+    },
+    {
+      "culture": "petit pois",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "novembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "petit pois",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "fève",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "mai"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "mai"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "juin-juillet"
+        }
+      }
+    },
+    {
+      "culture": "fève",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "octobre-novembre",
+          "recolte": "mai-juin"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "novembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "fève",
+      "variete": null,
+      "itineraire": "culture d'hiver",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "février",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "haricot grimpant",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "5-9",
+        "recolte": "90",
+        "repiquage": "21",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai-juin",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "pois gourmand",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-9",
+        "recolte": "90-120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-mai",
+          "plantation": "mars",
+          "recolte": "mai-juin"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mars-avril",
+          "plantation": null,
+          "recolte": "mai-décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "pois gourmand",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre-octobre",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "potiron",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "septembre-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai",
+          "plantation": "mai",
+          "recolte": "août-octobre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "pâtisson",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8",
+        "recolte": "90-150",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "juillet-août"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "juin-août"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "persil",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "100",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "juin-novembre"
+        },
+        "continental": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": null,
+          "plantation": "février-octobre",
+          "recolte": "janvier-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mars",
+          "plantation": null,
+          "recolte": "janvier-décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-mai",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "basilic",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "6-8",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "juin-novembre"
+        },
+        "continental": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": "juin-juillet",
+          "recolte": "juin-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "mai-décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "juin-septembre"
+        }
+      }
+    },
+    {
+      "culture": "thym",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "18-24",
+        "recolte": "vivace",
+        "repiquage": "60",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "juin-novembre"
+        },
+        "continental": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "juin-novembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": "octobre",
+          "recolte": "mai-décembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "juin",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "romarin",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "18-24",
+        "recolte": "730",
+        "repiquage": "60",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "octobre-novembre",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        }
+      }
+    },
+    {
+      "culture": "coriandre",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "septembre",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "aneth",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "20",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "mai-décembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "menthe",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "14-21",
+        "recolte": "vivace",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "juillet-octobre"
+        }
+      }
+    },
+    {
+      "culture": "estragon",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "15",
+        "recolte": "vivace",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mars-avril",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juillet-novembre"
+        }
+      }
+    },
+    {
+      "culture": "sarriette",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "14-21",
+        "recolte": "120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "juin",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "cerfeuil",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-15",
+        "recolte": "28-56",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-mai",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-juin",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "capucine",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-12",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "bourrache",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-10",
+        "recolte": "60",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars",
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": "juin-octobre"
+        }
+      }
+    },
+    {
+      "culture": "souci",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "9-13",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "mai",
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "framboise",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": "vivace",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "mai"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mars-avril",
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "groseille",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "mars-avril",
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "cassis",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "rhubarbe",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "10-25",
+        "recolte": "vivace",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": null,
+          "plantation": "mars-avril",
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "pâtisson",
+      "variete": "panaché",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8",
+        "recolte": "90-150",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "pâtisson",
+      "variete": "verruqueux",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8",
+        "recolte": "90-150",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        }
+      }
+    },
+    {
+      "culture": "citrouille",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8",
+        "recolte": "90-150",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "juin",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "citrouille",
+      "variete": "de Touraine",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8",
+        "recolte": "90-150",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "juin",
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "courge",
+      "variete": "spaghetti",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8",
+        "recolte": "90-150",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "potiron",
+      "variete": "rouge vif d'Étampes",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai",
+          "plantation": "mai",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "potiron",
+      "variete": "jaune gros de Paris",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai",
+          "plantation": "mai",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "potiron",
+      "variete": "bleu de Hongrie",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai",
+          "plantation": "mai",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "potiron",
+      "variete": "blanc de Corné",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "potiron",
+      "variete": "noir du Brésil",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai",
+          "plantation": "mai",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "potiron",
+      "variete": "Atlantic Giant",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai",
+          "plantation": "mai",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "potiron",
+      "variete": "galeuse d'Eysines",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai",
+          "plantation": "mai",
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "giraumon",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "giraumon",
+      "variete": "bonnet turc",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "120",
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "potimarron",
+      "variete": "Red Curry",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": null,
+          "plantation": "juin",
+          "recolte": "août"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "potimarron",
+      "variete": "à gros fruits",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": null,
+          "plantation": "juin",
+          "recolte": "août"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mai",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre-octobre"
+        }
+      }
+    },
+    {
+      "culture": "courge",
+      "variete": "longue de Nice",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "courge",
+      "variete": "musquée de Provence",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "courge",
+      "variete": "pleine de Naples",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "courge",
+      "variete": "sucrine du Berry",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "hubbard",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "hubbard",
+      "variete": "vert verruqueux",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "hubbard",
+      "variete": "Navajo",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "hubbard",
+      "variete": "bleu",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "hubbard",
+      "variete": "Golden",
+      "itineraire": "standard",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "butternut",
+      "variete": "Waltham",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "juin",
+          "recolte": "septembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "juin",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "butternut",
+      "variete": "Ponca",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "juin",
+          "recolte": "septembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "juin",
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "courge",
+      "variete": "Neck Pumpkin",
+      "itineraire": "standard",
+      "durees": {
+        "levee": "4-8",
+        "recolte": "90-145",
+        "repiquage": "21-28",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "fenouil",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "8-10",
+        "recolte": "120",
+        "repiquage": "35-42",
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": null,
+          "plantation": "mai",
+          "recolte": "juillet-août"
+        },
+        "continental": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": null,
+          "plantation": "mars-avril",
+          "recolte": "juin"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "février-mars",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": "mars-mai",
+          "recolte": "mai-juillet"
+        },
+        "montagnard": {
+          "semis_pepiniere": "mars-avril",
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "juin-juillet"
+        }
+      }
+    },
+    {
+      "culture": "fenouil",
+      "variete": null,
+      "itineraire": "culture d'automne",
+      "durees": {
+        "levee": null,
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "octobre"
+        },
+        "continental": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": "septembre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": "juillet-août",
+          "recolte": "septembre-novembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": null,
+          "plantation": null,
+          "recolte": null
+        }
+      }
+    },
+    {
+      "culture": "courge",
+      "variete": null,
+      "itineraire": "standard",
+      "durees": {
+        "levee": "7-13",
+        "recolte": null,
+        "repiquage": null,
+        "plantation_recolte": null,
+        "semis_godet": null
+      },
+      "fenetres": {
+        "oceanique": {
+          "semis_pepiniere": null,
+          "semis_pleine_terre": "avril-juin",
+          "plantation": null,
+          "recolte": "août-octobre"
+        },
+        "continental": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai-juin",
+          "plantation": "mai-juin",
+          "recolte": "septembre-octobre"
+        },
+        "mediterraneen": {
+          "semis_pepiniere": "avril-mai",
+          "semis_pleine_terre": "mai",
+          "plantation": "mai",
+          "recolte": "août-septembre"
+        },
+        "montagnard": {
+          "semis_pepiniere": "avril",
+          "semis_pleine_terre": "juin-juillet",
+          "plantation": "mai-juin",
+          "recolte": "octobre"
+        }
+      }
+    }
+  ],
+  "cultures_associations": [
+    {
+      "culture": "ail",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "répulsif croisé contre la mouche de la carotte",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "chou",
+      "nature": "favorable",
+      "motif": "répulsif contre la piéride du chou et les pucerons",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "fraise",
+      "nature": "favorable",
+      "motif": "répulsif contre limaces, pucerons et acariens",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "haricot",
+      "nature": "defavorable",
+      "motif": "inhibe la fixation d'azote du haricot",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "protège des pucerons et limaces sans concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "pois",
+      "nature": "defavorable",
+      "motif": "perturbe la fixation d'azote symbiotique du pois",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "poivron",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et acariens du poivron",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "tomate",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et sphinx de la tomate",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "ail",
+      "compagnon": "épinard",
+      "nature": "favorable",
+      "motif": "protège contre pucerons et mineuses, besoins en eau proches",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "ail",
+      "nature": "favorable",
+      "motif": "répulsif naturel, limite les maladies fongiques",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "racines à profondeurs différentes, aucune concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables à la blette",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "haricot grimpant",
+      "nature": "defavorable",
+      "motif": "ombrage excessif et concurrence racinaire",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "racines superficielles complémentaires, paillage vivant",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "maïs",
+      "nature": "defavorable",
+      "motif": "ombrage excessif, forte concurrence nutritive",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "oignon",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et altises de la blette",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "croissance rapide, ameublit le sol avant que la blette n'occupe l'espace",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "blette",
+      "compagnon": "épinard",
+      "nature": "favorable",
+      "motif": "besoins de culture proches, bonne culture en succession",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "Lamiacée",
+      "nature": "favorable",
+      "motif": "répulsif contre la mouche de la carotte, attire les auxiliaires",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "aneth",
+      "nature": "defavorable",
+      "motif": "ralentit la carotte plantée trop près",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "ciboulette",
+      "nature": "favorable",
+      "motif": "répulsif contre la mouche de la carotte et les pucerons",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "coriandre",
+      "nature": "defavorable",
+      "motif": "attire la mouche de la carotte, freine la germination",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables à la germination",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "racines superficielles complémentaires, garde l'humidité",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "oignon",
+      "nature": "favorable",
+      "motif": "répulsif contre la mouche de la carotte et les vers du pied",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "panais",
+      "nature": "defavorable",
+      "motif": "concurrence directe pour le sol, mêmes ravageurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "poireau",
+      "nature": "favorable",
+      "motif": "répulsif croisé, mouche de la carotte et teigne du poireau",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "pois",
+      "nature": "favorable",
+      "motif": "fixe l'azote, feuillage léger n'ombrage pas la carotte",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "ameublit le sol pour la racine, récolté rapidement",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "romarin",
+      "nature": "favorable",
+      "motif": "masque l'odeur de la carotte contre sa mouche",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "carotte",
+      "compagnon": "tomate",
+      "nature": "favorable",
+      "motif": "ameublit le sol pour la tomate, qui lui apporte de l'ombre",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "ail",
+      "nature": "favorable",
+      "motif": "fongicide naturel contre hernie du chou et nervation noire",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "aneth",
+      "nature": "favorable",
+      "motif": "attire les guêpes parasites contre la piéride du chou",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "ameublit le sol sans concurrence, bonne occupation de l'espace",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "céleri",
+      "nature": "favorable",
+      "motif": "répulsif contre la piéride, racines complémentaires",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "fraise",
+      "nature": "defavorable",
+      "motif": "freine la fraise, sensibilités telluriques communes",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "haricot grimpant",
+      "nature": "defavorable",
+      "motif": "ombrage excessif, concurrence pour l'azote",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "couvre-sol efficace sans concurrence nutritive",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "oignon",
+      "nature": "favorable",
+      "motif": "répulsif contre mouche du chou, pucerons et altises",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "thym",
+      "nature": "favorable",
+      "motif": "répulsif contre piéride et altises, attire les pollinisateurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "tomate",
+      "nature": "defavorable",
+      "motif": "concurrence nutritive et allélopathie défavorables au chou",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "chou",
+      "compagnon": "épinard",
+      "nature": "favorable",
+      "motif": "paillage vivant, besoins nutritifs différents",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "Lamiacée",
+      "nature": "defavorable",
+      "motif": "odeurs fortes défavorables à la croissance et à la saveur",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "aneth",
+      "nature": "favorable",
+      "motif": "attire les guêpes parasites contre les ravageurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, acariens et thrips",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables au concombre",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "haricot",
+      "nature": "favorable",
+      "motif": "fixe l'azote et sert de tuteur naturel",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "couvre-sol qui garde l'humidité et limite les adventices",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "maïs",
+      "nature": "favorable",
+      "motif": "ombrage et protection contre le vent",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "melon",
+      "nature": "defavorable",
+      "motif": "concurrence directe, risque accru de flétrissement bactérien",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "pomme de terre",
+      "nature": "defavorable",
+      "motif": "concurrence nutritive, sensibilité accrue aux maladies",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "répulsif contre la chrysomèle, récolté avant de gêner",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "concombre",
+      "compagnon": "tomate",
+      "nature": "defavorable",
+      "motif": "deux cultures gourmandes en concurrence, maladies partagées",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "Lamiacée",
+      "nature": "defavorable",
+      "motif": "huiles essentielles défavorables à la germination",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "aneth",
+      "nature": "favorable",
+      "motif": "attire les guêpes prédatrices contre les ravageurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, acariens et thrips",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "sécrétions racinaires allélopathiques défavorables",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "haricot",
+      "nature": "favorable",
+      "motif": "fixe l'azote et couvre le sol",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "profite de l'ombre du cornichon, bonne occupation de l'espace",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "maïs",
+      "nature": "favorable",
+      "motif": "tuteur naturel et ombrage partiel",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "melon",
+      "nature": "defavorable",
+      "motif": "mêmes ravageurs, pression accrue de la chrysomèle",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "pomme de terre",
+      "nature": "defavorable",
+      "motif": "concurrence nutritive, sensibilité accrue aux maladies",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "cornichon",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "répulsif contre chrysomèle et punaise, améliore le sol",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "Brassicacée",
+      "nature": "defavorable",
+      "motif": "besoins de sol différents, concurrence défavorable",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "ail",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, punaises et maladies fongiques",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "aneth",
+      "nature": "favorable",
+      "motif": "attire les guêpes parasites contre les ravageurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et aleurodes",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "concombre",
+      "nature": "defavorable",
+      "motif": "concurrence directe, mêmes ravageurs (chrysomèle)",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables à la courgette",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "haricot",
+      "nature": "favorable",
+      "motif": "fixe l'azote pour la courgette, grande consommatrice",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "profite de l'ombre de la courgette, couvre-sol efficace",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "maïs",
+      "nature": "favorable",
+      "motif": "support vertical et ombrage partiel (les trois sœurs)",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "melon",
+      "nature": "defavorable",
+      "motif": "mêmes ravageurs, pression accrue",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "pomme de terre",
+      "nature": "defavorable",
+      "motif": "deux cultures gourmandes en concurrence directe",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "potiron",
+      "nature": "defavorable",
+      "motif": "pollinisation croisée pouvant affecter les fruits",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "courgette",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "répulsif contre la pyrale et la chrysomèle",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "ail",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables au haricot",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, acariens et thrips",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "ameublit le sol pour le haricot, sans concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "chou-rave",
+      "nature": "defavorable",
+      "motif": "forte concurrence nutritive défavorable au haricot",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "ciboulette",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, assainit le potager",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "concombre",
+      "nature": "favorable",
+      "motif": "conditions de culture proches, le haricot apporte l'azote",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "courge",
+      "nature": "favorable",
+      "motif": "couvre-sol qui limite les adventices et garde l'humidité",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables au haricot",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "fraise",
+      "nature": "favorable",
+      "motif": "niveau de sol différent, profite de l'azote fixé",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "profite de l'azote fixé par le haricot, paillage vivant",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "maïs",
+      "nature": "favorable",
+      "motif": "tuteur naturel pour le haricot grimpant (les trois sœurs)",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "oignon",
+      "nature": "defavorable",
+      "motif": "sécrétions racinaires qui freinent la fixation d'azote",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "radis",
+      "nature": "favorable",
+      "motif": "croissance rapide, ameublit le sol, répulsif contre la bruche",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "romarin",
+      "nature": "favorable",
+      "motif": "répulsif contre la bruche du haricot",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "haricot",
+      "compagnon": "épinard",
+      "nature": "favorable",
+      "motif": "profite de l'azote fixé, profondeurs racinaires différentes",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "Brassicacée",
+      "nature": "defavorable",
+      "motif": "forte concurrence racinaire défavorable au poivron",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "Lamiacée",
+      "nature": "favorable",
+      "motif": "répulsif contre la chrysomèle, garde l'humidité du sol",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, acariens et thrips",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "ameublit le sol pour le poivron, sans concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "chou-rave",
+      "nature": "defavorable",
+      "motif": "forte concurrence nutritive défavorable au poivron",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "ciboulette",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et vers gris",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables au poivron",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "paillage vivant, récoltée avant que le poivron n'ait besoin de place",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "oignon",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons et thrips du poivron",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "persil",
+      "nature": "favorable",
+      "motif": "attire syrphes et guêpes parasites contre les ravageurs",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "poivron",
+      "compagnon": "tomate",
+      "nature": "favorable",
+      "motif": "besoins de culture proches, peuvent partager un tuteurage",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "Brassicacée",
+      "nature": "defavorable",
+      "motif": "concurrence nutritive défavorable à la tomate",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "Lamiacée",
+      "nature": "favorable",
+      "motif": "répulsif divers, améliorerait la saveur de la tomate",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "ail",
+      "nature": "favorable",
+      "motif": "fongicide naturel contre le mildiou, répulsif divers",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "basilic",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, aleurodes et sphinx",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "carotte",
+      "nature": "favorable",
+      "motif": "ameublit le sol pour la tomate, sans concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "ciboulette",
+      "nature": "favorable",
+      "motif": "répulsif contre pucerons, limiterait les maladies fongiques",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "fenouil",
+      "nature": "defavorable",
+      "motif": "composés allélopathiques défavorables à la tomate",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "laitue",
+      "nature": "favorable",
+      "motif": "profite de l'ombre de la tomate, sans concurrence",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "maïs",
+      "nature": "defavorable",
+      "motif": "attire le même ravageur (noctuelle), pression accrue",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "persil",
+      "nature": "favorable",
+      "motif": "attire syrphes et guêpes parasites",
+      "niveau_preuve": "traditionnel"
+    },
+    {
+      "culture": "tomate",
+      "compagnon": "poivron",
+      "nature": "favorable",
+      "motif": "besoins de culture proches, systèmes racinaires compatibles",
+      "niveau_preuve": "traditionnel"
+    }
+  ]
+}

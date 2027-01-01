@@ -1,0 +1,238 @@
+﻿culture;variete;dans_referentiel;dans_semence_bio;ref_zones_renseignees;ref_durees_renseignees;sb_zones_renseignees;a_completer_referentiel
+achillée;;non;oui;;;océanique, méditerranéen;culture à créer
+ail;;oui;non;océanique, continental, méditerranéen, montagnard;plantation_recolte;;rien
+ail;rose;oui;non;méditerranéen;;;"fenêtres : océanique, continental, montagnard ; aucune durée"
+aneth;;oui;oui;continental, montagnard;levee;océanique, méditerranéen;fenêtres : océanique, méditerranéen
+artichaut;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte, plantation_recolte;océanique, méditerranéen;rien
+asperge;;oui;non;océanique, continental, méditerranéen;levee, recolte;;fenêtres : montagnard
+aubergine;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage, semis_godet;océanique, méditerranéen;rien
+basilic;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte;océanique, méditerranéen;rien
+betterave;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;;rien
+betterave;chioggia;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+betterave;Crapaudine;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+betterave;de Détroit 2;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+betterave;Golden;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+betterave;noire plate d'Égypte;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+blette;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;océanique, méditerranéen;rien
+blette;Compacta verde;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+bleuet;;non;oui;;;océanique, méditerranéen;culture à créer
+bourrache;;oui;oui;montagnard;levee, recolte;océanique, méditerranéen;fenêtres : océanique, continental, méditerranéen
+brocoli;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, repiquage, plantation_recolte;;rien
+brocoli;calabrais hâtif;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+brocoli;Violet du Cap;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+butternut;;variétés seules;non;;;;calendrier de la culture à créer
+butternut;Ponca;oui;non;continental, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique
+butternut;Waltham;oui;non;continental, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique
+camomille;;non;oui;;;océanique, méditerranéen;culture à créer
+capucine;;oui;oui;océanique, continental, méditerranéen, montagnard;levee;océanique, méditerranéen;rien
+cardon;;non;variétés seules;;;;culture à créer
+cardon;Blanco inerme;non;oui;;;océanique, méditerranéen;culture et variété à créer
+carotte;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, recolte;;rien
+carotte;de Colmar à cœur rouge 2;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+carotte;De Luc;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+carotte;en mélange;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+carotte;longue jaune du Doubs;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+carotte;Nantaise améliorée 5;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+carotte;ronde Marché de Paris 3;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+carotte;Rothild;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+carotte;Rouge Sang;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+carotte;Touchon;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+cassis;;oui;non;;;;"aucune fenêtre ; aucune durée"
+céleri;;oui;variétés seules;continental, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique
+céleri;branche Tall Utah;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+céleri;branche vert d'Elne;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+céleri-rave;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;;rien
+céleri-rave;Prinz;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+cerfeuil;;oui;oui;continental, méditerranéen, montagnard;levee, recolte;océanique, méditerranéen;fenêtres : océanique
+chicorée;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, repiquage;;rien
+chicorée;Pain de sucre;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chicorée;rouge de Vérone;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chicorée;scarole Bubikopf 3;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, repiquage;;rien
+chou;cabus blanc Cœur de bœuf des Vertus;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou;cabus blanc Pointu de Châteaurenard;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou;cabus rond Marché de Copenhague;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou;de Milan de Port-Neuf;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou;de Milan Gros des Vertus;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou de Bruxelles;;oui;variétés seules;continental, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique
+chou de Bruxelles;Groninger;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou de Chine;;non;variétés seules;;;;culture à créer
+chou de Chine;Pak-choï Taisaï;non;oui;;;océanique, méditerranéen;culture et variété à créer
+chou de Chine;Pé-tsaï Granaat;non;oui;;;océanique, méditerranéen;culture et variété à créer
+chou frisé;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, repiquage;;rien
+chou frisé;kale;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou rouge;;oui;variétés seules;continental, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique
+chou rouge;Tête noire 3;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou-fleur;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, repiquage, plantation_recolte;;rien
+chou-fleur;Boule de neige;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou-fleur;Odysseus;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou-fleur;Romanesco;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou-fleur;Violet de Sicile;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chou-rave;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, repiquage, plantation_recolte;;rien
+chou-rave;Delikatess Witte;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+chrysanthème;;non;oui;;;océanique, méditerranéen;culture à créer
+ciboule;;non;variétés seules;;;;culture à créer
+ciboule;de Chine;non;oui;;;océanique, méditerranéen;culture et variété à créer
+ciboule;Ishikura long white;non;oui;;;océanique, méditerranéen;culture et variété à créer
+ciboulette;;oui;oui;continental, montagnard;levee, recolte;océanique, méditerranéen;fenêtres : océanique, méditerranéen
+citrouille;;oui;non;montagnard;levee, recolte;;fenêtres : océanique, continental, méditerranéen
+citrouille;de Touraine;oui;non;montagnard;levee, recolte;;fenêtres : océanique, continental, méditerranéen
+concombre;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;océanique, méditerranéen;rien
+consoude;;non;oui;;;océanique, méditerranéen;culture à créer
+coquelicot;;non;oui;;;océanique, méditerranéen;culture à créer
+coriandre;;oui;oui;continental, méditerranéen, montagnard;levee, recolte;océanique, méditerranéen;fenêtres : océanique
+cornichon;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte;océanique, méditerranéen;rien
+cosmos;;non;oui;;;océanique, méditerranéen;culture à créer
+courge;;oui;oui;océanique, continental, méditerranéen, montagnard;levee;océanique, méditerranéen;rien
+courge;longue de Nice;oui;culture seule;;levee, recolte, repiquage;;aucune fenêtre
+courge;musquée de Provence;oui;culture seule;;levee, recolte, repiquage;;aucune fenêtre
+courge;Neck Pumpkin;oui;culture seule;;levee, recolte, repiquage;;aucune fenêtre
+courge;pleine de Naples;oui;culture seule;;levee, recolte, repiquage;;aucune fenêtre
+courge;spaghetti;oui;culture seule;;levee, recolte;;aucune fenêtre
+courge;sucrine du Berry;oui;culture seule;;;;"aucune fenêtre ; aucune durée"
+courgette;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;océanique, méditerranéen;rien
+cresson;;oui;variétés seules;méditerranéen;levee, recolte;;fenêtres : océanique, continental, montagnard
+cresson;alénois;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+delphinium;;non;oui;;;océanique, méditerranéen;culture à créer
+échalote;;oui;non;méditerranéen, montagnard;levee, recolte;;fenêtres : océanique, continental
+endive;;oui;variétés seules;montagnard;levee;;fenêtres : océanique, continental, méditerranéen
+endive;demi-hâtive de Hollande;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+épinard;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;;rien
+épinard;América;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+épinard;Butterflay;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+épinard;Géant d'hiver;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+épinard perpétuel;;oui;non;;;;"aucune fenêtre ; aucune durée"
+estragon;;oui;non;continental, méditerranéen, montagnard;levee;;fenêtres : océanique
+fenouil;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;;rien
+fenouil;Perfection;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+fenouil;romanesco;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+fenouil;Zéfa fino;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+fève;;oui;oui;océanique, continental, méditerranéen, montagnard;levee;océanique, méditerranéen;rien
+fraise;;oui;variétés seules;continental, méditerranéen;levee;;fenêtres : océanique, montagnard
+fraise;Reine des Vallées;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+framboise;;oui;non;continental, montagnard;recolte;;fenêtres : océanique, méditerranéen
+giraumon;;oui;non;;levee, recolte;;aucune fenêtre
+giraumon;bonnet turc;oui;non;;levee, recolte;;aucune fenêtre
+grande ortie;;non;oui;;;océanique, méditerranéen;culture à créer
+groseille;;oui;non;montagnard;;;"fenêtres : océanique, continental, méditerranéen ; aucune durée"
+haricot;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;océanique, méditerranéen;rien
+haricot;coco;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+haricot grimpant;;oui;non;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;;rien
+hubbard;;oui;non;;;;"aucune fenêtre ; aucune durée"
+hubbard;bleu;oui;non;;;;"aucune fenêtre ; aucune durée"
+hubbard;Golden;oui;non;;;;"aucune fenêtre ; aucune durée"
+hubbard;Navajo;oui;non;;;;"aucune fenêtre ; aucune durée"
+hubbard;vert verruqueux;oui;non;;;;"aucune fenêtre ; aucune durée"
+ipomée;;non;oui;;;océanique, méditerranéen;culture à créer
+jachère fleurie;;non;oui;;;océanique, méditerranéen;culture à créer
+jeunes pousses;;non;oui;;;océanique, méditerranéen;culture à créer
+kiwano;;non;oui;;;océanique, méditerranéen;culture à créer
+laitue;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, repiquage;;rien
+laitue;batavia Reine des Glaces;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+laitue;batavia rouge Grenobloise;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+laitue;Gloire du Dauphiné;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+laitue;Merveille des quatre saisons;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+laitue;pommée Kagraner Sommer 2;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+laitue;pommée Merveille d'hiver;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+laitue;Reine de Mai de pleine terre;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+laitue;romaine Grasse de Morges;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+laitue;romaine Parris Island;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+lavande;;non;oui;;;océanique, méditerranéen;culture à créer
+lin;;non;variétés seules;;;;culture à créer
+lin;bleu;non;oui;;;océanique, méditerranéen;culture et variété à créer
+mâche;;oui;variétés seules;océanique, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : continental
+mâche;de Hollande à grosses graines;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+mâche;verte à cœur plein 2;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+mâche;Vit;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+maïs;;non;variétés seules;;;;culture à créer
+maïs;doux Golden Bantam;non;oui;;;océanique, méditerranéen;culture et variété à créer
+maïs;popcorn noir;non;oui;;;océanique, méditerranéen;culture et variété à créer
+mélange de fleurs abeilles;;non;oui;;;océanique, méditerranéen;culture à créer
+mélange maraîchage plein champs;;non;oui;;;océanique, méditerranéen;culture à créer
+melon;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;océanique, méditerranéen;rien
+menthe;;oui;oui;continental, montagnard;levee, recolte;océanique, méditerranéen;fenêtres : océanique, méditerranéen
+mesclun;;oui;oui;océanique;levee, recolte;océanique, méditerranéen;fenêtres : continental, méditerranéen, montagnard
+moutarde;;non;variétés seules;;;;culture à créer
+moutarde;blanche;non;oui;;;océanique, méditerranéen;culture et variété à créer
+navet;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, recolte;;rien
+navet;blanc Globe à collet violet;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+navet;jaune Boule d'or;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+navet;Petrowski;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+navet;plat blanc;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+navet;plat de Milan;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+nigelle;;non;oui;;;océanique, méditerranéen;culture à créer
+œillet d'Inde;;non;variétés seules;;;;culture à créer
+œillet d'Inde;tagète;non;oui;;;océanique, méditerranéen;culture et variété à créer
+oignon;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, repiquage;;rien
+oignon;blanc;oui;culture seule;océanique, méditerranéen;levee;;fenêtres : continental, montagnard
+oignon;jaune et blanc;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+oignon;Rossa lunga di Firenze;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+origan;;non;oui;;;océanique, méditerranéen;culture à créer
+oseille;;oui;variétés seules;méditerranéen, montagnard;levee, recolte;;fenêtres : océanique, continental
+oseille;commune;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+panais;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, recolte;;rien
+panais;demi-long de Guernesey;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+pastèque;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;océanique, méditerranéen;rien
+patate douce;;oui;non;méditerranéen;plantation_recolte;;fenêtres : océanique, continental, montagnard
+pâtisson;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte;océanique, méditerranéen;rien
+pâtisson;panaché;oui;culture seule;montagnard;levee, recolte;;fenêtres : océanique, continental, méditerranéen
+pâtisson;verruqueux;oui;culture seule;montagnard;levee, recolte;;fenêtres : océanique, continental, méditerranéen
+pavot;;non;oui;;;océanique, méditerranéen;culture à créer
+pensée;;non;oui;;;océanique, méditerranéen;culture à créer
+persil;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte;océanique, méditerranéen;rien
+persil racine;;oui;non;continental;levee, recolte;;fenêtres : océanique, méditerranéen, montagnard
+petit pois;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte;océanique, méditerranéen;rien
+phacélie;;non;oui;;;océanique, méditerranéen;culture à créer
+physalis;;non;oui;;;océanique, méditerranéen;culture à créer
+piment;;non;oui;;;océanique, méditerranéen;culture à créer
+poireau;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;;rien
+poireau;Armor;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+poireau;de Carentan;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+poireau;Géant d'hiver;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+pois de senteur;;non;oui;;;océanique, méditerranéen;culture à créer
+pois gourmand;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte;océanique, méditerranéen;rien
+poivron;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;océanique, méditerranéen;rien
+pomme de terre;;oui;non;océanique, continental, méditerranéen, montagnard;levee, plantation_recolte;;rien
+potimarron;;variétés seules;oui;;;océanique, méditerranéen;calendrier de la culture à créer
+potimarron;à gros fruits;oui;culture seule;méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique, continental
+potimarron;Red Curry;oui;culture seule;méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique, continental
+potiron;;oui;non;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;;rien
+potiron;Atlantic Giant;oui;non;continental, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique
+potiron;blanc de Corné;oui;non;;;;"aucune fenêtre ; aucune durée"
+potiron;bleu de Hongrie;oui;non;continental, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique
+potiron;galeuse d'Eysines;oui;non;continental, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique
+potiron;jaune gros de Paris;oui;non;continental, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique
+potiron;noir du Brésil;oui;non;continental, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique
+potiron;rouge vif d'Étampes;oui;non;continental, méditerranéen, montagnard;levee, recolte, repiquage;;fenêtres : océanique
+radis;;oui;variétés seules;océanique, continental, méditerranéen, montagnard;levee, recolte;;rien
+radis;blanc Daïkon;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+radis;de 18 jours;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+radis;Flamboyant 2;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+radis;National;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+radis;noir gros rond d'hiver;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+radis;rond Raxe;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+radis;rose de Pâques;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+rhubarbe;;oui;variétés seules;montagnard;levee, recolte;;fenêtres : océanique, continental, méditerranéen
+rhubarbe;Victoria;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+romarin;;oui;oui;méditerranéen, montagnard;levee, recolte, repiquage;océanique, méditerranéen;fenêtres : océanique, continental
+roquette;;oui;variétés seules;océanique, continental, méditerranéen;levee, recolte;;fenêtres : montagnard
+roquette;cultivée;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+rudbeckia;;non;oui;;;océanique, méditerranéen;culture à créer
+rutabaga;;oui;variétés seules;montagnard;levee, recolte;;fenêtres : océanique, continental, méditerranéen
+rutabaga;Friese Gele;culture seule;oui;;;océanique, méditerranéen;variété à ajouter
+salade;;oui;non;océanique, continental, méditerranéen, montagnard;levee, repiquage;;rien
+salsifis;;oui;non;continental, montagnard;levee, recolte;;fenêtres : océanique, méditerranéen
+sarriette;;oui;oui;continental, montagnard;levee, recolte;océanique, méditerranéen;fenêtres : océanique, méditerranéen
+sauge;;non;oui;;;océanique, méditerranéen;culture à créer
+scorsonère;;oui;non;continental;levee, recolte;;fenêtres : océanique, méditerranéen, montagnard
+seigle;;non;oui;;;océanique, méditerranéen;culture à créer
+souci;;oui;oui;continental, méditerranéen;levee;océanique, méditerranéen;fenêtres : océanique, montagnard
+tanaisie;;non;oui;;;océanique, méditerranéen;culture à créer
+thym;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage;océanique, méditerranéen;rien
+tomate;;oui;oui;océanique, continental, méditerranéen, montagnard;levee, recolte, repiquage, plantation_recolte;océanique, méditerranéen;rien
+topinambour;;oui;non;continental;;;"fenêtres : océanique, méditerranéen, montagnard ; aucune durée"
+tournesol;;non;oui;;;océanique, méditerranéen;culture à créer
+trèfle;;non;variétés seules;;;;culture à créer
+trèfle;violet;non;oui;;;océanique, méditerranéen;culture et variété à créer
+vesce;;non;oui;;;océanique, méditerranéen;culture à créer
+zinnia;;non;oui;;;océanique, méditerranéen;culture à créer

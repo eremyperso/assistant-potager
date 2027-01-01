@@ -23,10 +23,48 @@ commence par une recherche JQL qui résout ce préfixe vers la clé Jira réelle
 Création d'issue depuis le backlog
 -----------------------------------
 `create_issue_from_backlog()` lit un fichier `backlog/US-NNN_*.md` rédigé par
-Persona PO (format documenté dans `.github/agents/Personna PO.agent.md`) et crée
+Persona PO (format documenté dans `.claude/agents/personna-po.md`) et crée
 l'issue Jira correspondante — résumé préfixé `US-NNN : Titre`, description en
 bloc de code (le markdown brut, tel quel). Idempotent : si une issue portant déjà
 ce préfixe existe, elle n'est pas recréée, sa clé est simplement retournée.
+
+Même fonction pour `backlog/INC-NNN_*.md` (format documenté dans
+`.claude/agents/analyste-incident.md`) : seul le préfixe `INC-` change,
+ce qui bascule le type d'issue créé sur `JIRA_ISSUE_TYPE_INCIDENT` (Bug) au
+lieu de `JIRA_ISSUE_TYPE` (Story), et joint les captures d'écran listées dans
+un éventuel champ `**Captures :**` après création.
+
+Déclarer un ticket Bug (incident)
+---------------------------------
+Rien à passer en option : le type Bug se déduit du préfixe `INC-` de
+`**ID :**`. Un fichier `backlog/INC-NNN_titre-court.md` minimal :
+
+    **ID :** INC-013
+    **Titre :** Perte de godet non rattachée au lot
+    **Type :** Incident
+    **Priorité :** Majeur
+    **Captures :** C:/chemin/capture-1.png, C:/chemin/capture-2.png
+
+    **Reproduction (jeu de test réalisé) :** ...
+    **Résultat obtenu :** ...
+    **Résultat attendu :** ...
+
+puis `python tools/jira_tracker.py create-issue backlog/INC-013_titre-court.md`.
+
+  - `**ID :**` et `**Titre :**` sont obligatoires (sinon `JiraTrackerError`) ;
+    le résumé Jira devient `INC-013 : <Titre>`.
+  - `**Priorité :**` (gravité) pilote le champ Priorité de Jira, pour les INC
+    uniquement — une US garde la priorité par défaut du projet :
+
+        Bloquant   → Highest        Mineur      → Medium
+        Majeur     → High           Cosmétique  → Low
+
+    Gravité absente, inconnue ou laissée en gabarit (« Bloquant / Majeur / … ») :
+    priorité par défaut de Jira (Medium) et avertissement dans les logs.
+  - `**Captures :**` est facultatif : chemins locaux existants, séparés par des
+    virgules, joints à l'issue (un chemin introuvable est ignoré, jamais bloquant).
+  - Le statut est forcé à « À faire » après création ; relancer la commande ne
+    crée pas de doublon (idempotence sur le préfixe `INC-013`).
 
 Mode dégradé
 ------------
@@ -41,7 +79,9 @@ Configuration (variables d'environnement)
     JIRA_EMAIL       email pour l'authentification Basic (défaut : eremy.perso@gmail.com)
     JIRA_API_TOKEN   token API Jira (obligatoire)
     JIRA_PROJECT     clé du projet Jira (défaut : SCRUM)
-    JIRA_ISSUE_TYPE  type d'issue créé par create-issue (défaut : Story)
+    JIRA_ISSUE_TYPE  type d'issue créé par create-issue pour une US (défaut : Story)
+    JIRA_ISSUE_TYPE_INCIDENT  type d'issue créé pour un incident INC-NNN (défaut : Bug)
+    JIRA_STORY_POINTS_FIELD  champ Story points (`customfield_NNNNN`) ; auto-découvert si absent
     JIRA_ENABLED     active/désactive l'intégration (défaut : true si token présent)
     JIRA_STATUS_A_FAIRE   libellé Jira du statut "a_faire"   (défaut : À faire)
     JIRA_STATUS_EN_COURS  libellé Jira du statut "en_cours"  (défaut : En cours)
@@ -49,11 +89,20 @@ Configuration (variables d'environnement)
 
 Usage
 -----
+    # Aide complète (commandes, cibles, statuts, variables, exemples)
+    python tools/jira_tracker.py --help
+
     # En ligne de commande (c'est ainsi que les agents l'invoquent)
     python tools/jira_tracker.py US-066 en_cours
 
+    # Repousser le contenu d'une fiche backlog vers une issue existante
+    python tools/jira_tracker.py update-issue US-066
+
     # Créer le ticket Jira à partir du fichier rédigé par Persona PO
     python tools/jira_tracker.py create-issue backlog/US-066_titre-court.md
+
+    # Créer plusieurs issues : identifiants, plage ou motif (comme update-issue)
+    python tools/jira_tracker.py create-issue US-233 US-234 235-238
 
     # Lister les sprints actifs
     python tools/jira_tracker.py list-sprints
@@ -72,6 +121,7 @@ import logging
 import os
 import re
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Optional
 
@@ -139,16 +189,23 @@ class StatutNonPiloteError(JiraTrackerError):
     """Tentative de positionner un statut que cet outil ne pilote pas."""
 
 
-def normaliser_us(us_number: int | str) -> str:
+def normaliser_us(identifiant: int | str) -> str:
     """
-    Normalise un identifiant d'US vers la forme `US-066`.
-    Accepte `66`, `"66"`, `"US-66"`, `"us-066"`, `"US066"`.
+    Normalise un identifiant logique vers sa forme canonique `US-066` ou `INC-004`.
+    Accepte `66`, `"66"`, `"US-66"`, `"us-066"`, `"US066"`, `"INC-4"`, `"inc004"`.
+
+    Le préfixe reconnu dans la valeur (`US` ou `INC`) est préservé — un numéro
+    seul reste implicitement `US`, comportement inchangé pour tout appelant qui
+    ne connaît que les US (transitions de statut en ligne de commande, tests).
+    `INC` désigne un incident/anomalie déclaré par `analyste-incident.md`,
+    jamais une US planifiée par le PO.
     """
-    brut = str(us_number).strip().upper()
-    match = re.search(r"(\d+)", brut)
+    brut = str(identifiant).strip().upper()
+    match = re.search(r"(US|INC)?-?\s*(\d+)", brut)
     if not match:
-        raise JiraTrackerError(f"Identifiant d'US illisible : {us_number!r}")
-    return f"US-{int(match.group(1)):03d}"
+        raise JiraTrackerError(f"Identifiant illisible : {identifiant!r}")
+    prefixe = match.group(1) or "US"
+    return f"{prefixe}-{int(match.group(2)):03d}"
 
 
 def normaliser_statut(status: str) -> str:
@@ -178,6 +235,7 @@ def _config() -> dict:
         "token": os.environ.get("JIRA_API_TOKEN", "").strip(),
         "project": os.environ.get("JIRA_PROJECT", "SCRUM"),
         "issue_type": os.environ.get("JIRA_ISSUE_TYPE", "Story"),
+        "issue_type_incident": os.environ.get("JIRA_ISSUE_TYPE_INCIDENT", "Bug"),
         "enabled": os.environ.get("JIRA_ENABLED", "true").lower() in ("true", "1", "yes"),
     }
 
@@ -329,21 +387,108 @@ def update_issue_status(issue_key: str, status: str) -> bool:
 
 # ── Création d'issue depuis un fichier backlog (Persona PO) ─────────────────
 
-def _parse_backlog_md(content: str) -> dict:
-    """Extrait ID, titre et épic d'un fichier `backlog/US-NNN_*.md`.
+# Gravité d'une fiche INC (`**Priorité :**`, voir analyste-incident.md) →
+# priorité Jira du projet PIA (Highest/High/Medium/Low/Lowest).
+_PRIORITE_JIRA_PAR_GRAVITE = {
+    "bloquant": "Highest",
+    "majeur": "High",
+    "mineur": "Medium",
+    "cosmetique": "Low",
+}
 
-    Format documenté dans `.github/agents/Personna PO.agent.md` :
+
+def _priorite_jira(gravite: Optional[str]) -> Optional[str]:
+    """Nom de priorité Jira pour une gravité de fiche, `None` si absente ou inconnue
+    (Jira applique alors sa priorité par défaut)."""
+    if not gravite:
+        return None
+    # « Bloquant / Majeur / Mineur / Cosmétique » recopié tel quel dans un gabarit
+    # non rempli : plusieurs valeurs = pas de choix, donc pas de priorité.
+    if "/" in gravite:
+        return None
+    sans_accent = "".join(
+        c for c in unicodedata.normalize("NFD", gravite) if unicodedata.category(c) != "Mn"
+    )
+    cle = sans_accent.strip().lower()
+    return _PRIORITE_JIRA_PAR_GRAVITE.get(cle)
+
+
+def _parse_backlog_md(content: str) -> dict:
+    """Extrait ID, titre, épic et captures d'un fichier `backlog/US-NNN_*.md`
+    ou `backlog/INC-NNN_*.md`.
+
+    Format US documenté dans `.claude/agents/personna-po.md` :
     `**ID :** US-XXX`, `**Titre :** ...`, `**Épic :** ...` (optionnel).
+    Format incident documenté dans `.claude/agents/analyste-incident.md` :
+    même `**ID :**`/`**Titre :**`, préfixe `INC-XXX`, plus `**Captures :**`
+    (optionnel) — chemins locaux, séparés par des virgules, de captures
+    d'écran à joindre à l'issue Jira après création.
     """
     def _champ(pattern: str) -> Optional[str]:
         m = re.search(pattern, content, flags=re.IGNORECASE)
         return m.group(1).strip() if m else None
 
     return {
-        "id": _champ(r"\*\*ID\s*:\*\*\s*(US-\d+)"),
+        "id": _champ(r"\*\*ID\s*:\*\*\s*((?:US|INC)-\d+)"),
         "titre": _champ(r"\*\*Titre\s*:\*\*\s*(.+)"),
         "epic": _champ(r"\*\*Épic\s*:\*\*\s*(.+)"),
+        "captures": _champ(r"\*\*Captures?\s*:\*\*\s*(.+)"),
+        "priorite": _champ(r"\*\*Priorit[ée]\s*:\*\*\s*(.+)"),
+        "estimation": _champ(r"\*\*Estimation\s*:\*\*\s*(\d+(?:[.,]\d+)?)"),
     }
+
+
+_cache_champ_story_points: dict[str, Optional[str]] = {}
+
+
+def _champ_story_points(cfg: dict) -> Optional[str]:
+    """Identifiant du champ Jira « Story point estimate » (`customfield_NNNNN`).
+
+    Surchargeable par `JIRA_STORY_POINTS_FIELD` ; sinon découvert une fois par
+    `GET /rest/api/3/field` (l'identifiant varie d'une instance à l'autre) puis
+    mis en cache. Best-effort : `None` si introuvable.
+    """
+    force = os.environ.get("JIRA_STORY_POINTS_FIELD", "").strip()
+    if force:
+        return force
+    if cfg["host"] in _cache_champ_story_points:
+        return _cache_champ_story_points[cfg["host"]]
+    cle: Optional[str] = None
+    try:
+        response = requests.get(
+            f"{cfg['host']}/rest/api/3/field",
+            auth=HTTPBasicAuth(cfg["email"], cfg["token"]),
+            timeout=15,
+        )
+        response.raise_for_status()
+        for champ in response.json():
+            if (champ.get("name") or "").strip().lower() in ("story point estimate", "story points"):
+                cle = champ["id"]
+                break
+    except requests.RequestException as err:
+        log.warning("[jira_tracker] Recherche du champ Story points impossible : %s", err)
+        return None
+    _cache_champ_story_points[cfg["host"]] = cle
+    return cle
+
+
+def _ajouter_story_points(fields: dict, champs: dict, cfg: dict) -> None:
+    """Renseigne les story points dans `fields` d'après `**Estimation :**` de la fiche.
+
+    Sans estimation dans la fiche, ne touche à rien (une valeur saisie dans Jira
+    n'est pas écrasée). Champ introuvable : avertissement, jamais d'échec.
+    """
+    if not champs.get("estimation"):
+        return
+    cle_champ = _champ_story_points(cfg)
+    if not cle_champ:
+        log.warning(
+            "[jira_tracker] Champ Story points introuvable — estimation %s ignorée "
+            "(définir JIRA_STORY_POINTS_FIELD)", champs["estimation"],
+        )
+        return
+    points = float(champs["estimation"].replace(",", "."))
+    fields[cle_champ] = int(points) if points.is_integer() else points
 
 
 def _markdown_to_adf(text: str) -> dict:
@@ -364,6 +509,40 @@ def _markdown_to_adf(text: str) -> dict:
             }
         ],
     }
+
+
+def _joindre_pieces_jointes(issue_key: str, chemins: list[str], cfg: dict) -> list[str]:
+    """Tente de joindre des fichiers locaux (captures d'écran d'incident) à une issue.
+
+    Best-effort, à l'image du reste du module : un chemin introuvable ou un
+    échec réseau est journalisé en WARNING et ignoré, jamais levé — une pièce
+    jointe manquante ne doit pas remettre en cause un ticket déjà créé, dont la
+    description textuelle reste la source de vérité (voir analyste-incident.md).
+    """
+    url = f"{cfg['host']}/rest/api/3/issue/{issue_key}/attachments"
+    reussies: list[str] = []
+    for brut in chemins:
+        brut = brut.strip()
+        if not brut:
+            continue
+        chemin = Path(brut)
+        if not chemin.is_file():
+            log.warning("[jira_tracker] Pièce jointe introuvable, ignorée : %s", chemin)
+            continue
+        try:
+            with open(chemin, "rb") as fichier:
+                response = requests.post(
+                    url,
+                    headers={"X-Atlassian-Token": "no-check"},
+                    files={"file": (chemin.name, fichier)},
+                    auth=HTTPBasicAuth(cfg["email"], cfg["token"]),
+                    timeout=30,
+                )
+            response.raise_for_status()
+            reussies.append(chemin.name)
+        except (requests.RequestException, OSError) as err:
+            log.warning("[jira_tracker] Échec de la pièce jointe %s : %s", chemin, err)
+    return reussies
 
 
 def _resolve_epic_key(epic_titre: str, cfg: dict) -> Optional[str]:
@@ -417,7 +596,7 @@ def create_issue_from_backlog(md_path: "str | Path") -> Optional[str]:
     if not champs["id"] or not champs["titre"]:
         raise JiraTrackerError(
             f"{chemin} : champs « ID » et/ou « Titre » introuvables "
-            "(format attendu : voir Personna PO.agent.md)"
+            "(format attendu : voir personna-po.md)"
         )
 
     identifiant = normaliser_us(champs["id"])
@@ -437,14 +616,32 @@ def create_issue_from_backlog(md_path: "str | Path") -> Optional[str]:
         log.info("[jira_tracker] %s déjà présente sous %s — création ignorée", identifiant, existante)
         return existante
 
+    # Un identifiant INC- (analyste-incident.md) crée un Bug, jamais une
+    # Story — c'est le seul signal qui distingue un incident d'une US, le
+    # fichier backlog/ suit sinon exactement le même chemin de création.
+    type_issue = cfg["issue_type_incident"] if identifiant.startswith("INC-") else cfg["issue_type"]
+
     payload = {
         "fields": {
             "project": {"key": cfg["project"]},
             "summary": resume,
-            "issuetype": {"name": cfg["issue_type"]},
+            "issuetype": {"name": type_issue},
             "description": _markdown_to_adf(contenu),
         }
     }
+
+    # La gravité d'un incident pilote la priorité Jira ; une US garde la priorité
+    # par défaut du projet (sa fiche ne porte pas de gravité).
+    priorite = _priorite_jira(champs["priorite"]) if identifiant.startswith("INC-") else None
+    if priorite:
+        payload["fields"]["priority"] = {"name": priorite}
+    elif identifiant.startswith("INC-"):
+        log.warning(
+            "[jira_tracker] %s : gravité « %s » non reconnue — priorité Jira par défaut",
+            identifiant, champs["priorite"] or "absente",
+        )
+
+    _ajouter_story_points(payload["fields"], champs, cfg)
 
     if champs["epic"]:
         epic_key = _resolve_epic_key(champs["epic"], cfg)
@@ -493,10 +690,122 @@ def create_issue_from_backlog(md_path: "str | Path") -> Optional[str]:
                 identifiant, cle, statut_cible,
             )
 
+    # Pièces jointes best-effort (incidents uniquement, champ optionnel) :
+    # ignorées silencieusement pour une US, qui ne porte jamais ce champ.
+    if champs.get("captures"):
+        jointes = _joindre_pieces_jointes(cle, champs["captures"].split(","), cfg)
+        if jointes:
+            log.info(
+                "[jira_tracker] %s (%s) : %d pièce(s) jointe(s) — %s",
+                identifiant, cle, len(jointes), ", ".join(jointes),
+            )
+
     return cle
 
 
-def sync_backlog(backlog_dir: "str | Path" = "backlog") -> list[tuple[str, Optional[str], str]]:
+def update_issue_from_backlog(md_path: "str | Path") -> Optional[str]:
+    """
+    Repousse vers Jira le contenu d'un fichier backlog dont l'issue existe déjà :
+    résumé, description et épic (`parent`). Le statut n'est JAMAIS touché, ni les
+    pièces jointes (Jira ne les dédoublonne pas : les rejouer créerait des doublons).
+
+    Si aucune issue ne porte ce préfixe, elle est créée (`create_issue_from_backlog`).
+    Épic introuvable : avertissement, le `parent` actuel est conservé.
+
+    Retourne la clé Jira, `None` en mode dégradé. Ne lève jamais pour une cause
+    externe ; lève `JiraTrackerError` si le fichier est illisible ou mal formé.
+    """
+    chemin = Path(md_path)
+    try:
+        contenu = chemin.read_text(encoding="utf-8")
+    except OSError as err:
+        raise JiraTrackerError(f"Impossible de lire {chemin} : {err}")
+
+    champs = _parse_backlog_md(contenu)
+    if not champs["id"] or not champs["titre"]:
+        raise JiraTrackerError(
+            f"{chemin} : champs « ID » et/ou « Titre » introuvables "
+            "(format attendu : voir personna-po.md)"
+        )
+
+    identifiant = normaliser_us(champs["id"])
+    resume = f"{identifiant} : {champs['titre']}"
+
+    cfg = _config()
+    if not cfg["enabled"] or not cfg["token"]:
+        log.warning(
+            "[jira_tracker] Jira désactivé ou token absent — %s aurait été mise à jour "
+            "sous « %s » (mode dégradé)", identifiant, resume,
+        )
+        return None
+
+    cle = _resolve_issue_key(identifiant, cfg)
+    if cle is None:
+        return create_issue_from_backlog(chemin)
+
+    fields: dict = {"summary": resume, "description": _markdown_to_adf(contenu)}
+    priorite = _priorite_jira(champs["priorite"]) if identifiant.startswith("INC-") else None
+    if priorite:
+        fields["priority"] = {"name": priorite}
+    _ajouter_story_points(fields, champs, cfg)
+    if champs["epic"]:
+        epic_key = _resolve_epic_key(champs["epic"], cfg)
+        if epic_key:
+            fields["parent"] = {"key": epic_key}
+        else:
+            log.warning(
+                "[jira_tracker] Épic « %s » introuvable — parent de %s inchangé",
+                champs["epic"], identifiant,
+            )
+
+    try:
+        response = requests.put(
+            f"{cfg['host']}/rest/api/3/issue/{cle}",
+            json={"fields": fields},
+            auth=HTTPBasicAuth(cfg["email"], cfg["token"]),
+            timeout=15,
+        )
+        response.raise_for_status()
+    except requests.RequestException as err:
+        detail = getattr(err.response, "text", "") if err.response is not None else ""
+        log.warning(
+            "[jira_tracker] Échec de mise à jour de %s (%s) : %s %s (mode dégradé)",
+            identifiant, cle, err, detail,
+        )
+        return None
+
+    log.info("[jira_tracker] %s (%s) mise à jour depuis %s", identifiant, cle, chemin.name)
+    return cle
+
+
+# Dossier backlog ancré sur la racine du dépôt : indépendant du répertoire courant
+# (lancer le script depuis tools/ ne doit pas casser la recherche par identifiant).
+_DOSSIER_BACKLOG = Path(__file__).resolve().parent.parent / "backlog"
+
+
+def _resoudre_cibles_backlog(cible: str, backlog_dir: "str | Path" = _DOSSIER_BACKLOG) -> list[Path]:
+    """Transforme une cible CLI en fichiers backlog : chemin, motif glob
+    (PowerShell n'expanse pas les jokers), plage `197-202`, ou identifiant (`US-197`, `197`)."""
+    plage = re.fullmatch(r"(?:US-?)?(\d+)-(\d+)", cible.strip(), flags=re.IGNORECASE)
+    if plage:
+        debut, fin = int(plage.group(1)), int(plage.group(2))
+        return [c for n in range(debut, fin + 1) for c in _resoudre_cibles_backlog(str(n), backlog_dir)]
+    chemin = Path(cible)
+    if chemin.is_file():
+        return [chemin]
+    if any(j in cible for j in "*?["):
+        return sorted(Path(".").glob(cible))
+    try:
+        ident = normaliser_us(cible)
+    except JiraTrackerError:
+        return [chemin]  # laissera update_issue_from_backlog signaler l'erreur
+    trouves = sorted(Path(backlog_dir).glob(f"{ident}_*.md"))
+    return trouves or [chemin]
+
+
+def sync_backlog(
+    backlog_dir: "str | Path" = _DOSSIER_BACKLOG, mettre_a_jour: bool = False,
+) -> list[tuple[str, Optional[str], str]]:
     """
     Synchronise TOUT le dossier `backlog/` vers Jira : crée dans Jira chaque US
     qui n'y existe pas encore (statut `À faire`), sans jamais déclencher de
@@ -518,7 +827,8 @@ def sync_backlog(backlog_dir: "str | Path" = "backlog") -> list[tuple[str, Optio
     resultats: list[tuple[str, Optional[str], str]] = []
     for chemin in sorted(dossier.glob("*.md")):
         try:
-            cle = create_issue_from_backlog(chemin)
+            cle = (update_issue_from_backlog(chemin) if mettre_a_jour
+                   else create_issue_from_backlog(chemin))
         except JiraTrackerError as err:
             resultats.append((chemin.name, None, f"ignoré : {err}"))
             continue
@@ -584,6 +894,51 @@ def list_sprint_issues(sprint_id: str, cfg: dict) -> list[dict]:
         return []
 
 
+#: Écritures reconnues pour demander l'aide
+_OPTIONS_AIDE = ("-h", "--help", "help", "aide", "--aide", "/?")
+
+
+def _aide() -> str:
+    """Texte d'aide complet : commandes, cibles, statuts, variables, exemples."""
+    libelles = _statuts_jira()
+    statuts = "\n".join(
+        f"    {cle:<9} → « {libelles[cle]} »" for cle in (STATUT_A_FAIRE, STATUT_EN_COURS, STATUT_EN_QA)
+    )
+    return (
+        "Usage : python tools/jira_tracker.py <commande> [arguments]\n"
+        "\n"
+        "COMMANDES\n"
+        "  <US> <statut>                 Changer le statut d'une issue (ex. US-318 en_qa)\n"
+        "  create-issue <cible>...       Créer l'issue Jira depuis backlog/ (idempotent, statut « À faire »)\n"
+        "  update-issue <cible>...       Repousser résumé, description, épic et story points d'une issue\n"
+        "                                existante ; ne touche NI au statut NI aux pièces jointes ;\n"
+        "                                crée l'issue si elle n'existe pas encore\n"
+        "  sync-backlog [dossier] [--update]\n"
+        "                                Traiter tout backlog/ : crée les US absentes de Jira ;\n"
+        "                                --update met aussi à jour les existantes\n"
+        "  list-sprints                  Lister les sprints du projet\n"
+        "  list-sprint <sprint_id>       Lister les issues d'un sprint avec leur statut\n"
+        "  -h, --help, help, aide        Afficher cette aide\n"
+        "\n"
+        "CIBLES (create-issue, update-issue ; répétables sur une même ligne)\n"
+        "  US-318, 318, INC-013          identifiant : fichier backlog/<ID>_*.md retrouvé automatiquement\n"
+        "  311-316                       plage d'US (toutes les US de 311 à 316 incluses)\n"
+        "  backlog/US-318_titre.md       chemin d'un fichier\n"
+        "  \"backlog/US-31*.md\"           motif glob (à mettre entre guillemets sous PowerShell)\n"
+        "\n"
+        "STATUTS PILOTÉS (la colonne « Terminé » est volontairement hors de portée)\n"
+        f"{statuts}\n"
+        "  Variantes acceptées : « en qa », « in review », « todo », « in progress »…\n"
+        "\n"
+        "EXEMPLES\n"
+        "  python tools/jira_tracker.py US-318 en_qa\n"
+        "  python tools/jira_tracker.py update-issue US-311 US-312 US-316 US-318\n"
+        "  python tools/jira_tracker.py create-issue 320-335\n"
+        "  python tools/jira_tracker.py sync-backlog --update\n"
+        "  python tools/jira_tracker.py list-sprint 42\n"
+    )
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     """Point d'entrée CLI."""
     # Force l'UTF-8 en sortie : certains shells Windows (Git Bash non
@@ -598,35 +953,37 @@ def main(argv: Optional[list[str]] = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s │ %(message)s")
     args = list(argv if argv is not None else sys.argv[1:])
 
+    if args and args[0].lower() in _OPTIONS_AIDE:
+        print(_aide())
+        return 0
+
     if not args:
-        print(
-            "Usage : python tools/jira_tracker.py <commande>\n\n"
-            "Commandes:\n"
-            "  <issue_key> <statut>        Mettre à jour le statut d'une issue\n"
-            "  create-issue <backlog.md>   Créer l'issue Jira depuis un fichier backlog\n"
-            "  sync-backlog [dossier]      Créer dans Jira toutes les US du backlog pas encore créées\n"
-            "  list-sprints                Lister les sprints actifs\n"
-            "  list-sprint <sprint_id>     Lister les issues d'un sprint\n\n"
-            f"Statuts acceptés : {', '.join(sorted(STATUTS_JIRA))}\n",
-            file=sys.stderr,
-        )
+        print(_aide(), file=sys.stderr)
         return 2
 
     cfg = _config()
 
-    if args[0] == "create-issue" and len(args) > 1:
-        try:
-            cle = create_issue_from_backlog(args[1])
-        except JiraTrackerError as err:
-            print(f"❌ {err}", file=sys.stderr)
-            return 2
-        if cle:
-            print(f"✅ Issue créée/existante : {cle}")
-        return 0
+    # create-issue et update-issue acceptent les mêmes cibles : chemin, identifiant
+    # (US-197), plage (197-202) ou motif glob, répétables sur une même ligne.
+    if args[0] in ("create-issue", "update-issue") and len(args) > 1:
+        action = create_issue_from_backlog if args[0] == "create-issue" else update_issue_from_backlog
+        code = 0
+        for cible in args[1:]:
+            for chemin in _resoudre_cibles_backlog(cible):
+                try:
+                    cle = action(chemin)
+                except JiraTrackerError as err:
+                    print(f"❌ {err}", file=sys.stderr)
+                    code = 2
+                    continue
+                print(f"  {'✅' if cle else '⏭ '} {chemin.name} → {cle or 'mode dégradé'}")
+        return code
 
     if args[0] == "sync-backlog":
-        dossier = args[1] if len(args) > 1 else "backlog"
-        resultats = sync_backlog(dossier)
+        options = [a for a in args[1:] if a.startswith("--")]
+        positionnels = [a for a in args[1:] if not a.startswith("--")]
+        dossier = positionnels[0] if positionnels else _DOSSIER_BACKLOG
+        resultats = sync_backlog(dossier, mettre_a_jour="--update" in options)
         if not resultats:
             print(f"Aucun fichier .md trouvé dans {dossier}/")
             return 0
@@ -662,11 +1019,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     # Mise à jour de statut
     if len(args) < 2:
-        print(
-            "Usage : python tools/jira_tracker.py <issue_key> <statut>\n"
-            f"Statuts : {', '.join(sorted(STATUTS_JIRA))}",
-            file=sys.stderr,
-        )
+        print(_aide(), file=sys.stderr)
         return 2
 
     try:

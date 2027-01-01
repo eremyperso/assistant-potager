@@ -14,9 +14,18 @@ from database.models import Parcelle
 
 def _parcelle(nom, exposition=None, superficie=None):
     p = MagicMock(spec=Parcelle)
+    p.id           = abs(hash(nom)) % 1000
     p.nom          = nom
     p.exposition   = exposition
     p.superficie_m2 = superficie
+    p.abri         = None
+    p.paillage     = None
+    # [US-197, US-198] Une parcelle non mesurée : pas de nombre de rangs déclaré,
+    # donc des rangs libres « inconnus » et aucun dénominateur pour les totaux.
+    p.nb_rangs     = None
+    p.longueur_m     = None  # [US-225] non renseignée
+    p.ordre        = 0
+    p.est_pepiniere = False
     p.actif        = True
     return p
 
@@ -37,15 +46,24 @@ MOCK_OCCUPATION = {
 }
 
 
+MOCK_ATTRIBUTS = {
+    "tomate":  {"surface_m2": 0.25},
+    "basilic": {"surface_m2": 0.05},
+}
+
+
 @pytest.fixture
 def client():
-    from main import app, get_current_user_ctx
+    from app.api.main import app, get_current_user_ctx
     from app.services.context import default_context
     app.dependency_overrides[get_current_user_ctx] = default_context
     with (
-        patch("main.SessionLocal",              return_value=MagicMock()),
+        patch("app.api.main.SessionLocal",              return_value=MagicMock()),
         patch("utils.parcelles.get_all_parcelles",          return_value=MOCK_PARCELLES),
         patch("utils.parcelles.calcul_occupation_parcelles", return_value=MOCK_OCCUPATION),
+        # Les empreintes au sol viennent des attributs de culture en base : avec une
+        # session simulée, on les fournit ici (sinon occupation_pct reste None).
+        patch("app.services.plan.attributs_par_culture",  return_value=MOCK_ATTRIBUTS),
     ):
         with TestClient(app) as c:
             yield c
@@ -120,9 +138,9 @@ def test_us024_ca5_occupation_pct_null_sans_superficie(client):
 
 def test_us024_ca6_aucune_parcelle(client):
     """CA6 — Aucune parcelle → parcelles=[], total=0, pas d'erreur."""
-    from main import app
+    from app.api.main import app
     with (
-        patch("main.SessionLocal",              return_value=MagicMock()),
+        patch("app.api.main.SessionLocal",              return_value=MagicMock()),
         patch("utils.parcelles.get_all_parcelles",          return_value=[]),
         patch("utils.parcelles.calcul_occupation_parcelles", return_value={}),
     ):

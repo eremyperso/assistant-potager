@@ -29,6 +29,9 @@ utils/.tts_state.json
 # Frontend React — dépendances et build
 frontend/node_modules/
 frontend/dist/
+admin/node_modules/
+admin/dist/
+admin/.env.local
 
 # Base SQLite locale (tests manuels)
 *.db
@@ -42,3 +45,19 @@ ds-bundle/
 .design-sync/.cache/
 .design-sync/learnings/
 .design-sync/node_modules
+
+# VSCode Counter
+.VSCodeCounter/
+
+# Artefacts de tests et de couverture (jamais versionnés)
+.coverage
+htmlcov/
+rapport_tests.html
+
+# Mode test conversationnel [US-288]
+.env.test
+rapports_conv/
+*.session
+
+# [US-337] Traces et résultats des passages du jeu d'évaluation du compagnon
+rapports_evaluation/

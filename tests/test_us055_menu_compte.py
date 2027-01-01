@@ -33,7 +33,7 @@ def _auth_engine():
 
 @pytest.fixture
 def app_client(_auth_engine, monkeypatch):
-    import main
+    from app.api import main
     TestSessionLocal = sessionmaker(bind=_auth_engine)
     monkeypatch.setattr(main, "SessionLocal", TestSessionLocal)
     # [US-091] /auth/me résout désormais bot_username via un appel Telegram
@@ -129,7 +129,7 @@ def test_us055_ca1_aucun_secret_dans_la_reponse(app_client, _auth_engine):
 
     corps = app_client.get("/auth/me", headers=_entetes(token)).json()
 
-    assert set(corps) == {"id", "email", "nom", "telegram_lie", "bot_username"}
+    assert set(corps) == {"id", "email", "nom", "telegram_lie", "bot_username", "administrateur"}  # [US-311] un booléen
 
 
 def test_us091_bot_username_expose_pour_construire_le_deep_link(app_client, _auth_engine):

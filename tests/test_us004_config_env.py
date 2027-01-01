@@ -13,10 +13,13 @@ def _reload_config(monkeypatch, env_name, env_vars):
     monkeypatch.setenv("APP_ENV", env_name)
     for key, value in env_vars.items():
         monkeypatch.setenv(key, value)
-    # Forcer le rechargement du module config
-    if "config" in sys.modules:
-        monkeypatch.delitem(sys.modules, "config")
-    import config
+    # Forcer le rechargement du module config — et restaurer ensuite l'attribut
+    # `app.config` du package, sinon les tests suivants verraient ce module-ci.
+    import app as _app
+    monkeypatch.setattr(_app, "config", getattr(_app, "config", None), raising=False)
+    if "app.config" in sys.modules:
+        monkeypatch.delitem(sys.modules, "app.config")
+    config = importlib.import_module("app.config")  # ré-exécute le module (l'attribut app.config resterait en cache)
     return config
 
 
@@ -28,7 +31,7 @@ class TestConfigChargeEnvDev:
         env_file = tmp_path / ".env.dev"
         env_file.write_text(
             "TELEGRAM_BOT_TOKEN=TOKEN_DEV_TEST\n"
-            "GROQ_API_KEY=GROQ_DEV\n"
+            "IA_GROQ_API_KEY=GROQ_DEV\n"
             "DATABASE_URL=postgresql://localhost/potager_dev\n"
         )
         monkeypatch.chdir(tmp_path)
@@ -40,7 +43,7 @@ class TestConfigChargeEnvDev:
         env_file = tmp_path / ".env.dev"
         env_file.write_text(
             "TELEGRAM_BOT_TOKEN=TOKEN_DEV_TEST\n"
-            "GROQ_API_KEY=GROQ_DEV\n"
+            "IA_GROQ_API_KEY=GROQ_DEV\n"
             "DATABASE_URL=postgresql://localhost/potager_dev\n"
         )
         monkeypatch.chdir(tmp_path)
@@ -56,7 +59,7 @@ class TestConfigChargeEnvProd:
         env_file = tmp_path / ".env.prod"
         env_file.write_text(
             "TELEGRAM_BOT_TOKEN=TOKEN_PROD_TEST\n"
-            "GROQ_API_KEY=GROQ_PROD\n"
+            "IA_GROQ_API_KEY=GROQ_PROD\n"
             "DATABASE_URL=postgresql://scaleway-host/potager\n"
         )
         monkeypatch.chdir(tmp_path)
@@ -68,7 +71,7 @@ class TestConfigChargeEnvProd:
         env_file = tmp_path / ".env.prod"
         env_file.write_text(
             "TELEGRAM_BOT_TOKEN=TOKEN_PROD_TEST\n"
-            "GROQ_API_KEY=GROQ_PROD\n"
+            "IA_GROQ_API_KEY=GROQ_PROD\n"
             "DATABASE_URL=postgresql://scaleway-host/potager\n"
         )
         monkeypatch.chdir(tmp_path)
@@ -81,7 +84,7 @@ class TestConfigAucunSecretHardcode:
 
     def test_pas_de_token_hardcode(self):
         """config.py ne doit contenir aucun token Telegram réel."""
-        with open("config.py", "r", encoding="utf-8") as f:
+        with open("app/config.py", "r", encoding="utf-8") as f:
             source = f.read()
         # Un token Telegram réel est de la forme XXXXXXXXX:YYYYYYY
         import re
@@ -90,13 +93,13 @@ class TestConfigAucunSecretHardcode:
 
     def test_pas_de_cle_groq_hardcodee(self):
         """config.py ne doit contenir aucune clé GROQ réelle."""
-        with open("config.py", "r", encoding="utf-8") as f:
+        with open("app/config.py", "r", encoding="utf-8") as f:
             source = f.read()
         assert "gsk_" not in source, "Clé GROQ hardcodée trouvée dans config.py"
 
     def test_pas_de_mot_de_passe_bdd_hardcode(self):
         """config.py ne doit contenir aucun mot de passe PostgreSQL réel."""
-        with open("config.py", "r", encoding="utf-8") as f:
+        with open("app/config.py", "r", encoding="utf-8") as f:
             source = f.read()
         # Vérifie qu'aucune URL postgresql://user:password@ n'est présente
         import re
@@ -111,14 +114,16 @@ class TestConfigErreurSiVarManquante:
         """KeyError si TELEGRAM_BOT_TOKEN absent du fichier .env."""
         env_file = tmp_path / ".env.dev"
         env_file.write_text(
-            "GROQ_API_KEY=GROQ_DEV\n"
+            "IA_GROQ_API_KEY=GROQ_DEV\n"
             "DATABASE_URL=postgresql://localhost/potager_dev\n"
             # TELEGRAM_BOT_TOKEN intentionnellement absent
         )
         monkeypatch.chdir(tmp_path)
         monkeypatch.setenv("APP_ENV", "dev")
         monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
-        if "config" in sys.modules:
-            monkeypatch.delitem(sys.modules, "config")
+        import app as _app
+        monkeypatch.setattr(_app, "config", getattr(_app, "config", None), raising=False)
+        if "app.config" in sys.modules:
+            monkeypatch.delitem(sys.modules, "app.config")
         with pytest.raises(KeyError):
-            import config
+            importlib.import_module("app.config")

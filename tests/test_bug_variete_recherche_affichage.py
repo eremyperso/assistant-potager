@@ -43,13 +43,14 @@ def db(engine):
     session.close()
 
 
-def _make_event(id_, action, culture, variete=None, parcelle=None, quantite=10.0):
+def _make_event(id_, action, culture, variete=None, quantite=10.0):
+    # `Evenement.parcelle` est une propriété en lecture seule (nom lu par la relation) :
+    # aucun appel ne la renseignait, elle n'est plus passée au constructeur.
     return Evenement(
         id=id_,
         type_action=action,
         culture=culture,
         variete=variete,
-        parcelle=parcelle,
         quantite=quantite,
         unite="plants",
         date=datetime(2026, 4, 7),
@@ -63,7 +64,7 @@ def _call_find_candidates_with_groq(description: str, groq_json: dict, db_sessio
     Appelle _find_candidates en mockant Groq + SessionLocal pour utiliser
     la session de test.
     """
-    from bot import _find_candidates
+    from app.bot import _find_candidates
 
     mock_resp = MagicMock()
     mock_resp.choices[0].message.content = json.dumps(groq_json)
@@ -71,10 +72,10 @@ def _call_find_candidates_with_groq(description: str, groq_json: dict, db_sessio
     mock_client = MagicMock()
     mock_client.chat.completions.create.return_value = mock_resp
 
-    # Groq est importé localement dans _find_candidates via `from groq import Groq`
-    # → on patche groq.Groq pour intercepter cet import
-    with patch("groq.Groq", return_value=mock_client), \
-         patch("bot.SessionLocal", return_value=db_session):
+    # [US-092] _find_candidates passe par llm/passerelle.py : on intercepte
+    # le client de la passerelle, plus un import local du SDK.
+    with patch("llm.passerelle._client", mock_client), \
+         patch("app.bot.SessionLocal", return_value=db_session):
         results = _find_candidates(description)
     return results
 
@@ -200,7 +201,7 @@ class TestCA4_FmtEventVariete:
 
     def test_variete_affichee(self):
         """CA4 : événement avec variété → '… tomate (ronde) 10.0plants …'"""
-        from bot import _fmt_event
+        from app.bot import _fmt_event
 
         e = _make_event(247, "plantation", "tomate", variete="ronde")
         result = _fmt_event(e)
@@ -209,7 +210,7 @@ class TestCA4_FmtEventVariete:
 
     def test_variete_position_avant_quantite(self):
         """CA4 : variété apareît avant la quantité."""
-        from bot import _fmt_event
+        from app.bot import _fmt_event
 
         e = _make_event(247, "plantation", "tomate", variete="ronde", quantite=10.0)
         result = _fmt_event(e)
@@ -220,7 +221,7 @@ class TestCA4_FmtEventVariete:
 
     def test_format_complet(self):
         """CA4 : format exact '#247 07/04 — plantation tomate (ronde) 10.0plants'"""
-        from bot import _fmt_event
+        from app.bot import _fmt_event
 
         e = _make_event(247, "plantation", "tomate", variete="ronde", quantite=10.0)
         result = _fmt_event(e)
@@ -236,7 +237,7 @@ class TestCA5_ListeMultiVariete:
 
     def test_deux_varietes_distinctes_dans_liste(self):
         """CA5 : _fmt_event sur deux événements de variétés différentes produit des lignes différentes."""
-        from bot import _fmt_event
+        from app.bot import _fmt_event
 
         e1 = _make_event(100, "plantation", "tomate", variete="ronde")
         e2 = _make_event(101, "plantation", "tomate", variete="cerise")
@@ -256,7 +257,7 @@ class TestSansPrenthesesVides:
 
     def test_pas_de_parentheses_vides(self):
         """Scénario : événement tomate sans variété → pas de '()'."""
-        from bot import _fmt_event
+        from app.bot import _fmt_event
 
         e = _make_event(162, "plantation", "tomate", variete=None)
         result = _fmt_event(e)
@@ -265,7 +266,7 @@ class TestSansPrenthesesVides:
 
     def test_affichage_sans_variete(self):
         """Scénario : format sans variété reste correct."""
-        from bot import _fmt_event
+        from app.bot import _fmt_event
 
         e = _make_event(162, "plantation", "tomate", variete=None, quantite=30.0)
         result = _fmt_event(e)
@@ -330,3 +331,31 @@ class TestIssue77RechercheCulturesAccentuees:
         )
         assert any(e.id == 302 for e in results), \
             "L'événement 'courgette' doit être retrouvé"
+
+
+@pytest.mark.parametrize("reponse_modele", [None, [], "rien"])
+def test_reponse_modele_non_objet_ne_propose_rien(reponse_modele):
+    """Le modèle répond un JSON valide qui n'est pas un objet : ni plantage, ni candidat au hasard."""
+    assert _call_find_candidates_with_groq("fin du lot de radis", reponse_modele, None) == []
+
+
+# ── [US-320] /corriger retrouve une fin de culture ────────────────────────────
+
+@pytest.mark.parametrize("action_modele", ["fin_culture", "fin de culture", "culture terminée", "arrachage"])
+def test_fin_de_culture_retrouvee(action_modele, db):
+    db.add(_make_event(400, "fin_culture", "poivron"))
+    db.add(_make_event(401, "recolte", "poivron"))
+    db.commit()
+
+    groq_json = {"action": action_modele, "culture": "poivron"}
+    results = _call_find_candidates_with_groq("la culture de poivron est close", groq_json, db)
+
+    assert [e.id for e in results] == [400]
+
+
+def test_consigne_de_recherche_propose_fin_culture():
+    from app.bot import _find_candidates
+
+    with patch("app.bot.passerelle.appeler_chat", return_value=MagicMock(texte="null")) as appel:
+        _find_candidates("peu importe")
+    assert "fin_culture" in appel.call_args.kwargs["prompt_fixe"]

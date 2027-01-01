@@ -29,7 +29,7 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from database.models import Parcelle, Evenement
-from bot import _build_action_summary
+from app.bot import _build_action_summary
 
 
 # ── _build_action_summary — rendu de l'avertissement ────────────────────────────
@@ -94,11 +94,11 @@ async def test_recolte_variete_hors_parcelle_declenche_avertissement(db_potager_
         "quantite": 2, "unite": "kg", "parcelle": "centrale",
     }
 
-    import bot as bot_module
+    from app import bot as bot_module
     with (
-        patch("bot.parse_commande", return_value=[parsed_item]),
-        patch("bot._normalize_items", return_value=[parsed_item]),
-        patch("bot.SessionLocal", return_value=db_potager_type),
+        patch("app.bot.parse_commande", return_value=[parsed_item]),
+        patch("app.bot._normalize_items", return_value=[parsed_item]),
+        patch("app.bot.SessionLocal", return_value=db_potager_type),
     ):
         bot_module._ACTION_PENDING.pop(1, None)
         await bot_module._parse_and_save(update, "j'ai ramassé 2 kilos de tomates cerise, parcelle centrale")
@@ -138,11 +138,11 @@ async def test_recolte_variete_hors_parcelle_plusieurs_candidates_propose_menu(d
         "quantite": 2, "unite": "kg", "parcelle": "centrale",   # ← incohérent (cerise n'y est pas)
     }
 
-    import bot as bot_module
+    from app import bot as bot_module
     with (
-        patch("bot.parse_commande", return_value=[parsed_item]),
-        patch("bot._normalize_items", return_value=[parsed_item]),
-        patch("bot.SessionLocal", return_value=db_potager_type),
+        patch("app.bot.parse_commande", return_value=[parsed_item]),
+        patch("app.bot._normalize_items", return_value=[parsed_item]),
+        patch("app.bot.SessionLocal", return_value=db_potager_type),
     ):
         bot_module._ACTION_PENDING.pop(1, None)
         await bot_module._parse_and_save(update, "j'ai ramassé 2 kilos de tomates cerise, parcelle centrale")
@@ -164,15 +164,49 @@ async def test_recolte_variete_coherente_pas_avertissement(db_potager_type):
         "quantite": 2, "unite": "kg", "parcelle": "centrale",
     }
 
-    import bot as bot_module
+    from app import bot as bot_module
     with (
-        patch("bot.parse_commande", return_value=[parsed_item]),
-        patch("bot._normalize_items", return_value=[parsed_item]),
-        patch("bot.SessionLocal", return_value=db_potager_type),
+        patch("app.bot.parse_commande", return_value=[parsed_item]),
+        patch("app.bot._normalize_items", return_value=[parsed_item]),
+        patch("app.bot.SessionLocal", return_value=db_potager_type),
     ):
         bot_module._ACTION_PENDING.pop(1, None)
         await bot_module._parse_and_save(update, "j'ai ramassé 2 kilos de tomates coeur de boeuf, parcelle centrale")
 
     text_sent = update.message.reply_text.call_args[0][0]
     assert "Aucune trace de" not in text_sent
+    bot_module._ACTION_PENDING.pop(1, None)
+
+
+# ── [US-402] Récolte sans variété : toutes les cultures en place sont proposées ─────────
+@pytest.mark.asyncio
+async def test_recolte_sans_variete_propose_la_variete_nommee_et_celle_sans_nom(test_db):
+    """Carottes nantaises sur une planche, carottes sans variété sur l'autre : aucune variété n'est
+    supposée, les deux sont proposées."""
+    racines = Parcelle(nom="racines", nom_normalise="racines", ordre=1, actif=True)
+    essai = Parcelle(nom="essai", nom_normalise="essai", ordre=2, actif=True)
+    test_db.add_all([racines, essai])
+    test_db.commit()
+    for parcelle, variete in ((racines, "nantaise"), (essai, None)):
+        test_db.add(Evenement(type_action="semis", culture="carotte", variete=variete, parcelle_id=parcelle.id,
+                              contexte_semis="pleine_terre"))
+    test_db.commit()
+
+    update = _make_update()
+    parsed_item = {"action": "recolte", "culture": "carotte", "variete": None, "quantite": 3, "unite": "bottes"}
+
+    from app import bot as bot_module
+    with (
+        patch("app.bot.parse_commande", return_value=[parsed_item]),
+        patch("app.bot._normalize_items", return_value=[parsed_item]),
+        patch("app.bot.SessionLocal", return_value=test_db),
+    ):
+        bot_module._ACTION_PENDING.pop(1, None)
+        await bot_module._parse_and_save(update, "récolté 3 bottes de carottes")
+
+    envoi = update.message.reply_text.call_args
+    assert "quelle parcelle" in envoi[0][0].lower()
+    assert "nantaise" not in envoi[0][0]
+    libelles = [b.text for ligne in envoi[1]["reply_markup"].inline_keyboard for b in ligne]
+    assert any("racines" in l for l in libelles) and any("essai" in l for l in libelles)
     bot_module._ACTION_PENDING.pop(1, None)

@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
+import './brand.css'
 
 // Pages de contrôle visuel [US-052 / US-053], hors navigation applicative.
 //
@@ -12,6 +13,14 @@ import './index.css'
 const PREVIEWS = {
   '/design-system': () => import('./views/_DesignSystemPreview.jsx'),
   '/shell': () => import('./views/_ShellPreview.jsx'),
+  '/fiche-calendrier': () => import('./views/_FicheCalendrierPreview.jsx'),  // [US-183]
+  '/fiche-culture': () => import('./views/_FicheCulturePreview.jsx'),  // [US-207]
+  '/plan-dessus': () => import('./views/_PlanDessusPreview.jsx'),  // [US-327 / CA8]
+  '/fiche-lot': () => import('./views/_FicheLotPreview.jsx'),  // [US-216]
+  '/pepiniere-parcours': () => import('./views/_PepiniereParcoursPreview.jsx'),  // [US-218]
+  '/pepiniere-lots': () => import('./views/_PepiniereLotsPreview.jsx'),  // [US-242]
+  '/regle-temps': () => import('./views/_RegleTempsPreview.jsx'),  // règle des temps
+  '/etapes': () => import('./views/_EtapesPreview.jsx'),  // [US-321]
 }
 
 const chargeur = PREVIEWS[window.location.pathname]

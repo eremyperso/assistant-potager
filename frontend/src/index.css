@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -34,6 +34,56 @@
     --violet:      #6B4FA0;
     --violet-soft: #EDE8F7;
 
+    /* [US-218] Couleurs de stade du parcours du plant (maquette HF « Ma pépinière ») :
+       chacune a sa trame, lisible en niveaux de gris (RT4). */
+    --sem:   #E2C49F;  --sem-d: #8A5A30;  --sem-s: #F6ECDF;
+    --god:   #8DBA5E;  --god-d: #3F6E1E;  --god-s: #EAF3DE;
+    --end:   #9FCDEA;  --end-d: #2A6E8F;  --end-s: #E3EFF4;
+    --frk:   #F3D35A;  --frk-d: #7A5C00;  --frk-s: #FBF3D1;  --frk-t: #F7E9A6;
+
+    /* [US-321 / CA2, US-352 / CA1] Langage visuel des étapes : une famille de couleur par
+       grande étape (fond + encre, `-t`), plus la trame du « prévu » et le point « dû ».
+       Valeurs de la maquette « Socle commun · 7 vues » : Semé / Levé-Planté-En godet /
+       En croissance / En fleur / En récolte / Terminé. Les contrastes encre / fond (trame
+       comprise) sont vérifiés par `npm test` (lib/etapes.test.js). */
+    --etape-semee:      #E6CFA2;  --etape-semee-t:      #2A3A1A;
+    --etape-levee:      #CDE9A6;  --etape-levee-t:      #2A3A1A;
+    --etape-croissance: #86C163;  --etape-croissance-t: #2A3A1A;
+    --etape-fleur:      #F4D35E;  --etape-fleur-t:      #2A3A1A;
+    --etape-recolte:    #F2A54A;  --etape-recolte-t:    #2A3A1A;
+    --etape-terminee:   #DADAD2;  --etape-terminee-t:   #2A3A1A;
+    --etape-trame:      rgba(255, 255, 255, .62);
+    --etape-filet:      #6B7B55;
+    --etape-pastille:   #D9822B;  --etape-pastille-bord: #FFFFFF;
+
+    /* [US-352 / CA1] « Dû » : ce qui attend un geste aujourd'hui ou en retard. */
+    --due:    #D9822B;  --due-bg:  #FFF1E2;  --due-bd:  #F3C796;  --due-tx:  #8A3B0B;
+    /* « Autre jour » : on regarde une date qui n'est pas aujourd'hui (bouton date, règle). */
+    --amb-bg: #FFF4DC;  --amb-bd:  #E9B949;  --amb-tx:  #7A4D00;
+    /* Le carnet du jardinier : encre bleue sur papier crème, réservés au texte qu'il a dicté ou écrit. */
+    --ink:    #2B3A63;  --paper:   #FBF8EF;  --paper-bd: #E9E1CB;
+    --recolte-fond: #FEF3E6;
+    /* Pépinière (violet) et sol (terre de la parcelle). */
+    --pep:    #5B4690;  --pep-soft: #F1EDF7;
+    --soil:   #EADFCB;  --soil-bd:  #C9B58F;
+    /* Cases vides du calendrier de l'année. */
+    --cal-vide: #EEF0EA;
+    /* [US-353] Mot de Gaston : bord du bloc et des pilules d'action. */
+    --mg-bord: #CFE3B6;  --mg-action-bord: #BFD8A2;
+    --noter-fond: linear-gradient(145deg, #5E9A2E, #2F5416);
+    --voile: rgba(22, 33, 12, .28);
+    /* Vert des boutons principaux, de Noter et du micro : identique dans les deux thèmes. */
+    --btn: #4A7C22;
+
+    /* [US-327] Plan vu du dessus : le fond en grille et le fond de chaque forme de
+       parcelle (planche = terre, serre = vitre, bac = cadre bois, pépinière = mauve). */
+    --plan-fond:        #F0F2EA;  --plan-grille:   rgba(120, 135, 100, .14);
+    --parcelle-sol:     #E7DCC6;  --parcelle-sol-bd:   #BFA77E;
+    --parcelle-serre:   #E2EDEF;  --parcelle-serre-bd: #8FB0B8;
+    --parcelle-bac-bd:  #B08A5A;
+    --parcelle-pep:     #F1EDF7;  --parcelle-pep-bd:   #A595C9;  --parcelle-pep-t: #4A3880;
+    --lot-fond:         #FFFFFF;  --lot-bd:            #8C7AB8;  --lot-t:         #3E2E66;
+
     --header-from:  #2F5416;
     --header-to:    #4E8226;
     --header-txt:   #FFFFFF;
@@ -41,6 +91,28 @@
     --header-glass: rgba(255, 255, 255, .18);
 
     --shadow: 0 1px 2px rgba(22, 33, 12, .06), 0 4px 14px rgba(22, 33, 12, .05);
+
+    /* [US-231 / R3] Teintes des familles botaniques — IDENTITÉ, jamais
+       jugement (RT4). Ni ambre ni rouge : ces deux-là disent déjà « attention »
+       et « refus » partout ailleurs, et une famille n'est ni l'un ni l'autre.
+       Huit triplets fond / encre / bord, assez contrastés pour se distinguer
+       côte à côte, assez doux pour qu'une colonne de vignettes reste calme.
+       Attribués par `lib/familles.js` depuis le NOM de la famille. */
+    --fam-1-soft: #E6F0D8; --fam-1-txt: #3B6A1B; --fam-1-bord: #C9DFAE;
+    --fam-2-soft: #E0EFF4; --fam-2-txt: #21657F; --fam-2-bord: #BEDCE6;
+    --fam-3-soft: #EBE6F6; --fam-3-txt: #5E4593; --fam-3-bord: #D5CBEC;
+    --fam-4-soft: #DEF0EA; --fam-4-txt: #1F6B58; --fam-4-bord: #BBE0D4;
+    --fam-5-soft: #F3E9F1; --fam-5-txt: #7C3F6B; --fam-5-bord: #E4CFDF;
+    --fam-6-soft: #EDEFE0; --fam-6-txt: #5E6620; --fam-6-bord: #D8DCBF;
+    --fam-7-soft: #E4E8F5; --fam-7-txt: #3F4E8C; --fam-7-bord: #C7CFEA;
+    --fam-8-soft: #F0EAE0; --fam-8-txt: #6E5432; --fam-8-bord: #DED2BF;
+
+    /* [US-200 / CA3] Trames de la Vue plan — la FORME porte le mode
+       d'implantation, jamais la couleur seule (V16). Deux teintes : celle
+       qui hachure un trait de semis en surface, celle qui hachure la carte
+       d'une parcelle pépinière. */
+    --trame-trait: rgba(22, 33, 12, .45);
+    --trame-carte: #F1F3EC;
 
     /* Météo — précipitations */
     --g-rain:      #2A6E8F;
@@ -79,22 +151,24 @@
   }
 
   .dark {
-    /* ═══ Palette refonte 2026 — mode sombre ═══ */
-    --bg:          #0F1409;
-    --surface:     #161D0F;
-    --card:        #1A2313;
-    --card-alt:    #212C18;
-    --border:      #2C3822;
-    --border-soft: #232E19;
+    /* ═══ Palette refonte 2026 — mode sombre ═══
+       [US-352 / CA1b] Jetons sombres de la maquette « Socle commun · 7 vues » (classe `.dk`),
+       branchés sur la classe `.dark` de `useTheme`. */
+    --bg:          #11160F;
+    --surface:     #1A2117;
+    --card:        #1A2117;
+    --card-alt:    #232C1F;
+    --border:      #323D2C;
+    --border-soft: #283224;
 
-    --brand:       #8EC452;
-    --brand-deep:  #A5D66A;
-    --brand-soft:  #1E2D12;
-    --brand-text:  #9FD164;
+    --brand:       #7DB548;
+    --brand-deep:  #B5DB82;
+    --brand-soft:  #22311A;
+    --brand-text:  #A8D072;
 
-    --txt:         #E4EDD3;
-    --txt2:        #93A57E;
-    --txt3:        #6B7C58;
+    --txt:         #E6ECDD;
+    --txt2:        #AEB9A3;
+    --txt3:        #8C9882;
 
     --amber:       #D9A03C;
     --amber-soft:  #2A1F0A;
@@ -105,13 +179,61 @@
     --violet:      #A48BD8;
     --violet-soft: #1E1830;
 
-    --header-from:  #111A0A;
-    --header-to:    #243A17;
-    --header-txt:   #E4EDD3;
-    --header-dim:   rgba(228, 237, 211, .6);
-    --header-glass: rgba(228, 237, 211, .10);
+    --sem:   #8A6A45;  --sem-d: #E2C49F;  --sem-s: #2A2016;
+    --god:   #5E8A36;  --god-d: #A9D47A;  --god-s: #1C2A12;
+    --end:   #3F7E9E;  --end-d: #9FCDEA;  --end-s: #12242C;
+    --frk:   #A88A1E;  --frk-d: #F3D35A;  --frk-s: #2A2408;  --frk-t: #3A3110;
+
+    /* [US-352 / CA1b] Étapes — les couleurs ne changent pas en sombre et gardent un texte
+       foncé (`#16210C`) ; seul le bord de la pastille « due » suit la surface. */
+    --etape-semee-t:      #16210C;
+    --etape-levee-t:      #16210C;
+    --etape-croissance-t: #16210C;
+    --etape-fleur-t:      #16210C;
+    --etape-recolte-t:    #16210C;
+    --etape-terminee-t:   #16210C;
+    --etape-pastille-bord: var(--surface);
+
+    --due-bg: #3A2414;  --due-bd: #7A4A1F;  --due-tx: #F3B27A;
+    --amb-bg: #3A2C0F;  --amb-bd: #8A6A1F;  --amb-tx: #F2C766;
+    --ink:    #B9C8F2;  --paper:  #24211A;  --paper-bd: #3E3828;
+    --recolte-fond: #2E2416;
+    --pep:    #C7B8F0;  --pep-soft: #2A2438;
+    --soil:   #3B3326;  --soil-bd:  #6B5B40;
+    --cal-vide: #2A3326;
+    --mg-bord: #33502A;  --mg-action-bord: #3E5E2E;
+    --voile: rgba(0, 0, 0, .55);
+
+    /* [US-327] Plan vu du dessus — variante sombre. */
+    --plan-fond:        #1A2213;  --plan-grille:   rgba(200, 215, 180, .08);
+    --parcelle-sol:     #3A3122;  --parcelle-sol-bd:   #7A6643;
+    --parcelle-serre:   #22343A;  --parcelle-serre-bd: #5E8791;
+    --parcelle-bac-bd:  #8A6A3E;
+    --parcelle-pep:     #2A2338;  --parcelle-pep-bd:   #7E6CAE;  --parcelle-pep-t: #D9CCF5;
+    --lot-fond:         #1E1A2A;  --lot-bd:            #7E6CAE;  --lot-t:         #E3DAF8;
+
+    --header-from:  #16260D;
+    --header-to:    #264212;
+    --header-txt:   #FFFFFF;
+    --header-dim:   rgba(255, 255, 255, .78);
+    --header-glass: rgba(255, 255, 255, .12);
 
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);
+
+    /* [US-231 / R3] Teintes des familles — variante sombre : fonds profonds,
+       encres claires, même ordre et même sens que le mode clair. */
+    --fam-1-soft: #1F2D12; --fam-1-txt: #9FD164; --fam-1-bord: #33471F;
+    --fam-2-soft: #13252D; --fam-2-txt: #7BB9D4; --fam-2-bord: #23414D;
+    --fam-3-soft: #201A33; --fam-3-txt: #AE97DD; --fam-3-bord: #362D52;
+    --fam-4-soft: #122A24; --fam-4-txt: #74C6AE; --fam-4-bord: #204439;
+    --fam-5-soft: #2B1B27; --fam-5-txt: #D49CC4; --fam-5-bord: #463040;
+    --fam-6-soft: #26290F; --fam-6-txt: #C3CB6F; --fam-6-bord: #3E431C;
+    --fam-7-soft: #1A1F35; --fam-7-txt: #9AA8E0; --fam-7-bord: #2D3556;
+    --fam-8-soft: #2A2317; --fam-8-txt: #D3B589; --fam-8-bord: #453A27;
+
+    /* [US-200 / CA3] Trames de la Vue plan — variante sombre. */
+    --trame-trait: rgba(228, 237, 211, .5);
+    --trame-carte: #212C18;
 
     /* Météo — précipitations */
     --g-rain:      #6FAECB;
@@ -136,7 +258,426 @@
     color: var(--txt);
   }
 
-  /* Masquer la scrollbar sur mobile */
-  ::-webkit-scrollbar { display: none; }
-  * { scrollbar-width: none; }
+  /* Masquer la scrollbar sur mobile, sous le point de bascule `nav` (900px) */
+  @media (max-width: 899.98px) {
+    ::-webkit-scrollbar { display: none; }
+    * { scrollbar-width: none; }
+  }
 }
+
+/* Couleurs de la barre de défilement (maquette « Socle commun · 7 vues »). */
+:root { --defil-pouce: #A9B39D; --defil-survol: #7C8A72; }
+.dark { --defil-pouce: #56634A; --defil-survol: #71815F; }
+
+/* [US-353 / CA11] Ordinateur : la bande de contenu montre toujours sa barre de défilement. */
+@media (min-width: 900px) {
+  .zone-defilement { overflow-y: scroll; scrollbar-gutter: stable; }
+  .zone-defilement::-webkit-scrollbar { width: 14px; }
+  .zone-defilement::-webkit-scrollbar-track { background: var(--card-alt); border-left: 1px solid var(--border); }
+  .zone-defilement::-webkit-scrollbar-thumb {
+    background: var(--defil-pouce);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    border-radius: 7px;
+  }
+  .zone-defilement::-webkit-scrollbar-thumb:hover { background-color: var(--defil-survol); }
+  /* Firefox seulement : dans Chrome, `scrollbar-color` annulerait les règles ci-dessus. */
+  @supports not selector(::-webkit-scrollbar) {
+    .zone-defilement { scrollbar-width: auto; scrollbar-color: var(--defil-pouce) var(--card-alt); }
+  }
+}
+
+/* [US-200 / CA3] Trames de la Vue plan — le mode d'implantation se lit à la
+   FORME, ce qui garde l'écran lisible en niveaux de gris (V16). Déclarées ici
+   plutôt qu'en classe Tailwind arbitraire : une trame est un token du design
+   system, avec sa variante sombre, pas une valeur en dur dans un composant. */
+@layer components {
+  /* Semis à la volée : même gabarit de trait, hachuré à 45°. */
+  .trame-surface::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image: repeating-linear-gradient(
+      45deg, var(--trame-trait) 0 1.5px, transparent 1.5px 5px
+    );
+  }
+
+  /* Parcelle pépinière : la carte entière est hachurée — elle ne se compte pas
+     en rangs mais en lots (V8). */
+  .trame-pepiniere {
+    background-image: repeating-linear-gradient(
+      45deg, transparent 0 5px, var(--trame-carte) 5px 10px
+    );
+  }
+}
+
+/* [US-218] Hors @layer : ces classes sont composées à l'exécution (`motif-${…}`,
+   `tete-${…}`) ; la purge de Tailwind ne doit pas les retirer. */
+  /* Les motifs de stade du parcours : pointillé (levée), uni (godet),
+     rayé (endurcissement), hachuré (prêt à sortir). */
+  .motif-sem { background: radial-gradient(var(--sem-d) 1px, transparent 1.4px) 0 0 / 5px 5px, var(--sem); }
+  .motif-god { background: var(--god); }
+  .motif-end { background: repeating-linear-gradient(0deg, var(--end) 0 3px, var(--end-d) 3px 4.5px); }
+  .motif-frk { background: repeating-linear-gradient(45deg, var(--frk) 0 4px, var(--frk-d) 4px 5.5px); }
+
+  /* En-têtes d'étiquette : la teinte de l'état, doublée de sa trame. */
+  .tete-levee   { background: radial-gradient(color-mix(in srgb, var(--sem-d) 30%, transparent) 1px, transparent 1.5px) 0 0 / 6px 6px, var(--sem-s); color: var(--sem-d); }
+  .tete-godet   { background: var(--god-s); color: var(--god-d); }
+  .tete-bientot { background: var(--amber-soft); color: var(--amber); }
+  .tete-endurcir { background: repeating-linear-gradient(0deg, transparent 0 4px, color-mix(in srgb, var(--end-d) 14%, transparent) 4px 5px), var(--end-s); color: var(--end-d); }
+  .tete-pret    { background: repeating-linear-gradient(45deg, var(--frk-s) 0 6px, var(--frk-t) 6px 8px); color: var(--frk-d); }
+  .tete-retard  { background: var(--red); color: #fff; }
+  .tete-inconnu { background: var(--card-alt); color: var(--txt2); }
+  .tete-dormant { background: repeating-linear-gradient(45deg, transparent 0 5px, color-mix(in srgb, var(--violet) 14%, transparent) 5px 6px), var(--violet-soft); color: var(--violet); }
+
+  /* La règle de l'étiquette : fourchette attendue hachurée. */
+  .regle-fourchette { background: repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, var(--txt) 28%, transparent) 3px 4px); outline: 1px solid color-mix(in srgb, var(--txt) 35%, transparent); }
+  .trame-sans-emplacement { background: repeating-linear-gradient(-45deg, var(--card-alt) 0 7px, var(--border-soft) 7px 14px); }
+  .fenetre-semis { background: radial-gradient(color-mix(in srgb, var(--sem-d) 22%, transparent) 1px, transparent 1.5px) 0 0 / 7px 7px, var(--sem-s); }
+  .fond-chaude { background: linear-gradient(160deg, color-mix(in srgb, var(--amber-soft) 70%, var(--sem-s)), var(--sem-s)); }
+  .fond-froide { background: linear-gradient(160deg, var(--blue-soft), color-mix(in srgb, var(--end) 30%, var(--blue-soft))); }
+
+/* [US-242] Le journal de saison de l'onglet Lots : pastilles de geste, parts de la
+   barre de bilan, fenêtre de mise en terre. Hors @layer : classes composées à
+   l'exécution (`geste-${code}`, `part-${cle}`). */
+  .geste { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--card);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--txt) 25%, transparent); z-index: 4; }
+  .geste svg { width: 13px; height: 13px; pointer-events: none; }
+  .geste.haut { margin-top: -34px; }
+  .geste.bas { margin-top: 12px; }
+  .geste.statique { position: relative; top: auto; margin: 0; flex-shrink: 0; }
+  .geste-S { background: var(--sem); color: var(--sem-d); }
+  .geste-L { background: var(--card); color: var(--sem-d); box-shadow: 0 0 0 1.5px var(--sem-d); }
+  .geste-G { background: var(--god); color: #fff; }
+  .geste-D { background: var(--blue-soft); color: var(--blue); box-shadow: 0 0 0 1.5px var(--blue); }
+  .geste-C { background: var(--txt2); color: var(--card); }
+  .geste-X { background: var(--card); color: var(--txt2); box-shadow: 0 0 0 1.5px var(--txt3); }
+  .geste-T { background: var(--brand-deep); color: #fff; }
+  .geste-V { background: var(--blue); color: #fff; }
+  .geste-P { background: var(--red); color: #fff; }
+  .geste-N { width: 12px; height: 12px; background: var(--red); border: 0; box-shadow: none; }
+  .geste[data-info]:hover::after { content: attr(data-info); position: absolute; bottom: calc(100% + 6px); left: 50%;
+    transform: translateX(-50%); background: var(--txt); color: var(--card); font-size: 11.5px; font-weight: 500;
+    padding: 4px 8px; border-radius: 7px; white-space: nowrap; z-index: 9; pointer-events: none; }
+  .frise-etroite .geste { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+  .frise-etroite .geste svg { width: 11px; height: 11px; }
+  .frise-etroite .geste.haut { margin-top: -28px; }
+  .frise-etroite .geste.bas { margin-top: 10px; }
+  .fenetre-terre { background: repeating-linear-gradient(45deg, var(--frk-s) 0 4px, color-mix(in srgb, var(--frk) 55%, var(--frk-s)) 4px 5.5px);
+    outline: 1px solid color-mix(in srgb, var(--frk) 80%, var(--frk-d)); }
+  .part-pl { background: var(--brand-deep); }
+  .part-go { background: var(--god); }
+  .part-le { background: radial-gradient(var(--sem-d) 1px, transparent 1.4px) 0 0 / 5px 5px, var(--sem); }
+  .part-ge { background: radial-gradient(var(--sem) 1px, transparent 1.4px) 0 0 / 5px 5px, var(--sem-s); }
+  .part-vd { background: var(--blue); }
+  .part-pe { background: var(--red); }
+  .part-nl { background: repeating-linear-gradient(45deg, var(--border) 0 3px, var(--txt3) 3px 4.5px); }
+  .tuile-S { background: var(--sem-s); color: var(--sem-d); }
+  .tuile-L { background: var(--frk-s); color: var(--frk-d); }
+  .tuile-G { background: var(--god-s); color: var(--god-d); }
+  .tuile-T { background: var(--brand-soft); color: var(--brand-deep); }
+  .echeance-pret { background: repeating-linear-gradient(45deg, var(--frk-s) 0 6px, var(--frk-t) 6px 8px); }
+  .journal-trait::before { content: ""; position: absolute; left: 59px; top: 10px; bottom: 10px; width: 2px; background: var(--border); }
+  @keyframes deplier-fiche { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .deplier { animation: deplier-fiche .25s ease; }
+  @media (prefers-reduced-motion: reduce) { .deplier { animation: none; } }
+
+/* Règle des temps — réglette de date (components/RegleTemps.jsx). Hors @layer :
+   classes composées à l'exécution. Un trait tous les 10 px (PPJ du composant). */
+.regle-w { position: relative; flex: 1; min-width: 0; height: 54px; }
+.regle-vue { height: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab;
+  touch-action: pan-x; outline: 0; border-radius: 10px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.regle-vue::-webkit-scrollbar { display: none; }
+.regle-vue:focus-visible { box-shadow: inset 0 0 0 2px var(--brand); }
+.regle-glisse .regle-vue { cursor: grabbing; }
+.regle-in { box-sizing: content-box; padding: 0 50%; height: 100%; user-select: none; -webkit-user-select: none; }
+.regle-rl { position: relative; height: 100%; }
+.regle-trait { position: absolute; bottom: 0; width: 1px; height: 6px; background: var(--txt3); opacity: .45; }
+.regle-trait-semaine { height: 12px; opacity: 1; }
+.regle-trait-mois { height: 24px; width: 1.5px; background: var(--txt2); opacity: 1; }
+.regle-mois { position: absolute; top: 3px; margin-left: 2px; padding: 0 3px; border-radius: 5px; cursor: pointer; font-size: 10.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .05em; color: var(--txt2); white-space: nowrap; }
+.regle-auj { position: absolute; top: 20px; bottom: 0; width: 2px; margin-left: -1px; background: var(--brand); }
+.regle-auj::after { content: "auj."; position: absolute; right: 5px; top: -4px;
+  font-size: 12px; font-weight: 700; color: var(--brand-text); }
+.regle-centre { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; margin-left: -1px;
+  background: var(--txt); border-radius: 2px; pointer-events: none; }
+.regle-centre::before { content: ""; position: absolute; left: -5px; top: -2px; border: 6px solid transparent;
+  border-top-color: var(--txt); }
+.regle-tip { position: absolute; top: -22px; transform: translateX(-50%); font-size: 11px; font-weight: 600;
+  background: var(--surface); color: var(--txt); border: 1px solid var(--border); border-radius: 6px;
+  padding: 0 6px; pointer-events: none; white-space: nowrap; z-index: 2; }
+.regle-kbd { font-family: inherit; font-size: 10.5px; border: 1px solid var(--border); border-bottom-width: 2px;
+  border-radius: 4px; padding: 0 4px; color: var(--txt2); }
+
+/* ═══ [US-271] Gaston, le compagnon — maquette « Compagnon.html » (Claude Design) ═══
+   Trois états : replié sur le bord droit, présent en bas à droite, chat ouvert. Les couleurs de la
+   maquette (fond crème du chat, en-tête vert profond) sont des variables, avec leur version sombre. */
+:root {
+  --gst-fond: #F7F4EA;        /* fond du chat */
+  --gst-bord: #E4DEC9;        /* bord de la saisie, des cartes */
+  --gst-bord-doux: #ECE6D4;   /* filet au-dessus de la saisie */
+  --gst-entete: #2F5416;      /* en-tête du chat */
+  --gst-bulle: #FFFFFF;       /* bulle du compagnon */
+  --gst-visage: #FBF3D1;      /* fond de l'avatar */
+  --gst-visage-2: #F1E6C3;
+}
+.dark {
+  --gst-fond: #131A0D;
+  --gst-bord: #2C3822;
+  --gst-bord-doux: #232E19;
+  --gst-entete: #243B12;
+  --gst-bulle: #1E2815;
+  --gst-visage: #3A3920;
+  --gst-visage-2: #2E2D18;
+}
+
+.gst-yeux { transform-box: fill-box; transform-origin: center; animation: gst-blink 4.8s infinite; }
+@keyframes gst-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+.gst-wave { animation: gst-wave 1.6s ease-in-out infinite; }
+@keyframes gst-wave { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(16deg); } }
+@keyframes gst-tp { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+
+/* [US-353 / CA4] Le médaillon flottant (replié, présent, bulle d'accueil, pastille « non lus ») est
+   supprimé : Noter est la seule porte vers Gaston, et le compteur de non-lus est sur sa pastille. */
+@media (prefers-reduced-motion: reduce) {
+  .gst-yeux, .gst-wave, .gst-tape i { animation: none !important; }
+}
+
+/* Chat : bulles, indicateur de frappe */
+.gst-tape i { width: 7px; height: 7px; border-radius: 50%; background: var(--txt3); animation: gst-tp 1s infinite; display: block; }
+.gst-tape i:nth-child(2) { animation-delay: .15s; }
+.gst-tape i:nth-child(3) { animation-delay: .3s; }
+
+/* Section « Voix » de Mon compagnon [US-301] : égaliseur de l'extrait en lecture */
+.voix-eq { display: flex; gap: 2px; align-items: center; height: 16px; }
+.voix-eq i { width: 3px; height: 4px; border-radius: 2px; background: var(--brand); animation: voix-eq .9s ease-in-out infinite; }
+.voix-eq i:nth-child(2) { animation-delay: .12s; }
+.voix-eq i:nth-child(3) { animation-delay: .3s; }
+.voix-eq i:nth-child(4) { animation-delay: .18s; }
+.voix-eq i:nth-child(5) { animation-delay: .42s; }
+@keyframes voix-eq { 0%, 100% { height: 4px; } 50% { height: 16px; } }
+@media (prefers-reduced-motion: reduce) { .voix-eq i { animation: none; height: 10px; } }
+
+/* Dictée dans le panneau du compagnon [US-302] — maquette « Compagnon - Voix », §2.
+   Orange vif = micro ouvert ; orange clair = empêchement ; bleu = information. Pas de rouge :
+   chaque état se distingue aussi par son icône et son texte. */
+:root {
+  --gst-rec: #C2410C;          --gst-rec-fonce: #9A3412;     --gst-rec-doux: #FDECDF;
+  --gst-alerte-fond: #FFF4E5;  --gst-alerte-bord: #F3C796;   --gst-alerte-texte: #8A3B0B;
+  --gst-info-fond: #EEF4FB;    --gst-info-bord: #C8DAEE;     --gst-info-texte: #1F4E7A;
+  --gst-saisie-occupee: #FBFAF5;
+}
+.dark {
+  --gst-rec: #EA6A2A;          --gst-rec-fonce: #FDBA74;     --gst-rec-doux: #3A1D0C;
+  --gst-alerte-fond: #2E1C0A;  --gst-alerte-bord: #7A4A1A;   --gst-alerte-texte: #F6C38F;
+  --gst-info-fond: #0F2133;    --gst-info-bord: #28476A;     --gst-info-texte: #A9CBEF;
+  --gst-saisie-occupee: #1A2312;
+}
+.dicte-point { width: 10px; height: 10px; border-radius: 50%; background: var(--gst-rec); animation: dicte-clignote 1s infinite; flex-shrink: 0; }
+.dicte-statut { width: 8px; height: 8px; border-radius: 50%; background: #FDBA74; animation: dicte-clignote 1s infinite; }
+.dicte-niveau { display: flex; gap: 3px; align-items: center; height: 22px; margin-right: 4px; }
+.dicte-niveau i { width: 3px; height: 5px; border-radius: 2px; background: var(--gst-rec); animation: voix-eq .8s ease-in-out infinite; }
+.dicte-niveau i:nth-child(2) { animation-delay: .1s; }
+.dicte-niveau i:nth-child(3) { animation-delay: .32s; }
+.dicte-niveau i:nth-child(4) { animation-delay: .2s; }
+.dicte-niveau i:nth-child(5) { animation-delay: .45s; }
+.dicte-niveau i:nth-child(6) { animation-delay: .05s; }
+.dicte-niveau i:nth-child(7) { animation-delay: .27s; }
+.dicte-sonne { animation: dicte-sonne 1.4s infinite; }
+@keyframes dicte-clignote { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes dicte-sonne { 0% { box-shadow: 0 0 0 0 rgba(194, 65, 12, .45); } 100% { box-shadow: 0 0 0 10px rgba(194, 65, 12, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .dicte-point, .dicte-statut, .dicte-sonne { animation: none; }
+  .dicte-niveau i { animation: none; height: 10px; }
+}
+
+/* [US-321 / V3-V6] Segments d'étape. Hors @layer : classes composées à l'exécution
+   (`etape-${famille}`). Plein = étape validée ; hachuré (blanc à 45° + filet) = prévue ;
+   gris hachuré = à libérer ; contour pointillé = rang libre. */
+.etape-semee      { background-color: var(--etape-semee);      color: var(--etape-semee-t); }
+.etape-levee      { background-color: var(--etape-levee);      color: var(--etape-levee-t); }
+.etape-croissance { background-color: var(--etape-croissance); color: var(--etape-croissance-t); }
+.etape-fleur      { background-color: var(--etape-fleur);      color: var(--etape-fleur-t); }
+.etape-recolte    { background-color: var(--etape-recolte);    color: var(--etape-recolte-t); }
+.etape-terminee   { background-color: var(--etape-terminee);   color: var(--etape-terminee-t); }
+.etape-prevue {
+  /* [US-352 / CA2] « Prévu » : rayures blanches à −45° et filet `--etape-filet`. */
+  background-image: repeating-linear-gradient(-45deg, var(--etape-trame) 0 3px, transparent 3px 7px);
+  box-shadow: inset 0 0 0 1.5px var(--etape-filet);
+}
+.etape-libre {
+  background: transparent; color: var(--txt2);
+  border: 1.5px dotted var(--txt3);  /* texte lisible (AA), pointillé discret */
+}
+.etape-pastille {
+  background: var(--etape-pastille); box-shadow: 0 0 0 2px var(--etape-pastille-bord);
+}
+
+/* ═══ [US-352] Les pièces du socle ═══ */
+
+/* Pastille d'étape : carré arrondi 40 px (30 px en petit), pictogramme 21 px (16 px).
+   Le fond et l'encre viennent de la classe `etape-<famille>` ; « prévu » = `.etape-prevue`,
+   « dû » = le point orange de 11 px cerclé (`.pastille-point`). */
+.pastille-etape { position: relative; display: inline-grid; place-items: center; flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: 11px; }
+.pastille-etape > svg { width: 21px; height: 21px; }
+.pastille-etape.petite { width: 30px; height: 30px; border-radius: 9px; }
+.pastille-etape.petite > svg { width: 16px; height: 16px; }
+.pastille-point { position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%;
+  background: var(--due); box-shadow: 0 0 0 2px var(--etape-pastille-bord); }
+
+/* Puce d'étape : pilule avec pictogramme et libellé. */
+.puce-etape { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; white-space: nowrap;
+  padding: 3px 10px 3px 7px; font-size: 12px; font-weight: 600; }
+.puce-etape > svg { width: 14px; height: 14px; }
+.puce-etape.petite { padding: 2px 8px 2px 5px; font-size: 11px; }
+.puce-etape.petite > svg { width: 12px; height: 12px; }
+
+/* Calendrier de l'année : douze cases de 9 px, gouttière de 2 px, le mois courant cerclé. */
+.cal-annee { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; }
+.cal-annee > i { display: block; height: 9px; border-radius: 2px; position: relative; }
+.cal-annee > i:not([data-geste]) { background: var(--cal-vide); }
+.cal-annee > i.maintenant { box-shadow: 0 0 0 1.5px var(--txt); }
+.cal-annee > span { font-size: 9.5px; color: var(--txt3); text-align: center; margin-top: 1px; }
+.cal-annee > span.maintenant { font-weight: 700; color: var(--txt); }
+
+/* Note du carnet : papier crème, encre bleue, Kalam. Seule trace de la main du jardinier. */
+.note-carnet { background: var(--paper); border: 1px solid var(--paper-bd); border-radius: 12px; padding: 9px 12px 10px; }
+.note-carnet + .note-carnet { margin-top: 8px; }
+.note-carnet-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; font-size: 11.5px; color: var(--txt2); }
+.note-carnet-texte { font-family: Kalam, cursive; font-weight: 400; font-size: 16.5px; line-height: 1.3; color: var(--ink); }
+
+/* Infobulle d'étape : survol à la souris ou appui long de 380 ms (components/ui/InfobulleEtapes.jsx).
+   L'élément visé reçoit un cerclage tant que la bulle est affichée. */
+.infobulle-etape { position: fixed; z-index: 90; pointer-events: none; transform: translateX(-50%);
+  background: var(--txt); color: var(--bg); font: 600 12px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  padding: 5px 9px; border-radius: 8px; white-space: nowrap; max-width: calc(100vw - 16px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
+.infobulle-cible { box-shadow: 0 0 0 2.5px var(--txt) !important; z-index: 5; }
+
+/* [US-352 / CA1b] En sombre, les boutons pleins gardent le vert `--btn` (le vert `--brand`
+   clair y porterait un texte blanc illisible). Noter et le micro sont aussi en `--btn`. */
+.dark .bg-brand { background-color: var(--btn); color: #FFFFFF; }
+.dark .border-brand { border-color: var(--btn); }
+
+/* [US-327] Plan vu du dessus. Hors @layer : formes et états composés à l'exécution. */
+.plan-cadre { background-color: var(--plan-fond); box-shadow: inset 0 0 0 1px var(--border); }
+.plan-grille {
+  background-image: linear-gradient(var(--plan-grille) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--plan-grille) 1px, transparent 1px);
+}
+.parcelle-plan { background: var(--parcelle-sol); border-radius: 7px; box-shadow: inset 0 0 0 1.5px var(--parcelle-sol-bd); }
+.parcelle-plan.forme-serre { background: var(--parcelle-serre); box-shadow: inset 0 0 0 2px var(--parcelle-serre-bd); }
+.parcelle-plan.forme-bac { border-radius: 4px; box-shadow: inset 0 0 0 3px var(--parcelle-bac-bd); }
+.parcelle-plan.forme-butte { border-radius: 999px; }
+.parcelle-plan.forme-pepiniere { background: var(--parcelle-pep); box-shadow: inset 0 0 0 1.5px var(--parcelle-pep-bd); }
+.parcelle-plan.estimee { outline: 1.5px dashed var(--parcelle-sol-bd); outline-offset: 2px; }
+.parcelle-plan.inactive { opacity: .45; filter: grayscale(1); }
+.parcelle-plan.choisie { box-shadow: 0 0 0 3px var(--txt), 0 0 0 6px var(--card); z-index: 5; }
+.segment-plan { transition: opacity .2s; }
+.segment-plan.estompe { opacity: .22; }
+/* [US-360 / CA1] Une parcelle qui ne répond pas à la recherche « Parcelle ou culture » s'estompe : rien ne disparaît. */
+.parcelle-plan.estompee { opacity: .3; }
+.segment-plan.choisi { box-shadow: 0 0 0 2.5px var(--txt), 0 0 0 5px var(--card); z-index: 2; }
+.segment-plan .vertical { writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-overflow: ellipsis; max-height: 100%; }
+.lot-plan { background: var(--lot-fond); box-shadow: inset 0 0 0 1.5px var(--lot-bd); color: var(--lot-t); }
+@media (prefers-reduced-motion: no-preference) {
+  .segment-plan .etape-pastille { animation: pastille-plan 1.8s ease-in-out infinite; }
+}
+@keyframes pastille-plan { 50% { transform: scale(1.25); } }
+/* [US-328 / CA4] Un rang libre prêt à recevoir la carte en main. */
+.segment-plan.accueillant { color: var(--brand); border: 2px dashed var(--brand); background: color-mix(in srgb, var(--brand) 10%, transparent); }
+/* [US-328 / A2] La pastille « À confirmer » en texte, couleur de la pastille du plan. */
+.etape-pastille-texte { color: var(--etape-pastille); }
+/* [US-329 / M2] Le mini-plan : le même dessin, réduit, sans libellé. */
+.parcelle-plan.mini { display: block; padding: 0; border-radius: 3px; }
+.parcelle-plan.mini.en-evidence { box-shadow: 0 0 0 2px var(--txt); z-index: 5; }
+/* Zone de toucher élargie autour d'une petite parcelle, sans changer le dessin. */
+.parcelle-plan.mini::after { content: ''; position: absolute; inset: -3px; }
+/* [US-329 / CA5] La carte d'une parcelle atteinte depuis le mini-plan. */
+.carte-chemin.en-evidence { box-shadow: 0 0 0 2.5px var(--brand); }
+/* [Plan mobile, esquisse A] La parcelle en grand : la terre de la planche, bordée comme une étiquette. */
+.parcelle-etiquette { background: #EFE6D3; border-color: #B9A880; }
+.dark .parcelle-etiquette { background: #2E2A20; border-color: #5C543F; }
+
+/* ═══ [US-353] La coquille commune ═══ */
+
+/* Noter : le seul bouton rond pour parler à Gaston. 62 px, dégradé vert (le même en clair et en
+   sombre), qui déborde de 30 px de la barre basse ; sa pastille de 24 px dit ce qui sera noté. */
+.noter-rond { position: relative; display: grid; place-items: center; width: 62px; height: 62px; margin-top: -30px;
+  border-radius: 50%; background: var(--noter-fond); color: #fff;
+  box-shadow: 0 0 0 5px var(--surface), 0 8px 18px rgba(47, 84, 22, .42); }
+.noter-rond > svg { width: 27px; height: 27px; }
+.noter-rond.bureau { margin-top: 0; box-shadow: 0 0 0 4px var(--surface), 0 10px 22px rgba(47, 84, 22, .4); }
+.noter-pastille { position: absolute; right: -4px; top: -4px; display: grid; place-items: center; width: 24px; height: 24px;
+  border-radius: 50%; background: var(--surface); color: var(--brand-deep); font-size: 13px; line-height: 1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.noter-pastille > svg { width: 13px; height: 13px; }
+.noter-nonlus { position: absolute; right: -9px; top: -9px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--red); color: #fff; border: 2px solid var(--surface); font-size: 10.5px; font-weight: 700; line-height: 14px; text-align: center; }
+
+/* Barre basse : la pastille verte de 56 × 30 derrière l'icône de l'onglet actif. */
+.bn-ind { display: grid; place-items: center; width: 56px; height: 30px; border-radius: 15px; transition: background .2s; }
+.bn-ind.actif { background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--mg-bord); }
+
+/* Le voile et la feuille montante du mobile : poignée, fond assombri, appui hors feuille = fermer. */
+.feuille-voile { position: fixed; inset: 0; z-index: 60; background: var(--voile); display: flex; flex-direction: column; justify-content: flex-end; }
+.feuille { position: relative; max-height: calc(100% - 60px); overflow-y: auto; border-radius: 22px 22px 0 0; background: var(--surface);
+  padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+/* [US-374] Clôture assistée : sur tablette la feuille reste centrée, 600 px au plus (maquette). */
+.feuille:has(.feuille-etroite) { width: 100%; max-width: 600px; margin-inline: auto; }
+.feuille-poignee { width: 40px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: var(--border); }
+@keyframes feuille-monte { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+.feuille { animation: feuille-monte .2s ease; }
+@media (prefers-reduced-motion: reduce) { .feuille { animation: none; } }
+
+/* iOS Safari zoome sur tout champ dont le texte fait moins de 16 px, et ne dézoome pas ensuite.
+   Hors @layer et en !important pour passer devant les classes de taille. iOS seulement. */
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select, [contenteditable='true'] { font-size: 16px !important; }
+}
+
+/* [US-362] « Voir le lot » : la carte du lot dormant pulse deux fois ; rien si le mouvement est réduit. */
+@keyframes dormant-pulsation { from { background-color: var(--brand-soft); } to { background-color: var(--surface); } }
+.dormant-en-evidence { animation: dormant-pulsation 1.6s ease-out 2; }
+@media (prefers-reduced-motion: reduce) { .dormant-en-evidence { animation: none; } }
+
+/* Plan : une parcelle choisie arrive — le nom glisse, puis les rangs se posent l'un après l'autre (12/12).
+   Courbe ease-out-quart, rien ne rebondit ; sans animation si l'utilisateur la refuse. */
+@media (prefers-reduced-motion: no-preference) {
+  .parcelle-lue > header { animation: parcelle-arrive 260ms cubic-bezier(.25, 1, .5, 1) both; }
+  .parcelle-lue .rang-lu { animation: rang-se-pose 280ms cubic-bezier(.25, 1, .5, 1) both;
+    animation-delay: calc(60ms + var(--rang, 0) * 35ms); }
+}
+@keyframes parcelle-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes rang-se-pose { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+
+/* Arrivée du plan (13/12) : le potager se dessine. Les parcelles se posent une à une (haut → bas,
+   gauche → droite, --p), leur nom tombe dessus, puis les cultures poussent le long de leurs rangs
+   en une vague sur tout le plan (--p puis --s). Seulement des « from » : l'état final reste celui
+   du dessin (parcelle inactive ou estompée gardent leur opacité). Rejoué à chaque lecture du plan
+   (clé React). Tout est fini avant ~1,6 s ; rien si le mouvement est réduit. */
+@media (prefers-reduced-motion: no-preference) {
+  .plan-entre .parcelle-plan { animation: plan-sol 420ms cubic-bezier(.16, 1, .3, 1) both;
+    animation-delay: calc(var(--p, 0) * 55ms); }
+  .plan-entre .nom-parcelle { animation: plan-nom 300ms cubic-bezier(.16, 1, .3, 1) both;
+    animation-delay: calc(var(--p, 0) * 55ms + 220ms); }
+  .plan-entre .segment-plan, .plan-entre .segment-mini {
+    animation: plan-pousse 460ms cubic-bezier(.16, 1, .3, 1) both;
+    animation-delay: calc(var(--n, 0) * 55ms + 260ms + var(--p, 0) * 45ms + var(--s, 0) * 40ms); }
+  .plan-entre .flex-col > .segment-plan, .plan-entre .flex-col > .segment-mini { transform-origin: top center; }
+  .plan-entre .flex-row > .segment-plan, .plan-entre .flex-row > .segment-mini { transform-origin: center left; }
+  .plan-entre .flex-row > .segment-plan, .plan-entre .flex-row > .segment-mini { animation-name: plan-pousse-x; }
+  .plan-entre .flex-col > .segment-plan, .plan-entre .flex-col > .segment-mini { animation-name: plan-pousse-y; }
+}
+@keyframes plan-sol { from { opacity: 0; scale: .94; } }
+@keyframes plan-nom { from { opacity: 0; translate: 0 -6px; } }
+@keyframes plan-pousse-x { from { opacity: 0; scale: 0 1; } }
+@keyframes plan-pousse-y { from { opacity: 0; scale: 1 0; } }
+@keyframes plan-pousse { from { opacity: 0; } }

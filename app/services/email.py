@@ -11,7 +11,7 @@ import logging
 
 import httpx
 
-from config import BREVO_API_KEY, EMAIL_FROM, EMAIL_FROM_NOM, FRONTEND_URL
+from app.config import BREVO_API_KEY, EMAIL_FROM, EMAIL_FROM_NOM, FRONTEND_URL
 
 log = logging.getLogger("potager")
 
@@ -42,9 +42,9 @@ def envoyer_email_verification(destinataire: str, token: str) -> None:
     payload = {
         "sender": {"name": EMAIL_FROM_NOM, "email": EMAIL_FROM},
         "to": [{"email": destinataire}],
-        "subject": "Vérifiez votre adresse e-mail — Assistant Potager",
+        "subject": "Vérifiez votre adresse e-mail — Les bons gestes",
         "htmlContent": (
-            "<p>Bienvenue sur Assistant Potager !</p>"
+            "<p>Bienvenue sur Les bons gestes !</p>"
             "<p>Cliquez sur ce lien pour vérifier votre adresse e-mail (valable 24h) :</p>"
             f'<p><a href="{lien}">{lien}</a></p>'
             "<p>Si vous n'êtes pas à l'origine de cette inscription, ignorez cet e-mail.</p>"
@@ -83,9 +83,9 @@ def envoyer_email_reset_mdp(destinataire: str, token: str, definition_initiale: 
         return
 
     if definition_initiale:
-        sujet = "Définir un mot de passe pour votre compte — Assistant Potager"
+        sujet = "Définir un mot de passe pour votre compte — Les bons gestes"
         contenu = (
-            "<p>Votre compte Assistant Potager a été créé avec Google : il n'a pas "
+            "<p>Votre compte Les bons gestes a été créé avec Google : il n'a pas "
             "encore de mot de passe.</p>"
             "<p>Le plus simple reste de cliquer sur <strong>« Continuer avec Google »</strong> "
             "depuis l'écran de connexion — aucun mot de passe n'est nécessaire.</p>"
@@ -96,7 +96,7 @@ def envoyer_email_reset_mdp(destinataire: str, token: str, definition_initiale: 
             "votre compte reste inchangé.</p>"
         )
     else:
-        sujet = "Réinitialisation de votre mot de passe — Assistant Potager"
+        sujet = "Réinitialisation de votre mot de passe — Les bons gestes"
         contenu = (
             "<p>Vous avez demandé la réinitialisation de votre mot de passe.</p>"
             "<p>Cliquez sur ce lien pour choisir un nouveau mot de passe (valable 1 heure) :</p>"
@@ -122,3 +122,33 @@ def envoyer_email_reset_mdp(destinataire: str, token: str, definition_initiale: 
         reponse.raise_for_status()
     except httpx.HTTPError as exc:
         log.error("[US-057] Échec de l'envoi de l'e-mail de réinitialisation à %s : %s", destinataire, exc)
+
+
+def envoyer_email(destinataire: str, sujet: str, contenu_html: str) -> bool:
+    """[US-316 / CA6, CA9] Envoie un e-mail libre par Brevo et rend si l'envoi a réussi.
+
+    Contrairement aux e-mails de compte ci-dessus, l'appelant a besoin de savoir : une alerte
+    de pilotage reste « non notifiée » sur ce canal tant que l'envoi échoue. Sans `BREVO_API_KEY`
+    (dev/test), rien n'est appelé et le retour est `False` — jamais un faux « envoyé ».
+    Ne lève jamais : l'échec est journalisé."""
+    if not BREVO_API_KEY:
+        log.info("[US-316] Mode dégradé (BREVO_API_KEY absente) — e-mail « %s » non envoyé à %s", sujet, destinataire)
+        return False
+    payload = {
+        "sender": {"name": EMAIL_FROM_NOM, "email": EMAIL_FROM},
+        "to": [{"email": destinataire}],
+        "subject": sujet,
+        "htmlContent": contenu_html,
+    }
+    try:
+        reponse = httpx.post(
+            _BREVO_ENDPOINT,
+            json=payload,
+            headers={"api-key": BREVO_API_KEY, "content-type": "application/json"},
+            timeout=_TIMEOUT_SECONDES,
+        )
+        reponse.raise_for_status()
+        return True
+    except httpx.HTTPError as exc:
+        log.error("[US-316] Échec de l'envoi de l'e-mail « %s » à %s : %s", sujet, destinataire, exc)
+        return False

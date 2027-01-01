@@ -1,0 +1,104 @@
+[
+  {
+    "id": "w0",
+    "text": "Les",
+    "start": 0.4,
+    "end": 0.56
+  },
+  {
+    "id": "w1",
+    "text": "bons",
+    "start": 0.56,
+    "end": 0.8
+  },
+  {
+    "id": "w2",
+    "text": "gestes.",
+    "start": 0.8,
+    "end": 1.36
+  },
+  {
+    "id": "w3",
+    "text": "Désormais,",
+    "start": 1.36,
+    "end": 2.16
+  },
+  {
+    "id": "w4",
+    "text": "tu",
+    "start": 2.16,
+    "end": 2.4
+  },
+  {
+    "id": "w5",
+    "text": "ne",
+    "start": 2.4,
+    "end": 2.48
+  },
+  {
+    "id": "w6",
+    "text": "jardines",
+    "start": 2.48,
+    "end": 2.96
+  },
+  {
+    "id": "w7",
+    "text": "plus",
+    "start": 3.04,
+    "end": 3.28
+  },
+  {
+    "id": "w8",
+    "text": "seul.",
+    "start": 3.28,
+    "end": 3.6
+  },
+  {
+    "id": "w9",
+    "text": "Cultive",
+    "start": 3.84,
+    "end": 4.4
+  },
+  {
+    "id": "w10",
+    "text": "autrement,",
+    "start": 4.4,
+    "end": 5.04
+  },
+  {
+    "id": "w11",
+    "text": "et",
+    "start": 5.04,
+    "end": 5.28
+  },
+  {
+    "id": "w12",
+    "text": "chaque",
+    "start": 5.28,
+    "end": 5.6
+  },
+  {
+    "id": "w13",
+    "text": "saison",
+    "start": 5.6,
+    "end": 6.16
+  },
+  {
+    "id": "w14",
+    "text": "un",
+    "start": 6.16,
+    "end": 6.32
+  },
+  {
+    "id": "w15",
+    "text": "peu",
+    "start": 6.32,
+    "end": 6.48
+  },
+  {
+    "id": "w16",
+    "text": "mieux.",
+    "start": 6.48,
+    "end": 6.8
+  }
+]

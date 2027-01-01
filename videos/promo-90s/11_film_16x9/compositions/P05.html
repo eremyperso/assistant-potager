@@ -1,0 +1,99 @@
+<template>
+<style>
+@font-face{font-family:'Nunito';font-weight:600;font-display:block;src:url('assets/fonts/nunito-600.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700;font-display:block;src:url('assets/fonts/nunito-700.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:800;font-display:block;src:url('assets/fonts/nunito-800.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-weight:900;font-display:block;src:url('assets/fonts/nunito-900.woff2') format('woff2')}
+@font-face{font-family:'Kalam';font-weight:700;font-display:block;src:url('assets/fonts/Kalam-normal-700.woff2') format('woff2')}
+@font-face{font-family:'Fraunces';font-weight:600;font-display:block;src:url('assets/fonts/Fraunces-normal-600.woff2') format('woff2')}
+
+[data-composition-id="P05"]{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;font-family:Nunito,sans-serif;color:#16210C}
+[data-composition-id="P05"] *{box-sizing:border-box;margin:0;padding:0}
+[data-composition-id="P05"] .abs{position:absolute}
+[data-composition-id="P05"] .blanc{background:radial-gradient(1200px 700px at 78% 30%,#EAF3E0 0%,rgba(234,243,224,0) 70%),radial-gradient(900px 600px at 10% 90%,#F1F6EA 0%,rgba(241,246,234,0) 70%),#FFFFFF}
+[data-composition-id="P05"] .titre{font-weight:800;letter-spacing:-.01em;line-height:1.12}
+[data-composition-id="P05"] .mot{display:inline-block;white-space:pre}
+[data-composition-id="P05"] .pk{display:inline-block;padding:0 .3em .04em;margin-left:-.1em;border-radius:999px;background:linear-gradient(#5B8F3A,#5B8F3A) no-repeat 0 0/0% 100%}
+[data-composition-id="P05"] .carte{background:#fff;border-radius:36px;box-shadow:0 40px 90px rgba(31,77,58,.20),0 8px 22px rgba(31,77,58,.10)}
+[data-composition-id="P05"] .ombre{box-shadow:0 40px 90px rgba(31,77,58,.22),0 8px 22px rgba(31,77,58,.12)}
+[data-composition-id="P05"] .tel{position:absolute;background:#10140D;padding:14px;box-shadow:0 60px 120px rgba(22,33,12,.35),inset 0 0 0 2px #3A4030}
+[data-composition-id="P05"] .tel .ecr{position:relative;width:100%;height:100%;overflow:hidden;background:#fff}
+[data-composition-id="P05"] .tel .ilot{position:absolute;left:50%;top:26px;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#10140D;z-index:5}
+[data-composition-id="P05"] .crop{position:absolute;background-repeat:no-repeat;overflow:hidden}
+[data-composition-id="P05"] .tag{position:absolute;display:flex;align-items:center;gap:14px;background:#fff;border-radius:999px;padding:12px 26px 12px 12px;font:800 30px/1 Nunito;color:#16210C;box-shadow:0 18px 40px rgba(31,77,58,.18)}
+[data-composition-id="P05"] .tag b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#5B8F3A;color:#fff;font:900 24px/1 Nunito}
+[data-composition-id="P05"] .curseur{position:absolute;width:86px;height:86px;z-index:60}
+
+[data-composition-id="P05"] .scene{left:0;top:0;width:1920px;height:1080px}
+[data-composition-id="P05"] .fil{left:0;right:0;top:126px;bottom:113px;background:#fff;padding:24px 18px;display:flex;flex-direction:column;gap:16px}
+[data-composition-id="P05"] .bm{font:700 22px/1.3 Nunito;border-radius:24px;padding:14px 18px;max-width:82%}
+[data-composition-id="P05"] .bm.moi{align-self:flex-end;background:#4A7C22;color:#fff;border-bottom-right-radius:8px}
+[data-composition-id="P05"] .bm.lui{align-self:flex-start;background:#EAF3E0;color:#16210C;border-bottom-left-radius:8px;display:flex;flex-direction:column;gap:6px}
+[data-composition-id="P05"] .bm small{font:800 16px/1 Nunito;color:#5B8F3A;text-transform:uppercase;letter-spacing:.06em}
+[data-composition-id="P05"] .bm .bts{display:flex;gap:8px;margin-top:6px} [data-composition-id="P05"] .bm .bts i{font-style:normal;font:800 18px/1 Nunito;padding:10px 14px;border-radius:999px;background:#fff}
+[data-composition-id="P05"] .bm .bts i.ok{background:#1F4D3A;color:#fff}
+[data-composition-id="P05"] .pop{z-index:20}
+[data-composition-id="P05"] .moi2{left:980px;top:200px;background:#4A7C22;color:#fff;font:800 44px/1.25 Nunito;border-radius:44px;border-bottom-right-radius:12px;padding:30px 40px;box-shadow:0 40px 80px rgba(31,77,58,.3)}
+[data-composition-id="P05"] .prop{left:960px;top:430px;width:760px;padding:40px 44px;border-radius:44px}
+[data-composition-id="P05"] .prop .ent{display:flex;align-items:center;gap:20px} [data-composition-id="P05"] .prop .ent img{width:92px;height:92px;border-radius:50%}
+[data-composition-id="P05"] .prop .ent span{display:flex;flex-direction:column;gap:6px} [data-composition-id="P05"] .prop small{font:800 22px/1 Nunito;color:#5B8F3A;text-transform:uppercase;letter-spacing:.08em}
+[data-composition-id="P05"] .prop b{font:900 48px/1 Nunito;color:#16210C}
+[data-composition-id="P05"] .prop .dims{display:flex;align-items:center;gap:14px;margin:30px 0 18px} [data-composition-id="P05"] .prop .dims span{font:800 34px/1 Nunito;background:#EAF3E0;color:#1F4D3A;border-radius:999px;padding:14px 24px}
+[data-composition-id="P05"] .prop .dims em{font:800 34px/1 Nunito;font-style:normal;color:#8A9580} [data-composition-id="P05"] .prop .dims .m2{background:#CFE6B0;margin-left:auto}
+[data-composition-id="P05"] .prop .q{font:700 34px/1.2 Nunito;color:#56634A;margin-bottom:28px}
+[data-composition-id="P05"] .bts2{display:flex;gap:18px} [data-composition-id="P05"] .ok2,[data-composition-id="P05"] .no2{position:relative;height:84px;border-radius:999px;font:900 34px/84px Nunito;text-align:center}
+[data-composition-id="P05"] .ok2{width:330px;background:#1F4D3A;color:#fff;overflow:hidden} [data-composition-id="P05"] .no2{width:240px;background:#fff;color:#1F4D3A;border:3px solid #CFE6B0}
+[data-composition-id="P05"] .ok2 span{position:absolute;inset:0} [data-composition-id="P05"] #P05-okv{opacity:0;background:#5B8F3A}
+[data-composition-id="P05"] .onde{left:0;top:0;width:60px;height:60px;border-radius:50%;border:6px solid #5B8F3A;opacity:0;z-index:59}
+
+[data-composition-id="P05"]{background:#EAF3E0}
+</style>
+<div data-composition-id="P05" id="P05" data-width="1920" data-height="1080" data-duration="5.05">
+
+<div class="abs scene" id="P05-sc">
+  <div class="abs titre" id="P05-ti" style="left:1040px;top:250px;width:760px;font-size:84px"><span class="mot">Tu </span><span class="mot">demandes, </span><span class="mot">il </span><span class="mot pk">prépare</span></div>
+  <div class="tel" id="P05-tel" style="left:420px;top:70px;width:450px;height:960px;border-radius:70px">
+    <div class="ecr" style="border-radius:58px">
+      <div class="ilot"></div>
+      <div class="crop" style="width:422px;height:108px;background-image:url(assets/cap/07_panneau_gaston.png);background-size:422px auto;background-position:0px 0px;left:0;top:18px"></div>
+      <div class="abs fil" id="P05-fil">
+        <div class="bm moi" id="P05-m1">Crée une planche de 4 m sur 1,20 m.</div>
+        <div class="bm lui" id="P05-m2"><small>Gaston propose</small><b>Planche · 4 × 1,20 m</b><span class="bts"><i class="ok">Confirmer</i><i>Modifier</i></span></div>
+      </div>
+      <div class="crop" style="width:422px;height:113px;background-image:url(assets/cap/07_panneau_gaston.png);background-size:422px auto;background-position:0px -801px;left:0;bottom:0"></div>
+    </div>
+  </div>
+</div>
+<div class="abs pop moi2" id="P05-p1">Crée une planche de 4 m<br>sur 1,20 m.</div>
+<div class="abs pop carte prop" id="P05-p2">
+  <div class="ent"><img src="assets/marque/avatar-bulle-512.png"><span><small>Gaston propose</small><b>Créer une planche</b></span></div>
+  <div class="dims"><span>4 m</span><em>×</em><span>1,20 m</span><span class="m2">4,8 m²</span></div>
+  <div class="q">C'est préparé. Tu confirmes ?</div>
+  <div class="bts2"><div class="ok2" id="P05-ok"><span id="P05-okt">Confirmer</span><span id="P05-okv">✓ C'est créé</span></div><div class="no2">Modifier</div></div>
+</div>
+<div class="curseur" id="P05-cur"><svg viewBox="0 0 100 100" width="86" height="86"><path d="M18 12 L84 52 L52 60 L36 88 Z" fill="#1F4D3A" stroke="#1F4D3A" stroke-width="12" stroke-linejoin="round"/></svg></div>
+<div class="abs onde" id="P05-onde"></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+
+tl.fromTo('#P05-tel',{y:700,rotation:8},{y:0,rotation:-3,duration:0.9,ease:'expo.out'},0.0);
+tl.fromTo('#P05-ti .mot',{opacity:0,y:50},{opacity:1,y:0,duration:0.45,stagger:0.12,ease:'power3.out'},0.3);
+tl.fromTo('#P05-ti .pk',{backgroundSize:'0% 100%'},{backgroundSize:'100% 100%',color:'#fff',duration:0.45,ease:'power3.out'},0.9);
+tl.fromTo('#P05-m1',{opacity:0,y:30,scale:0.8},{opacity:1,y:0,scale:1,duration:0.4,ease:'back.out(2)'},0.3);
+tl.to('#P05-ti',{opacity:0,x:80,duration:0.35,ease:'power2.in'},1.55);
+tl.to('#P05-sc',{scale:1.3,x:-40,y:40,transformOrigin:'645px 400px',duration:3.4,ease:'power2.inOut'},1.4);
+tl.fromTo('#P05-p1',{opacity:0,scale:0.35,x:-430,y:60},{opacity:1,scale:1,x:0,y:0,duration:0.7,ease:'back.out(1.3)'},1.6);
+tl.fromTo('#P05-m2',{opacity:0,y:30,scale:0.8},{opacity:1,y:0,scale:1,duration:0.4,ease:'back.out(2)'},2.75);
+tl.to('#P05-p1',{y:-60,scale:0.88,opacity:0.55,duration:0.6,ease:'power3.inOut'},2.85);
+tl.fromTo('#P05-p2',{opacity:0,scale:0.3,x:-440,y:40,rotation:-6},{opacity:1,scale:1,x:0,y:0,rotation:-2,duration:0.8,ease:'back.out(1.25)'},2.9);
+tl.fromTo('#P05-cur',{x:1900,y:1150},{x:1170,y:900,duration:0.75,ease:'power3.out'},3.55);
+tl.to('#P05-cur',{scale:0.8,duration:0.1,yoyo:true,repeat:1},4.2);
+tl.fromTo('#P05-onde',{x:1150,y:880,scale:0.3,opacity:1},{scale:3,opacity:0,duration:0.5,ease:'power2.out',immediateRender:false},4.22);
+tl.to('#P05-ok',{scale:0.94,duration:0.1,yoyo:true,repeat:1},4.2);
+tl.to('#P05-okv',{opacity:1,duration:0.2},4.3);
+tl.to('#P05-p2',{rotation:0,y:-10,duration:0.5,ease:'power2.out'},4.3);
+
+window.__timelines["P05"] = tl;
+</script>
+</template>

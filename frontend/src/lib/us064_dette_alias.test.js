@@ -16,14 +16,14 @@ const ALIAS_RE = /--g-[a-z-]+|(?:bg|text|border)-g-[a-z-]+/
 const lireSrc = (chemin) => readFileSync(join(SRC, chemin), 'utf8')
 
 const ECRANS_LOT_B = [
-  'views/Plan.jsx',
+  'views/PlanDessus.jsx',
+  'components/DetailParcelle.jsx',
   'views/Pepiniere.jsx',
-  'views/Stocks.jsx',
+  'views/Saison.jsx',
   'views/Journal.jsx',
 ]
 
 const COMPOSANTS_TRANSVERSES_US059 = [
-  'components/DateRefPicker.jsx',
   'components/CultureFilter.jsx',
   'components/MetricStrip.jsx',
   'components/Observations.jsx',

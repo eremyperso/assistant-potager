@@ -46,6 +46,8 @@ def test_ca7_owner_obtient_le_detail_complet(test_db):
         "ville": "Vitry-sur-Seine",
         "latitude": pytest.approx(48.787),
         "longitude": pytest.approx(2.393),
+        "altitude": None,  # [US-193 / CA1]
+        "assistants_externes_interdits": False,  # [US-294 / CA6]
         "etat": "actif",
         "role": "owner",
         "nb_parcelles": 0,
@@ -120,7 +122,7 @@ def _auth_engine():
 
 @pytest.fixture
 def app_client(_auth_engine, monkeypatch):
-    import main
+    from app.api import main
     TestSessionLocal = sessionmaker(bind=_auth_engine)
     monkeypatch.setattr(main, "SessionLocal", TestSessionLocal)
     main.app.state.limiter.reset()

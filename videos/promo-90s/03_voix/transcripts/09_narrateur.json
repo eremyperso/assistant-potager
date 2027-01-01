@@ -1,0 +1,98 @@
+[
+  {
+    "id": "w0",
+    "text": "Et",
+    "start": 0,
+    "end": 0.16
+  },
+  {
+    "id": "w1",
+    "text": "à",
+    "start": 0.16,
+    "end": 0.32
+  },
+  {
+    "id": "w2",
+    "text": "plusieurs,",
+    "start": 0.32,
+    "end": 0.88
+  },
+  {
+    "id": "w3",
+    "text": "c'est",
+    "start": 0.88,
+    "end": 1.12
+  },
+  {
+    "id": "w4",
+    "text": "encore",
+    "start": 1.12,
+    "end": 1.44
+  },
+  {
+    "id": "w5",
+    "text": "mieux.",
+    "start": 1.44,
+    "end": 1.92
+  },
+  {
+    "id": "w6",
+    "text": "Chacun",
+    "start": 1.92,
+    "end": 2.48
+  },
+  {
+    "id": "w7",
+    "text": "son",
+    "start": 2.48,
+    "end": 2.64
+  },
+  {
+    "id": "w8",
+    "text": "rôle,",
+    "start": 2.64,
+    "end": 3.12
+  },
+  {
+    "id": "w9",
+    "text": "un",
+    "start": 3.12,
+    "end": 3.28
+  },
+  {
+    "id": "w10",
+    "text": "seul",
+    "start": 3.28,
+    "end": 3.6
+  },
+  {
+    "id": "w11",
+    "text": "carnet,",
+    "start": 3.6,
+    "end": 4.24
+  },
+  {
+    "id": "w12",
+    "text": "pour",
+    "start": 4.32,
+    "end": 4.48
+  },
+  {
+    "id": "w13",
+    "text": "toute",
+    "start": 4.48,
+    "end": 4.72
+  },
+  {
+    "id": "w14",
+    "text": "la",
+    "start": 4.72,
+    "end": 4.8
+  },
+  {
+    "id": "w15",
+    "text": "famille.",
+    "start": 4.8,
+    "end": 5.2
+  }
+]

@@ -27,12 +27,13 @@ def test_us040_ca1_table_users_colonnes(test_engine):
     # [US-046] potager_actif_id ajoutée pour le potager sélectionné
     # [US-057] reset_mdp_token_* ajoutées pour la réinitialisation de mot de passe
     # [US-090] google_sub ajoutée pour l'identité fédérée Google (CA14)
+    # [US-272] invitation_telegram_le : l'invitation unique à activer le compagnon de terrain (CA9)
     assert columns == {
         "id", "email", "telegram_chat_id", "nom", "cree_le",
         "mot_de_passe_hash", "email_verifie", "potager_actif_id",
         "verification_token_hash", "verification_token_expire_le", "verification_token_utilise_le",
         "reset_mdp_token_hash", "reset_mdp_token_expire_le", "reset_mdp_token_utilise_le",
-        "google_sub",
+        "google_sub", "invitation_telegram_le",
     }
 
 
@@ -52,9 +53,15 @@ def test_us040_ca2_table_potagers_colonnes(test_engine):
     columns = {c["name"] for c in inspector.get_columns("potagers")}
     # [US-074] "ville" ajoutée pour la localisation du potager (migration_v26)
     # [US-080] "etat"/"archive_le"/"supprime_le" — cycle de vie du potager (migration_v29)
+    # [US-068] "zone_climatique" — choix du jardinier, nullable (migration_v46)
+    # [US-209] "compteur_lots" — dernier numéro de lot de pépinière attribué (migration_v55)
+    # [US-294] "assistants_externes_interdits" — le propriétaire ferme le potager aux assistants IA (migration_v70)
+    # [US-326] emprise, angle du plan et orientation du nord (migration_v76), tous nullables
     assert columns == {
-        "id", "nom", "ville", "latitude", "longitude", "proprietaire_id", "plan", "cree_le",
-        "etat", "archive_le", "supprime_le",
+        "id", "nom", "ville", "latitude", "longitude", "altitude", "proprietaire_id", "plan", "cree_le",
+        "etat", "archive_le", "supprime_le", "zone_climatique", "compteur_lots", "assistants_externes_interdits",
+        "emprise_longueur_m", "emprise_largeur_m", "angle_deg", "orientation_nord",
+        "cloture_proposee_le",   # [US-374] migration_v84
     }
 
 
@@ -76,7 +83,8 @@ def test_us040_ca2_potager_plan_par_defaut_free(test_db):
 def test_us040_ca3_table_potager_membres_colonnes(test_engine):
     inspector = inspect(test_engine)
     columns = {c["name"] for c in inspector.get_columns("potager_membres")}
-    assert columns == {"user_id", "potager_id", "role"}
+    # Les colonnes du compagnon (US-258, US-265, US-267) s'y sont ajoutées depuis.
+    assert {"user_id", "potager_id", "role"} <= columns
 
     pk = inspector.get_pk_constraint("potager_membres")["constrained_columns"]
     assert set(pk) == {"user_id", "potager_id"}

@@ -1,0 +1,394 @@
+question,fragment_attendu
+comment est calculé mon stock ?,stock-plants-calcul.md#00-comment-le-stock-d-une-culture-est-calcule
+d'où vient le chiffre affiché dans mon stock ?,stock-plants-calcul.md#00-comment-le-stock-d-une-culture-est-calcule
+est-ce que je dois tenir mon inventaire de pieds à jour à la main ?,stock-plants-calcul.md#00-comment-le-stock-d-une-culture-est-calcule
+combien de pieds compte une plantation de six poivrons en deux rangs ?,stock-plants-calcul.md#01-ce-qu-une-plantation-ajoute-au-stock
+pourquoi le total de ma culture ignore une partie de mes saisies ?,stock-plants-calcul.md#03-pourquoi-le-total-affiche-ignore-une-partie-de-mes-saisies
+comment voir mon potager tel qu'il etait au mois de mai ?,stock-plants-calcul.md#04-consulter-le-potager-tel-qu-il-etait-a-une-date-passee
+pourquoi mon stock de tomate ne baisse pas quand je recolte ?,recoltes-et-pertes.md#00-pourquoi-mon-stock-ne-baisse-pas-quand-je-cueille
+pourquoi mes haricots ne diminuent pas apres la cueillette ?,recoltes-et-pertes.md#00-pourquoi-mon-stock-ne-baisse-pas-quand-je-cueille
+quelles cultures perdent un pied a chaque recolte ?,recoltes-et-pertes.md#01-quand-recolter-fait-vraiment-baisser-le-stock
+quelle difference entre declarer une perte et une recolte ?,recoltes-et-pertes.md#02-declarer-une-perte-plutot-qu-une-recolte
+pourquoi ma recolte de salades a ete refusee ?,recoltes-et-pertes.md#03-pourquoi-une-recolte-ou-une-perte-peut-etre-refusee
+comment est compté le rendement en kilos de mes cultures ?,recoltes-et-pertes.md#04-ce-que-le-rendement-additionne-et-ce-qu-il-ne-melange-jamais
+"j'ai vendu des plants de tomate, ou est-ce que ca se voit ?",recoltes-et-pertes.md#05-ceder-ou-vendre-une-partie-de-sa-production
+"comment s'enchainent le semis, le godet et la plantation ?",semis-godet-plantation.md#00-les-trois-etapes-que-suit-un-plant-avant-la-pleine-terre
+pourquoi mes semis n'apparaissent pas en pepiniere ?,semis-godet-plantation.md#01-pourquoi-mes-semis-n-apparaissent-pas-dans-la-pepiniere
+"j'ai repiqué vingt plants sur trente graines, que deviennent les autres ?",semis-godet-plantation.md#02-ce-que-la-mise-en-godet-retire-au-semis-d-origine
+est-ce que planter mes godets les retire de la pepiniere ?,semis-godet-plantation.md#03-ce-que-la-plantation-retire-aux-godets
+comment dire qu'un semis est fait en pépinière ou en pleine terre ?,semis-godet-plantation.md#04-dire-si-un-semis-est-fait-en-pepiniere-ou-en-pleine-terre
+"j'ai semé mes carottes en place, comment l'indiquer ?",semis-godet-plantation.md#04-dire-si-un-semis-est-fait-en-pepiniere-ou-en-pleine-terre
+c'est quoi un lot de semis ?,pepiniere-par-lot.md#00-ce-qu-est-un-lot-de-semis
+combien de graines de mon lot ne sont pas encore levees ?,pepiniere-par-lot.md#01-savoir-combien-de-graines-d-un-lot-n-ont-pas-encore-leve
+pourquoi mon taux de germination depasse cent pour cent ?,pepiniere-par-lot.md#02-un-lot-qui-affiche-plus-de-plants-que-de-graines
+"mes plants achetes n'ont aucun semis rattache, c'est normal ?",pepiniere-par-lot.md#03-des-godets-qui-ne-sont-rattaches-a-aucun-semis
+a quoi sert une parcelle ?,parcelles-et-plan.md#00-a-quoi-sert-une-parcelle
+comment savoir quelles planches sont libres ?,parcelles-et-plan.md#01-savoir-ce-qui-pousse-et-ce-qui-est-libre
+est-ce que je perds l'historique si je renomme une parcelle ?,parcelles-et-plan.md#02-renommer-une-parcelle-sans-perdre-son-historique
+que deviennent mes gestes si je supprime une parcelle ?,parcelles-et-plan.md#03-supprimer-une-parcelle-sans-effacer-ce-qui-s-y-est-passe
+comment declarer ma serre pour qu'elle ne compte pas comme de la pleine terre ?,parcelles-et-plan.md#04-declarer-une-serre-ou-une-pepiniere
+comment dicter ce que j'ai fait au jardin ?,enregistrer-un-geste.md#00-dicter-un-geste-plutot-que-de-le-saisir
+qu'est-ce que l'assistant comprend dans ma phrase ?,enregistrer-un-geste.md#01-ce-que-l-assistant-retient-d-une-phrase
+est-ce que quelque chose est enregistré sans que je valide ?,enregistrer-un-geste.md#02-rien-n-est-enregistre-sans-votre-accord
+puis-je annoncer plusieurs choses dans un seul message ?,enregistrer-un-geste.md#03-enregistrer-plusieurs-gestes-d-un-coup
+comment enregistrer quelque chose que j'ai fait hier ?,enregistrer-un-geste.md#04-enregistrer-un-geste-fait-hier-ou-lundi-dernier
+comment retrouver la date a laquelle j'ai plante mes courgettes ?,journal-et-corrections.md#00-retrouver-quand-un-geste-a-ete-fait
+comment corriger une saisie mal comprise ?,journal-et-corrections.md#01-corriger-un-geste-mal-compris
+comment effacer un enregistrement en double ?,journal-et-corrections.md#02-supprimer-un-enregistrement-en-trop
+comment exporter mon carnet vers un tableur ?,journal-et-corrections.md#03-emporter-le-contenu-du-journal
+comment avoir deux jardins et passer de l'un a l'autre ?,potager-cycle-de-vie.md#00-tenir-plusieurs-potagers-et-passer-de-l-un-a-l-autre
+a quoi sert l'archivage d'un potager ?,potager-cycle-de-vie.md#01-a-quoi-sert-l-archivage-d-un-potager
+comment supprimer un potager dont je ne veux plus ?,potager-cycle-de-vie.md#02-supprimer-un-potager-sans-le-perdre-tout-de-suite
+combien de temps ai-je pour revenir en arriere apres une suppression ?,potager-cycle-de-vie.md#02-supprimer-un-potager-sans-le-perdre-tout-de-suite
+comment inviter quelqu'un a rejoindre mon jardin ?,potager-partage-et-roles.md#00-inviter-quelqu-un-a-rejoindre-son-potager
+qu'est-ce qu'un membre en lecture seule a le droit de faire ?,potager-partage-et-roles.md#01-ce-que-chaque-role-permet-de-faire
+comment enlever une personne de mon potager ?,potager-partage-et-roles.md#02-retirer-quelqu-un-d-un-potager
+est-ce que les personnes invitees voient mes autres jardins ?,potager-partage-et-roles.md#03-ce-qu-un-membre-voit-des-autres-jardins
+comment activer le compagnon de terrain ?,compagnon-telegram.md#00-activer-le-compagnon-de-terrain-depuis-son-compte
+pourquoi je ne recois aucun rappel ni aucune alerte ?,compagnon-telegram.md#01-pourquoi-il-faut-appuyer-sur-demarrer
+comment me faire repondre a voix haute ?,compagnon-telegram.md#02-se-faire-repondre-a-la-voix-plutot-qu-au-texte
+comment couper le lien entre la conversation et mon compte ?,compagnon-telegram.md#03-detacher-la-conversation-de-son-compte
+que contient le bilan de ma saison ?,statistiques-et-bilans.md#00-ce-que-resume-le-bilan-du-potager
+comment comparer deux varietes entre elles ?,statistiques-et-bilans.md#01-voir-le-detail-d-une-culture-variete-par-variete
+comment voir ma production mois par mois ?,statistiques-et-bilans.md#02-suivre-la-production-mois-par-mois
+comment noter une remarque sans enregistrer un geste ?,notes-et-observations.md#00-consigner-une-remarque-sans-enregistrer-un-geste
+quelles sont les categories de note proposees ?,notes-et-observations.md#01-les-quatre-sortes-de-notes-proposees
+est-ce qu'un constat de sol sec compte comme un arrosage ?,notes-et-observations.md#02-pourquoi-une-remarque-d-arrosage-n-est-pas-un-arrosage
+qu'avais-je note sur cette parcelle l'an dernier ?,notes-et-observations.md#03-retrouver-une-note-ecrite-les-saisons-passees
+comment retrouver une note ecrite la saison derniere ?,notes-et-observations.md#03-retrouver-une-note-ecrite-les-saisons-passees
+est-ce que mes notes restent privees a mon jardin ?,notes-et-observations.md#05-ce-que-la-memoire-du-jardin-garde-et-ce-qu-elle-ne-garde-pas
+que devient une note effacee ou corrigee ?,notes-et-observations.md#05-ce-que-la-memoire-du-jardin-garde-et-ce-qu-elle-ne-garde-pas
+comment sont presentees mes notes quand il y en a beaucoup ?,notes-et-observations.md#04-quand-il-y-a-beaucoup-de-notes
+comment lire mes notes par saison ou par annee ?,notes-et-observations.md#04-quand-il-y-a-beaucoup-de-notes
+pourquoi la reponse separe ce que j'avais ecrit du conseil general ?,notes-et-observations.md#06-quand-la-reponse-mele-une-note-et-un-conseil-general
+ou voir ce que tu sais deja sur une culture ?,cultures-familles-et-rotation.md#00-consulter-ce-qui-est-connu-d-une-culture
+comment corriger la famille botanique d'une culture ?,cultures-familles-et-rotation.md#01-corriger-la-famille-botanique-d-une-culture
+pourquoi le delai de retour depend de la famille ?,cultures-familles-et-rotation.md#02-pourquoi-la-famille-botanique-decide-de-la-rotation
+pourquoi je n'ai aucun message quand j'enregistre une plantation ?,cultures-familles-et-rotation.md#03-l-avertissement-affiche-au-moment-de-planter
+puis-je remettre des tomates sur la meme planche cette annee ?,cultures-familles-et-rotation.md#04-verifier-une-parcelle-avant-de-planter
+pourquoi mes graines en barquette ne comptent pas dans mon stock ?,stock-plants-calcul.md#02-pourquoi-un-semis-en-barquette-ne-compte-pas-encore-dans-le-
+que deviennent mes donnees au bout des trente jours ?,potager-cycle-de-vie.md#03-ce-qui-se-passe-au-bout-du-delai-de-grace
+puis-je demander un chiffre au lieu d'ouvrir un ecran ?,statistiques-et-bilans.md#03-poser-une-question-chiffree-plutot-que-d-ouvrir-un-ecran
+est-ce que je peux demander à l'application de créer une parcelle en parlant ?,enregistrer-un-geste.md#05-demander-une-action-a-l-application-en-une-phrase
+faut-il retenir la commande exacte pour supprimer une planche ?,enregistrer-un-geste.md#05-demander-une-action-a-l-application-en-une-phrase
+qu'est-ce qui est vérifié avant qu'une valeur dictée soit écrite ?,enregistrer-un-geste.md#06-ce-qui-est-relu-avant-d-etre-ecrit
+que se passe-t-il si je me trompe de nom de parcelle en dictant ?,enregistrer-un-geste.md#06-ce-qui-est-relu-avant-d-etre-ecrit
+à quelle période faut-il semer une culture ?,calendrier-et-zone-climatique.md#00-savoir-quand-semer-et-quand-recolter-une-culture
+est-ce que l'assistant connaît le calendrier des semis ?,calendrier-et-zone-climatique.md#00-savoir-quand-semer-et-quand-recolter-une-culture
+pourquoi deux périodes de semis pour la même culture selon le godet ou la pleine terre ?,calendrier-et-zone-climatique.md#01-pourquoi-semer-en-godet-et-semer-en-pleine-terre-sont-deux-p
+pourquoi le chou-fleur d'hiver n'a pas le même calendrier que le précoce ?,calendrier-et-zone-climatique.md#02-plusieurs-facons-de-conduire-une-meme-culture
+à quoi sert la zone climatique de mon potager ?,calendrier-et-zone-climatique.md#03-a-quoi-sert-la-zone-climatique-du-potager
+comment changer la zone climatique de mon jardin ?,calendrier-et-zone-climatique.md#04-choisir-soi-meme-la-zone-climatique-de-son-jardin
+comment avancer mes semis dans le calendrier de mon jardin ?,calendrier-et-zone-climatique.md#05-corriger-une-periode-ou-un-delai-qui-ne-convient-pas-a-son-j
+pourquoi l'assistant ne m'annonce jamais une date précise pour mes légumes ?,calendrier-et-zone-climatique.md#06-pourquoi-un-delai-s-affiche-en-fourchette-et-jamais-en-date
+que veulent dire les couleurs de la frise des mois sur l'écran Plan ?,calendrier-et-zone-climatique.md#07-retrouver-le-calendrier-de-chaque-culture-sur-l-ecran-plan
+pourquoi la frise d'une culture reste grise sur l'écran Plan ?,calendrier-et-zone-climatique.md#07-retrouver-le-calendrier-de-chaque-culture-sur-l-ecran-plan
+où en sont les courgettes que j'ai semées ?,calendrier-et-zone-climatique.md#08-savoir-ou-en-est-une-culture-deja-semee
+combien de jours reste-t-il pour ma culture déjà semée ?,calendrier-et-zone-climatique.md#08-savoir-ou-en-est-une-culture-deja-semee
+que veut dire en croissance sur la frise de ma culture ?,calendrier-et-zone-climatique.md#08-savoir-ou-en-est-une-culture-deja-semee
+est-ce que je peux semer des haricots ce week-end ?,calendrier-et-zone-climatique.md#09-savoir-si-c-est-le-moment-de-semer-ou-de-planter
+comment l'assistant sait si c'est le bon moment pour planter ?,calendrier-et-zone-climatique.md#09-savoir-si-c-est-le-moment-de-semer-ou-de-planter
+pourquoi seulement deux étoiles pour mes tomates ?,calendrier-et-zone-climatique.md#10-sur-quoi-repose-le-niveau-d-etoiles-avant-de-semer
+que veulent dire les étoiles affichées sous une culture sur l'écran Plan ?,calendrier-et-zone-climatique.md#11-voir-sur-l-ecran-plan-si-c-est-le-moment-de-semer-ou-de-plan
+pourquoi certaines cultures n'ont aucune étoile sur l'écran Plan ?,calendrier-et-zone-climatique.md#11-voir-sur-l-ecran-plan-si-c-est-le-moment-de-semer-ou-de-plan
+comment voir tout le calendrier d'une culture au même endroit ?,calendrier-et-zone-climatique.md#12-ouvrir-tout-le-calendrier-d-une-culture-dans-une-seule-fiche
+où voir les séries de haricots que j'ai déjà en terre ?,calendrier-et-zone-climatique.md#12-ouvrir-tout-le-calendrier-d-une-culture-dans-une-seule-fiche
+comment dire que ma parcelle est sous serre ou paillée ?,parcelles-et-plan.md#05-dire-qu-une-parcelle-est-sous-serre-sous-tunnel-sous-chassis
+comment dire combien de rangs compte ma parcelle ?,parcelles-et-plan.md#06-dire-combien-de-rangs-compte-une-parcelle
+comment déclarer le nombre de rangs d'une parcelle ?,parcelles-et-plan.md#06-dire-combien-de-rangs-compte-une-parcelle
+comment déclarer la longueur de ma parcelle ?,parcelles-et-plan.md#06-dire-combien-de-rangs-compte-une-parcelle
+la largeur d'une planche se déclare-t-elle ?,parcelles-et-plan.md#06-dire-combien-de-rangs-compte-une-parcelle
+comment rejoindre un potager avec un code d'invitation depuis telegram ?,potager-partage-et-roles.md#04-rejoindre-un-potager-depuis-telegram-avec-un-code
+puis-je saisir mon code d'invitation sans ouvrir l'application ?,potager-partage-et-roles.md#04-rejoindre-un-potager-depuis-telegram-avec-un-code
+que devient mon potager actif quand je rejoins un autre jardin ?,potager-partage-et-roles.md#04-rejoindre-un-potager-depuis-telegram-avec-un-code
+comment nommer un autre propriétaire de mon potager ?,potager-partage-et-roles.md#05-changer-le-role-d-un-membre-ou-passer-la-main
+comment passer un membre de lecture seule à éditeur ?,potager-partage-et-roles.md#05-changer-le-role-d-un-membre-ou-passer-la-main
+puis-je transférer la propriété de mon potager à quelqu'un d'autre ?,potager-partage-et-roles.md#05-changer-le-role-d-un-membre-ou-passer-la-main
+comment quitter un potager dont je suis membre ?,potager-partage-et-roles.md#06-quitter-un-potager-dont-on-est-membre
+que devient ce que j'ai saisi si je quitte un jardin partagé ?,potager-partage-et-roles.md#06-quitter-un-potager-dont-on-est-membre
+pourquoi ne puis-je pas quitter mon potager alors que je suis le seul propriétaire ?,potager-partage-et-roles.md#06-quitter-un-potager-dont-on-est-membre
+comment enregistrer un geste depuis l'application web ?,compagnon-telegram.md#04-lancer-un-geste-depuis-l-application-et-le-confirmer-ici
+à quoi sert le bouton enregistrer d'un écran ?,compagnon-telegram.md#04-lancer-un-geste-depuis-l-application-et-le-confirmer-ici
+combien de temps reste valable un geste préparé depuis le site ?,compagnon-telegram.md#04-lancer-un-geste-depuis-l-application-et-le-confirmer-ici
+comment retrouver mes gestes en attente de confirmation ?,compagnon-telegram.md#05-reprendre-ses-gestes-en-attente-quand-on-veut
+que veut dire plus tard sur un geste à confirmer ?,compagnon-telegram.md#05-reprendre-ses-gestes-en-attente-quand-on-veut
+comment arrêter les rappels du compagnon sur mes gestes en attente ?,compagnon-telegram.md#06-a-quelle-frequence-le-compagnon-rappelle-les-gestes-en-atten
+à quelle fréquence le compagnon me rappelle mes gestes préparés ?,compagnon-telegram.md#06-a-quelle-frequence-le-compagnon-rappelle-les-gestes-en-atten
+que devient un geste préparé que je n'ai jamais confirmé ?,compagnon-telegram.md#07-quand-un-geste-prepare-est-vide
+pourquoi un geste que j'avais préparé a disparu ?,compagnon-telegram.md#07-quand-un-geste-prepare-est-vide
+combien de temps un geste préparé reste-t-il en attente ?,enregistrer-un-geste.md#08-un-geste-prepare-attend-il-ne-se-perd-pas-en-route
+est-ce que je perds un geste préparé si je ne le confirme pas tout de suite ?,enregistrer-un-geste.md#08-un-geste-prepare-attend-il-ne-se-perd-pas-en-route
+quelle date porte un geste confirmé deux jours après l'avoir préparé ?,enregistrer-un-geste.md#09-quelle-date-porte-un-geste-lance-depuis-un-ecran
+puis-je enregistrer quelque chose sans activer le compagnon ?,compagnon-telegram.md#08-enregistrer-sans-passer-par-la-conversation
+de combien de façons peut-on commencer un geste ?,enregistrer-un-geste.md#07-une-troisieme-facon-de-commencer-un-geste
+pourquoi mon geste est daté d'aujourd'hui et pas de la date que je regardais ?,enregistrer-un-geste.md#09-quelle-date-porte-un-geste-lance-depuis-un-ecran
+comment enregistrer un semis depuis la fiche d'une culture ?,calendrier-et-zone-climatique.md#13-enregistrer-un-semis-ou-une-plantation-depuis-la-fiche-d-une
+puis-je semer hors de la période conseillée malgré le niveau d'étoiles ?,calendrier-et-zone-climatique.md#13-enregistrer-un-semis-ou-une-plantation-depuis-la-fiche-d-une
+combien de rangs sont libres dans ma parcelle ?,parcelles-et-plan.md#07-compter-les-rangs-occupes-et-les-rangs-restants
+comment le plan compte-t-il les rangs occupés ?,parcelles-et-plan.md#07-compter-les-rangs-occupes-et-les-rangs-restants
+pourquoi un rang affiche-t-il places non calculées ?,parcelles-et-plan.md#08-compter-les-places-disponibles-sur-un-rang
+d'où vient l'espacement entre deux pieds sur le rang ?,parcelles-et-plan.md#08-compter-les-places-disponibles-sur-un-rang
+comment lire la vue plan de mon potager ?,parcelles-et-plan.md#09-lire-le-plan-du-potager
+que veut dire la couleur d'un rang sur le plan ?,parcelles-et-plan.md#09-lire-le-plan-du-potager
+pourquoi certains segments du plan sont hachurés ?,parcelles-et-plan.md#09-lire-le-plan-du-potager
+combien de pieds tiennent sur un rang ?,parcelles-et-plan.md#08-compter-les-places-disponibles-sur-un-rang
+que se passe-t-il quand un rang est surchargé de pieds ?,parcelles-et-plan.md#07-compter-les-rangs-occupes-et-les-rangs-restants
+existe-t-il un pourcentage de remplissage des rangs ?,parcelles-et-plan.md#08-compter-les-places-disponibles-sur-un-rang
+comment modifier les caractéristiques d'une parcelle depuis le site ?,parcelles-et-plan.md#13-corriger-les-caracteristiques-d-une-parcelle-depuis-le-web
+puis-je corriger le type de sol d'une parcelle sans passer par le bot ?,parcelles-et-plan.md#13-corriger-les-caracteristiques-d-une-parcelle-depuis-le-web
+que se passe-t-il si je passe une parcelle en inactive ?,parcelles-et-plan.md#13-corriger-les-caracteristiques-d-une-parcelle-depuis-le-web
+que veut dire un pictogramme sur un rang du plan ?,parcelles-et-plan.md#14-lire-un-rang-sur-le-plan
+pourquoi mon rang affiche-t-il +4 en rouge ?,parcelles-et-plan.md#14-lire-un-rang-sur-le-plan
+comment lire un rang partagé entre deux cultures ?,parcelles-et-plan.md#14-lire-un-rang-sur-le-plan
+à quoi sert l'onglet Parcelles ?,parcelles-et-plan.md#11-ouvrir-une-parcelle-dans-le-plan
+pourquoi l'onglet Parcelles n'affiche-t-il plus de pourcentage d'occupation ?,parcelles-et-plan.md#11-ouvrir-une-parcelle-dans-le-plan
+où est-ce que je vois les caractéristiques d'une parcelle ?,parcelles-et-plan.md#12-voir-et-completer-les-caracteristiques-d-une-parcelle
+pourquoi une parcelle affiche-t-elle non renseigné ?,parcelles-et-plan.md#12-voir-et-completer-les-caracteristiques-d-une-parcelle
+ou sont passees les tuiles de culture de l'onglet parcelles ?,parcelles-et-plan.md#11-ouvrir-une-parcelle-dans-le-plan
+ou voir ce qui a pousse sur une parcelle les annees precedentes ?,parcelles-et-plan.md#15-lire-la-rotation-d-une-parcelle-annee-par-annee
+que planter l'an prochain sur cette planche ?,parcelles-et-plan.md#15-lire-la-rotation-d-une-parcelle-annee-par-annee
+comment savoir si une famille revient deux ans de suite au meme endroit ?,parcelles-et-plan.md#15-lire-la-rotation-d-une-parcelle-annee-par-annee
+ou voir ce que j'ai apporte au sol d'une parcelle ?,parcelles-et-plan.md#16-retrouver-ce-qu-on-a-apporte-au-sol-d-une-parcelle
+ai-je deja paille cette planche cette annee ?,parcelles-et-plan.md#16-retrouver-ce-qu-on-a-apporte-au-sol-d-une-parcelle
+ou est l'historique des amendements d'une parcelle ?,parcelles-et-plan.md#16-retrouver-ce-qu-on-a-apporte-au-sol-d-une-parcelle
+que se passe-t-il quand j'appuie sur un rang du plan ?,parcelles-et-plan.md#10-suivre-une-culture-depuis-le-plan
+que veut dire la pastille orange sur le plan ?,parcelles-et-plan.md#09-lire-le-plan-du-potager
+d'où vient la culture que je vois sur le plan ?,parcelles-et-plan.md#22-retrouver-d-ou-vient-une-culture-et-ce-qu-elle-a-donne
+que fait le bouton journal du jour sur la vue plan ?,parcelles-et-plan.md#17-l-ecran-plan-sans-sous-onglets
+par quel onglet s'ouvre le plan ?,parcelles-et-plan.md#17-l-ecran-plan-sans-sous-onglets
+pourquoi je ne peux pas ouvrir l'onglet rotation ?,parcelles-et-plan.md#17-l-ecran-plan-sans-sous-onglets
+quels sont les onglets de l'activité plan ?,parcelles-et-plan.md#17-l-ecran-plan-sans-sous-onglets
+
+le poquet est-il une unité reconnue pour une quantité ?,enregistrer-un-geste.md#10-dire-une-quantite-poquets-metres-de-rang-et-autres-unites
+comment dicter une quantité en mètres de rang ?,enregistrer-un-geste.md#10-dire-une-quantite-poquets-metres-de-rang-et-autres-unites
+quelle différence entre un mètre de rang et un mètre carré quand je dicte ?,enregistrer-un-geste.md#10-dire-une-quantite-poquets-metres-de-rang-et-autres-unites
+le poquet est-il accepté en pépinière ?,enregistrer-un-geste.md#10-dire-une-quantite-poquets-metres-de-rang-et-autres-unites
+comment retrouver un lot de pepiniere par son numero ?,pepiniere-par-lot.md#04-retrouver-un-lot-par-son-numero-l-ecrire-sur-l-etiquette
+quel numero ecrire sur l'etiquette de ma barquette ?,pepiniere-par-lot.md#04-retrouver-un-lot-par-son-numero-l-ecrire-sur-l-etiquette
+comment dire de quel lot viennent mes plants en godet ?,semis-godet-plantation.md#05-citer-un-lot-par-son-numero-a-la-mise-en-godet-a-la-perte-a-
+comment citer le numero d'un lot dans une phrase ?,enregistrer-un-geste.md#11-dire-le-numero-d-un-lot-de-pepiniere-dans-une-phrase
+dans quelle pepiniere sont mes godets de chou ?,pepiniere-par-lot.md#05-savoir-ou-se-trouve-un-lot
+mon lot est reparti entre la serre et le chassis froid que dit l'application ?,pepiniere-par-lot.md#05-savoir-ou-se-trouve-un-lot
+comment dire que je mets mes godets sous le chassis froid ?,semis-godet-plantation.md#06-dire-dans-quelle-pepiniere-on-pose-ses-godets
+une mise en godet posee dans la serre compte-t-elle comme une culture en place ?,semis-godet-plantation.md#06-dire-dans-quelle-pepiniere-on-pose-ses-godets
+comment retrouver le numero d un lot que j ai oublie ?,pepiniere-par-lot.md#04-retrouver-un-lot-par-son-numero-l-ecrire-sur-l-etiquette
+comment dire que j ai passe mes godets de la serre au chassis froid ?,semis-godet-plantation.md#07-sortir-ses-plants-pour-les-endurcir-deplacer-un-lot-d-une-pe
+comment deplacer un lot de godets d une pepiniere a l autre ?,semis-godet-plantation.md#07-sortir-ses-plants-pour-les-endurcir-deplacer-un-lot-d-une-pe
+puis-je deplacer seulement une partie des godets d un lot ?,semis-godet-plantation.md#07-sortir-ses-plants-pour-les-endurcir-deplacer-un-lot-d-une-pe
+comment connaître le délai de repiquage dans le calendrier ?,calendrier-et-zone-climatique.md#14-connaitre-et-corriger-le-delai-de-repiquage-d-une-culture
+au bout de combien de jours repique-t-on en godet ?,calendrier-et-zone-climatique.md#14-connaitre-et-corriger-le-delai-de-repiquage-d-une-culture
+comment définir le délai avant le repiquage en godet d'une culture ?,calendrier-et-zone-climatique.md#14-connaitre-et-corriger-le-delai-de-repiquage-d-une-culture
+faut-il prendre en compte un délai entre le semis et la plantation d'une culture ?,calendrier-et-zone-climatique.md#14-connaitre-et-corriger-le-delai-de-repiquage-d-une-culture
+pourquoi le délai avant le godet affiche non renseigné ?,calendrier-et-zone-climatique.md#14-connaitre-et-corriger-le-delai-de-repiquage-d-une-culture
+que dois-je faire aujourd'hui dans ma pepiniere ?,pepiniere-par-lot.md#06-savoir-ce-qu-il-y-a-a-faire-aujourd-hui-dans-la-pepiniere
+dans quel ordre l'application classe mes lots du plus urgent au plus calme ?,pepiniere-par-lot.md#06-savoir-ce-qu-il-y-a-a-faire-aujourd-hui-dans-la-pepiniere
+que veut dire un lot a repiquer ou en retard de repiquage ?,pepiniere-par-lot.md#07-ce-que-veulent-dire-a-repiquer-en-retard-a-endurcir-et-pret-
+que veut dire endurcissement J+3 sur 7 pour un lot ?,pepiniere-par-lot.md#07-ce-que-veulent-dire-a-repiquer-en-retard-a-endurcir-et-pret-
+qu'est-ce qu'un lot dormant et pourquoi propose-t-on de le cloturer ?,pepiniere-par-lot.md#08-un-lot-dormant-oublie-depuis-des-semaines
+pourquoi mon lot n'a-t-il aucune echeance de repiquage ?,pepiniere-par-lot.md#11-pourquoi-un-lot-n-a-pas-d-echeance
+comment ouvrir la fiche d'un lot et y faire un geste depuis mon telephone ?,pepiniere-par-lot.md#09-ouvrir-la-fiche-d-un-lot-et-y-faire-ses-gestes
+que fait le bouton repiquer en godet de la fiche d'un lot ?,pepiniere-par-lot.md#09-ouvrir-la-fiche-d-un-lot-et-y-faire-ses-gestes
+que veut dire cloturer un lot et qu'est-ce que la cloture solde ?,pepiniere-par-lot.md#10-comment-cloturer-un-lot-definitivement
+comment cloturer definitivement un lot dormant ?,pepiniere-par-lot.md#10-comment-cloturer-un-lot-definitivement
+pourquoi l'assistant me demande combien de plants pour une perte de godet ?,semis-godet-plantation.md#08-le-nombre-de-plants-est-toujours-demande-mise-en-godet-perte
+que fait le bouton tout le lot quand l'assistant demande combien de plants ?,semis-godet-plantation.md#08-le-nombre-de-plants-est-toujours-demande-mise-en-godet-perte
+mise en godet sans nombre de plants je ne sais pas combien que se passe-t-il ?,semis-godet-plantation.md#08-le-nombre-de-plants-est-toujours-demande-mise-en-godet-perte
+pourquoi ma vente de plants est refusee sans quantite ?,semis-godet-plantation.md#08-le-nombre-de-plants-est-toujours-demande-mise-en-godet-perte
+que se passe-t-il si je ne sais pas combien de plants j'ai repiques ?,semis-godet-plantation.md#08-le-nombre-de-plants-est-toujours-demande-mise-en-godet-perte
+ou mettre en terre les godets d'un lot pret ?,pepiniere-par-lot.md#12-savoir-ou-mettre-en-terre-les-plants-d-un-lot
+que fait le bouton mettre en terre ici de la fiche d'un lot ?,pepiniere-par-lot.md#12-savoir-ou-mettre-en-terre-les-plants-d-un-lot
+comment noter la levee d'un lot de semis ?,pepiniere-par-lot.md#13-noter-la-levee-d-un-lot
+comment calculer mon taux de levee et le comparer a la moyenne de ma culture ?,pepiniere-par-lot.md#13-noter-la-levee-d-un-lot
+que veut dire levee terminee et que devient la germination du lot ?,pepiniere-par-lot.md#13-noter-la-levee-d-un-lot
+combien de graines de ma barquette ont leve et ou le noter ?,pepiniere-par-lot.md#13-noter-la-levee-d-un-lot
+comment lire le tableau de l'onglet ma pepiniere par emplacement et par stade ?,pepiniere-par-lot.md#06-savoir-ce-qu-il-y-a-a-faire-aujourd-hui-dans-la-pepiniere
+que veulent dire les colonnes en levee en godet endurcissement et pret a sortir ?,pepiniere-par-lot.md#06-savoir-ce-qu-il-y-a-a-faire-aujourd-hui-dans-la-pepiniere
+a quoi sert la bande le bon moment pour semer de la pepiniere ?,pepiniere-par-lot.md#06-savoir-ce-qu-il-y-a-a-faire-aujourd-hui-dans-la-pepiniere
+pourquoi mon lot de semis a deux etiquettes 1/2 et 2/2 ?,pepiniere-par-lot.md#14-le-parcours-d-un-plant-pourquoi-un-lot-peut-avoir-deux-etiqu
+pourquoi les graines restantes d'un lot en partie repique n'ont plus d'echeance ?,pepiniere-par-lot.md#14-le-parcours-d-un-plant-pourquoi-un-lot-peut-avoir-deux-etiqu
+pourquoi un legume dans sa fenetre n'est pas propose a semer ?,pepiniere-par-lot.md#14-le-parcours-d-un-plant-pourquoi-un-lot-peut-avoir-deux-etiqu
+pourquoi mes tomates ont moins d'étoiles au châssis froid qu'en serre chauffée ?,calendrier-et-zone-climatique.md#15-pourquoi-le-type-de-pepiniere-change-le-niveau-d-un-semis-a-
+que veut dire la confiance suppose une pépinière chauffée ?,calendrier-et-zone-climatique.md#15-pourquoi-le-type-de-pepiniere-change-le-niveau-d-un-semis-a-
+pourquoi la carte à semer affiche deux niveaux pour la même culture ?,calendrier-et-zone-climatique.md#15-pourquoi-le-type-de-pepiniere-change-le-niveau-d-un-semis-a-
+comment sortir seulement 6 godets d'un lot au châssis froid ?,semis-godet-plantation.md#07-sortir-ses-plants-pour-les-endurcir-deplacer-un-lot-d-une-pe
+une partie de mon lot est en serre et l'autre au châssis : l'application le sait ?,pepiniere-par-lot.md#05-savoir-ou-se-trouve-un-lot
+ou relire la frise de tous mes lots de la saison ?,pepiniere-par-lot.md#15-relire-sa-saison-dans-l-onglet-lots
+que veut dire un lot a regler dans l'onglet lots ?,pepiniere-par-lot.md#15-relire-sa-saison-dans-l-onglet-lots
+pourquoi le bouton Confirmer d'un ancien message ne fait-il plus rien ?,enregistrer-un-geste.md#12-un-ancien-bouton-confirmer-ne-valide-jamais-une-autre-demand
+que se passe-t-il si je change de potager avant de confirmer une demande ?,enregistrer-un-geste.md#12-un-ancien-bouton-confirmer-ne-valide-jamais-une-autre-demand
+le bot comprend-il une commande dite avec mes mots ?,compagnon-telegram.md#09-dire-une-commande-avec-ses-mots-negations-comprises
+faut-il dire la tournure exacte pour que le bot comprenne une commande ?,compagnon-telegram.md#09-dire-une-commande-avec-ses-mots-negations-comprises
+pourquoi le bot me dit qu'il ne sait pas encore faire ça ?,compagnon-telegram.md#10-le-compagnon-demande-une-precision-ou-ne-sait-pas-faire
+que se passe-t-il si ma demande au bot est trop vague ?,compagnon-telegram.md#10-le-compagnon-demande-une-precision-ou-ne-sait-pas-faire
+peut-on demander plusieurs choses au bot dans une seule phrase ?,compagnon-telegram.md#11-dire-plusieurs-demandes-en-une-seule-phrase
+que se passe-t-il quand une étape du plan est refusée ?,compagnon-telegram.md#11-dire-plusieurs-demandes-en-une-seule-phrase
+comment corriger la proposition du bot sans tout redire ?,compagnon-telegram.md#12-corriger-ou-prolonger-sa-derniere-demande
+puis-je ajouter une parcelle à ma demande après la proposition du bot ?,compagnon-telegram.md#12-corriger-ou-prolonger-sa-derniere-demande
+peut-on demander au bot combien j'ai de parcelles ?,parcelles-et-plan.md#18-interroger-ses-parcelles-et-ses-cultures-en-une-phrase
+comment demander quelles variétés j'ai d'une culture ?,parcelles-et-plan.md#18-interroger-ses-parcelles-et-ses-cultures-en-une-phrase
+que répond le bot si une caractéristique de parcelle n'est pas renseignée ?,parcelles-et-plan.md#18-interroger-ses-parcelles-et-ses-cultures-en-une-phrase
+à quoi sert la règle à côté de la date dans l'application ?,stock-plants-calcul.md#05-faire-defiler-les-dates-avec-la-reglette
+comment faire défiler les semaines pour voir mon potager d'avant ?,stock-plants-calcul.md#05-faire-defiler-les-dates-avec-la-reglette
+comment changer mon prénom pour le compagnon ?,compagnon-telegram.md#13-choisir-son-prenom-et-le-ton-du-compagnon-avec-profil
+le compagnon peut-il me parler plus sérieusement ?,compagnon-telegram.md#13-choisir-son-prenom-et-le-ton-du-compagnon-avec-profil
+à quoi sert la commande profil ?,compagnon-telegram.md#13-choisir-son-prenom-et-le-ton-du-compagnon-avec-profil
+puis-je dire vas-y pour confirmer une proposition du compagnon ?,compagnon-reponses-et-memoire.md#00-repondre-a-une-proposition-par-une-phrase-plutot-que-par-un-
+comment laisser tomber une proposition en le disant à la voix ?,compagnon-reponses-et-memoire.md#00-repondre-a-une-proposition-par-une-phrase-plutot-que-par-un-
+le compagnon se souvient-il de mon dernier semis ?,compagnon-reponses-et-memoire.md#01-ce-que-le-compagnon-se-rappelle-avoir-fait-pour-vous
+que retient le compagnon de ce que je viens de noter ?,compagnon-reponses-et-memoire.md#01-ce-que-le-compagnon-se-rappelle-avoir-fait-pour-vous
+comment profiter de la nouvelle version du calendrier pour mes courgettes ?,calendrier-et-zone-climatique.md#16-reprendre-le-calendrier-general-apres-l-avoir-corrige
+comment annuler mes corrections et revenir au calendrier d'origine ?,calendrier-et-zone-climatique.md#16-reprendre-le-calendrier-general-apres-l-avoir-corrige
+est-ce qu'une variété peut avoir son propre calendrier ?,calendrier-et-zone-climatique.md#17-avoir-un-calendrier-propre-a-une-variete
+comment corriger le nombre de rangs que je viens de dicter ?,journal-et-corrections.md#04-corriger-ou-annuler-d-une-phrase-ce-qui-vient-d-etre-enregis
+puis-je dire annule le dernier semis au compagnon ?,journal-et-corrections.md#04-corriger-ou-annuler-d-une-phrase-ce-qui-vient-d-etre-enregis
+pourquoi l'assistant me demande-t-il ce que veut dire un mot de ma phrase ?,enregistrer-un-geste.md#13-un-mot-de-la-phrase-que-l-assistant-n-a-pas-compris-n-est-ja
+que fait l'assistant quand je dis pépinière chaud au lieu de chaude ?,enregistrer-un-geste.md#13-un-mot-de-la-phrase-que-l-assistant-n-a-pas-compris-n-est-ja
+que se passe-t-il si un mot de ma phrase n'est pas compris par l'assistant ?,enregistrer-un-geste.md#13-un-mot-de-la-phrase-que-l-assistant-n-a-pas-compris-n-est-ja
+peut-on demander la météo d'une autre ville que celle de mon potager ?,enregistrer-un-geste.md#14-demander-la-meteo-d-une-autre-ville-que-son-potager
+comment savoir quel temps il fait à Lyon alors que mon potager est ailleurs ?,enregistrer-un-geste.md#14-demander-la-meteo-d-une-autre-ville-que-son-potager
+la météo d'une autre ville est-elle enregistrée dans mon potager ?,enregistrer-un-geste.md#14-demander-la-meteo-d-une-autre-ville-que-son-potager
+que veut dire la ligne tunnel → tunnel chauffé dans le récapitulatif ?,enregistrer-un-geste.md#15-ce-que-le-recapitulatif-dit-de-ce-qui-a-ete-interprete-et-ce
+pourquoi l'assistant écrit type de pépinière non précisé avant de confirmer ?,enregistrer-un-geste.md#15-ce-que-le-recapitulatif-dit-de-ce-qui-a-ete-interprete-et-ce
+est-ce que l'assistant me prévient si je supprime une parcelle où il y a des cultures ?,parcelles-et-plan.md#03-supprimer-une-parcelle-sans-effacer-ce-qui-s-y-est-passe
+le compagnon dit-il ce qui a vraiment été fait après ma confirmation ?,compagnon-telegram.md#14-ce-que-le-compagnon-dit-apres-tout-confirmer-et-la-suite-qu-
+que veut dire la suite proposée avec Oui et Plus tard ?,compagnon-telegram.md#14-ce-que-le-compagnon-dit-apres-tout-confirmer-et-la-suite-qu-
+pourquoi le compagnon me propose-t-il un engrais vert après mes courgettes ?,compagnon-telegram.md#14-ce-que-le-compagnon-dit-apres-tout-confirmer-et-la-suite-qu-
+peut-on poser une question qui mélange mon potager et la météo ?,compagnon-telegram.md#15-poser-une-question-qui-melange-le-potager-la-meteo-et-le-sav
+le compagnon cite-t-il ses sources quand il me conseille contre les limaces ?,compagnon-telegram.md#15-poser-une-question-qui-melange-le-potager-la-meteo-et-le-sav
+le compagnon note-t-il les dégâts tout seul quand je lui dis que les limaces ont mangé mes salades ?,compagnon-telegram.md#15-poser-une-question-qui-melange-le-potager-la-meteo-et-le-sav
+le compagnon retient-il mes habitudes comme arroser le soir ?,compagnon-reponses-et-memoire.md#02-le-carnet-du-compagnon-ce-qu-il-retient-de-vous-et-comment-l
+comment effacer tout ce que le compagnon sait de moi ?,compagnon-reponses-et-memoire.md#02-le-carnet-du-compagnon-ce-qu-il-retient-de-vous-et-comment-l
+mes notes et le carnet du compagnon sont-ils la même chose ?,compagnon-reponses-et-memoire.md#02-le-carnet-du-compagnon-ce-qu-il-retient-de-vous-et-comment-l
+le compagnon me demande laquelle : puis-je répondre juste la planche test ?,compagnon-reponses-et-memoire.md#03-repondre-d-un-mot-a-une-question-du-compagnon
+pourquoi le compagnon me redemande tout quand je réponds oui à sa question ?,compagnon-reponses-et-memoire.md#03-repondre-d-un-mot-a-une-question-du-compagnon
+pourquoi le compagnon m'écrit-il tout seul quand il gèle ?,messages-spontanes.md#00-quand-et-pourquoi-le-compagnon-vous-ecrit-sans-que-vous-lui-
+comment arrêter les alertes météo du compagnon ?,messages-spontanes.md#01-choisir-les-sujets-sur-lesquels-le-compagnon-vous-ecrit
+le compagnon peut-il m'écrire la nuit ?,messages-spontanes.md#02-la-plage-de-silence-et-le-point-du-matin
+que fait le bouton voile posé sous une alerte de gel ?,messages-spontanes.md#03-repondre-a-un-message-du-compagnon-ou-appuyer-sur-ses-bouton
+pourquoi le compagnon ne me prévient plus tout de suite pour la météo ?,messages-spontanes.md#04-pourquoi-le-compagnon-regroupe-un-sujet-dans-le-point-du-mat
+le compagnon peut-il me rappeler de vérifier la levée de mes semis ?,messages-spontanes.md#05-demander-un-rappel-de-suivi-le-retrouver-et-l-annuler
+comment annuler un rappel que j'ai demandé au compagnon ?,messages-spontanes.md#05-demander-un-rappel-de-suivi-le-retrouver-et-l-annuler
+pourquoi le bot a supprimé ma dernière saisie quand j'ai écrit effacer mon carnet ?,compagnon-telegram.md#16-aucun-mot-cle-ne-detourne-votre-phrase
+comment déplacer une culture vers une autre parcelle depuis Telegram ?,compagnon-telegram.md#16-aucun-mot-cle-ne-detourne-votre-phrase
+que se passe-t-il si le compagnon est indisponible quand je dis annuler ?,compagnon-telegram.md#16-aucun-mot-cle-ne-detourne-votre-phrase
+puis-je confirmer un geste dit au compagnon directement dans l'application ?,compagnon-reponses-et-memoire.md#04-parler-au-compagnon-depuis-l-application-la-meme-parole-qu-a
+le compagnon de l'application répond-il comme celui de Telegram ?,compagnon-reponses-et-memoire.md#04-parler-au-compagnon-depuis-l-application-la-meme-parole-qu-a
+pourquoi une commande dite dans l'application se confirme dans Telegram ?,compagnon-reponses-et-memoire.md#04-parler-au-compagnon-depuis-l-application-la-meme-parole-qu-a
+la conversation avec le compagnon est-elle la même dans l'application et dans Telegram ?,compagnon-reponses-et-memoire.md#04-parler-au-compagnon-depuis-l-application-la-meme-parole-qu-a
+comment ouvrir le panneau du compagnon depuis un écran de l'application ?,compagnon-reponses-et-memoire.md#04-parler-au-compagnon-depuis-l-application-la-meme-parole-qu-a
+quelle différence entre le mode Normal et le mode Support du compagnon ?,compagnon-reponses-et-memoire.md#04-parler-au-compagnon-depuis-l-application-la-meme-parole-qu-a
+qui est Gaston dans l'application et comment le replier ?,compagnon-reponses-et-memoire.md#04-parler-au-compagnon-depuis-l-application-la-meme-parole-qu-a
+pourquoi je reçois dans Telegram une proposition faite dans l'application ?,compagnon-reponses-et-memoire.md#05-une-proposition-deux-fenetres-repondre-dans-telegram-ou-dans
+j'ai confirmé dans l'application et Telegram me dit déjà confirmé depuis le portail,compagnon-reponses-et-memoire.md#05-une-proposition-deux-fenetres-repondre-dans-telegram-ou-dans
+que se passe-t-il si je confirme la même proposition dans Telegram et dans l'application ?,compagnon-reponses-et-memoire.md#05-une-proposition-deux-fenetres-repondre-dans-telegram-ou-dans
+à quoi sert la pastille rouge sur Gaston ?,compagnon-reponses-et-memoire.md#05-une-proposition-deux-fenetres-repondre-dans-telegram-ou-dans
+la carte Telegram est-elle mise à jour quand je confirme dans l'application ?,compagnon-reponses-et-memoire.md#05-une-proposition-deux-fenetres-repondre-dans-telegram-ou-dans
+comment lancer une analyse approfondie de ma saison ?,compagnon-reponses-et-memoire.md#06-analyser-en-profondeur-sans-rien-modifier-le-bouton-approfon
+à quoi sert le bouton Approfondir de Gaston ?,compagnon-reponses-et-memoire.md#06-analyser-en-profondeur-sans-rien-modifier-le-bouton-approfon
+comment savoir pourquoi mes tomates ont peu donné ?,compagnon-reponses-et-memoire.md#06-analyser-en-profondeur-sans-rien-modifier-le-bouton-approfon
+est-ce que /approfondir change mes données ?,compagnon-reponses-et-memoire.md#06-analyser-en-profondeur-sans-rien-modifier-le-bouton-approfon
+comment enregistrer un geste depuis mon assistant IA ?,enregistrer-un-geste.md#16-enregistrer-un-geste-depuis-son-propre-assistant-ia-claude-c
+mon assistant IA peut-il enregistrer un geste au carnet ?,enregistrer-un-geste.md#16-enregistrer-un-geste-depuis-son-propre-assistant-ia-claude-c
+Claude peut-il créer une parcelle en notant un geste ?,enregistrer-un-geste.md#16-enregistrer-un-geste-depuis-son-propre-assistant-ia-claude-c
+que veut dire « proposé par Claude » sur une carte ?,compagnon-reponses-et-memoire.md#07-une-proposition-faite-par-votre-assistant-ia-une-troisieme-f
+je confirme dans Telegram une proposition faite par mon assistant IA : que se passe-t-il ?,compagnon-reponses-et-memoire.md#07-une-proposition-faite-par-votre-assistant-ia-une-troisieme-f
+comment interdire les assistants IA sur mon potager partagé ?,potager-partage-et-roles.md#07-assistants-ia-connectes-a-un-potager-partage
+est-ce que les autres membres savent si j'ai connecté ChatGPT à notre potager ?,potager-partage-et-roles.md#07-assistants-ia-connectes-a-un-potager-partage
+où voir et révoquer les assistants connectés à mes potagers ?,potager-partage-et-roles.md#07-assistants-ia-connectes-a-un-potager-partage
+je peux utiliser Claude avec mon potager ?,assistants-ia-mcp.md#00-peut-on-utiliser-claude-chatgpt-ou-le-chat-avec-son-potager
+est-ce que je peux brancher ChatGPT sur mon potager ?,assistants-ia-mcp.md#00-peut-on-utiliser-claude-chatgpt-ou-le-chat-avec-son-potager
+comment connecter Le Chat à mon potager ?,assistants-ia-mcp.md#01-comment-connecter-son-potager-a-son-assistant
+comment demander un bilan de la semaine à Claude ?,assistants-ia-mcp.md#02-ce-que-l-assistant-peut-faire-dans-mon-potager
+pourquoi ChatGPT ne peut pas supprimer ma parcelle ?,assistants-ia-mcp.md#03-pourquoi-chatgpt-ou-claude-ne-peut-pas-supprimer-ma-parcelle
+pourquoi Le Chat ne peut pas supprimer ma parcelle ?,assistants-ia-mcp.md#03-pourquoi-chatgpt-ou-claude-ne-peut-pas-supprimer-ma-parcelle
+quelles sont les limites de Claude avec mon potager ?,assistants-ia-mcp.md#04-ce-que-l-assistant-ne-sait-pas-faire
+est-ce qu'Anthropic garde les données que Claude lit dans mon potager ?,assistants-ia-mcp.md#04-ce-que-l-assistant-ne-sait-pas-faire
+comment déconnecter Claude de mon potager ?,assistants-ia-mcp.md#05-comment-voir-et-revoquer-mes-assistants-connectes
+où sont passées mes anciennes connexions révoquées ?,assistants-ia-mcp.md#05-comment-voir-et-revoquer-mes-assistants-connectes
+comment changer la voix de Gaston dans l'application ?,compagnon-reponses-et-memoire.md#08-choisir-la-voix-de-gaston-et-activer-le-mode-vocal-dans-l-ap
+à quoi sert le mode vocal de Mon compagnon ?,compagnon-reponses-et-memoire.md#08-choisir-la-voix-de-gaston-et-activer-le-mode-vocal-dans-l-ap
+pourquoi la dictée me dit qu'elle demande une connexion sécurisée ?,compagnon-reponses-et-memoire.md#08-choisir-la-voix-de-gaston-et-activer-le-mode-vocal-dans-l-ap
+est-ce que je retrouve ma voix de Gaston sur mon téléphone ?,compagnon-reponses-et-memoire.md#08-choisir-la-voix-de-gaston-et-activer-le-mode-vocal-dans-l-ap
+comment dicter une phrase à Gaston dans l'application ?,compagnon-reponses-et-memoire.md#09-dicter-une-phrase-au-compagnon-au-lieu-de-la-taper
+pourquoi la dictée me dit que le micro est bloqué ?,compagnon-reponses-et-memoire.md#09-dicter-une-phrase-au-compagnon-au-lieu-de-la-taper
+que se passe-t-il si ma dictée dure plus d'une minute ?,compagnon-reponses-et-memoire.md#09-dicter-une-phrase-au-compagnon-au-lieu-de-la-taper
+comment réécouter une réponse de Gaston ?,compagnon-reponses-et-memoire.md#10-ecouter-la-reponse-de-gaston-a-voix-haute
+pourquoi Gaston ne lit pas à voix haute sa réponse à une phrase tapée ?,compagnon-reponses-et-memoire.md#10-ecouter-la-reponse-de-gaston-a-voix-haute
+que veut dire limite de lectures du jour atteinte ?,compagnon-reponses-et-memoire.md#10-ecouter-la-reponse-de-gaston-a-voix-haute
+comment dire que mes tomates sont finies ?,recoltes-et-pertes.md#06-terminer-une-culture-arrachee-finie-planche-liberee
+"j'ai tout arraché les fèves, comment le noter ?",recoltes-et-pertes.md#06-terminer-une-culture-arrachee-finie-planche-liberee
+que veut dire à confirmer sur une culture ?,parcelles-et-plan.md#19-suivre-les-etapes-d-une-culture-prevue-a-confirmer-a-liberer
+pourquoi ma culture est marquée à libérer ?,parcelles-et-plan.md#19-suivre-les-etapes-d-une-culture-prevue-a-confirmer-a-liberer
+comment noter que mes carottes semées en pleine terre ont levé ?,semis-godet-plantation.md#09-noter-la-levee-d-un-semis-en-pleine-terre
+comment dire que j'ai planté au rang 3 ?,parcelles-et-plan.md#20-placer-une-parcelle-sur-le-plan-et-dire-le-rang-d-une-cultur
+peut-on mettre deux cultures sur le même rang ?,parcelles-et-plan.md#20-placer-une-parcelle-sur-le-plan-et-dire-le-rang-d-une-cultur
+pourquoi ma parcelle est marquée à placer ?,parcelles-et-plan.md#20-placer-une-parcelle-sur-le-plan-et-dire-le-rang-d-une-cultur
+pourquoi une parcelle est-elle grisée sur le plan ?,parcelles-et-plan.md#21-filtrer-le-plan-et-reperer-les-parcelles-grisees-ou-a-placer
+à quoi servent les filtres du plan ?,parcelles-et-plan.md#21-filtrer-le-plan-et-reperer-les-parcelles-grisees-ou-a-placer
+où voir l'origine et les notes d'une culture du plan ?,parcelles-et-plan.md#22-retrouver-d-ou-vient-une-culture-et-ce-qu-elle-a-donne
+qu'est-ce qui m'attend aujourd'hui au potager ?,parcelles-et-plan.md#23-voir-ce-qui-m-attend-aujourd-hui-au-potager
+comment placer des plants prêts sur un rang libre du plan ?,parcelles-et-plan.md#23-voir-ce-qui-m-attend-aujourd-hui-au-potager
+où sont passées les cultures non localisées du plan ?,parcelles-et-plan.md#23-voir-ce-qui-m-attend-aujourd-hui-au-potager
+comment lire le plan sur mon téléphone ?,parcelles-et-plan.md#24-parcourir-le-plan-sur-mobile
+peut-on modifier le plan sur mobile ?,parcelles-et-plan.md#24-parcourir-le-plan-sur-mobile
+comment noter quelque chose sur une culture depuis le plan ?,compagnon-reponses-et-memoire.md#11-noter-depuis-le-plan-gaston-sait-de-quoi-vous-parlez
+comment retirer le contexte à propos de quand Gaston s'ouvre depuis le bouton noter ?,compagnon-reponses-et-memoire.md#11-noter-depuis-le-plan-gaston-sait-de-quoi-vous-parlez
+que se passe-t-il quand je touche pas encore dans les raccourcis de Gaston ?,compagnon-reponses-et-memoire.md#11-noter-depuis-le-plan-gaston-sait-de-quoi-vous-parlez
+où est passé l'onglet Parcelles ?,parcelles-et-plan.md#11-ouvrir-une-parcelle-dans-le-plan
+comment passer du plan à la liste des parcelles ?,parcelles-et-plan.md#11-ouvrir-une-parcelle-dans-le-plan
+comment rendre une parcelle inactive sans perdre son historique ?,parcelles-et-plan.md#03-supprimer-une-parcelle-sans-effacer-ce-qui-s-y-est-passe
+puis-je supprimer une planche où j'ai déjà planté ?,parcelles-et-plan.md#03-supprimer-une-parcelle-sans-effacer-ce-qui-s-y-est-passe
+comment déplacer ou agrandir une planche sur le plan ?,parcelles-et-plan.md#25-modifier-le-plan-sur-ordinateur
+à quoi sert le bouton Modifier le plan ?,parcelles-et-plan.md#25-modifier-le-plan-sur-ordinateur
+comment créer une nouvelle planche en la posant sur le plan ?,parcelles-et-plan.md#26-ajouter-une-parcelle-au-potager
+où est-ce qu'on ajoute un bac au plan ?,parcelles-et-plan.md#26-ajouter-une-parcelle-au-potager
+j'ai une planche de plus cette année : comment l'ajouter ?,parcelles-et-plan.md#26-ajouter-une-parcelle-au-potager
+comment mettre en place le plan de mon potager ?,parcelles-et-plan.md#27-mettre-en-place-le-plan-d-un-potager-neuf-ou-existant
+que faire quand mon plan n'affiche que des tuiles et un encart Mettre en place le plan ?,parcelles-et-plan.md#27-mettre-en-place-le-plan-d-un-potager-neuf-ou-existant
+où je règle la ville de mon potager ?,ville-du-potager.md#00-ou-regler-la-ville-du-potager
+comment localiser mon potager pour avoir la météo ?,ville-du-potager.md#00-ou-regler-la-ville-du-potager
+pourquoi le compagnon me dit que la ville manque ?,ville-du-potager.md#01-ce-que-fait-le-compagnon-sans-ville
+où sont les exports ?,journal-et-corrections.md#03-emporter-le-contenu-du-journal
+comment ajouter une culture du catalogue ?,cultures-familles-et-rotation.md#05-ajouter-a-mon-potager-une-culture-du-catalogue
+comment j'ajoute une culture qui n'est pas dans mon potager ?,cultures-familles-et-rotation.md#05-ajouter-a-mon-potager-une-culture-du-catalogue
+que me propose gaston quand je touche noter sur une culture ?,compagnon-reponses-et-memoire.md#11-noter-depuis-le-plan-gaston-sait-de-quoi-vous-parlez
+que regarde le compagnon quand je lui demande s'il faut arroser ?,compagnon-reponses-et-memoire.md#12-faut-il-arroser-ce-que-le-compagnon-regarde
+le compagnon regarde-t-il la pluie des derniers jours avant de dire d'arroser ?,compagnon-reponses-et-memoire.md#12-faut-il-arroser-ce-que-le-compagnon-regarde
+comment savoir s'il me reste des semis non levés ou pas repiqués ?,pepiniere-par-lot.md#16-me-reste-t-il-des-semis-non-leves-leves-ou-repiques
+les semis faits en pleine terre et non levés sont-ils comptés ?,pepiniere-par-lot.md#16-me-reste-t-il-des-semis-non-leves-leves-ou-repiques
+comment le compagnon calcule-t-il la date du prochain arrosage ?,compagnon-reponses-et-memoire.md#12-faut-il-arroser-ce-que-le-compagnon-regarde
+à partir de quand le compagnon considère-t-il qu'il y a canicule pour arroser ?,compagnon-reponses-et-memoire.md#12-faut-il-arroser-ce-que-le-compagnon-regarde
+pourquoi le compagnon me demande quelle parcelle ?,recoltes-et-pertes.md#07-quelle-parcelle-le-compagnon-demande-laquelle-de-vos-culture
+"j'ai des courgettes sur deux planches, il me demande lesquelles, pourquoi ?",recoltes-et-pertes.md#07-quelle-parcelle-le-compagnon-demande-laquelle-de-vos-culture
+où voir mes cultures en place depuis la vue saison ?,statistiques-et-bilans.md#04-ma-saison-la-saison-d-un-coup-d-oeil
+où voir mes cultures à clore terminées et vivaces dans ma saison ?,statistiques-et-bilans.md#04-ma-saison-la-saison-d-un-coup-d-oeil
+que veut dire une culture à clore dans ma saison ?,statistiques-et-bilans.md#09-a-clore-terminee-rattachee-par-la-parcelle-le-sens-des-menti
+que montre le bilan d'une culture quand je touche sa carte dans ma saison ?,statistiques-et-bilans.md#04-ma-saison-la-saison-d-un-coup-d-oeil
+où voir le bilan d'une culture depuis le journal ou sa fiche ?,statistiques-et-bilans.md#05-retrouver-le-bilan-d-une-culture-depuis-les-autres-ecrans
+comment voir les cultures de cette saison sur une seule parcelle ?,statistiques-et-bilans.md#05-retrouver-le-bilan-d-une-culture-depuis-les-autres-ecrans
+comment taper la commande bilan dans telegram ?,statistiques-et-bilans.md#06-la-commande-bilan-dans-telegram
+à quoi sert la commande /bilan ?,statistiques-et-bilans.md#06-la-commande-bilan-dans-telegram
+que veut dire le signal fin notée tard ou rendement en baisse ?,statistiques-et-bilans.md#07-les-signaux-du-bilan-ce-que-l-application-remarque
+que sont les signaux à vérifier sur la carte d'une culture ?,statistiques-et-bilans.md#07-les-signaux-du-bilan-ce-que-l-application-remarque
+comment clore les cultures dont j'ai oublié de noter la fin ?,recoltes-et-pertes.md#08-clore-les-cultures-oubliees-en-fin-d-annee
+que se passe-t-il si je décoche une culture à clore ?,recoltes-et-pertes.md#08-clore-les-cultures-oubliees-en-fin-d-annee
+où cliquer sous la réponse du bilan pour passer en revue les cultures à clore ?,statistiques-et-bilans.md#08-liens-sous-la-reponse-de-l-assistant-et-lecture-a-voix-haute
+que dit la lecture à voix haute d'un bilan de saison ?,statistiques-et-bilans.md#08-liens-sous-la-reponse-de-l-assistant-et-lecture-a-voix-haute
+où voir ce que j'ai récolté cette année ?,recoltes-et-pertes.md#09-voir-ce-que-j-ai-recolte-cette-annee
+que veut dire à clore ?,statistiques-et-bilans.md#09-a-clore-terminee-rattachee-par-la-parcelle-le-sens-des-menti
+que signifie la mention rattachée par la parcelle ?,statistiques-et-bilans.md#09-a-clore-terminee-rattachee-par-la-parcelle-le-sens-des-menti
+que répond le compagnon quand une culture n'a pas de fiche ?,compagnon-reponses-et-memoire.md#13-culture-sans-fiche-ou-hors-saison-ce-que-le-compagnon-repond
+à quoi sert le complément non validé pour une culture sans fiche ?,compagnon-reponses-et-memoire.md#13-culture-sans-fiche-ou-hors-saison-ce-que-le-compagnon-repond
+le compagnon m'interdit-il de planter hors saison ?,compagnon-reponses-et-memoire.md#13-culture-sans-fiche-ou-hors-saison-ce-que-le-compagnon-repond
+que répond le compagnon si je lui demande quoi récolter ou repiquer ?,compagnon-reponses-et-memoire.md#14-demander-au-compagnon-quoi-recolter-ou-repiquer
+pourquoi le compagnon ne parle pas de plantation quand je demande quoi repiquer ?,compagnon-reponses-et-memoire.md#14-demander-au-compagnon-quoi-recolter-ou-repiquer
+le compagnon me dit-il les récoltes prévues bientôt ?,compagnon-reponses-et-memoire.md#14-demander-au-compagnon-quoi-recolter-ou-repiquer
+pourquoi le compagnon me demande-t-il si je l'ai déjà fait ?,compagnon-reponses-et-memoire.md#15-pourquoi-le-compagnon-me-demande-si-je-l-ai-deja-fait
+à quoi servent les boutons Noter et J'y pense ?,compagnon-reponses-et-memoire.md#15-pourquoi-le-compagnon-me-demande-si-je-l-ai-deja-fait
+combien de sachets de graines me reste-t-il en reserve ?,stock-plants-calcul.md#06-me-reste-t-il-des-graines-dans-mes-sachets
+comment ajouter à l'application une culture qu'elle ne connaît pas ?,cultures-familles-et-rotation.md#06-ajouter-a-l-application-une-culture-qu-elle-ne-connait-pas
+puis-je demander une nouvelle culture absente du catalogue ?,cultures-familles-et-rotation.md#06-ajouter-a-l-application-une-culture-qu-elle-ne-connait-pas
+pourquoi ma culture est dite en récolte sans nombre de pieds ?,recoltes-et-pertes.md#10-recolter-en-kilos-ou-en-bottes-sans-rien-compter
+puis-je récolter des carottes en bottes ou en kilos sans compter les pieds ?,recoltes-et-pertes.md#10-recolter-en-kilos-ou-en-bottes-sans-rien-compter
+à quoi sert le bouton c'était la dernière ?,recoltes-et-pertes.md#11-c-etait-la-derniere-terminer-une-culture-recoltee-sans-compt
+faut-il dire la quantité pour semer en pleine terre ?,semis-godet-plantation.md#10-semer-en-pleine-terre-sans-dire-de-quantite

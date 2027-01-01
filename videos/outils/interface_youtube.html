@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Téléchargeur vidéo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23d9480f'/><path d='M16 8v12m-6-5 6 6 6-6M9 25h14' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+  :root {
+    --fond: #f6f4f0; --carte: #ffffff; --encre: #1f1d1a; --doux: #6b665e; --trait: #e4dfd6;
+    --accent: #d9480f; --accent-fond: #fff1e8; --ok: #2b8a3e; --erreur: #c92a2a; --piste: #ece7df;
+    --ombre: 0 1px 2px rgba(31,29,26,.06), 0 4px 16px rgba(31,29,26,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fond: #151412; --carte: #1f1d1a; --encre: #f1ede6; --doux: #a39d93; --trait: #34302b;
+            --accent: #ff7a3d; --accent-fond: #2e1d13; --ok: #51cf66; --erreur: #ff6b6b; --piste: #2b2824;
+            --ombre: 0 1px 2px rgba(0,0,0,.3); }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--encre);
+         font: 15px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  header .logo { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  header p { margin: 0; color: var(--doux); font-size: 14px; }
+  .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 14px; padding: 20px; box-shadow: var(--ombre); margin-bottom: 16px; }
+  .titre-section { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--doux); margin: 0 0 10px; }
+  .ligne { display: flex; gap: 8px; }
+  input[type=text], select { font: inherit; color: inherit; background: var(--fond); border: 1px solid var(--trait);
+         border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0; }
+  input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; white-space: nowrap; }
+  .primaire { background: var(--accent); color: #fff; }
+  .primaire:disabled { opacity: .5; cursor: default; }
+  .secondaire { background: var(--piste); color: var(--encre); }
+  .grand { width: 100%; padding: 14px; font-size: 16px; }
+  label.case { display: inline-flex; gap: 8px; align-items: center; margin-top: 10px; color: var(--doux); font-size: 14px; cursor: pointer; }
+
+  .apercu { display: none; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--trait); }
+  .apercu.visible { display: flex; }
+  .apercu img { width: 160px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; background: var(--piste); flex-shrink: 0; }
+  .apercu h2 { font-size: 16px; margin: 0 0 4px; line-height: 1.3; }
+  .apercu .meta { color: var(--doux); font-size: 13px; }
+  .puces { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .puce { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--piste); color: var(--doux); }
+  .message-erreur { color: var(--erreur); font-size: 14px; margin-top: 10px; display: none; }
+
+  .onglets { display: grid; grid-template-columns: 1fr 1fr; background: var(--piste); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+  .onglets button { background: transparent; color: var(--doux); padding: 9px; }
+  .onglets button[aria-pressed=true] { background: var(--carte); color: var(--encre); box-shadow: var(--ombre); }
+  .formats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .format { position: relative; border: 1.5px solid var(--trait); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+  .format input { position: absolute; opacity: 0; }
+  .format strong { display: block; font-size: 15px; text-transform: uppercase; letter-spacing: .02em; }
+  .format span { font-size: 12.5px; color: var(--doux); line-height: 1.35; display: block; }
+  .format:has(input:checked) { border-color: var(--accent); background: var(--accent-fond); }
+  .format:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .reglages { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .champ label { display: block; font-size: 13px; color: var(--doux); margin-bottom: 4px; }
+  details { margin-top: 16px; border-top: 1px solid var(--trait); padding-top: 12px; }
+  summary { cursor: pointer; color: var(--doux); font-size: 14px; }
+  .cache { display: none !important; }
+
+  .tache { padding: 10px 0; border-top: 1px solid var(--trait); }
+  .tache:first-of-type { border-top: 0; padding-top: 0; }
+  .tache .entete { display: flex; align-items: center; gap: 12px; font-size: 14px; min-height: 32px; }
+  .tache .nom { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tache .etat { color: var(--doux); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tache.termine .etat { color: var(--ok); }
+  .tache.erreur .etat { color: var(--erreur); }
+  .tache .actions:empty { display: none; }
+  .enregistrer { background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none;
+                 padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
+  .enregistrer:hover { filter: brightness(1.08); }
+  .tache.termine .barre, .tache.termine .detail { display: none; }
+  .barre { height: 6px; background: var(--piste); border-radius: 99px; overflow: hidden; margin: 8px 0 6px; }
+  .barre div { height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .4s; }
+  .barre.indeterminee div { width: 35%; animation: va-et-vient 1.2s ease-in-out infinite alternate; }
+  @keyframes va-et-vient { from { margin-left: 0 } to { margin-left: 65% } }
+  .tache.termine .barre div { background: var(--ok); }
+  .tache.erreur .barre div { background: var(--erreur); width: 100%; }
+  .tache .detail { font-size: 13px; color: var(--doux); overflow-wrap: anywhere; }
+  .tache.erreur .detail { color: var(--erreur); }
+  .fichier { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13.5px;
+             background: var(--fond); border-radius: 8px; padding: 8px 10px; }
+  .fichier span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vide { color: var(--doux); font-size: 14px; margin: 0; }
+  footer { color: var(--doux); font-size: 12.5px; text-align: center; margin-top: 24px; }
+
+  @media (max-width: 560px) {
+    main { padding-top: 20px; }
+    .apercu.visible { flex-direction: column; }
+    .apercu img { width: 100%; }
+    .reglages { grid-template-columns: 1fr; }
+    .ligne.repli { flex-wrap: wrap; }
+    .ligne.repli button { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 6v14m-7-6 7 7 7-7M8 26h16" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div><h1>Téléchargeur vidéo</h1><p>La vidéo dans le format de ton choix, ou seulement sa bande son.</p></div>
+  </header>
+
+  <section class="carte">
+    <p class="titre-section">1. Lien YouTube</p>
+    <form class="ligne" id="form-lien">
+      <input type="text" id="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" autofocus>
+      <button class="secondaire" type="submit" id="btn-analyser">Analyser</button>
+    </form>
+    <label class="case"><input type="checkbox" id="playlist"> Télécharger toute la playlist</label>
+    <div class="message-erreur" id="erreur-lien"></div>
+    <div class="apercu" id="apercu">
+      <img id="miniature" alt="">
+      <div>
+        <h2 id="titre"></h2>
+        <div class="meta" id="meta"></div>
+        <div class="puces" id="puces"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="carte">
+    <p class="titre-section">2. Format de sortie</p>
+    <div class="onglets" role="group" aria-label="Type d'export">
+      <button type="button" data-type="video" aria-pressed="true">🎬 Vidéo</button>
+      <button type="button" data-type="audio" aria-pressed="false">🎵 Bande son seule</button>
+    </div>
+    <div class="formats" id="formats-video" role="radiogroup" aria-label="Format vidéo"></div>
+    <div class="formats cache" id="formats-audio" role="radiogroup" aria-label="Format audio"></div>
+
+    <div class="reglages">
+      <div class="champ" id="champ-qualite"><label for="qualite">Qualité maximale</label><select id="qualite"></select></div>
+      <div class="champ cache" id="champ-debit"><label for="debit">Débit MP3</label><select id="debit"></select></div>
+    </div>
+
+    <details>
+      <summary>Ne garder qu'un extrait</summary>
+      <div class="reglages">
+        <div class="champ"><label for="debut">Début (ex. 1:30)</label><input type="text" id="debut" placeholder="0:00"></div>
+        <div class="champ"><label for="fin">Fin (ex. 2:45)</label><input type="text" id="fin" placeholder="jusqu'au bout"></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="carte">
+    <p class="titre-section">3. Dossier d'enregistrement</p>
+    <div class="ligne repli">
+      <input type="text" id="dossier">
+      <button class="secondaire" type="button" id="btn-dossier">Ouvrir</button>
+    </div>
+  </section>
+
+  <button class="primaire grand" id="btn-telecharger">Télécharger</button>
+
+  <section class="carte" style="margin-top:16px">
+    <p class="titre-section">Téléchargements</p>
+    <div id="taches"><p class="vide">Aucun téléchargement pour l'instant.</p></div>
+  </section>
+
+  <footer>Ne télécharge que des contenus que tu as le droit d'utiliser. Le serveur ne tourne que sur ce poste (127.0.0.1).</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const etat = { type: "video", config: null, hauteurs: null };
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+async function api(chemin, corps) {
+  const reponse = await fetch(chemin, corps === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+  const donnees = await reponse.json();
+  if (!reponse.ok) throw new Error(donnees.erreur || reponse.statusText);
+  return donnees;
+}
+
+function cartesFormats(conteneur, formats, nom, defaut) {
+  conteneur.innerHTML = "";
+  for (const [cle, libelle] of Object.entries(formats)) {
+    const [, description = ""] = libelle.split(" — ");
+    const carte = document.createElement("label");
+    carte.className = "format";
+    carte.innerHTML = `<input type="radio" name="${nom}" value="${cle}" ${cle === defaut ? "checked" : ""}>
+      <strong>${cle}</strong><span>${description || libelle}</span>`;
+    conteneur.append(carte);
+  }
+  conteneur.addEventListener("change", majReglages);
+}
+
+function remplirQualites() {
+  const q = $("qualite"), choix = q.value || "max";
+  const dispo = etat.hauteurs;   // hauteurs réellement proposées par la vidéo, si analysée
+  q.innerHTML = "";
+  for (const v of etat.config.qualites) {
+    if (dispo && v !== "max" && !dispo.includes(Number(v))) continue;
+    q.add(new Option(v === "max" ? "La meilleure disponible" : `${v}p`, v));
+  }
+  q.value = [...q.options].some(o => o.value === choix) ? choix : "max";
+}
+
+function majReglages() {
+  const audio = etat.type === "audio";
+  $("formats-video").classList.toggle("cache", audio);
+  $("formats-audio").classList.toggle("cache", !audio);
+  $("champ-qualite").classList.toggle("cache", audio);
+  const mp3 = audio && document.querySelector("input[name=fa]:checked")?.value === "mp3";
+  $("champ-debit").classList.toggle("cache", !mp3);
+  document.querySelectorAll(".onglets button").forEach(b => b.setAttribute("aria-pressed", b.dataset.type === etat.type));
+}
+
+async function analyser() {
+  const url = $("url").value.trim();
+  if (!url) return;
+  $("erreur-lien").style.display = "none";
+  $("btn-analyser").disabled = true; $("btn-analyser").textContent = "Analyse…";
+  try {
+    const i = await api("/api/infos", { url, playlist: $("playlist").checked });
+    $("miniature").src = i.miniature || "";
+    $("titre").textContent = i.titre || "Sans titre";
+    $("meta").textContent = i.playlist ? `Playlist · ${i.nb_videos} vidéos · ${i.chaine || ""}`
+                                        : `${i.chaine || ""} · ${i.duree}`;
+    $("puces").innerHTML = (i.qualites || []).map(q => `<span class="puce">${q.hauteur}p</span>`).join("")
+      + (i.audio ? `<span class="puce">audio ${i.audio.codec} ${i.audio.debit} kb/s</span>` : "");
+    $("apercu").classList.add("visible");
+    etat.hauteurs = i.playlist ? null : i.qualites.map(q => q.hauteur);
+    remplirQualites();
+  } catch (e) {
+    $("apercu").classList.remove("visible");
+    $("erreur-lien").textContent = e.message;
+    $("erreur-lien").style.display = "block";
+  } finally {
+    $("btn-analyser").disabled = false; $("btn-analyser").textContent = "Analyser";
+  }
+}
+
+function blocTache(id, libelle) {
+  const vide = $("taches").querySelector(".vide");
+  if (vide) vide.remove();
+  const bloc = document.createElement("div");
+  bloc.className = "tache"; bloc.id = "t-" + id;
+  bloc.innerHTML = `<div class="entete"><span class="nom"></span><span class="etat">0 %</span><span class="actions"></span></div>
+    <div class="barre"><div></div></div><div class="detail">Démarrage…</div><div class="fichiers"></div>`;
+  bloc.querySelector(".nom").textContent = libelle;
+  $("taches").prepend(bloc);
+  return bloc;
+}
+
+async function suivre(id, bloc) {
+  let t;
+  try { t = await api("/api/taches/" + id); }
+  catch { return setTimeout(() => suivre(id, bloc), 1500); }
+  const barre = bloc.querySelector(".barre");
+  const pct = t.pourcentage;
+  barre.classList.toggle("indeterminee", pct == null && t.etat !== "erreur");
+  barre.firstElementChild.style.width = pct == null ? "" : pct + "%";
+  bloc.querySelector(".etat").textContent =
+    t.etat === "termine" ? "Terminé" : t.etat === "erreur" ? "Échec" :
+    t.etat === "traitement" ? "Conversion" : pct == null ? "…" : `${pct.toFixed(0)} %${t.vitesse ? " · " + t.vitesse : ""}`;
+  bloc.querySelector(".detail").textContent = t.message + (t.restant ? ` · reste ${t.restant}` : "");
+  if (t.etat === "termine" || t.etat === "erreur") {
+    bloc.classList.add(t.etat);
+    const lien = (n) => `<a class="enregistrer" href="/api/fichier?tache=${id}&n=${n}" download
+                          title="Enregistrer une copie via le navigateur">Enregistrer</a>`;
+    if (t.fichiers.length === 1) {
+      // Un seul fichier : tout tient sur la ligne du téléchargement.
+      bloc.querySelector(".etat").textContent = `Terminé · ${t.fichiers[0].taille}`;
+      bloc.querySelector(".nom").title = t.fichiers[0].nom;
+      bloc.querySelector(".actions").innerHTML = lien(0);
+    } else {
+      // Playlist : une ligne par fichier sous le titre.
+      bloc.querySelector(".etat").textContent = t.etat === "erreur" ? "Échec" : `Terminé · ${t.fichiers.length} fichiers`;
+      bloc.querySelector(".fichiers").innerHTML = t.fichiers.map((f, n) =>
+        `<div class="fichier"><span title="${esc(f.nom)}">${esc(f.nom)} · ${esc(f.taille)}</span>${lien(n)}</div>`).join("");
+    }
+    return;
+  }
+  setTimeout(() => suivre(id, bloc), 700);
+}
+
+async function telecharger() {
+  const url = $("url").value.trim();
+  if (!url) { $("url").focus(); return; }
+  const audio = etat.type === "audio";
+  const fv = document.querySelector("input[name=fv]:checked").value;
+  const fa = document.querySelector("input[name=fa]:checked").value;
+  const demande = {
+    url, type: etat.type, format_video: fv, format_audio: fa, qualite: $("qualite").value,
+    debit: $("debit").value, debut: $("debut").value.trim(), fin: $("fin").value.trim(),
+    playlist: $("playlist").checked, dossier: $("dossier").value.trim(),
+  };
+  const titre = $("apercu").classList.contains("visible") ? $("titre").textContent : url;
+  const resume = audio ? fa.toUpperCase() + (fa === "mp3" ? ` ${demande.debit} kb/s` : "")
+                       : `${fv.toUpperCase()} ${demande.qualite === "max" ? "max" : demande.qualite + "p"}`;
+  try {
+    const { id } = await api("/api/telecharger", demande);
+    suivre(id, blocTache(id, `${titre} — ${resume}`));
+  } catch (e) { alert(e.message); }
+}
+
+document.querySelectorAll(".onglets button").forEach(b =>
+  b.addEventListener("click", () => { etat.type = b.dataset.type; majReglages(); }));
+$("form-lien").addEventListener("submit", (e) => { e.preventDefault(); analyser(); });
+$("url").addEventListener("paste", () => setTimeout(analyser, 0));
+$("playlist").addEventListener("change", () => $("url").value.trim() && analyser());
+$("btn-telecharger").addEventListener("click", telecharger);
+$("btn-dossier").addEventListener("click", () => api("/api/ouvrir-dossier", { dossier: $("dossier").value.trim() }).catch(e => alert(e.message)));
+
+(async () => {
+  etat.config = await api("/api/config");
+  try { $("dossier").value = localStorage.getItem("dossier") || etat.config.dossier; }
+  catch { $("dossier").value = etat.config.dossier; }
+  $("dossier").addEventListener("change", () => { try { localStorage.setItem("dossier", $("dossier").value); } catch {} });
+  cartesFormats($("formats-video"), etat.config.formats_video, "fv", "mp4");
+  cartesFormats($("formats-audio"), etat.config.formats_audio, "fa", "mp3");
+  for (const d of etat.config.debits) $("debit").add(new Option(`${d} kb/s`, d));
+  remplirQualites();
+  majReglages();
+})();
+</script>
+</body>
+</html>

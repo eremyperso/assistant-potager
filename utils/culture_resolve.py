@@ -18,7 +18,7 @@ from utils.parcelles import levenshtein_distance
 _LEVENSHTEIN_MAX = 2
 
 
-def _normalise(texte: str) -> str:
+def normaliser_culture(texte: str) -> str:
     return unidecode((texte or "").strip().lower())
 
 
@@ -62,28 +62,58 @@ def varietes_connues(db, potager_id: int, culture: str) -> list[str]:
 
 def _meilleure_correspondance(brut: str, connus: list[str]) -> str | None:
     """Applique le triptyque exact → Levenshtein ≤ 2 → sous-chaîne sur une liste de valeurs connues."""
-    cible = _normalise(brut)
+    cible = normaliser_culture(brut)
     if not cible:
         return None
 
     for c in connus:
-        if _normalise(c) == cible:
+        if normaliser_culture(c) == cible:
             return c
 
     meilleur, meilleure_dist = None, _LEVENSHTEIN_MAX + 1
     for c in connus:
-        d = levenshtein_distance(_normalise(c), cible)
+        d = levenshtein_distance(normaliser_culture(c), cible)
         if d <= _LEVENSHTEIN_MAX and d < meilleure_dist:
             meilleur, meilleure_dist = c, d
     if meilleur:
         return meilleur
 
     for c in connus:
-        cn = _normalise(c)
+        cn = normaliser_culture(c)
         if cn and (cn in cible or cible in cn):
             return c
 
     return None
+
+
+def fusionner_culture_variete(db, potager_id: int, culture: str, variete: str | None) -> tuple[str, str | None]:
+    """
+    Le modèle coupe parfois un NOM de culture en culture + variété : « choux frisé »
+    devient culture « chou », variété « frisé », alors que le potager connaît la
+    culture « chou frisé ». Les godets partaient alors dans un lot à part, sans lien
+    avec le semis de « chou frisé ».
+
+    Si « culture variété » est une culture DÉJÀ introduite dans ce potager, c'est elle
+    qui est retenue (et la variété tombe). Sinon, rien ne change.
+    """
+    if not culture or not variete or not variete.strip():
+        return culture, variete
+    candidat = f"{culture.strip()} {variete.strip()}"
+    cible = normaliser_culture(candidat)
+    rows = (
+        db.query(Evenement.culture)
+        .filter(
+            Evenement.type_action.in_(["semis", "plantation", "mise_en_godet"]),
+            Evenement.culture.isnot(None),
+            Evenement.potager_id == potager_id,
+        )
+        .distinct()
+        .all()
+    )
+    for (nom,) in rows:
+        if nom and normaliser_culture(nom) == cible:
+            return nom, None
+    return culture, variete
 
 
 def culture_deja_plantee(db, potager_id: int, culture: str) -> bool:
@@ -103,7 +133,7 @@ def culture_deja_plantee(db, potager_id: int, culture: str) -> bool:
     """
     if not culture or not culture.strip():
         return True  # rien à vérifier, laisse passer (comportement neutre)
-    cible = _normalise(culture)
+    cible = normaliser_culture(culture)
     rows = (
         db.query(Evenement.culture)
         .filter(
@@ -114,7 +144,7 @@ def culture_deja_plantee(db, potager_id: int, culture: str) -> bool:
         .distinct()
         .all()
     )
-    return any(_normalise(c) == cible for (c,) in rows)
+    return any(normaliser_culture(c) == cible for (c,) in rows)
 
 
 def resolve_culture(db, potager_id: int, culture_brute: str | None) -> str | None:

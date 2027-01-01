@@ -1,58 +1,70 @@
-// Familles botaniques — table de correspondance portée depuis `FAM_OF`
-// (`web-tokens.jsx` de la maquette 2026), qui groupe ses écrans par famille.
+// [US-231 / R3] La teinte d'une famille botanique — **identité, jamais jugement**.
 //
-// PROVISOIRE, et c'est le maillon faible du regroupement : la famille botanique
-// n'existe nulle part côté serveur. `CultureConfig` ne porte aucune métadonnée
-// horticole aujourd'hui.
+// Une famille garde la même couleur d'une parcelle à l'autre et d'une année à
+// l'autre : c'est ce qui permet de voir une répétition d'un coup d'œil, avant
+// d'avoir lu un seul nom. Cette teinte ne dit donc RIEN de bon ni de mauvais
+// (RT4) — le jugement est porté par l'alerte, en teinte d'alerte, et par elle
+// seule.
 //
-// **Ce fichier est destiné à être supprimé par US-067**
-// (`backlog/US-067_famille-botanique-culture-config.md`), qui déplace la famille
-// dans `culture_config` — pré-remplie et corrigeable depuis le bot. Ne pas y
-// ajouter d'entrée sans se demander si la donnée n'a pas déjà sa place en base.
+// Conséquence directe : la palette **exclut** l'ambre et le rouge du design
+// system, qui signifient déjà « attention » et « refus » partout ailleurs dans
+// l'application. Les huit teintes vivent dans `index.css`, déclinées clair et
+// sombre, et sont lues ici par leur variable CSS : c'est le thème qui choisit
+// la valeur, jamais ce module.
 //
-// Le rapprochement est un **appariement exact** sur le nom de culture normalisé :
-// une culture absente de la table tombe dans « Autres » plutôt que de faire
-// échouer le regroupement, et un nom composé (« petit pois », « haricot
-// grimpant ») ne trouve pas son genre. C'est assumé tant que la donnée n'est pas
-// en base — mieux vaut un groupe « Autres » visible qu'un classement deviné.
+// La teinte se déduit du NOM normalisé de la famille, pas de son `famille_id` :
+// un identifiant de base n'est stable qu'au sein d'une installation, alors que
+// « Solanacées » est la même famille partout, y compris sur les pages de
+// contrôle visuel qui ne portent aucun identifiant réel.
 
-const FAMILLES = {
-  tomate: 'Solanacée', aubergine: 'Solanacée', poivron: 'Solanacée', piment: 'Solanacée',
-  'pomme de terre': 'Solanacée',
-  courgette: 'Cucurbitacée', courge: 'Cucurbitacée', butternut: 'Cucurbitacée',
-  potiron: 'Cucurbitacée', potimarron: 'Cucurbitacée', concombre: 'Cucurbitacée',
-  cornichon: 'Cucurbitacée', melon: 'Cucurbitacée', pasteque: 'Cucurbitacée',
-  oignon: 'Alliacée', echalote: 'Alliacée', ail: 'Alliacée', poireau: 'Alliacée',
-  ciboulette: 'Alliacée',
-  betterave: 'Chénopodiacée', blette: 'Chénopodiacée', epinard: 'Chénopodiacée',
-  basilic: 'Lamiacée', menthe: 'Lamiacée', thym: 'Lamiacée', romarin: 'Lamiacée',
-  fraise: 'Rosacée', framboise: 'Rosacée',
-  carotte: 'Apiacée', persil: 'Apiacée', celeri: 'Apiacée', panais: 'Apiacée', fenouil: 'Apiacée',
-  chou: 'Brassicacée', radis: 'Brassicacée', navet: 'Brassicacée', roquette: 'Brassicacée',
-  salade: 'Astéracée', laitue: 'Astéracée', mache: 'Astéracée', artichaut: 'Astéracée',
-  haricot: 'Fabacée', pois: 'Fabacée', feve: 'Fabacée',
-  mais: 'Poacée',
+/** Nombre de teintes disponibles — voir `--fam-N-*` dans `index.css`. */
+export const NB_TEINTES_FAMILLE = 8
+
+/** [R7] Ce qui habille une famille inconnue : le neutre, jamais une teinte. */
+export const TEINTE_FAMILLE_INCONNUE = Object.freeze({
+  index: null,
+  fond: 'var(--card-alt)',
+  encre: 'var(--txt2)',
+  bord: 'var(--border)',
+})
+
+/** Normalisation minimale : la casse et les espaces ne font pas deux familles. */
+function cleFamille(nom) {
+  return String(nom ?? '').trim().toLowerCase()
 }
 
 /**
- * Minuscules sans accent, pour retrouver « Céleri » comme `celeri`.
+ * Empreinte stable d'un nom de famille → un index de teinte.
  *
- * `\p{Diacritic}` plutôt qu'une plage `U+0300–U+036F` écrite en clair : cette
- * plage ne contient que des caractères combinants, invisibles dans le fichier
- * source et corrompus au moindre ré-encodage.
+ * Volontairement simple et **déterministe** : la même chaîne rend le même index
+ * à chaque exécution, dans le navigateur comme dans les tests. Deux familles
+ * peuvent partager une teinte au-delà de huit familles la même année — c'est
+ * assumé : la teinte aide la lecture, c'est le NOM qui identifie (R2).
  */
-const normalise = (s) =>
-  (s || '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
-
-/**
- * `defaut` : valeur rendue pour une culture absente de la table. « Autres » est
- * le repli du regroupement de l'écran Pépinière, qui a besoin d'un nom de groupe
- * affichable. L'écran Plan passe `null` [US-060 / CA9] : sur une tuile de
- * culture, un groupe fourre-tout n'aurait aucun sens — l'absence de métadonnée
- * s'y affiche en tiret.
- */
-export function familleDe(culture, defaut = 'Autres') {
-  return FAMILLES[normalise(culture)] || defaut
+export function indexTeinteFamille(nom) {
+  const cle = cleFamille(nom)
+  if (!cle) return null
+  let somme = 0
+  for (let i = 0; i < cle.length; i++) {
+    somme = (somme * 31 + cle.charCodeAt(i)) % 100000
+  }
+  return (somme % NB_TEINTES_FAMILLE) + 1
 }
 
-export default familleDe
+/**
+ * [R3] La teinte d'une famille, prête à poser en `style` : fond doux, encre
+ * contrastée, bord assorti. Les trois viennent de variables CSS — le mode
+ * sombre les redéfinit, ce module n'en sait rien.
+ *
+ * `inconnue` (ou un nom vide) rend le neutre : une lacune n'a pas d'identité.
+ */
+export function teinteFamille(nom, { inconnue = false } = {}) {
+  const index = inconnue ? null : indexTeinteFamille(nom)
+  if (index == null) return TEINTE_FAMILLE_INCONNUE
+  return {
+    index,
+    fond: `var(--fam-${index}-soft)`,
+    encre: `var(--fam-${index}-txt)`,
+    bord: `var(--fam-${index}-bord)`,
+  }
+}
