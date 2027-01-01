@@ -185,14 +185,14 @@ def gaston_branche(compteur: Compteur, parfait: "GastonParfait | None" = None):
     from llm import passerelle
     from tools.jeu_evaluation.patience import Patience
 
-    anciens = (config.COMPAGNON_MOTEUR, dict(passerelle.GROQ_MODELE_PAR_TYPE), passerelle.appeler_chat_outils,
+    anciens = (config.COMPAGNON_MOTEUR, dict(passerelle.IA_MODELE_PAR_TYPE), passerelle.appeler_chat_outils,
                passerelle.appeler_chat)
     config.COMPAGNON_MOTEUR = config.COMPAGNON_MOTEUR_CAPACITES
     if parfait is not None:
         passerelle.appeler_chat_outils = passerelle.appeler_chat = parfait
     else:
         for t in TYPES_DE_TEXTE:
-            passerelle.GROQ_MODELE_PAR_TYPE[t] = MODELE
+            passerelle.IA_MODELE_PAR_TYPE[t] = MODELE
         passerelle.appeler_chat_outils = Patience(compteur.suivre(anciens[2]))
         passerelle.appeler_chat = Patience(compteur.suivre(anciens[3]))
     passerelle.reinitialiser_capacites_outils()
@@ -200,8 +200,8 @@ def gaston_branche(compteur: Compteur, parfait: "GastonParfait | None" = None):
         yield anciens[3]
     finally:
         config.COMPAGNON_MOTEUR = anciens[0]
-        passerelle.GROQ_MODELE_PAR_TYPE.clear()
-        passerelle.GROQ_MODELE_PAR_TYPE.update(anciens[1])
+        passerelle.IA_MODELE_PAR_TYPE.clear()
+        passerelle.IA_MODELE_PAR_TYPE.update(anciens[1])
         passerelle.appeler_chat_outils, passerelle.appeler_chat = anciens[2], anciens[3]
         passerelle.reinitialiser_capacites_outils()
 
@@ -215,13 +215,13 @@ def juge_reel(ctx, compteur: Compteur, appeler_chat):
     suivi = Patience(compteur.suivre(appeler_chat))
 
     def appeler(prompt_fixe: str, message: str):
-        ancien = passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE]
-        passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] = MODELE_JUGE
+        ancien = passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE]
+        passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] = MODELE_JUGE
         try:
             r = suivi(appel_type=passerelle.TYPE_SYNTHESE, ctx=ctx, prompt_fixe=prompt_fixe, message_utilisateur=message,
                       max_tokens=jetons_max_juge(MODELE_JUGE), temperature=TEMPERATURE_JUGE, reasoning=False)
         finally:
-            passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] = ancien
+            passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] = ancien
         return r.texte, r.tokens_in, r.tokens_out
 
     return appeler

@@ -2,7 +2,7 @@
 tools/mesurer_redaction_signaux.py — La mesure du lot 5 : rédiger un signal, fidèlement [US-267 / CA12]
 ======================================================================================================
 Fait rédiger par le VRAI modèle (type d'appel `compagnon_signal`, celui de
-`GROQ_MODEL_COMPAGNON_SIGNAL`, sinon de l'agent) un corpus fixe de signaux — un par
+`IA_MODEL`) un corpus fixe de signaux — un par
 détecteur du veilleur, plus un point du matin groupé — et rend, cas par cas :
 
 * le texte rédigé, ou le motif qui l'a écarté au profit du gabarit (chiffre absent du

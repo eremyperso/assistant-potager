@@ -405,6 +405,9 @@ async def cmd_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "• _\"Arrosé les courgettes 30 min\"_\n"
         "• _\"Traité rosiers au savon noir\"_\n"
         "• _\"Observation : pucerons sur fèves\"_\n\n"
+        "Une carte montre tout ce qui sera écrit : confirmez au bouton,\n"
+        "par « oui » ou à la voix, ou corrigez (\"plutôt 3\"). Rien n'est noté\n"
+        "avant votre accord ; sans réponse en 60 secondes, rien non plus.\n"
         "*Actions reconnues :*\n"
         "récolte · plantation · semis · repiquage\n"
         "arrosage · paillage · traitement\n"
@@ -452,6 +455,6 @@ async def cmd_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "• _\"Quand ai-je planté les courgettes ?\"_\n"
         "• _\"Bilan de ma saison de carottes\"_\n"
         "• _\"Dernier arrosage des poivrons\"_\n\n"
-        "💡 _Plusieurs actions : séparez par un retour à la ligne._"
+        "💡 _Plusieurs gestes peuvent tenir dans un seul message._"
     )
     await update.message.reply_text(texte, parse_mode="Markdown")

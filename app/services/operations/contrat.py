@@ -118,3 +118,58 @@ Une culture qui a plusieurs lignes peut être visée en entier : donne alors tou
 - Pose une question, sans appeler `noter`, seulement si tu ne peux pas savoir quel geste il raconte.
 
 Quand il pose une question, ou renonce à ce qu'il allait dire, réponds-lui sans appeler `noter`."""
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# [US-395] La conversation : accord, correction, abandon, et ce qui n'est pas un geste
+# ═════════════════════════════════════════════════════════════════════════════
+NOTER, ACCORDER, ABANDONNER, DEMANDER, HORS_CARNET = "noter", "accorder", "abandonner", "demander", "hors_carnet"
+#: Sur une opération de `noter` : le numéro de l'opération en préparation qu'elle remplace.
+REPREND = "reprend"
+
+
+def _outil(nom: str, description: str, proprietes: dict, requis: tuple = ()) -> dict:
+    return {"type": "function", "function": {"name": nom, "description": description, "parameters": {
+        "type": "object", "properties": proprietes, "required": list(requis)}}}
+
+
+def outils_lecture() -> list[dict]:
+    """[US-395 / CA1] La fiche `noter` de l'US-394, avec de quoi suivre une demande en préparation."""
+    noter = outil_noter()
+    noter["function"]["parameters"]["properties"]["operations"]["items"]["properties"][REPREND] = {
+        "type": "integer", "description": "Numéro de l'opération en préparation que celle-ci remplace (correction, ou réponse à "
+                                          "une question). Absent pour un geste nouveau"}
+    return [
+        noter,
+        _outil(ACCORDER, "Le jardinier donne son accord à la demande en préparation qui lui a été montrée.", {}),
+        _outil(ABANDONNER, "Le jardinier renonce à la demande en préparation, ou à certaines de ses opérations.", {
+            "operations": {"type": "array", "items": {"type": "integer"},
+                           "description": "Numéros des opérations abandonnées. Absent : toute la demande"}}),
+        _outil(DEMANDER, "Poser au jardinier une question, quand tu ne peux pas savoir ce qu'il raconte.",
+               {"question": _texte("La question, en une phrase courte")}, ("question",)),
+        _outil(HORS_CARNET, "Son message n'est pas un geste à noter : une question ou du bavardage.",
+               {"nature": {"type": "string", "enum": ["question", "bavardage"]}}, ("nature",)),
+    ]
+
+
+CONSIGNE_LECTURE = CONSIGNE + """
+
+Une demande est peut-être en préparation : des opérations numérotées que l'application lui a montrées et qui ne sont PAS encore \
+notées. Lis son message d'après elle et d'après les derniers échanges. Tu réponds toujours par un outil, ou par plusieurs si son \
+message fait plusieurs choses :
+- il donne son accord à ce qui lui a été montré : `accorder`. Ne répète pas la demande avec `noter`.
+- il corrige une opération en préparation, ou répond à une question à son sujet : `noter`, avec `reprend` égal à son numéro et la \
+fiche de cette opération EN ENTIER : recopie les cases inchangées, ne change que ce qu'il dit. Ne rends pas les opérations qu'il \
+ne touche pas.
+- il raconte un nouveau geste : `noter`, sans `reprend`. Ce qui attendait reste en attente.
+- il renonce à la demande, ou à certaines de ses opérations : `abandonner`.
+- il pose une question ou bavarde : `hors_carnet`. N'y réponds pas toi-même.
+- tu ne peux pas savoir quel geste il raconte, ou à quoi son message se rattache : `demander`.
+Tu n'écris jamais qu'un geste est noté ou préparé : seule l'application le dit. Ces règles priment sur celle de répondre sans \
+appeler `noter`."""
+
+#: [CA2] Ce qui accompagne les faits rendus au modèle après le contrôle.
+RETOUR_CONTROLE = ("Rien n'est noté. Le contrôle de ta fiche sur le potager donne ceci :\n{faits}\n"
+                   "Si le message et le potager permettent de corriger sans rien inventer, rappelle `noter` avec ta fiche EN ENTIER "
+                   "(toutes ses opérations, mêmes `reprend`) : elle remplace la précédente. Sinon, pose la question au jardinier "
+                   "avec `demander`.")

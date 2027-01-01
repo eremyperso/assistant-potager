@@ -97,7 +97,7 @@ mesurée avec accord, est versée dans `docs/EPIC - AGENT INTERPRETEUR/` (`--ver
 
 ## Rejeu d'une saison imposée (`tools/rejouer_saison.py`, 27/12/2026)
 
-Les 135 messages de `docs/TESTS SAISON 2026/SCENARIO_SAISON_2026_TELEGRAM_GASTON.md`, dans l'ordre, par le code de la PWA
+Les 135 messages de `docs/epic-24-un-seul-lecteur/SCENARIO_SAISON_2026_TELEGRAM_GASTON.md`, dans l'ordre, par le code de la PWA
 (`echange_pwa.repondre` puis `confirmer`), avec de **vraies écritures** dans un potager jetable de la base de test.
 
 ```powershell
@@ -149,6 +149,20 @@ python tools/essai_lecture.py --dry-run --modeles mistral/mistral-large-4-0 --pa
 * Les reformulations restent hors du dépôt et ne sont jamais citées. Un jeu déjà joué ne prouve plus rien si la fiche change.
 * L'état montré suit l'US-402 : un reste seulement s'il est sûr, sinon « en récolte » et le cumul ; les cultures terminées depuis
   moins de 30 jours restent citées.
+
+## Le moteur court (`app/services/operations/moteur.py`, US-395)
+
+* **Portes** : `traiter(ctx, message, canal=…)`, `accorder_au_bouton`, `abandonner_au_bouton`, `demande_en_cours`. Toutes rendent un
+  `Resultat` (CA14) sans mise en forme de canal. Aucun canal ne s'en sert encore (US-396).
+* **Modèle** : type d'appel `lecture` (modèle fort, `IA_MODEL_FORT`, défaut Mistral Large 4 ; réflexion `IA_REFLEXION_LECTURE`, défaut `low`),
+  `tool_choice="required"`, cinq outils (`contrat.outils_lecture`). Ces outils et la consigne de conversation **s'ajoutent** à la fiche
+  mesurée par l'essai de lecture : l'ensemble n'a jamais été joué sur le vrai modèle.
+* **Demande** : une proposition `operations` par jardinier et par potager. Chaque changement en range une neuve et passe l'ancienne à
+  `remplacee` : un bouton ancien n'écrit rien. Périmée 60 s après l'affichage du dernier changement (`DELAI_ACCORD`, comme les boutons de Telegram) ; une question ne la prolonge pas.
+* **Accord** : on n'écrit que ce qui a été montré tel quel. Une correction, un retrait ou un numéro qui ne désigne rien, dans le même
+  message, suspendent l'accord. Avant d'écrire, `proposition.reverifier` écarte ce qui n'est plus prêt ou écrirait autre chose.
+* **Retour au modèle** : un seul, sur les opérations du message ; la fiche corrigée n'est gardée que si elle n'en a pas moins.
+* **Trace** : la réponse brute de chaque appel est dans `echanges_conversation.messages[1]["_lecture"]` (30 jours), sans migration.
 
 ## Ce qui rend cette fiche fausse
 

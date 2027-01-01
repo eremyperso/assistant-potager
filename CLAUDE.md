@@ -154,7 +154,7 @@ venv, pas du PATH global. Frontend : voir `frontend/CLAUDE.md`.
 ## Environnement
 
 Copier `.env.example` en `.env.dev` (ou `.env.prod`) à la racine : `APP_ENV`,
-`TELEGRAM_BOT_TOKEN`, `GROQ_API_KEY`, `DATABASE_URL`, `JWT_SECRET`. `app/config.py`
+`TELEGRAM_BOT_TOKEN`, `IA_GROQ_API_KEY`, `DATABASE_URL`, `JWT_SECRET`. `app/config.py`
 charge `.env.{APP_ENV}` depuis le répertoire courant, sinon depuis la racine.
 Les réglages sans redéploiement (`RAG_*`, `PREDIAGNOSTIC_*`, `CALENDRIER_ZONE_DEFAUT`,
 modèles Groq par type d'appel) y sont documentés en commentaire.
@@ -183,4 +183,4 @@ là, et se vérifie par `tests/test_us005_deploiement.py`. Runbook :
 ## Dépendances externes
 
 FFmpeg (voix Telegram, dégradé si absent), Open-Meteo (météo, sans clé), Groq
-(`GROQ_MODEL`, `GROQ_WHISPER_MODEL` dans `.env`).
+(`IA_MODEL`, `IA_MODEL_FORT`, `_TRANSCRIPTION`, `_VOIX` dans `.env`).

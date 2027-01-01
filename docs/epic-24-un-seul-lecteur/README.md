@@ -1,4 +1,4 @@
-# Tests de la saison 2026 (27/12/2026)
+# Épic 24 : un seul lecteur — tests de la saison 2026 (27/12/2026)
 
 Un même scénario de 135 gestes, joué sur plusieurs outils.
 

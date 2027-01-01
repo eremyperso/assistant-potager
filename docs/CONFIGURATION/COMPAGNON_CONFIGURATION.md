@@ -22,20 +22,20 @@ Cette fiche décrit le code ; en cas d'écart, le code fait foi. Le détail de c
 
 Une valeur numérique invalide ou inférieure à 1 retombe sur le défaut.
 
-## 2. Modèles par type d'appel
+## 2. Modèles
+
+Quatre réglages, un par nature de traitement. Le coût reste compté par type d'appel dans `conso_tokens`.
 
 | Variable | Défaut | Usage |
 |---|---|---|
-| `GROQ_MODEL` | (modèle de base) | Repli de tous les types. |
-| `GROQ_MODEL_AGENT` | `GROQ_MODEL` | Agent interpréteur. |
-| `GROQ_MODEL_COMPAGNON` | `GROQ_MODEL_AGENT` | Boucle à capacités (type `compagnon`). |
-| `GROQ_MODEL_COMPAGNON_SIGNAL` | `GROQ_MODEL_AGENT` | Rédaction des messages spontanés. En cas de panne, le gabarit du code part à la place. |
-| `GROQ_MODEL_ANALYSE` | `GROQ_MODEL_AGENT` | Analyse approfondie (« Approfondir », `/approfondir`). |
-| `GROQ_MODEL_CLASSIFICATION`, `_PARSING`, `_QUESTION`, `_SYNTHESE` | `GROQ_MODEL` | Cascade classique. |
-| `GROQ_MODEL_TRANSCRIPTION` | `GROQ_WHISPER_MODEL` | Transcription. |
-| `GROQ_MODEL_DICTEE`, `_VOIX`, `_ORAL` | voir `.env.example` | Dictée, synthèse vocale, texte oral (Voxtral). |
-| `GROQ_REASONING_EFFORT` | `low` | `aucun` ou vide : le paramètre n'est pas envoyé. |
-| `GROQ_TIMEOUT_S` / `GROQ_RETRY_MAX_S` | 30 / 2 | Délai par appel et plafond avant le nouvel essai sur 429/5xx. |
+| `IA_MODEL` | `openai/gpt-oss-120b` | Texte courant : questions, commandes, synthèses, messages, compagnon. |
+| `IA_MODEL_FORT` | `mistral/mistral-large-4-0` | Texte exigeant, avec réflexion : lecture d'un message, analyse approfondie. |
+| `IA_REFLEXION_LECTURE` | `low` | Réflexion à la lecture d'un message (`low`, `medium`, `high`). |
+| `IA_REFLEXION_ANALYSE` | `medium` | Réflexion à l'analyse approfondie (mêmes valeurs). |
+| `IA_MODEL_TRANSCRIPTION` | `mistral/voxtral-mini-transcribe-3-0` | Vocaux Telegram et dictée de la PWA. |
+| `IA_MODEL_VOIX` | `mistral/voxtral-mini-tts-3-0` | Synthèse vocale. |
+| `IA_GROQ_REASONING_EFFORT` | `low` | `aucun` ou vide : le paramètre n'est pas envoyé. |
+| `IA_TIMEOUT_S` / `IA_RETRY_MAX_S` | 30 / 2 | Délai par appel et plafond avant le nouvel essai sur 429/5xx. |
 
 Un préfixe `mistral/` route vers l'API Mistral. Un fournisseur compatible OpenAI se déclare par
 `FOURNISSEURS_COMPATIBLES=oai,…`, puis s'utilise avec le préfixe `oai/`. Clés : `MISTRAL_API_KEY`,
@@ -111,4 +111,4 @@ Le bot affiche un récapitulatif de ces valeurs au lancement (`app/config.py`, f
 Y figurent : `AGENT_MODE`, `AGENT_MAX_TOURS`, `COMPAGNON_PROACTIF`, `COMPAGNON_MOTEUR`, `COMPAGNON_ETAPES_MAX`,
 `COMPAGNON_REPONSES_ECRITES`, `COMPAGNON_FIL_TOURS` et les réglages `VOIX_*`.
 
-Non vérifié ou absent du récapitulatif : `COMPAGNON_FIL_PAUSE_H`, `COMPAGNON_FIL_REPRISE_H`, `ANALYSE_*`, `GROQ_MODEL_COMPAGNON*` et `GROQ_MODEL_ANALYSE`.
+Non vérifié ou absent du récapitulatif : `COMPAGNON_FIL_PAUSE_H`, `COMPAGNON_FIL_REPRISE_H`, `ANALYSE_*`.

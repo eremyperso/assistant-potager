@@ -49,7 +49,7 @@ index_terms:
 **Intention :** comprendre
 **On parle aussi de :** planche ; carré ; bac ; rang ; zone du jardin ; découpage du terrain
 
-Une parcelle est l'unité de lieu du potager : une planche, un carré, un bac, une butte ou une serre, nommée comme on la nomme sur le terrain. Chaque geste enregistré peut s'y rattacher, ce qui permet ensuite de reconstituer tout ce qui s'est passé à un endroit précis, saison après saison. C'est ce rattachement, et lui seul, qui rend possible le calcul des retours de culture trop rapprochés sur une même planche.
+Une parcelle est l'unité de lieu du potager : une planche, un carré, un bac, une butte ou une serre, nommée comme on la nomme sur le terrain. Chaque geste enregistré peut s'y rattacher, ce qui permet ensuite de reconstituer tout ce qui s'est passé à un endroit précis, saison après saison. C'est ce rattachement, et lui seul, qui rend possible le calcul des retours de culture trop rapprochés sur une même planche. Quand le potager en compte plusieurs, une récolte, une perte, une fin de culture ou un soin dit sans parcelle n'est pas noté tel quel sur Telegram : la carte demande la parcelle et propose les vôtres en boutons.
 
 ## Savoir ce qui pousse et ce qui est libre
 

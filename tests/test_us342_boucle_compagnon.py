@@ -349,7 +349,7 @@ def test_ca7_chaque_appel_passe_par_la_passerelle_sous_le_type_compagnon():
     assert [a["appel_type"] for a in modele.appels] == [passerelle.TYPE_COMPAGNON] * 2
     assert passerelle.TYPE_COMPAGNON in passerelle.TYPES_APPEL
     assert passerelle.unite_pour(passerelle.TYPE_COMPAGNON) == passerelle.UNITE_JETON
-    assert config.GROQ_MODELE_PAR_TYPE["compagnon"]
+    assert config.IA_MODELE_PAR_TYPE["compagnon"]
 
 
 def test_ca7_la_boucle_appelle_la_vraie_passerelle_par_defaut(monkeypatch):

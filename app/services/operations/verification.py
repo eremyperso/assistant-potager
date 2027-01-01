@@ -48,6 +48,12 @@ LIBELLES = {
 }
 _SOINS = ("arrosage", "desherbage", "binage", "paillage", "amendement", "eclaircie", "taille", "tuteurage", "protection",
           "traitement", "observation")
+#: [US-396 / CA7] Les gestes qui se comptent : sans nombre ni poids, la proposition le dit.
+_SE_COMPTENT = ("semis", "levee", "mise_en_godet", "deplacement", "plantation", "recolte", "perte", "perte_godet", "vendu",
+                "don", "cloture_lot")
+#: [US-396 / CA14] Les gestes faits au sol : sans parcelle, dans un potager qui en compte plusieurs, ils la demandent.
+#: Un constat vaut pour le jardin ; les gestes de pépinière portent sur un lot.
+_AU_SOL = ("recolte", "perte", "fin_culture", *(g for g in _SOINS if g != "observation"))
 
 
 @dataclass
@@ -62,6 +68,7 @@ class Sort:
     lignes: list[str] = field(default_factory=list)          # ce que la proposition montre
     ecritures: list[dict] = field(default_factory=list)      # ce qui sera écrit, si le jardinier accepte
     au_bouton: bool = False                                  # [CA12] ne s'écrit qu'au bouton
+    deduites: list[str] = field(default_factory=list)        # [US-395 / CA14] les cases déduites
 
     def en_dict(self) -> dict:
         return asdict(self)
@@ -129,6 +136,7 @@ class _Demande:
         self.potager = etat.lire(db, ctx, jour)
         self.parcelles_a_creer: dict[str, tuple[str, bool]] = {}
         self.introduites: set[str] = set()
+        self.inconnues: set[str] = set()      # les cases que la fiche de l'opération en cours dit inconnues
 
     # ── les cases ────────────────────────────────────────────────────────────
     def jour(self, op: _Operation, deduites: set, a_venir: bool = False) -> date:
@@ -296,28 +304,94 @@ def _quantite(q: Optional[float], unite: Optional[str]) -> str:
     return "" if q is None else " ".join(x for x in (f"{q:g}".replace(".", ","), unite or "") if x)
 
 
-def _ligne(geste: str, item: dict, deduites: set, poids: bool = True) -> str:
+def _vues(deduites: set) -> list[str]:
+    return [c for c in ("date", "culture", "variete", "parcelle", "quantite", "poids", "lot") if c in deduites]
+
+
+def _inconnues(geste: str, item: dict, dites_inconnues: set, lot: str) -> list[str]:
+    """[US-396 / CA7] Ce qui sera écrit vide alors que le geste s'en sert : dit « inconnu », jamais remplacé."""
+    manques = []
+    if item.get("quantite") is None and not item.get("poids_recolte") and (
+            geste in _SE_COMPTENT or "quantite" in dites_inconnues):
+        manques.append("quantité inconnue")
+    if not item.get("variete") and "variete" in dites_inconnues:
+        manques.append("variété inconnue")
+    if not item.get("parcelle") and not lot and (geste in _AU_SOL or "parcelle" in dites_inconnues):
+        manques.append("parcelle inconnue")
+    return manques
+
+
+def _ligne(geste: str, item: dict, deduites: set, poids: bool = True, lot: str = "", manques: tuple = ()) -> str:
     morceaux = [LIBELLES.get(geste, geste.replace("_", " ")), _quantite(item.get("quantite"), item.get("unite"))]
     if poids and item.get("poids_recolte"):
         morceaux.append(_quantite(item["poids_recolte"], item.get("unite_poids")))
-    morceaux += [f"{item.get('culture') or ''} {item.get('variete') or ''}".strip(), item.get("parcelle") or ""]
+    morceaux += [f"{item.get('culture') or ''} {item.get('variete') or ''}".strip(), lot, item.get("parcelle") or "",
+                 *manques]
     if item.get("date"):
         morceaux.append("le " + "/".join(reversed(item["date"].split("-"))))
     morceaux += [f"{nom} : {item[c]}" for c, nom in
                  (("destinataire", "à"), ("motif", "motif"), ("commentaire", "note")) if item.get(c)]
     ligne = " · ".join(m for m in morceaux if m)
-    vues = [c for c in ("date", "culture", "variete", "parcelle", "quantite", "poids", "lot") if c in deduites]
+    vues = _vues(deduites)
     return ligne + (f" (déduit : {', '.join(vues).replace('variete', 'variété')})" if vues else "")
 
 
-def _ajouter(d: _Demande, s: Sort, geste: str, item: dict, deduites: set, extras: Optional[dict] = None) -> None:
+def _nom_du_lot(lot: Optional[LotCible]) -> str:
+    """[US-396 / CA6] Le lot touché, tel que la proposition le nomme."""
+    if lot is None:
+        return ""
+    nom = f"lot {lot.numero}" if lot.numero else "lot"
+    return f"{nom} ({lot.parcelle})" if lot.parcelle else nom
+
+
+def _exiger_parcelle(d: _Demande, geste: str, item: dict) -> None:
+    """[US-396 / CA14, INC-028] Un geste au sol sans parcelle se demande quand le potager en compte plusieurs.
+
+    Une culture déjà au carnet sans parcelle reste notable comme elle y figure.
+    """
+    if geste not in _AU_SOL or item.get("parcelle") or item.get("origine_graines_id") or len(d.potager.parcelles) < 2:
+        return
+    lignes = d.lignes_de(item["culture"], item.get("variete") or "") if item.get("culture") else []
+    if any(c.parcelle is None for c in lignes):
+        return
+    lieux = list(dict.fromkeys(c.parcelle for c in lignes))
+    raise _APreciser("Sur quelle parcelle ?", d.choix_parcelles(parmi=lieux or None))
+
+
+def _complete_par_le_service(item: dict, resolu: dict, deduites: set) -> tuple[dict, set]:
+    """[US-396 / CA6] Ce que les règles d'écriture ajouteront à ce geste : montré avant l'accord, et dit « déduit ».
+
+    Pour l'affichage seulement : l'écriture reçoit l'item tel quel et applique les mêmes règles.
+    """
+    montre, vues = dict(item), set(deduites)
+    for case in ("quantite", "variete"):
+        if montre.get(case) in (None, "") and resolu.get(case) not in (None, "", 0):
+            montre[case] = resolu[case]
+            vues.add(case)
+            if case == "quantite":
+                montre["unite"] = resolu.get("unite")
+    return montre, vues
+
+
+def _ajouter(d: _Demande, s: Sort, geste: str, item: dict, deduites: set, extras: Optional[dict] = None,
+             lot: Optional[LotCible] = None, resolu: Optional[dict] = None) -> None:
     """Une écriture de geste, et sa ligne sur la proposition."""
     extras = {k: v for k, v in (extras or {}).items() if v not in (None, "") or k == "sources"}
     poids = not (item.get("poids_recolte") and item.get("quantite") is not None and item.get("culture")
                  and recolte_destructive(d.db, item["culture"], d.ctx.potager_id))   # [US-402 / CA7] non annoncé
     item = {k: v for k, v in item.items() if v is not None}
-    s.lignes.append(_ligne(geste, {**item, **extras}, deduites, poids))
+    _exiger_parcelle(d, geste, item)
+    montre, vues = _complete_par_le_service(item, resolu or {}, deduites)
+    semis_id = item.get("origine_graines_id") or (resolu or {}).get("origine_graines_id")
+    if lot is None and semis_id:
+        lot = next((x for x in d.potager.lots if x.semis_id == semis_id), None)
+        if lot is not None and not item.get("origine_graines_id"):
+            vues.add("lot")
+    nom_lot = _nom_du_lot(lot)
+    s.lignes.append(_ligne(geste, {**montre, **extras}, vues, poids, nom_lot,
+                           tuple(_inconnues(geste, montre, d.inconnues, nom_lot))))
     s.ecritures.append({"genre": "geste", "item": item, "extras": extras})
+    s.deduites = _vues({*s.deduites, *vues})
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -573,7 +647,7 @@ def _plantation(d: _Demande, op: _Operation, s: Sort) -> None:
             s.signalements.append("Un lot en godet porte la même variété : le calcul du stock y retirera quand même "
                                   "ces plants achetés.")
     d.controler(item)
-    _ajouter(d, s, "plantation", item, deduites, extras)
+    _ajouter(d, s, "plantation", item, deduites, extras, lot=lots[0] if lots else None)
     d.introduites.add(cle(culture))
 
 
@@ -633,6 +707,7 @@ def _levee(d: _Demande, op: _Operation, s: Sort) -> None:
         deduites.add("parcelle")
     if lots:
         item["origine_graines_id"] = lots[0].semis_id
+    copie: dict = {}
     if not d.nouvelle(culture):
         copie = {k: v for k, v in item.items() if v is not None}
         try:
@@ -642,7 +717,7 @@ def _levee(d: _Demande, op: _Operation, s: Sort) -> None:
         s.signalements += copie.get("_alertes_levee") or []
         if item.get("quantite") is None and not copie.get("_levee_pleine_terre"):
             raise _APreciser("Combien ont levé ?")
-    _ajouter(d, s, "levee", item, deduites, extras)
+    _ajouter(d, s, "levee", item, deduites, extras, resolu=copie)
 
 
 def _deplacement(d: _Demande, op: _Operation, s: Sort) -> None:
@@ -663,6 +738,7 @@ def _deplacement(d: _Demande, op: _Operation, s: Sort) -> None:
         _une_seule_mesure(item, lots, "Combien de chaque lot ?", d.choix_lots(lots))
         if lot:
             item["origine_graines_id"] = lot.semis_id
+        copie: dict = {}
         if not d.nouvelle(item["culture"]):
             copie = {k: v for k, v in item.items() if v is not None}
             try:
@@ -670,7 +746,7 @@ def _deplacement(d: _Demande, op: _Operation, s: Sort) -> None:
             except svc_evenements.EvenementInvalideError as e:
                 raise d.refus(e, item["culture"]) from None
         d.controler(item)
-        _ajouter(d, s, "deplacement", item, deduites, extras)
+        _ajouter(d, s, "deplacement", item, deduites, extras, resolu=copie)
 
 
 def _cloture_lot(d: _Demande, op: _Operation, s: Sort) -> None:
@@ -695,7 +771,7 @@ def _cloture_lot(d: _Demande, op: _Operation, s: Sort) -> None:
         if dite is not None and dite != copie["quantite"]:
             raise _APreciser(f"Le lot compte {copie['quantite']} plant(s) en godet, vous en dites {dite:g}.",
                              d.choix_lots(lots))
-        _ajouter(d, s, "cloture_lot", item, deduites, extras)
+        _ajouter(d, s, "cloture_lot", item, deduites, extras, resolu=copie)
 
 
 def _fin_culture(d: _Demande, op: _Operation, s: Sort) -> None:
@@ -936,7 +1012,9 @@ def _une(d: _Demande, rang: int, brut: Any) -> Sort:
             raise _Impossible(f"Je ne sais pas noter « {s.type or 'ceci'} ».")
         require_role(d.ctx, "editor", "enregistrer d'action")
         require_potager_non_archive(d.db, d.ctx, "enregistrer d'action")
-        _CONTROLES[s.type](d, _Operation(brut), s)
+        operation = _Operation(brut)
+        d.inconnues = {case for case, source in operation.sources.items() if source == contrat.INCONNUE}
+        _CONTROLES[s.type](d, operation, s)
     except _APreciser as e:
         s.sort, s.motifs, s.choix = A_PRECISER, [e.motif], e.choix
     except _Impossible as e:

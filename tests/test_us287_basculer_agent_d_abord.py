@@ -106,92 +106,9 @@ async def _envoyer(texte: str, user_data: dict | None = None,
 REPONSE = ResultatAgent(disponible=True, texte="Je m'en occupe.")
 
 #: Une phrase par raccourci placé avant l'interpréteur, et le raccourci qui la prenait.
-PHRASES_RACCOURCIS = [
-    ("effacer mon carnet", "annuler"),
-    ("annuler mon dernier arrosage", "annuler"),
-    ("modifier ma dernière récolte", "corriger"),
-    ("montre-moi mes godets", "godets"),
-    ("déplacer mes tomates sur la planche nord", "deplacer"),
-    ("je veux noter que les fèves ont des pucerons", "note"),
-]
-
-
 # ═════════════════════════════════════════════════════════════════════════════
 # CA3 — l'agent avant les raccourcis
 # ═════════════════════════════════════════════════════════════════════════════
-class TestCA3AgentAvantLesRaccourcis:
-
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize("texte,raccourci", PHRASES_RACCOURCIS)
-    async def test_us287_ca3_en_prioritaire_la_phrase_libre_va_a_l_agent(self, prioritaire, texte, raccourci):
-        with patch.object(interpreteur_agent, "proposer", return_value=REPONSE) as agent:
-            r = await _envoyer(texte)
-        agent.assert_called_once()
-        assert agent.call_args.kwargs.get("prioritaire") is True
-        for cible in r.tous():
-            cible.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize("texte,raccourci", PHRASES_RACCOURCIS)
-    async def test_us287_ca3_le_mode_actif_garde_ses_raccourcis(self, monkeypatch, texte, raccourci):
-        monkeypatch.setattr(config, "AGENT_MODE", "actif")
-        with patch.object(interpreteur_agent, "proposer", return_value=REPONSE) as agent:
-            r = await _envoyer(texte)
-        agent.assert_not_called()
-        getattr(r, raccourci).assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_us287_gherkin_effacer_mon_carnet_va_a_l_agent(self, prioritaire):
-        """Given prioritaire, When « effacer mon carnet », Then l'agent, pas « annuler la dernière saisie »."""
-        traiter = AsyncMock(return_value=True)
-        with patch.object(interpreteur_agent, "proposer", return_value=REPONSE):
-            r = await _envoyer("effacer mon carnet", traiter=traiter)
-        r.annuler.assert_not_awaited()
-        resultat = traiter.await_args.args[2]
-        assert isinstance(resultat, interp.ReponseAgent) and resultat.texte == "Je m'en occupe."
-
-    @pytest.mark.asyncio
-    async def test_us287_ca3_une_phrase_que_l_agent_laisse_ne_repart_pas_aux_mots_cles(self, prioritaire):
-        """L'agent n'a rien proposé : la phrase suit la cascade habituelle, sans raccourci."""
-        with patch.object(interpreteur_agent, "proposer", return_value=ResultatAgent(disponible=True)):
-            r = await _envoyer("montre-moi mes godets")
-        r.godets.assert_not_awaited()
-        r.parse.assert_awaited_once()
-
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize("bouton,raccourci", [("🗑 supprimer", "annuler"), ("✏️ corriger", "corriger"),
-                                                  ("annuler", "annuler")])
-    async def test_us287_ca3_le_texte_exact_d_un_bouton_reste_servi(self, prioritaire, bouton, raccourci):
-        with patch.object(interpreteur_agent, "proposer") as agent:
-            r = await _envoyer(bouton)
-        agent.assert_not_called()
-        getattr(r, raccourci).assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_us287_ca3_un_dialogue_en_cours_reste_avant_l_agent(self, prioritaire):
-        with patch.object(interpreteur_agent, "proposer") as agent:
-            r = await _envoyer("des pucerons sur les fèves", user_data={"mode": "note_details"})
-        agent.assert_not_called()
-        r.note_details.assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_us287_ca3_le_profil_reste_avant_l_agent(self, prioritaire):
-        with patch.object(interpreteur_agent, "proposer") as agent, \
-             patch.object(bot_messages, "phrase_de_profil", new=AsyncMock(return_value=True)) as profil:
-            await _envoyer("appelle-moi Rico")
-        profil.assert_awaited_once()
-        agent.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_us287_ca3_le_carnet_en_modification_reste_avant_l_agent(self, prioritaire):
-        with patch.object(interpreteur_agent, "proposer") as agent, \
-             patch.object(bot_messages, "phrase_de_profil", new=AsyncMock(return_value=False)), \
-             patch.object(bot_messages, "phrase_de_carnet", new=AsyncMock(return_value=True)) as carnet:
-            await _envoyer("je préfère arroser le matin")
-        carnet.assert_awaited_once()
-        agent.assert_not_called()
-
-
 # ═════════════════════════════════════════════════════════════════════════════
 # CA3 — « déplacer une culture » reçoit un outil
 # ═════════════════════════════════════════════════════════════════════════════
@@ -286,25 +203,6 @@ class TestCA4ModeDegrade:
         assert interp.agent_d_abord("crée la parcelle Est", CTX) is interp.CASCADE_HABITUELLE
         modele.assert_not_called()
 
-    @pytest.mark.asyncio
-    async def test_us287_ca4_les_raccourcis_reprennent_la_main(self, prioritaire, modele):
-        modele.side_effect = passerelle.QuotaLLMDepasseError("429")
-        r = await _envoyer("effacer mon carnet")
-        r.annuler.assert_awaited_once()
-        modele.assert_called_once()
-
-    @pytest.mark.asyncio
-    async def test_us287_ca4_le_jardinier_lit_la_proposition_des_regles(self, prioritaire, modele,
-                                                                        ancien_repli_muet):
-        """Le bot ne rappelle pas l'agent (un seul 429), et la commande des règles est montrée."""
-        modele.side_effect = passerelle.QuotaLLMDepasseError("429")
-        traiter = AsyncMock(return_value=True)
-        r = await _envoyer("crée la parcelle Est", traiter=traiter)
-        modele.assert_called_once()
-        resultat = traiter.await_args.args[2]
-        assert resultat.commande_equivalente() == "/parcelle ajouter Est"
-        r.parse.assert_not_awaited()
-
     def test_us287_ca4_interpreter_sans_agent_d_abord_ne_le_rappelle_pas(self, prioritaire, modele,
                                                                         ancien_repli_muet):
         resultat = interp.interpreter("crée la parcelle Est", CTX, consulter_agent_d_abord=False)
@@ -319,6 +217,5 @@ class TestCA2Reglages:
 
     def test_us287_ca2_env_example_donne_la_cible(self):
         exemple = (RACINE / ".env.example").read_text(encoding="utf-8")
-        assert "GROQ_MODEL_AGENT=mistral/mistral-small-2603" in exemple
-        assert "GROQ_MODEL_COMPAGNON_SIGNAL=mistral/mistral-small-2603" in exemple
+        assert "IA_MODEL=mistral/mistral-small-2603" in exemple
         assert "AGENT_MODE=prioritaire" in exemple

@@ -24,7 +24,7 @@ def test_le_scenario_porte_135_etapes_et_76_kg_et_demi(etapes):
 
 
 def test_les_messages_viennent_du_scenario_tels_quels(etapes):
-    texte = (saison.RACINE / "docs/TESTS SAISON 2026/SCENARIO_SAISON_2026_TELEGRAM_GASTON.md").read_text(encoding="utf-8")
+    texte = (saison.RACINE / "docs/epic-24-un-seul-lecteur/SCENARIO_SAISON_2026_TELEGRAM_GASTON.md").read_text(encoding="utf-8")
     assert all(f"| {e.message} |" in texte for e in etapes.values())
 
 

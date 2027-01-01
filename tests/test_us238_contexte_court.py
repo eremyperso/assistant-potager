@@ -544,45 +544,5 @@ class TestEchanges:
 # ═════════════════════════════════════════════════════════════════════════════
 class TestCablage:
 
-    @pytest.mark.asyncio
-    async def test_us238_handle_text_donne_le_contexte_a_l_interpreteur(self):
-        _en_attente(_commande())
-        update = _update()
-        update.message.text = PHRASE_EXTENSION
-        update.effective_message = update.message
-        tg_ctx = MagicMock(user_data={})
-        geste = interp.Aiguillage(vers=interp.VERS_GESTE, texte_origine=PHRASE_EXTENSION)
-        with (
-            patch.object(bot_messages, "_verifier_liaison_ou_onboarding", new=AsyncMock(return_value=True)),
-            patch.object(bot_messages, "current_context", return_value=CTX),
-            patch.object(bot_interpretation, "current_context", return_value=CTX),
-            patch.object(bot_messages.svc_interpreteur, "interpreter", return_value=geste) as interpreter,
-            patch.object(bot_messages, "_parse_and_save", new=AsyncMock()),
-        ):
-            await bot_messages.handle_text(update, tg_ctx)
-        contexte = interpreter.call_args.kwargs["contexte_court"]
-        assert contexte.commandes == ("/parcelle modifier Planche Nord rangs=6",)
-        assert contexte.texte_origine == PHRASE_NORD
-
-    @pytest.mark.asyncio
-    async def test_us238_handle_text_sans_proposition_ne_donne_aucun_contexte(self):
-        update = _update()
-        update.message.text = PHRASE_EXTENSION
-        update.effective_message = update.message
-        geste = interp.Aiguillage(vers=interp.VERS_GESTE, texte_origine=PHRASE_EXTENSION)
-        with (
-            patch.object(bot_messages, "_verifier_liaison_ou_onboarding", new=AsyncMock(return_value=True)),
-            patch.object(bot_messages, "current_context", return_value=CTX),
-            patch.object(bot_interpretation, "current_context", return_value=CTX),
-            patch.object(bot_messages.svc_interpreteur, "interpreter", return_value=geste) as interpreter,
-            patch.object(bot_messages, "_parse_and_save", new=AsyncMock()),
-        ):
-            await bot_messages.handle_text(update, MagicMock(user_data={}))
-        assert interpreter.call_args.kwargs["contexte_court"] is None
-
-    def test_us238_la_voix_donne_aussi_le_contexte(self):
-        source = inspect.getsource(bot_messages.handle_voice)
-        assert "contexte_court=contexte_court_de(update)" in source
-
     def test_us238_le_delai_du_service_est_celui_du_bot(self):
         assert contexte_court.DELAI_CONTEXTE_S == bot_interpretation._INTERP_TIMEOUT

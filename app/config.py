@@ -27,14 +27,15 @@ def _lire_version_app() -> Optional[str]:
 
 VERSION_APP: Optional[str] = _lire_version_app()
 
-GROQ_API_KEY       = os.environ["GROQ_API_KEY"]
+IA_GROQ_API_KEY    = os.environ.get("IA_GROQ_API_KEY")
+if IA_GROQ_API_KEY is None:
+    raise KeyError("IA_GROQ_API_KEY absente du .env (l'ancien nom GROQ_API_KEY n'est plus lu)")
 TELEGRAM_BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 DATABASE_URL       = os.environ["DATABASE_URL"]
-# Groq, fournisseur de la plateforme. Adresse : `GROQ_BASE_URL` (absente → celle du SDK Groq).
+# Groq, fournisseur de la plateforme. Adresse : `IA_GROQ_BASE_URL` (absente → celle du SDK Groq).
 # Les deux modèles ci-dessous sont des valeurs de repli, remplacées par l'environnement.
-GROQ_BASE_URL      = os.environ.get("GROQ_BASE_URL", "").strip().rstrip("/") or None
-GROQ_MODEL         = os.environ.get("GROQ_MODEL", "").strip() or "openai/gpt-oss-120b"
-GROQ_WHISPER_MODEL = os.environ.get("GROQ_WHISPER_MODEL", "").strip() or "whisper-large-v3-turbo"
+IA_GROQ_BASE_URL      = os.environ.get("IA_GROQ_BASE_URL", "").strip().rstrip("/") or None
+IA_MODEL         = os.environ.get("IA_MODEL", "").strip() or "openai/gpt-oss-120b"
 
 # [US-044] Authentification web JWT — secret jamais codé en dur ni versionné
 JWT_SECRET           = os.environ["JWT_SECRET"]
@@ -94,60 +95,70 @@ PWA_URL = os.environ.get("PWA_URL", "l'application web Les bons gestes")
 # Uniquement supporté par les modèles reasoning (ex: gpt-oss-120b, qwen3.6-27b).
 # Mettre à None pour les modèles non-reasoning (ex: llama-3.3-70b-versatile),
 # sinon l'API Groq renvoie une erreur 400 "reasoning_effort is not supported".
-# `GROQ_REASONING_EFFORT=aucun` (ou vide) : le paramètre n'est jamais envoyé.
-_effort = os.environ.get("GROQ_REASONING_EFFORT", "low").strip().lower()
-GROQ_REASONING_EFFORT = None if _effort in ("", "aucun", "none") else _effort
+# `IA_GROQ_REASONING_EFFORT=aucun` (ou vide) : le paramètre n'est jamais envoyé.
+_effort = os.environ.get("IA_GROQ_REASONING_EFFORT", "low").strip().lower()
+IA_GROQ_REASONING_EFFORT = None if _effort in ("", "aucun", "none") else _effort
 
 # ─────────────────────────────────────────────────────────────────────────────
-# [US-092 / CA3] Passerelle LLM — un modèle configurable PAR TYPE D'APPEL
+# [US-092 / CA3] Passerelle LLM — le modèle de chaque TYPE D'APPEL
 # -----------------------------------------------------------------------------
-# Les quotas Groq sont comptés *par modèle* : pouvoir router la classification
-# (petit modèle rapide) et le parsing/la synthèse (grand modèle) séparément est
-# ce qui rendra possible la répartition multi-modèles. Changer de modèle pour un
-# type est un changement de configuration, jamais un changement de code.
-#
-# Défaut volontaire : tous les types retombent sur GROQ_MODEL (et la
-# transcription sur GROQ_WHISPER_MODEL) — la passerelle est livrée à
-# comportement constant, l'exercice réel de la répartition relève d'US-093.
+# Quatre réglages seulement, un par nature de traitement (porteur, 31/12) :
+#   IA_MODEL               texte courant : tout ce qui n'est pas cité ci-dessous
+#   IA_MODEL_FORT          texte exigeant, avec réflexion : lecture d'un message, analyse approfondie
+#   IA_MODEL_TRANSCRIPTION vocal vers texte (Telegram et application)
+#   IA_MODEL_VOIX          texte vers voix
+# Le type d'appel reste celui qui est compté dans `conso_tokens` : seul le choix du modèle est regroupé.
 # ─────────────────────────────────────────────────────────────────────────────
-GROQ_MODELE_PAR_TYPE = {
-    "classification": os.environ.get("GROQ_MODEL_CLASSIFICATION", GROQ_MODEL),
-    "parsing":        os.environ.get("GROQ_MODEL_PARSING",        GROQ_MODEL),
-    "question":       os.environ.get("GROQ_MODEL_QUESTION",       GROQ_MODEL),
-    "synthese":       os.environ.get("GROQ_MODEL_SYNTHESE",       GROQ_MODEL),
-    # [US-233 / CA2] Agent interpréteur : modèle PROPRE, distinct de celui de la
-    # classification — l'agent appelle des outils, ce que tout modèle ne fait pas
-    # avec la même fiabilité, et son choix se décide sur une mesure (US-233).
-    "agent":          os.environ.get("GROQ_MODEL_AGENT",          GROQ_MODEL),
-    "transcription":  os.environ.get("GROQ_MODEL_TRANSCRIPTION",  GROQ_WHISPER_MODEL),
+def _modele(variable: str, defaut: str) -> str:
+    """Une variable absente ou vide vaut le modèle par défaut."""
+    return os.environ.get(variable, "").strip() or defaut
+
+
+IA_MODEL_FORT = _modele("IA_MODEL_FORT", "mistral/mistral-large-4-0")
+IA_MODEL_TRANSCRIPTION = _modele("IA_MODEL_TRANSCRIPTION", "mistral/voxtral-mini-transcribe-3-0")
+IA_MODEL_VOIX = _modele("IA_MODEL_VOIX", "mistral/voxtral-mini-tts-3-0")
+#: Les niveaux que Large 4 accepte. « none » est refusé (400) : « low » est le minimum.
+NIVEAUX_REFLEXION = ("low", "medium", "high")
+
+
+def _reflexion(variable: str, defaut: str) -> str:
+    """Un niveau de réflexion, toujours envoyé : sans lui, Large 4 prend « high ». Un niveau inconnu arrête le
+    démarrage, sans quoi chaque appel serait refusé."""
+    niveau = (os.environ.get(variable, "").strip() or defaut).lower()
+    if niveau not in NIVEAUX_REFLEXION:
+        raise ValueError(f'{variable} : niveau de réflexion inconnu — valeur lue : "{niveau}" '
+                         f'(attendu : {", ".join(NIVEAUX_REFLEXION)})')
+    return niveau
+
+
+#: Lecture d'un message (message, consigne et contexte) : le minimum, retenu sur la comparaison de l'US-394.
+IA_REFLEXION_LECTURE = _reflexion("IA_REFLEXION_LECTURE", "low")
+#: Analyse approfondie du potager : plus de réflexion.
+IA_REFLEXION_ANALYSE = _reflexion("IA_REFLEXION_ANALYSE", "medium")
+
+IA_MODELE_PAR_TYPE = {
+    **{t: IA_MODEL for t in ("classification", "parsing", "question", "synthese", "agent",
+                               "compagnon_signal", "oral", "compagnon")},
+    "analyse": IA_MODEL_FORT,
+    "lecture": IA_MODEL_FORT,
+    "transcription": IA_MODEL_TRANSCRIPTION,
+    "dictee": IA_MODEL_TRANSCRIPTION,
+    "voix": IA_MODEL_VOIX,
 }
-# [US-267 / CA6] La rédaction d'un message spontané : un type d'appel à part, compté à part
-# dans `conso_tokens` (le coût suit le volume de signaux). Par défaut, le modèle de l'agent :
-# c'est lui qui « rédige sans décider ».
-GROQ_MODELE_PAR_TYPE["compagnon_signal"] = os.environ.get(
-    "GROQ_MODEL_COMPAGNON_SIGNAL", GROQ_MODELE_PAR_TYPE["agent"],
-)
-# [US-273 / CA3] L'analyse approfondie (mode Extra) : un type d'appel à part, compté à part. Par
-# défaut le modèle de l'agent ; c'est le seul endroit où une montée de modèle se justifie, et elle
-# se fait ici, par `GROQ_MODEL_ANALYSE`, sans code (cadrage §4.5).
-GROQ_MODELE_PAR_TYPE["analyse"] = os.environ.get(
-    "GROQ_MODEL_ANALYSE", GROQ_MODELE_PAR_TYPE["agent"],
-)
-# [US-299 / CA1, CA2] Compagnon vocal de la PWA (Voxtral, Mistral). Deux types à part,
-# distincts de `transcription` (Telegram, Whisper) : changer la voix de la PWA ne touche
-# jamais le bot (décision D7). Identifiants relevés par l'essai US-298 (`-3` et `-3-0`
-# acceptés pour la dictée ; seul `voxtral-mini-tts-3-0` / `-3` accepte les voix 3).
-GROQ_MODELE_PAR_TYPE["dictee"] = os.environ.get(
-    "GROQ_MODEL_DICTEE", "mistral/voxtral-mini-transcribe-3-0",
-)
-GROQ_MODELE_PAR_TYPE["voix"] = os.environ.get(
-    "GROQ_MODEL_VOIX", "mistral/voxtral-mini-tts-3-0",
-)
-# [US-303] Résumé parlé d'une réponse (appel de chat ordinaire) : le modèle de l'agent par défaut.
-GROQ_MODELE_PAR_TYPE["oral"] = os.environ.get("GROQ_MODEL_ORAL", GROQ_MODELE_PAR_TYPE["agent"])
-# [US-342 / CA7] La boucle du compagnon à capacités : un type d'appel à part, pour que le pilotage LLM la
-# distingue de l'ancien moteur (« agent »). Par défaut le modèle de l'agent (Mistral Small 4, arbitrage A4).
-GROQ_MODELE_PAR_TYPE["compagnon"] = os.environ.get("GROQ_MODEL_COMPAGNON", GROQ_MODELE_PAR_TYPE["agent"])
+
+#: Les réglages de modèle lus.
+VARIABLES_MODELE = ("IA_MODEL", "IA_MODEL_FORT", "IA_MODEL_TRANSCRIPTION", "IA_MODEL_VOIX")
+#: Plus lus, signalés au démarrage s'ils traînent dans le `.env` : les anciens noms et leur remplaçant…
+VARIABLES_RENOMMEES = {
+    "GROQ_API_KEY": "IA_GROQ_API_KEY", "GROQ_BASE_URL": "IA_GROQ_BASE_URL",
+    "GROQ_REASONING_EFFORT": "IA_GROQ_REASONING_EFFORT", "GROQ_TIMEOUT_S": "IA_TIMEOUT_S",
+    "GROQ_RETRY_MAX_S": "IA_RETRY_MAX_S", **{f"GROQ_{v[3:]}": v for v in VARIABLES_MODELE},
+    "LECTURE_REFLEXION": "IA_REFLEXION_LECTURE",
+}
+#: … et les réglages supprimés, sans remplaçant.
+VARIABLES_MODELE_RETIREES = ("GROQ_WHISPER_MODEL",) + tuple(
+    f"GROQ_MODEL_{t}" for t in ("CLASSIFICATION", "PARSING", "QUESTION", "SYNTHESE", "AGENT", "COMPAGNON",
+                                "COMPAGNON_SIGNAL", "ANALYSE", "ORAL", "DICTEE", "LECTURE"))
 
 
 # [US-300 / CA2] Voix du compagnon tant que le jardinier n'en a pas choisi (ou si la sienne
@@ -188,8 +199,8 @@ VOIX_PLAFOND_LECTURES_JOUR = _entier_positif("VOIX_PLAFOND_LECTURES_JOUR", 100)
 # ─────────────────────────────────────────────────────────────────────────────
 # Fournisseur tiers Mistral — un type d'appel bascule par son seul modèle
 # -----------------------------------------------------------------------------
-# Un modèle préfixé `mistral/` dans `GROQ_MODEL_<TYPE>` (ex.
-# `GROQ_MODEL_AGENT=mistral/ministral-3b-latest`) est servi par l'API Mistral,
+# Un modèle préfixé `mistral/` dans `IA_MODEL_<TYPE>` (ex.
+# `IA_MODEL_AGENT=mistral/ministral-3b-latest`) est servi par l'API Mistral,
 # compatible OpenAI ; les autres types restent sur Groq. Sans clé OU sans adresse
 # (`MISTRAL_BASE_URL`, aucune valeur dans le code), un type basculé sur Mistral rend
 # une indisponibilité (repli de l'appelant), jamais un appel muet à Groq.
@@ -206,7 +217,7 @@ MISTRAL_BASE_URL = os.environ.get("MISTRAL_BASE_URL", "").strip().rstrip("/")
 #   FOURNISSEURS_COMPATIBLES=oai,local
 #   FOURNISSEUR_OAI_BASE_URL=https://api.openai.com/v1      (URL AVEC /v1)
 #   FOURNISSEUR_OAI_API_KEY=sk-...
-#   GROQ_MODEL_VOIX=oai/gpt-4o-mini-tts
+#   IA_MODEL_VOIX=oai/gpt-4o-mini-tts
 #
 # Le préfixe `<nom>/` d'un modèle désigne le fournisseur, comme `mistral/`. Les noms
 # qui sont déjà des espaces de modèles Groq (`openai/gpt-oss-120b`…) sont refusés :
@@ -299,10 +310,9 @@ def erreurs_modeles(variables: dict[str, str], prefixes_connus) -> list[str]:
 
 def variables_de_modele(environ) -> dict[str, str]:
     """Les variables de modèle effectivement renseignées dans `environ`, valeur nettoyée de ses
-    blancs de bord : `GROQ_MODEL`, `GROQ_WHISPER_MODEL`, `GROQ_MODEL_<TYPE>` (dont la dictée et
-    la voix). Une variable vide vaut « non renseignée »."""
-    noms = ["GROQ_MODEL", "GROQ_WHISPER_MODEL"] + [f"GROQ_MODEL_{t.upper()}" for t in GROQ_MODELE_PAR_TYPE]
-    noms += sorted(n for n in environ if n.startswith("GROQ_MODEL_") and n not in noms)
+    blancs de bord : `IA_MODEL` et toute `IA_MODEL_*`. Une variable vide vaut « non renseignée »."""
+    noms = list(VARIABLES_MODELE)
+    noms += sorted(n for n in environ if n.startswith("IA_MODEL_") and n not in noms)
     lues = {n: (environ.get(n) or "").strip() for n in noms}
     return {n: v for n, v in lues.items() if v}
 
@@ -427,12 +437,12 @@ COMPAGNON_FIL_REPRISE_H = _entier_strictement_positif("COMPAGNON_FIL_REPRISE_H",
 
 # [US-092 / CA12] Délai maximal par appel LLM, en secondes. Un appel qui
 # n'aboutit pas dans ce délai emprunte le même chemin de repli qu'un 429.
-GROQ_TIMEOUT_S = float(os.environ.get("GROQ_TIMEOUT_S", "30"))
+IA_TIMEOUT_S = float(os.environ.get("IA_TIMEOUT_S", "30"))
 
 # [US-092 / CA12] Plafond de la temporisation avant l'unique nouvelle tentative.
 # La passerelle est appelée depuis des handlers Telegram et des endpoints HTTP :
 # au-delà de ce plafond on bascule en mode dégradé plutôt que de faire attendre.
-GROQ_RETRY_MAX_S = float(os.environ.get("GROQ_RETRY_MAX_S", "2"))
+IA_RETRY_MAX_S = float(os.environ.get("IA_RETRY_MAX_S", "2"))
 
 # [US-097 / CA7] E-mail du compte administrateur de la plateforme — seul compte
 # autorisé à consulter les métriques de routage. Absent/vide → endpoints admin
@@ -602,8 +612,18 @@ def etat_configuration() -> list[str]:
 
     # [US-308 / CA4] Les variables de modèle sont contrôlées au chargement ; ici, on le dit.
     prefixes = NOMS_FOURNISSEURS_RESERVES | frozenset(FOURNISSEURS_COMPATIBLES)
-    for type_appel, modele in GROQ_MODELE_PAR_TYPE.items():
-        _ligne_modele(f"GROQ_MODEL_{type_appel.upper()}", modele, prefixes)
+    # Le modèle réellement servi à l'appel, pas la variable lue au chargement.
+    for variable, type_appel in (("IA_MODEL_FORT", "lecture"), ("IA_MODEL_TRANSCRIPTION", "transcription"),
+                                 ("IA_MODEL_VOIX", "voix")):
+        _ligne_modele(variable, IA_MODELE_PAR_TYPE[type_appel], prefixes)
+    _ligne("IA_REFLEXION_LECTURE", IA_REFLEXION_LECTURE)
+    _ligne("IA_REFLEXION_ANALYSE", IA_REFLEXION_ANALYSE)
+    for variable, remplacant in VARIABLES_RENOMMEES.items():
+        if os.environ.get(variable, "").strip():
+            lignes.append(f"   {variable:<30}: ⚠️ renommé {remplacant}, ignoré : à renommer dans le .env")
+    for variable in VARIABLES_MODELE_RETIREES:
+        if os.environ.get(variable, "").strip():
+            lignes.append(f"   {variable:<30}: ⚠️ réglage retiré, ignoré : à enlever du .env")
     if VOIX_CATALOGUE and VOIX_PAR_DEFAUT not in {v[0] for v in VOIX_CATALOGUE}:
         lignes.append(f"   {'VOIX_PAR_DEFAUT':<30}: ⚠️ « {VOIX_PAR_DEFAUT} » absente de VOIX_CATALOGUE")
     _ligne("VOIX_PAR_DEFAUT", VOIX_PAR_DEFAUT)
@@ -613,10 +633,9 @@ def etat_configuration() -> list[str]:
     _ligne("VOIX_PLAFOND_DICTEES_JOUR", VOIX_PLAFOND_DICTEES_JOUR)
     _ligne("VOIX_ORAL_MAX_CARACTERES", VOIX_ORAL_MAX_CARACTERES)
     _ligne("VOIX_PLAFOND_LECTURES_JOUR", VOIX_PLAFOND_LECTURES_JOUR)
-    _ligne("GROQ_BASE_URL", GROQ_BASE_URL or "adresse du SDK Groq")
-    _ligne_modele("GROQ_MODEL", GROQ_MODEL, prefixes)
-    _ligne_modele("GROQ_WHISPER_MODEL", GROQ_WHISPER_MODEL, prefixes)
-    _ligne("GROQ_REASONING_EFFORT", GROQ_REASONING_EFFORT or "aucun")
+    _ligne("IA_GROQ_BASE_URL", IA_GROQ_BASE_URL or "adresse du SDK Groq")
+    _ligne_modele("IA_MODEL", IA_MODEL, prefixes)
+    _ligne("IA_GROQ_REASONING_EFFORT", IA_GROQ_REASONING_EFFORT or "aucun")
     _ligne("MISTRAL_BASE_URL", MISTRAL_BASE_URL or "absente")
     if MISTRAL_API_KEY and not MISTRAL_BASE_URL:
         lignes.append(f"   {'MISTRAL_BASE_URL':<30}: ⚠️ clé Mistral définie mais adresse absente : "
@@ -627,8 +646,8 @@ def etat_configuration() -> list[str]:
         for nom, f in FOURNISSEURS_COMPATIBLES.items()) or "aucun")
     for ecarte in FOURNISSEURS_ECARTES:
         lignes.append(f"   {'FOURNISSEURS_COMPATIBLES':<30}: ⚠️ écarté : {ecarte}")
-    _ligne("GROQ_TIMEOUT_S", GROQ_TIMEOUT_S)
-    _ligne("GROQ_RETRY_MAX_S", GROQ_RETRY_MAX_S)
+    _ligne("IA_TIMEOUT_S", IA_TIMEOUT_S)
+    _ligne("IA_RETRY_MAX_S", IA_RETRY_MAX_S)
     _ligne("RAG_ACTIF", "oui" if RAG_ACTIF else "non")
     _ligne("RAG_SEUIL_CONFIANCE", RAG_SEUIL_CONFIANCE)
     _ligne("RAG_MAX_PASSAGES", RAG_MAX_PASSAGES)
@@ -638,7 +657,7 @@ def etat_configuration() -> list[str]:
     _ligne("CALENDRIER_SEUIL_MONTAGNARD_M", CALENDRIER_SEUIL_MONTAGNARD_M)
 
     for nom, valeur in (
-        ("GROQ_API_KEY", GROQ_API_KEY), ("MISTRAL_API_KEY", MISTRAL_API_KEY),
+        ("IA_GROQ_API_KEY", IA_GROQ_API_KEY), ("MISTRAL_API_KEY", MISTRAL_API_KEY),
         ("TELEGRAM_BOT_TOKEN", TELEGRAM_BOT_TOKEN),
         ("DATABASE_URL", DATABASE_URL), ("JWT_SECRET", JWT_SECRET),
         ("BREVO_API_KEY", BREVO_API_KEY), ("GOOGLE_CLIENT_ID", GOOGLE_CLIENT_ID),

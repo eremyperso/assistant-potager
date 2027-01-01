@@ -1,5 +1,5 @@
 {
- "scenario": "docs/TESTS SAISON 2026/SCENARIO_SAISON_2026_TELEGRAM_GASTON.md",
+ "scenario": "docs/epic-24-un-seul-lecteur/SCENARIO_SAISON_2026_TELEGRAM_GASTON.md",
  "annee": 2026,
  "lecture": "Un effet = une écriture attendue. Les messages, dates et attendus en clair se lisent dans le scénario, jamais recopiés ici. variete : contrôlée ; culture_appli et variete_appli : jamais contrôlées, écrites au rattrapage ; quantite_libre : quantité non contrôlée, sauf un nombre de graines ; alternatives : autres jeux d'écritures acceptés ; refus_connu : l'application elle-même refuse cette écriture ; poids_kg : poids dit en plus d'un nombre de pieds, que l'application ne garde pas (US-402) ; deja_terminee : la culture l'est depuis ce jour, l'application le dit et n'écrit rien ; vu : ce que le Plan dit de la culture après l'étape ; faits : ce que le juge tient pour vrai.",
  "totaux_kg": {"tomate": 37, "courgette": 22, "concombre": 7, "haricot": 5, "poivron": 3, "carotte": 2.5},

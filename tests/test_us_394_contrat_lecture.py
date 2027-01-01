@@ -160,7 +160,7 @@ def test_ca16_ni_la_fiche_ni_la_consigne_ne_reprennent_le_document_des_jardinier
     mots = lambda t: re.findall(r"\w+", saison.unidecode(t).lower())  # noqa: E731
     suites = lambda t, n=4: {tuple(m[i:i + n]) for m in [mots(t)] for i in range(len(m) - n + 1)}  # noqa: E731
     envoye = suites(contrat.CONSIGNE) | suites(json.dumps(contrat.outil_noter(), ensure_ascii=False))
-    document = (saison.RACINE / "docs/TESTS SAISON 2026/REFORMULATIONS_A_ECRIRE.md").read_text(encoding="utf-8")
+    document = (saison.RACINE / "docs/epic-24-un-seul-lecteur/REFORMULATIONS_A_ECRIRE.md").read_text(encoding="utf-8")
     lignes = [ligne for ligne in document.splitlines() if re.match(r"^\| \d+ \|", ligne)]
     assert lignes and not envoye & set().union(*(suites(x) for x in [*lignes, *(e.message for e in etapes)]))
 

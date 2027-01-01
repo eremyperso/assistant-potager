@@ -1036,7 +1036,7 @@ se lance par un geste délibéré.
   d'autre. Un appel d'un autre nom est refusé AVANT tout dispatch (`_executer` rend `None`), le modèle reçoit « lecture
   seule » et `ResultatAnalyse.refuses` le trace. `controler_lecture_seule()` est la preuve que les tests rejouent ; le module
   n'importe aucun service d'écriture (test d'AST). Aucune carte, aucune proposition, aucun événement.
-- **CA3** : type d'appel `analyse` (`GROQ_MODEL_ANALYSE`, défaut = le modèle de l'agent), `ANALYSE_MAX_TOURS` (6) et
+- **CA3** : type d'appel `analyse` (modèle fort, `IA_MODEL_FORT`, réflexion `IA_REFLEXION_ANALYSE`, défaut `medium`), `ANALYSE_MAX_TOURS` (6) et
   `ANALYSE_MAX_JETONS` (20 000). Une borne n'échoue pas : un dernier appel SANS outil (`tool_choice="none"`) rédige avec ce
   qui est lu, et le code ajoute la mention « Analyse arrêtée à sa limite… ». La rédaction finale s'ajoute à la borne de jetons.
   Panne au premier tour : `LLMIndisponibleError` remonte au canal (503 / « ⏳ »). Panne plus tard : rédaction avec l'acquis.
@@ -1107,3 +1107,15 @@ Cadrage : `docs/EPIC - AGENT INTERPRETEUR/ARCHITECTURE_COMPAGNON_CAPACITES.md` �
   depuis le tour précédent est joint à la phrase (`fil.note_des_cartes`).
 - **Mesure** : moteur `boucle` de `tools/evaluer_compagnon.py`, qui joue `boucle.repondre` et `fil.construire` tels quels
   (voir [evaluation-compagnon.md](evaluation-compagnon.md)).
+
+## Le lecteur unique de Telegram [US-396]
+
+`messages.handle_text` et `handle_voice` remettent tout message libre au moteur court
+(`app/services/operations/moteur.py`) par `messages._lecture_unique`. Il n'y a ni réglage ni retour à l'ancien lecteur
+(porteur, 31/12) : les raccourcis à mots-clés et la lecture phrase par phrase d'avant, décrits plus haut dans cette
+fiche, n'existent plus sur Telegram. Passent avant le moteur, comme avant : la réponse à une question armée par une commande ou un bouton
+(`_attente_d_un_bouton`) et, pour la réponse à un message spontané, `reprendre_reponse` (seulement si aucune carte
+n'attend). Ce que le moteur ne tient pas pour un geste passe par le profil, puis l'interpréteur de commandes, puis la
+cascade des questions (`bot/lecteur.py`) : **jamais** par le parseur de gestes, et une correction ou une annulation de
+geste proposée par l'ancien interpréteur est écartée. La carte et ses boutons `lec:<geste>:<potager>:<demande>` sont
+dans `bot/lecteur.py` ; un choix au bouton complète la fiche sans appel au modèle (`moteur.choisir_au_bouton`).

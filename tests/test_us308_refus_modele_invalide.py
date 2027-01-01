@@ -68,9 +68,7 @@ class TestCA1Regles:
         assert config.motif_modele_invalide("oai/gpt-4o", set()) is not None
 
     @pytest.mark.parametrize("nom", [
-        "GROQ_MODEL", "GROQ_WHISPER_MODEL", "GROQ_MODEL_AGENT", "GROQ_MODEL_CLASSIFICATION",
-        "GROQ_MODEL_TRANSCRIPTION", "GROQ_MODEL_DICTEE", "GROQ_MODEL_VOIX", "GROQ_MODEL_ORAL",
-        "GROQ_MODEL_COMPAGNON_SIGNAL", "GROQ_MODEL_ANALYSE",
+        "IA_MODEL", "IA_MODEL_FORT", "IA_MODEL_TRANSCRIPTION", "IA_MODEL_VOIX",
     ])
     def test_us308_ca1_chaque_variable_est_validee(self, nom):
         with pytest.raises(config.ConfigurationInvalideError) as e:
@@ -78,17 +76,17 @@ class TestCA1Regles:
         assert nom in str(e.value)
 
     def test_us308_ca1_une_variable_de_type_future_est_validee_aussi(self):
-        """Un type d'appel ajouté plus tard (`GROQ_MODEL_<NOUVEAU>`) est couvert sans toucher ce code."""
-        with pytest.raises(config.ConfigurationInvalideError, match="GROQ_MODEL_NOUVEAU"):
-            _controler(GROQ_MODEL_NOUVEAU="x (note)")
+        """Un type d'appel ajouté plus tard (`IA_MODEL_<NOUVEAU>`) est couvert sans toucher ce code."""
+        with pytest.raises(config.ConfigurationInvalideError, match="IA_MODEL_NOUVEAU"):
+            _controler(IA_MODEL_NOUVEAU="x (note)")
 
     def test_us308_ca1_les_blancs_de_bord_ne_sont_pas_une_faute(self):
-        assert config.variables_de_modele({"GROQ_MODEL": "  openai/gpt-oss-120b \n"}) == {"GROQ_MODEL": "openai/gpt-oss-120b"}
-        _controler(GROQ_MODEL="  openai/gpt-oss-120b ")
+        assert config.variables_de_modele({"IA_MODEL": "  openai/gpt-oss-120b \n"}) == {"IA_MODEL": "openai/gpt-oss-120b"}
+        _controler(IA_MODEL="  openai/gpt-oss-120b ")
 
     def test_us308_ca1_une_variable_vide_vaut_non_renseignee(self):
-        assert config.variables_de_modele({"GROQ_MODEL_AGENT": "", "GROQ_MODEL": "  "}) == {}
-        _controler(GROQ_MODEL_AGENT="")
+        assert config.variables_de_modele({"IA_MODEL_AGENT": "", "IA_MODEL": "  "}) == {}
+        _controler(IA_MODEL_AGENT="")
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -98,25 +96,25 @@ class TestCA2Arret:
 
     def test_us308_ca2_le_message_nomme_la_variable_et_montre_la_valeur(self):
         with pytest.raises(config.ConfigurationInvalideError) as e:
-            _controler(GROQ_MODEL_VOIX=FAUTIF)
+            _controler(IA_MODEL_VOIX=FAUTIF)
         message = str(e.value)
-        assert "GROQ_MODEL_VOIX" in message
+        assert "IA_MODEL_VOIX" in message
         assert f'valeur lue : "{FAUTIF}"' in message
         assert "démarrage s'arrête" in message
 
     def test_us308_ca2_toutes_les_fautes_sont_dites_d_un_coup(self):
         with pytest.raises(config.ConfigurationInvalideError) as e:
-            _controler(GROQ_MODEL_VOIX=FAUTIF, GROQ_MODEL_AGENT="a b")
-        assert "GROQ_MODEL_VOIX" in str(e.value) and "GROQ_MODEL_AGENT" in str(e.value)
+            _controler(IA_MODEL_VOIX=FAUTIF, IA_MODEL_AGENT="a b")
+        assert "IA_MODEL_VOIX" in str(e.value) and "IA_MODEL_AGENT" in str(e.value)
 
     def test_us308_ca2_la_valeur_corrigee_demarre(self):
-        _controler(GROQ_MODEL_VOIX="mistral/voxtral-mini-tts-3-0")
+        _controler(IA_MODEL_VOIX="mistral/voxtral-mini-tts-3-0")
 
     def _lancer(self, tmp_path, **env_supplementaire):
         """Importe VRAIMENT `app.config` dans un processus neuf, comme le fait `python -m app.bot`."""
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("GROQ_", "FOURNISSEUR"))}
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("IA_", "FOURNISSEUR"))}
         env.update({
-            "APP_ENV": "pytest_isole_us308", "GROQ_API_KEY": "x", "TELEGRAM_BOT_TOKEN": "x",
+            "APP_ENV": "pytest_isole_us308", "IA_GROQ_API_KEY": "x", "TELEGRAM_BOT_TOKEN": "x",
             "DATABASE_URL": "sqlite://", "JWT_SECRET": "x", "PYTHONIOENCODING": "utf-8",
         })
         env.update(env_supplementaire)
@@ -127,14 +125,14 @@ class TestCA2Arret:
 
     def test_us308_ca2_le_chargement_de_la_config_s_arrete_vraiment(self, tmp_path):
         """Scénario Gherkin : un `.env` fautif → l'import de `app.config` (donc le bot et l'API) échoue."""
-        resultat = self._lancer(tmp_path, GROQ_MODEL_VOIX=FAUTIF)
+        resultat = self._lancer(tmp_path, IA_MODEL_VOIX=FAUTIF)
         assert resultat.returncode != 0
         assert "config.ConfigurationInvalideError" in resultat.stderr
-        assert "GROQ_MODEL_VOIX" in resultat.stderr
+        assert "IA_MODEL_VOIX" in resultat.stderr
         assert f'"{FAUTIF}"' in resultat.stderr
 
     def test_us308_ca2_la_config_valide_se_charge(self, tmp_path):
-        resultat = self._lancer(tmp_path, GROQ_MODEL_VOIX="mistral/voxtral-mini-tts-3-0")
+        resultat = self._lancer(tmp_path, IA_MODEL_VOIX="mistral/voxtral-mini-tts-3-0")
         assert resultat.returncode == 0, resultat.stderr[-500:]
 
     def test_us308_ca2_le_bot_et_l_api_importent_la_meme_config(self):
@@ -170,9 +168,9 @@ class TestCA3EnvExample:
         valeurs = {}
         for ligne in (RACINE / ".env.example").read_text(encoding="utf-8").splitlines():
             nom, egal, valeur = ligne.lstrip("# ").strip().partition("=")
-            if egal and (nom == "GROQ_MODEL" or nom == "GROQ_WHISPER_MODEL" or nom.startswith("GROQ_MODEL_")) and valeur:
+            if egal and (nom == "IA_MODEL" or nom.startswith("IA_MODEL_")) and valeur:
                 valeurs[nom] = valeur
-        assert len(valeurs) >= 6
+        assert len(valeurs) >= 4
         assert config.erreurs_modeles(valeurs, PREFIXES) == []
 
 
@@ -183,12 +181,12 @@ class TestCA4EtatDeLaConfiguration:
 
     def test_us308_ca4_l_etat_de_configuration_liste_chaque_modele_et_sa_validite(self):
         lignes = "\n".join(config.etat_configuration())
-        for nom in ("GROQ_MODEL", "GROQ_WHISPER_MODEL", "GROQ_MODEL_AGENT", "GROQ_MODEL_DICTEE", "GROQ_MODEL_VOIX"):
+        for nom in ("IA_MODEL", "IA_MODEL_FORT", "IA_MODEL_TRANSCRIPTION", "IA_MODEL_VOIX"):
             ligne = next(l for l in lignes.splitlines() if l.strip().startswith(nom + " "))
             assert "✓ format valide" in ligne, ligne
 
     def test_us308_ca4_une_valeur_invalide_est_signalee_dans_l_etat(self, monkeypatch):
-        monkeypatch.setitem(config.GROQ_MODELE_PAR_TYPE, "voix", FAUTIF)
+        monkeypatch.setitem(config.IA_MODELE_PAR_TYPE, "voix", FAUTIF)
         lignes = "\n".join(config.etat_configuration())
         assert "INVALIDE" in lignes
 
@@ -203,25 +201,40 @@ class TestCA5Tests:
 
     def test_us308_ca5_modele_suivi_d_un_commentaire_est_refuse(self):
         with pytest.raises(config.ConfigurationInvalideError):
-            _controler(GROQ_MODEL="modele            (commentaire)")
+            _controler(IA_MODEL="modele            (commentaire)")
 
     def test_us308_ca5_chaque_valeur_par_defaut_du_depot_est_acceptee(self):
         """Les défauts écrits dans le code de `app/config.py` : aucune variable posée."""
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("GROQ_", "FOURNISSEUR"))}
-        env.update({"APP_ENV": "pytest_isole_us308", "GROQ_API_KEY": "x", "TELEGRAM_BOT_TOKEN": "x",
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("IA_", "FOURNISSEUR"))}
+        env.update({"APP_ENV": "pytest_isole_us308", "IA_GROQ_API_KEY": "x", "TELEGRAM_BOT_TOKEN": "x",
                     "DATABASE_URL": "sqlite://", "JWT_SECRET": "x", "PYTHONIOENCODING": "utf-8"})
         sortie = subprocess.run(
             [sys.executable, "-I", "-X", "utf8", "-c",
              f"import sys; sys.path.insert(0, {str(RACINE)!r}); import json; from app import config;"
-             "print(json.dumps({'GROQ_MODEL': config.GROQ_MODEL, 'GROQ_WHISPER_MODEL': config.GROQ_WHISPER_MODEL,"
-             "**{'GROQ_MODEL_' + t.upper(): m for t, m in config.GROQ_MODELE_PAR_TYPE.items()}}))"],
+             "print(json.dumps({'IA_MODEL': config.IA_MODEL, "
+             "**{'IA_MODEL_' + t.upper(): m for t, m in config.IA_MODELE_PAR_TYPE.items()}}))"],
             cwd=RACINE / "tests", env=env, capture_output=True, text=True, encoding="utf-8", timeout=60,
         )
         assert sortie.returncode == 0, sortie.stderr[-500:]
         import json
         par_defaut = json.loads(sortie.stdout.strip().splitlines()[-1])
-        assert {"GROQ_MODEL", "GROQ_WHISPER_MODEL", "GROQ_MODEL_VOIX", "GROQ_MODEL_DICTEE"} <= set(par_defaut)
+        assert {"IA_MODEL", "IA_MODEL_VOIX", "IA_MODEL_DICTEE"} <= set(par_defaut)
         assert config.erreurs_modeles(par_defaut, config.NOMS_FOURNISSEURS_RESERVES) == []
 
     def test_us308_ca5_les_valeurs_du_processus_de_test_sont_valides(self):
         config.controler_modeles(os.environ)
+
+
+def test_us308_ca4_un_reglage_retire_reste_dans_le_env_est_signale(monkeypatch):
+    """[porteur, 31/12] Quatre réglages seulement : un ancien réglage oublié est dit au démarrage."""
+    monkeypatch.setenv("GROQ_MODEL_AGENT", "mistral/mistral-small-2603")
+    ligne = next(l for l in config.etat_configuration() if l.strip().startswith("GROQ_MODEL_AGENT "))
+    assert "retiré" in ligne
+
+
+def test_us308_ca4_un_ancien_nom_renvoie_au_nouveau(monkeypatch):
+    """[porteur, 01/01] `GROQ_…` renommé `IA_…` : l'ancien n'est plus lu, le démarrage dit lequel écrire."""
+    monkeypatch.setenv("GROQ_MODEL", "mistral/mistral-small-2603")
+    ligne = next(l for l in config.etat_configuration() if l.strip().startswith("GROQ_MODEL "))
+    assert "renommé IA_MODEL" in ligne and config.VARIABLES_RENOMMEES["GROQ_API_KEY"] == "IA_GROQ_API_KEY"
+

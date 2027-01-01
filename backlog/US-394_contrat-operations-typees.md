@@ -47,7 +47,7 @@ Les erreurs qui restent désignent ce que le contrat doit mieux permettre de dir
 - [x] CA16 : Ni la fiche ni la consigne ne sont retouchées entre les passages. Elles ne reprennent aucune phrase du scénario ni des reformulations, et aucune règle ne corrige la réponse du modèle
 - [x] CA17 : `--dry-run` annonce d'abord le volume et le coût. Aucun appel payant sans un nouvel accord écrit du porteur
 - [x] CA18 : Le rapport porte son commit, garde les réponses brutes, donne le coût, le temps de réponse et les étapes instables d'un passage à l'autre. Il sépare les erreurs : **donnée inventée**, **donnée perdue ou mal rangée**, **mauvais geste**, **question inutile**
-- [ ] CA19 : **ARRÊT** : le porteur conclut par écrit avant la suite. Seuils du **GO**, validés par le porteur le 30/12/2026 : 90 % de justes sur la saison à chaque passage, 85 % sur les reformulations nouvelles, aucun geste perdu. En dessous, on s'arrête, sans ajouter de règle
+- [x] CA19 : **ARRÊT** : le porteur conclut par écrit avant la suite. Seuils du **GO**, validés par le porteur le 30/12/2026 : 90 % de justes sur la saison à chaque passage, 85 % sur les reformulations nouvelles, aucun geste perdu. En dessous, on s'arrête, sans ajouter de règle
 
 *Preuve d'écriture : après le GO*
 - [x] CA20 : Le rejeu simulé (`--simule`, 0 appel) passe de 73 % à 100 %. Une étape encore bloquée par le calcul du stock est nommée dans le rapport, pas écartée en silence

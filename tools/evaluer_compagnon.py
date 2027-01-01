@@ -282,8 +282,8 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
         print(f"⚠️ Copie de travail modifiée ({len(code['fichiers_modifies'])} fichier(s)) : le diff est gardé dans "
               f"{dossier / etat_code.FICHIER_DIFF}")
     mesures: list[campagne.Mesure] = []
-    modele_initial = passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT]
-    modele_compagnon = passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON]  # [US-342] moteur `boucle`
+    modele_initial = passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT]
+    modele_compagnon = passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON]  # [US-342] moteur `boucle`
     from contextlib import ExitStack
 
     with ExitStack() as pile:
@@ -293,8 +293,8 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
         print(f"Conditions figées : jour {figees['jour']} {figees['heure']}, météo {figees['meteo']} "
               f"({figees['meteo_empreinte']})")
         if not simule:
-            passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = args.modele
-            passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON] = args.modele
+            passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = args.modele
+            passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON] = args.modele
             passerelle.reinitialiser_capacites_outils()
         try:
             juge = None
@@ -335,8 +335,8 @@ def jouer(args, jeu: modele_jeu.Jeu, noms: tuple[str, ...], dossier: Path) -> li
                 mesure.ecrire(dossier / f"resultats_{nom}.json")
                 mesures.append(mesure)
         finally:
-            passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = modele_initial
-            passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON] = modele_compagnon
+            passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = modele_initial
+            passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_COMPAGNON] = modele_compagnon
             passerelle.reinitialiser_capacites_outils()
     return mesures
 

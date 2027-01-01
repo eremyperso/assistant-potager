@@ -13,7 +13,7 @@ Quatre garanties, toutes dans le code et testées :
   tire du catalogue ; un appel d'un autre nom est refusé AVANT toute exécution, et la table
   d'exécution n'en contient aucun autre. `controler_lecture_seule()` est la preuve que les
   tests rejouent.
-* **CA3** — type d'appel `analyse` (`GROQ_MODEL_ANALYSE`), bornes `ANALYSE_MAX_TOURS` et
+* **CA3** — type d'appel `analyse` (modèle fort, `IA_MODEL_FORT`), bornes `ANALYSE_MAX_TOURS` et
   `ANALYSE_MAX_JETONS`. Une borne atteinte ne fait pas échouer : l'analyse rédige avec ce
   qu'elle a lu, et le code ajoute la mention.
 * **CA4** — les chiffres cités sont ceux que les outils ont rendus (`savoir.controler`), la
@@ -30,6 +30,7 @@ import time
 from dataclasses import dataclass
 from typing import Optional
 
+from app import config
 from app.services.agent import catalogue_outils, lecture, savoir
 from app.services.agent.catalogue_outils import (
     OUTIL_LIRE, OUTILS_DE_LECTURE, OUTILS_SAVOIR, PROJECTION_SANS_ECRITURE,
@@ -39,7 +40,7 @@ from app.services.context import TenantContext
 log = logging.getLogger("potager")
 
 #: Une rédaction d'analyse est plus longue qu'une réponse de dialogue.
-JETONS_PAR_TOUR = 1500
+JETONS_PAR_TOUR = 6000
 
 TEXTE_INDISPONIBLE = "Je ne peux pas analyser ton potager pour l'instant. Réessaie dans un moment."
 TEXTE_QUESTION_VIDE = "Dis-moi ce que tu veux approfondir : une saison, une culture, un souci."
@@ -202,7 +203,7 @@ def analyser(question: str, ctx: TenantContext) -> ResultatAnalyse:
         arguments = dict(
             ctx=ctx, outils=schemas, prompt_fixe=PROMPT_ANALYSE, prompt_variable=situation,
             message_utilisateur=phrase, tool_choice=choix,
-            appel_type=TYPE_ANALYSE, max_tokens=JETONS_PAR_TOUR,
+            appel_type=TYPE_ANALYSE, max_tokens=JETONS_PAR_TOUR, reflexion=config.IA_REFLEXION_ANALYSE,
         )
         if historique:
             arguments["historique"] = list(historique)

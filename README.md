@@ -53,7 +53,7 @@ Un assistant intelligent pour jardiniers amateurs, combinant un bot Telegram, un
    - Copiez `.env.example` vers `.env.dev` (ou `.env.prod`) à la racine du dépôt
    - Renseignez vos clés :
      ```ini
-     GROQ_API_KEY=votre-cle-groq
+     IA_GROQ_API_KEY=votre-cle-groq
      TELEGRAM_BOT_TOKEN=votre-token-telegram
      DATABASE_URL=postgresql://user:password@localhost/potager
      JWT_SECRET=un-secret-long-et-aleatoire
@@ -69,11 +69,10 @@ Un assistant intelligent pour jardiniers amateurs, combinant un bot Telegram, un
 
 Le module `app/config.py` lit toutes les configurations depuis `.env.{APP_ENV}` :
 
-- `GROQ_API_KEY` : Clé API Groq (gratuite)
+- `IA_GROQ_API_KEY` : Clé API Groq (gratuite)
 - `TELEGRAM_BOT_TOKEN` : Token du bot Telegram
 - `DATABASE_URL` : URL de connexion PostgreSQL
-- `GROQ_MODEL` : Modèle LLM (défaut: llama-3.3-70b-versatile)
-- `GROQ_WHISPER_MODEL` : Modèle Whisper (défaut: whisper-large-v3-turbo)
+- `IA_MODEL`, `IA_MODEL_FORT`, `IA_MODEL_TRANSCRIPTION`, `IA_MODEL_VOIX` : les quatre réglages de modèle (voir `.env.example`)
 
 ## 📱 Utilisation
 

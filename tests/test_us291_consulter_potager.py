@@ -570,7 +570,7 @@ class TestCA9SansModele:
     def test_us291_les_lectures_tournent_sans_cle_de_modele(self, client, lecteur, mesanges, monkeypatch):
         from app import config
 
-        monkeypatch.setattr(config, "GROQ_API_KEY", "")
+        monkeypatch.setattr(config, "IA_GROQ_API_KEY", "")
         monkeypatch.setattr(config, "MISTRAL_API_KEY", "")
         for outil in ("voir_plan", "voir_stock", "consulter_carnet", "voir_statistiques"):
             assert _appeler(client, lecteur, outil).get("isError") is not True, outil

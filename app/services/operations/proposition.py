@@ -9,9 +9,10 @@ ne la reçoit (CA9).
 """
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from sqlalchemy import event, select, text, update
@@ -26,7 +27,7 @@ from app.services.compagnon import propositions as svc_propositions
 from app.services.compagnon import rappels as svc_rappels
 from app.services.context import TenantContext
 from app.services.operations import etat
-from app.services.operations.verification import PRETE, Sort, verifier
+from app.services.operations.verification import A_PRECISER, PRETE, Sort, verifier
 from database.db import tenant_scope
 from database.models import Evenement, OperationProposee, Proposition
 
@@ -34,6 +35,8 @@ log = logging.getLogger("potager")
 
 EN_ATTENTE, ECRITE, ECHOUEE, ABANDONNEE = "en_attente", "ecrite", "echouee", "abandonnee"
 A_ECRIRE = (EN_ATTENTE, ECHOUEE)
+#: [US-395 / CA11] Le temps laissé pour répondre : les 60 s des boutons de confirmation de Telegram.
+DELAI_ACCORD = timedelta(seconds=60)
 #: Les parcelles d'abord, les mises en place ensuite, les fins en dernier : on récolte avant de dire « c'est fini ».
 _ORDRE = {"creer_parcelle": 0, "modifier_parcelle": 1, "semis": 2, "levee": 3, "mise_en_godet": 4, "plantation": 5,
           "cloture_lot": 7, "fin_culture": 8, "annulation": 9}
@@ -55,6 +58,7 @@ class OperationLue:
     choix: list[dict]
     signalements: list[str]
     au_bouton: bool
+    deduites: list[str] = field(default_factory=list)
     evenement_ids: list[int] = field(default_factory=list)
     motif_echec: Optional[str] = None
 
@@ -89,7 +93,7 @@ def _lue(ligne: OperationProposee) -> OperationLue:
     return OperationLue(
         rang=ligne.rang, type=ligne.type, sort=ligne.sort, etat=ligne.etat, lignes=sort.get("lignes") or [],
         motifs=sort.get("motifs") or [], choix=sort.get("choix") or [], signalements=sort.get("signalements") or [],
-        au_bouton=bool(sort.get("au_bouton")), motif_echec=ligne.motif_echec,
+        au_bouton=bool(sort.get("au_bouton")), deduites=sort.get("deduites") or [], motif_echec=ligne.motif_echec,
         evenement_ids=[int(x) for x in (ligne.evenement_ids or "").split(";") if x],
     )
 
@@ -117,9 +121,13 @@ def lire(ctx: TenantContext, proposition_id: int) -> Optional[PropositionOperati
 
 def preparer(
     ctx: TenantContext, operations: list, phrase: str = "", canal: Optional[str] = None,
-    aujourd_hui: Optional[date] = None, maintenant: Optional[datetime] = None,
+    aujourd_hui: Optional[date] = None, maintenant: Optional[datetime] = None, phrases: Optional[list[str]] = None,
 ) -> PropositionOperations:
-    """[CA8, CA12] Contrôle les opérations de la fiche et les range avec leur sort. Rien n'est écrit au carnet."""
+    """[CA8, CA12] Contrôle les opérations de la fiche et les range avec leur sort. Rien n'est écrit au carnet.
+
+    [US-395 / CA4] Une seule demande attend par jardinier et par potager : celle-ci remplace la précédente dans la même
+    transaction. `phrases` : la trace de chaque opération, quand elles viennent de messages différents.
+    """
     jour = aujourd_hui or date.today()
     instant = maintenant or datetime.utcnow()
     with svc_propositions.session_sur(ctx.potager_id) as db:
@@ -127,15 +135,22 @@ def preparer(
         ligne = Proposition(
             code=svc_propositions.generer_code(db), user_id=ctx.user_id, potager_id=ctx.potager_id,
             nature=svc_propositions.NATURE_OPERATIONS, contenu={"phrase": phrase, "jour": jour.isoformat()},
-            canal=canal, cree_le=instant, expire_le=svc_propositions.expiration(instant, notifiee=False),
+            canal=canal, cree_le=instant, expire_le=instant + DELAI_ACCORD,
             notifiee=False, etat=EN_ATTENTE,
         )
         db.add(ligne)
         db.flush()
-        for operation, sort in zip(operations, sorts):
+        db.query(Proposition).filter(
+            Proposition.user_id == ctx.user_id, Proposition.potager_id == ctx.potager_id,
+            Proposition.nature == svc_propositions.NATURE_OPERATIONS, Proposition.etat == EN_ATTENTE,
+            Proposition.id != ligne.id,
+        ).update({"etat": svc_propositions.ETAT_REMPLACEE, "traite_le": instant, "remplacee_par_id": ligne.id},
+                 synchronize_session=False)
+        for i, (operation, sort) in enumerate(zip(operations, sorts)):
             db.add(OperationProposee(
                 proposition_id=ligne.id, potager_id=ctx.potager_id, rang=sort.rang, type=sort.type[:32], sort=sort.sort,
-                etat=EN_ATTENTE, contenu={"operation": operation, "sort": sort.en_dict()},
+                etat=EN_ATTENTE, contenu={"operation": operation, "sort": sort.en_dict(),
+                                          "phrase": phrases[i] if phrases else phrase},
             ))
         db.commit()
         proposition_id = ligne.id
@@ -228,7 +243,7 @@ def _ecrire_operation(
 
             event.listen(db, "after_flush", noter)
             avertissements: list[str] = []
-            trace = phrase or f"[fiche {operation_id}]"
+            trace = ligne.contenu.get("phrase") or phrase or f"[fiche {operation_id}]"
             ids: list[int] = []
             for ecriture in ligne.contenu["sort"]["ecritures"]:
                 debut = len(nouveaux)
@@ -308,6 +323,36 @@ def confirmer(
     log.info("[US-394] Proposition %s confirmée : écrites %s, échecs %s", proposition_id, resultat.ecrites,
              sorted(resultat.echecs))
     return resultat
+
+
+def reverifier(ctx: TenantContext, proposition_id: int) -> list[int]:
+    """[US-395 / CA13] Avant un accord : les opérations montrées prêtes, contrôlées sur le potager d'aujourd'hui.
+
+    Celle qui ne l'est plus, ou qui écrirait autre chose que ce qui a été montré, quitte le rang des prêtes. Rend ces numéros.
+    """
+    touchees: list[int] = []
+    with svc_propositions.session_sur(ctx.potager_id) as db:
+        proposition = _proposition(db, ctx, proposition_id)
+        if proposition is None or proposition.etat != EN_ATTENTE:
+            return touchees
+        lignes = [o for o in _operations(db, proposition.id) if o.etat in A_ECRIRE]
+        jour = date.fromisoformat(proposition.contenu["jour"])
+        # La demande entière est contrôlée, comme à la proposition ; seules les prêtes peuvent perdre ce rang.
+        for ligne, frais in zip(lignes, verifier(db, ctx, [o.contenu["operation"] for o in lignes], jour)):
+            if ligne.sort != PRETE:
+                continue
+            avant = json.dumps(ligne.contenu["sort"]["ecritures"], sort_keys=True, default=str)
+            if frais.sort == PRETE and json.dumps(frais.ecritures, sort_keys=True, default=str) == avant:
+                continue
+            if frais.sort == PRETE:
+                frais.sort, frais.motifs = A_PRECISER, ["Le potager a changé depuis la proposition."]
+            frais.rang = ligne.rang
+            ligne.sort, ligne.contenu = frais.sort, {**ligne.contenu, "sort": frais.en_dict()}
+            touchees.append(ligne.rang)
+        db.commit()
+    if touchees:
+        log.info("[US-395 / CA13] Proposition %s : opération(s) %s à revoir avant écriture", proposition_id, touchees)
+    return touchees
 
 
 def abandonner(ctx: TenantContext, proposition_id: int, canal: Optional[str] = None) -> bool:

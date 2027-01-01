@@ -419,15 +419,15 @@ def essayer(etapes, phrases, args, plan) -> int:
         pile.enter_context(ed.cle_branchee(cle))
         pile.enter_context(conditions.figees(rejeu.JOUR))
         ctx, _session = rejeu.preparer_potager("lecture")
-        ancien = dict(passerelle.GROQ_MODELE_PAR_TYPE)
+        ancien = dict(passerelle.IA_MODELE_PAR_TYPE)
         pile.callback(setattr, passerelle, "_preparer_requete", passerelle._preparer_requete)
         passerelle._preparer_requete = avec_cache(avec_reflexion(passerelle._preparer_requete, args.reflexion))
-        pile.callback(lambda: (passerelle.GROQ_MODELE_PAR_TYPE.clear(), passerelle.GROQ_MODELE_PAR_TYPE.update(ancien),
+        pile.callback(lambda: (passerelle.IA_MODELE_PAR_TYPE.clear(), passerelle.IA_MODELE_PAR_TYPE.update(ancien),
                                passerelle.reinitialiser_capacites_outils()))
         suivi = Patience(compteur.suivre(passerelle.appeler_chat_outils))
 
         def appeler(modele, _etape, _carnet, message):
-            passerelle.GROQ_MODELE_PAR_TYPE["compagnon"] = modele
+            passerelle.IA_MODELE_PAR_TYPE["compagnon"] = modele
             return suivi(ctx=ctx, appel_type="compagnon", outils=[lecture.outil_noter()], prompt_fixe=lecture.CONSIGNE,
                          message_utilisateur=message, tool_choice="auto", max_tokens=MAX_JETONS, temperature=0.0, reasoning=False)
 

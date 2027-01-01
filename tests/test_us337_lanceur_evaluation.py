@@ -816,16 +816,16 @@ def test_ca3_le_juge_par_la_passerelle_restitue_le_modele(monkeypatch):
     vu = {}
 
     def faux_chat(**kwargs):
-        vu["modele"] = passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE]
+        vu["modele"] = passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE]
         vu["temperature"] = kwargs["temperature"]
         return passerelle.ReponseLLM(texte='{"utile": true, "aboutit": true}', modele="m", appel_type="synthese",
                                      tokens_in=10, tokens_out=5)
 
     monkeypatch.setattr(passerelle, "appeler_chat", faux_chat)
-    avant = passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE]
+    avant = passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE]
     texte, entree, sortie = jg.appeler_par_la_passerelle(CTX)("grille", "dialogue")
     assert vu["modele"] == jg.MODELE_JUGE and vu["temperature"] == jg.TEMPERATURE_JUGE > 0
-    assert passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] == avant and (entree, sortie) == (10, 5)
+    assert passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] == avant and (entree, sortie) == (10, 5)
 
 
 # ═════════════════════════════════════════════════════════════════════════════

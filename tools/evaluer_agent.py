@@ -44,7 +44,7 @@ consignes jusqu'à ce qu'il passe mesurerait le prompt, pas le modèle.
 
 Utilisation :
     python tools/evaluer_agent.py --dry-run                 # le plan, sans dépenser un jeton
-    python tools/evaluer_agent.py                           # le modèle de GROQ_MODEL_AGENT
+    python tools/evaluer_agent.py                           # le modèle de IA_MODEL
     python tools/evaluer_agent.py --modeles openai/gpt-oss-120b,openai/gpt-oss-20b
     python tools/evaluer_agent.py --detail --limite 10
 
@@ -754,7 +754,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     contexte_appel.demarrer_outil()  # provenance « mesure », canal « outil », un échange pour l'exécution
     parser = argparse.ArgumentParser(description="Mesure du prompt et du catalogue livrés de l'agent interpréteur (US-233, INC-018)")
     parser.add_argument("--dry-run", action="store_true", help="affiche le plan, n'appelle aucun modèle")
-    parser.add_argument("--modeles", help="modèles à comparer, séparés par des virgules (défaut : GROQ_MODEL_AGENT)")
+    parser.add_argument("--modeles", help="modèles à comparer, séparés par des virgules (défaut : IA_MODEL)")
     parser.add_argument("--sans-raisonnement", default="",
                         help="modèles (séparés par des virgules) qui n'acceptent pas reasoning_effort")
     parser.add_argument("--limite", type=int, help="ne jouer que les N premières phrases")
@@ -778,7 +778,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     evaluations = {}
     for modele in modeles:
         print(f"\n▶ {modele}")
-        passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = modele
+        passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_AGENT] = modele
         passerelle.reinitialiser_capacites_outils()
         raisonnement = modele not in sans_raisonnement
         resultats = evaluer_modele(

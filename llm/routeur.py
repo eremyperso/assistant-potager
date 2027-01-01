@@ -628,7 +628,7 @@ def vider_cache() -> None:
 # -----------------------------------------------------------------------------
 # Passe par la passerelle unique (US-092), `appel_type=TYPE_CLASSIFICATION` :
 # c'est ce type d'appel qui résout déjà vers le petit modèle rapide configuré
-# (GROQ_MODEL_CLASSIFICATION), avec repli grand modèle possible par simple
+# (IA_MODEL), avec repli grand modèle possible par simple
 # configuration (CA14) — jamais en dur ici.
 # ─────────────────────────────────────────────────────────────────────────────
 # [Action 0, vague 2] La formulation « mélange une donnée personnelle et une
@@ -703,7 +703,7 @@ def _appeler_modele_classification(texte: str, ctx: Optional[TenantContext]) -> 
             # confiance 0.00, `issue=ok`, `tokens_out=16` exactement.
             #
             # `reasoning=True` ne demande pas au modèle de raisonner davantage :
-            # il n'active que l'ENVOI de `GROQ_REASONING_EFFORT` (= "low"), que
+            # il n'active que l'ENVOI de `IA_GROQ_REASONING_EFFORT` (= "low"), que
             # `reasoning=False` supprimait — laissant le modèle raisonner à son
             # effort par défaut, bien plus bavard. Sans lui, 200 jetons ne
             # suffisent toujours pas sur les formulations confuses

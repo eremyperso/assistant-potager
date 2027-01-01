@@ -433,14 +433,14 @@ def appeler_par_la_passerelle(ctx, modele: str = MODELE_JUGE) -> Callable[[str, 
     from llm import passerelle
 
     def appeler(prompt_fixe: str, message: str) -> tuple[str, int, int]:
-        ancien = passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE]
-        passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] = modele
+        ancien = passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE]
+        passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] = modele
         try:
             r = passerelle.appeler_chat(appel_type=passerelle.TYPE_SYNTHESE, ctx=ctx, prompt_fixe=prompt_fixe,
                                         message_utilisateur=message, max_tokens=jetons_max_juge(modele),
                                         temperature=TEMPERATURE_JUGE, reasoning=False)
         finally:
-            passerelle.GROQ_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] = ancien
+            passerelle.IA_MODELE_PAR_TYPE[passerelle.TYPE_SYNTHESE] = ancien
         return r.texte, int(r.tokens_in or 0), int(r.tokens_out or 0)
 
     return appeler

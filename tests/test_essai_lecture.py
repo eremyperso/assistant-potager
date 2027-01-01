@@ -191,7 +191,7 @@ def test_rien_ne_part_sans_le_volume_accepte(monkeypatch, capsys):
 
 
 def test_le_document_des_jardiniers_porte_sur_des_etapes_a_noter(etapes):
-    texte = (saison.RACINE / "docs/TESTS SAISON 2026/REFORMULATIONS_A_ECRIRE.md").read_text(encoding="utf-8")
+    texte = (saison.RACINE / "docs/epic-24-un-seul-lecteur/REFORMULATIONS_A_ECRIRE.md").read_text(encoding="utf-8")
     numeros = [int(n) for n in re.findall(r"^\| (\d+) \|", texte, re.M)]
     assert len(set(numeros)) == 49
     assert all(etapes[n - 1].effets and etapes[n - 1].message not in texte for n in numeros)

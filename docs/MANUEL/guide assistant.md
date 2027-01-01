@@ -130,7 +130,7 @@ Quand vous envoyez un message vocal :
 2. **L'assistant transcrit** votre voix en texte.
 3. **Il identifie votre intention** : est-ce un geste à enregistrer, une question, une demande de statistiques, une correction ?
 4. **Il extrait les informations** : le geste (récolte), la culture (tomate), la variété (cerise), la quantité (2), l'unité (kg), la parcelle (nord), la date (aujourd'hui par défaut).
-5. **Il vous montre un récapitulatif** et attend votre validation.
+5. **Il vous montre une carte** qui récapitule tout ce qui sera écrit, et attend votre accord.
 6. **Vous confirmez** — et seulement à ce moment l'information est enregistrée.
 
 Cette étape de confirmation est importante : **rien n'est jamais enregistré à votre insu**. Si l'assistant a mal compris, vous annulez et vous redictez.
@@ -201,7 +201,7 @@ Chaque étape retire automatiquement du stock de l'étape précédente. Le calcu
 
 Une **parcelle** est une zone identifiée de votre potager : une planche, un carré, un bac, une butte, une serre, un rang. Vous leur donnez les noms que vous voulez — *nord*, *maison*, *planche-oignon*, *B2*.
 
-Mentionner la parcelle dans vos dictées n'est jamais obligatoire, mais **c'est ce qui débloque le plus de valeur** :
+Quand le potager compte plusieurs parcelles, un geste dit sans parcelle vous la fait demander avant d'être noté. La nommer **débloque le plus de valeur** :
 
 - vous pouvez filtrer toutes vos questions par zone ;
 - le plan d'occupation vous montre qui pousse où ;
@@ -487,7 +487,7 @@ Envoyez un message vocal ou tapez simplement :
 Récolté 2 kg de tomates cerise parcelle nord
 ```
 
-Le bot affiche un récapitulatif de ce qu'il a compris, avec deux boutons : **✅ Confirmer** et **❌ Annuler**. Touchez Confirmer. C'est fait.
+Le bot affiche une carte de ce qu'il a compris, avec deux boutons : **✅ Confirmer** et **✖️ Annuler**. Touchez Confirmer, ou répondez « oui ». C'est fait.
 
 Vous savez maintenant l'essentiel. Le reste du guide n'est que du détail.
 
@@ -561,7 +561,7 @@ Les unités s'adaptent au contexte : *kg* et *g* pour les récoltes pesées, *gr
 
 ### 6.6 Plusieurs gestes d'un coup
 
-Séparez-les par un **retour à la ligne**. Une seule dictée peut couvrir toute une matinée :
+Une seule dictée peut couvrir toute une matinée, dans une phrase ou un geste par ligne :
 
 ```
 Récolté 3 kg de tomates cerise et 2 courgettes
@@ -569,19 +569,20 @@ Arrosé les poivrons 20 minutes
 Paillé les aubergines avec de la paille
 ```
 
-Chaque ligne devient un événement distinct. Le récapitulatif les liste toutes avant confirmation.
+Chaque geste devient un événement distinct. Ils figurent tous sur la même carte.
 
-### 6.7 Le récapitulatif et la confirmation
+### 6.7 La carte et la confirmation
 
-**Rien n'est enregistré avant que vous ne validiez.** Systématiquement, le bot affiche ce qu'il a compris et attend.
+**Rien n'est enregistré avant que vous ne validiez.** Le bot affiche tout ce qui sera écrit : geste, culture, variété, quantité et unité, parcelle ou lot, date, note. Une valeur déduite est signalée « déduit », une valeur qui manque est dite « inconnue ».
 
-- **✅ Confirmer** → enregistrement.
-- **❌ Annuler** → rien n'est écrit, vous pouvez redicter.
-- **Aucune réponse pendant 60 secondes** → la confirmation expire, rien n'est enregistré.
+- **✅ Confirmer**, ou « oui » écrit ou dicté → enregistrement.
+- **✖️ Annuler**, ou « non, rien » → rien n'est écrit.
+- **Une correction** (« plutôt 3 ») → une nouvelle carte remplace l'ancienne, à confirmer.
+- **Aucune réponse pendant 60 secondes** → la demande expire, rien n'est enregistré.
 
-Si vous n'avez pas mentionné de parcelle mais que le contexte en réclame une, le bot vous propose la liste de vos parcelles sous forme de boutons, plus une option « sans parcelle ». Le délai de 60 secondes couvre l'ensemble du dialogue, sélection de parcelle comprise.
+Quand une précision manque (la parcelle, le lot, la culture visée), la carte pose la question et propose en boutons les choix réels de votre potager ; vous pouvez aussi répondre en texte ou en vocal. Effacer un geste déjà noté se confirme seulement au bouton.
 
-**Lisez toujours le récapitulatif.** C'est votre seul filet de sécurité contre une transcription approximative — et c'est trente fois plus rapide que de corriger après coup.
+**Lisez toujours la carte.** C'est votre seul filet de sécurité contre une transcription approximative — et c'est trente fois plus rapide que de corriger après coup.
 
 ### 6.8 Ce que l'assistant refuse d'inventer
 

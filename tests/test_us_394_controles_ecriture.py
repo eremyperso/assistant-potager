@@ -181,6 +181,8 @@ def test_us394_ca9_les_modules_ne_lisent_aucun_texte_par_mots_cles_ni_expression
                     else [noeud.module, *(f"{noeud.module}.{a.name}" for a in noeud.names)]
                     if isinstance(noeud, ast.ImportFrom) else [])
             for nom in noms:
+                if chemin.name == "moteur.py" and nom in ("llm", "llm.passerelle"):
+                    continue                  # [US-395] le moteur appelle le modèle par la passerelle, et par elle seule
                 assert not any(nom == i or nom.startswith(i + ".") for i in interdits), f"{chemin.name} : {nom}"
 
 

@@ -480,19 +480,18 @@ async def test_us066_ca6_reponse_interceptee_en_saisie_texte() -> None:
 @pytest.mark.asyncio
 async def test_us066_ca6_reponse_interceptee_en_saisie_vocale() -> None:
     """CA6 — même flux à la voix : la transcription est une réponse, pas une action.
-    L'interception est branchée dans handle_voice, qui ne lisait aucun état en
-    attente jusqu'ici."""
+    [US-396] Voix et clavier passent par le même chemin, qui sert d'abord la question en cours."""
     # Arrange
     from app import bot as bot_mod
-    from app.bot import _GODET_GRAINES_PENDING
     import inspect
 
-    source_voice = inspect.getsource(bot_mod.handle_voice)
+    source_voix = inspect.getsource(bot_mod.handle_voice)
+    source_attente = inspect.getsource(bot_mod._attente_d_un_bouton)
 
-    # Assert — branchement présent et placé avant la classification d'intention
-    assert "_GODET_GRAINES_PENDING" in source_voice
-    assert source_voice.index("_GODET_GRAINES_PENDING") < source_voice.index("MODES_CORR")
-    assert "_godet_graines_reponse" in source_voice
+    # Assert — branchement présent et placé avant tout autre état en attente
+    assert "_lecture_unique(" in source_voix
+    assert source_attente.index("_GODET_GRAINES_PENDING") < source_attente.index("_MODES_CORR")
+    assert "_godet_graines_reponse" in source_attente
 
 
 def test_us066_motifs_de_callback_disjoints() -> None:

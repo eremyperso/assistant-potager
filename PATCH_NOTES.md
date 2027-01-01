@@ -1,3 +1,17 @@
+## [v3.167.0] — 2026-12-31
+
+### 🚀 Nouveautés
+- Lit tous les messages écrits et vocaux de Telegram avec le même moteur, quels que soient les mots employés (US-396).
+- Montre une seule carte par message avec tout ce qui sera écrit, ce qui est déduit ou inconnu, et les boutons « Confirmer » et « Annuler » (US-396).
+- Propose en boutons les choix réels du potager quand il manque une information, et demande la parcelle plutôt que de noter un geste au sol sans elle (US-396).
+- Répond après l'accord ce qui a été noté et ce qui ne l'a pas été, et n'écrit rien quand on touche une ancienne carte ou quand le modèle ne répond pas (US-396).
+
+### 🔧 Améliorations techniques
+- Retire l'ancien chemin des messages libres de Telegram ; `migration_v85` et `MISTRAL_API_KEY` requises (US-396).
+- Ramène les réglages de modèle à quatre (`IA_MODEL`, `IA_MODEL_FORT`, `IA_MODEL_TRANSCRIPTION`, `IA_MODEL_VOIX`) ; les anciens sont ignorés et signalés au démarrage.
+- Renomme les variables `GROQ_…` en `IA_…` (`IA_GROQ_API_KEY` obligatoire) : à faire dans le `.env` du serveur avant le déploiement.
+- Sert l'analyse approfondie avec le modèle fort (Mistral Large 4) ; la réflexion se règle à part pour la lecture (`IA_REFLEXION_LECTURE`, `low`) et pour l'analyse (`IA_REFLEXION_ANALYSE`, `medium`).
+
 ## [v3.166.0] — 2026-12-31
 
 ### 🚀 Nouveautés

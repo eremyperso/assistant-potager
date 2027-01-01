@@ -25,7 +25,7 @@ LIB = sys.argv[2] if len(sys.argv) > 2 else None
 RACINE = Path(__file__).resolve().parents[4]
 os.environ.update({
     "APP_ENV": "pytest_isole", "DATABASE_URL": f"sqlite:///{BASE.as_posix()}", "JWT_SECRET": "recette-film-90s",
-    "TELEGRAM_BOT_TOKEN": "0:recette", "GROQ_API_KEY": "", "MISTRAL_API_KEY": "", "JWT_ACCESS_TTL_MIN": "1440",
+    "TELEGRAM_BOT_TOKEN": "0:recette", "IA_GROQ_API_KEY": "", "MISTRAL_API_KEY": "", "JWT_ACCESS_TTL_MIN": "1440",
 })
 sys.path.insert(0, str(RACINE))
 if LIB:

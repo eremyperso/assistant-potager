@@ -78,7 +78,7 @@ def fournisseurs():
     faux_mistral.audio.transcriptions.create.return_value = _transcription()
     faux_mistral.post.return_value = _speech()
     faux_groq.audio.transcriptions.create.return_value = "deux kilos de tomates"
-    with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE,
+    with patch.dict(passerelle.IA_MODELE_PAR_TYPE,
                     {TYPE_DICTEE: MODELE_DICTEE, TYPE_VOIX: MODELE_VOIX}), \
          patch("llm.passerelle.MISTRAL_API_KEY", "cle-de-test"), \
          patch("llm.passerelle.MISTRAL_BASE_URL", "https://api.mistral.ai"), \
@@ -101,17 +101,17 @@ def _lignes_conso(db):
 
 
 def _config_sans_variables(**forcees: str) -> dict:
-    """Valeurs de `GROQ_MODELE_PAR_TYPE` lues dans un interpréteur neuf, sans fichier
-    d'environnement ni variable `GROQ_MODEL*`/`VOIX_*` (les défauts du code), hormis
+    """Valeurs de `IA_MODELE_PAR_TYPE` lues dans un interpréteur neuf, sans fichier
+    d'environnement ni variable `IA_MODEL*`/`VOIX_*` (les défauts du code), hormis
     celles passées en `forcees`."""
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("GROQ_MODEL", "VOIX_"))}
+           if not k.startswith(("IA_MODEL", "VOIX_"))}
     env.update(forcees)
     env.update(APP_ENV="pytest_us299_sans_fichier", DATABASE_URL="sqlite:///:memory:",
                JWT_SECRET="test-secret-not-for-production")
-    code = ("import json; from app.config import GROQ_MODELE_PAR_TYPE, GROQ_WHISPER_MODEL, "
-            "VOIX_FORMATS_A_CONVERTIR as F; print(json.dumps({**GROQ_MODELE_PAR_TYPE, "
-            "'_whisper': GROQ_WHISPER_MODEL, '_formats': sorted(F)}))")
+    code = ("import json; from app.config import IA_MODELE_PAR_TYPE, "
+            "VOIX_FORMATS_A_CONVERTIR as F; print(json.dumps({**IA_MODELE_PAR_TYPE, "
+            "'_formats': sorted(F)}))")
     sortie = subprocess.run([sys.executable, "-c", code], cwd=RACINE, env=env,
                             capture_output=True, text=True, timeout=60, check=True)
     import json
@@ -131,8 +131,8 @@ class TestCA1Dictee:
         valeurs = _config_sans_variables()
         assert valeurs["dictee"] == MODELE_DICTEE
 
-    def test_us299_ca1_variable_groq_model_dictee_prise_en_compte(self):
-        valeurs = _config_sans_variables(GROQ_MODEL_DICTEE="mistral/voxtral-small-transcribe-3-0")
+    def test_us299_ca1_la_dictee_suit_le_reglage_de_transcription(self):
+        valeurs = _config_sans_variables(IA_MODEL_TRANSCRIPTION="mistral/voxtral-small-transcribe-3-0")
         assert valeurs["dictee"] == "mistral/voxtral-small-transcribe-3-0"
 
     def test_us299_ca1_dictee_transcrite_en_francais_chez_mistral(self, fournisseurs):
@@ -231,7 +231,7 @@ class TestCA2Voix:
             passerelle.synthetiser(ctx=CTX, texte="Bonjour", voix_id="voice_592")
 
     def test_us299_ca2_modele_non_mistral_indisponible(self, fournisseurs, conso_en_base):
-        with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {TYPE_VOIX: "playai-tts"}):
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {TYPE_VOIX: "playai-tts"}):
             with pytest.raises(FournisseurLLMIndisponibleError):
                 passerelle.synthetiser(ctx=CTX, texte="Bonjour", voix_id="voice_592")
         fournisseurs.groq.post.assert_not_called()
@@ -531,15 +531,15 @@ class TestCA7AudioJete:
 # ═════════════════════════════════════════════════════════════════════════════
 class TestCA8TelegramInchange:
 
-    def test_us299_ca8_transcription_garde_whisper_par_defaut(self):
+    def test_us299_ca8_un_seul_reglage_pour_le_vocal_et_la_dictee(self):
+        """[porteur, 31/12] La décision D7 (deux réglages) est levée : Telegram et la PWA partagent le modèle."""
         valeurs = _config_sans_variables()
-        assert valeurs["transcription"] == valeurs["_whisper"]
-        assert valeurs["transcription"] != valeurs["dictee"]
+        assert valeurs["transcription"] == valeurs["dictee"] == MODELE_DICTEE
 
     def test_us299_ca8_transcription_reste_chez_groq(self, fournisseurs, tmp_path):
         fichier = tmp_path / "message.ogg"
         fichier.write_bytes(b"faux-audio")
-        with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {TYPE_TRANSCRIPTION: "whisper-large-v3"}):
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {TYPE_TRANSCRIPTION: "whisper-large-v3"}):
             reponse = passerelle.transcrire(ctx=CTX, chemin_fichier=str(fichier))
 
         assert reponse.texte == "deux kilos de tomates"
@@ -553,7 +553,7 @@ class TestCA8TelegramInchange:
         fichier = tmp_path / "message.ogg"
         fichier.write_bytes(b"faux-audio")
         with patch("llm.passerelle.MISTRAL_API_KEY", ""), \
-             patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {TYPE_TRANSCRIPTION: "whisper-large-v3"}):
+             patch.dict(passerelle.IA_MODELE_PAR_TYPE, {TYPE_TRANSCRIPTION: "whisper-large-v3"}):
             assert passerelle.transcrire(ctx=CTX, chemin_fichier=str(fichier)).texte
 
     def test_us299_ca8_utils_tts_garde_gtts(self):
@@ -573,15 +573,15 @@ class TestCA9Configuration:
 
     def test_us299_ca9_env_example_documente_en_commentaire(self):
         lignes = (RACINE / ".env.example").read_text(encoding="utf-8").splitlines()
-        for nom in ("GROQ_MODEL_DICTEE", "GROQ_MODEL_VOIX", "VOIX_FORMATS_A_CONVERTIR"):
+        for nom in ("IA_MODEL_TRANSCRIPTION", "IA_MODEL_VOIX", "VOIX_FORMATS_A_CONVERTIR"):
             concernees = [l for l in lignes if f"{nom}=" in l]
             assert concernees, nom
             assert all(l.lstrip().startswith("#") for l in concernees), f"{nom} doit rester commenté"
 
     def test_us299_ca9_affichage_au_demarrage(self):
         etat = "\n".join(config.etat_configuration())
-        assert "GROQ_MODEL_DICTEE" in etat
-        assert "GROQ_MODEL_VOIX" in etat
+        assert "IA_MODEL_TRANSCRIPTION" in etat
+        assert "IA_MODEL_VOIX" in etat
         assert "VOIX_FORMATS_A_CONVERTIR" in etat
 
 
@@ -600,7 +600,7 @@ def test_us299_ca10_registre_rgpd():
 # Scénario Gherkin
 # ═════════════════════════════════════════════════════════════════════════════
 def test_us299_gherkin_synthese_puis_dictee_sans_cle(fournisseurs, conso_en_base, tmp_path):
-    # Given GROQ_MODEL_VOIX vaut "mistral/voxtral-mini-tts-3-0"
+    # Given IA_MODEL_VOIX vaut "mistral/voxtral-mini-tts-3-0"
     assert passerelle.modele_pour(TYPE_VOIX) == "mistral/voxtral-mini-tts-3-0"
     # When le service synthétise "Bonjour, je suis Gaston" avec la voix "voice_592"
     reponse = voix.synthetiser(CTX, "Bonjour, je suis Gaston", voix_id="voice_592")
@@ -618,5 +618,5 @@ def test_us299_gherkin_synthese_puis_dictee_sans_cle(fournisseurs, conso_en_base
         # And la transcription Telegram par Groq Whisper fonctionne toujours
         fichier = tmp_path / "message.ogg"
         fichier.write_bytes(b"faux-audio")
-        with patch.dict(passerelle.GROQ_MODELE_PAR_TYPE, {TYPE_TRANSCRIPTION: "whisper-large-v3"}):
+        with patch.dict(passerelle.IA_MODELE_PAR_TYPE, {TYPE_TRANSCRIPTION: "whisper-large-v3"}):
             assert passerelle.transcrire(ctx=CTX, chemin_fichier=str(fichier)).texte
