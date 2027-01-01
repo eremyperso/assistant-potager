@@ -1,0 +1,39 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Potager : bot Telegram",
+      "type": "shell",
+      "command": "$env:APP_ENV='dev'; & '${workspaceFolder}\\.venv\\Scripts\\python.exe' -m app.bot",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "group": "potager", "reveal": "always" }
+    },
+    {
+      "label": "Potager : API (8000)",
+      "type": "shell",
+      "command": "$env:APP_ENV='dev'; & '${workspaceFolder}\\.venv\\Scripts\\python.exe' -m uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --reload",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "group": "potager", "reveal": "always" }
+    },
+    {
+      "label": "Potager : PWA (3000)",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "group": "potager", "reveal": "always" }
+    },
+    {
+      "label": "Potager : tout lancer en local",
+      "dependsOn": ["Potager : bot Telegram", "Potager : API (8000)", "Potager : PWA (3000)"],
+      "dependsOrder": "parallel",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ]
+}
